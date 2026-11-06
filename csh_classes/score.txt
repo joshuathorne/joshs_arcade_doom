@@ -1733,9 +1733,23 @@ class CSH_ScoreHandler : EventHandler
 	// in case of a later crash.
 	// A display name. Prefer the actor's Tag, which is what its author called
 	// it; PB_ on every class name is noise on a results screen.
+	// Grouped by species, not by class.
+	//
+	// This is the whole reason the tally read as broken. Project Brutality
+	// declares ~2200 actor classes and the Oct-26 monster pack another 644, so
+	// 300 kills fragmented across 40-60 distinct class names and every row was
+	// a single-digit count that accounted for almost none of the total.
+	//
+	// GetSpecies is the engine's own answer (p_mobj.cpp:7509-7529): the Species
+	// property when a mod sets one, otherwise it walks up the inheritance chain
+	// to the topmost ancestor that is still a monster. That collapses a family
+	// of variants onto one name for free, and it caches itself on the actor.
+	//
+	// Tags are not used. The monster pack sets Species on 16 of 644 classes and
+	// Tag on none of them, so a tag-first rule would have grouped nothing.
 	private static String TallyNameFor(Actor mo)
 	{
-		String n = mo.GetTag("");
+		String n = String.Format("%s", mo.GetSpecies());
 		if(n.Length() == 0) n = mo.GetClassName();
 
 		n = n.MakeUpper();
@@ -1825,6 +1839,7 @@ class CSH_ScoreHandler : EventHandler
 		for(int i = 0; i < tallyName.Size(); i++) taken.Push(false);
 
 		String packed = "";
+		int shown = 0;
 
 		// Selection sort by count: a dozen picks from a few dozen, once a map.
 		for(int n = 0; n < rows; n++)
@@ -1843,6 +1858,20 @@ class CSH_ScoreHandler : EventHandler
 			if(packed.Length() > 0) packed = packed .. "|";
 			packed = packed .. tallySprite[best] .. ";" .. tallyName[best]
 						   .. ";" .. tallyCount[best];
+
+			shown += tallyCount[best];
+		}
+
+		// Whatever the row cap left out, as one cell. Without this the grid
+		// showed six types out of forty and nothing on screen admitted it, so
+		// the counts looked wrong rather than partial.
+		int all = 0;
+		for(int i = 0; i < tallyCount.Size(); i++) all += tallyCount[i];
+
+		if(all > shown)
+		{
+			if(packed.Length() > 0) packed = packed .. "|";
+			packed = packed .. ";OTHERS;" .. (all - shown);
 		}
 
 		c.SetString(packed);

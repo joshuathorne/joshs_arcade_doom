@@ -106,7 +106,7 @@ event handlers.
 
 | File | Lines | Role |
 |---|---|---|
-| `csh_classes/score.txt` | 2482 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
+| `csh_classes/score.txt` | 2511 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
 | `csh_classes/feedback.txt` | 1173 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
 | `csh_classes/core.txt` | 779 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
 | `menudef.txt` | 795 | Options menus |
@@ -117,7 +117,7 @@ event handlers.
 | `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
 | `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
-| `csh_classes/statscreen.txt` | 437 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
+| `csh_classes/statscreen.txt` | 444 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
 | `csh_classes/selftest.txt` | 163 | `CSH_Diagnostics` — the self-test |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
 | `csh_classes/handler_HUDEffects.zsc` | 326 | Lewisk3's UI effects. `UIEffect` and `Effect_HitCombo` are his and untouched; `CSH_UIEffects` is ours and holds the push and the on-screen caps |
@@ -868,6 +868,52 @@ The summary string is 20 fields now. Every reader guards on `Size()` before
 reaching a later field, verified by extracting the writer's format string and
 every `sum[n]` in the reader: highest index 19, writer emits 20, every guard
 covers the index it protects.
+
+Not seen in play.
+
+---
+
+## 6i. Why the kill tally read as wrong
+
+Reported as: 300 monsters dead and the screen showing "5 imps, 8 cursed
+souls", with whole enemy types missing. The counts were never wrong - every
+row was an accurate count of its class. Three things made it useless.
+
+**It grouped by class, and the stack has thousands of them.** Project
+Brutality declares ~2,223 actor classes and the Oct-26 monster pack another
+644. Three hundred kills fragment across dozens of distinct class names, so
+every row is a single-digit count.
+
+Now grouped by `GetSpecies()` (`p_mobj.cpp:7509-7529`): the `Species` property
+when a mod sets one, otherwise a walk up the inheritance chain to the topmost
+ancestor that is still a monster. Engine-level, self-caching, no dependency.
+Uppercased, which also merges PB's inconsistent spelling - `CyberDemon` and
+`Cyberdemon` are ~40 classes between them. `profiles.txt` already relies on
+PB's Species for the same reason and documents the same casing problem.
+
+**Tags are deliberately not used.** The Oct-26 pack sets `Species` on 16 of
+644 classes and `Tag` on **none**, so a tag-first rule would have grouped
+nothing at all.
+
+**The row cap was the dominant cause, and it is archived.**
+`csh_tally_rows` is **6** in the live config, so only six types ever appeared
+however many died - and nothing on screen admitted it. Default raised 12 ->
+16, which reaches nobody who has played; the two fixes below are what actually
+bite.
+
+**Nothing reconciled.** `CaptureTally` now packs a final `OTHERS` cell with
+everything the cap left out, and `DrawKilled` puts the kill total in the
+heading - `KILLED 300`. The grid is visibly a breakdown of a number instead of
+six arbitrary figures.
+
+That also makes it self-diagnosing: if OTHERS is still huge, species grouping
+did not collapse much on that stack and the row cap wants raising. Worth
+knowing because **the walk cannot group PB monsters that descend directly from
+`Actor`** - §"shot states" records that `PB_Afrit` replaces the Cacodemon but
+descends from `Actor`, and for those `GetSpecies()` returns the class name and
+groups nothing. An offline reconstruction of the inheritance graph was too
+crude to predict the real group count, so the in-game OTHERS figure is the
+honest measurement.
 
 Not seen in play.
 

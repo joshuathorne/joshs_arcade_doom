@@ -257,7 +257,7 @@ class CSH_StatusScreen : DoomStatusScreen
 			}
 
 		// -------------------------------------------- right column: the dead
-		DrawKilled(f, cx + 40 * u, right, y, u);
+		DrawKilled(f, cx + 40 * u, right, y, u, sum[4].ToInt());
 
 		// ----------------------------------------------------------- footer
 		double fy = H - 112 * u;
@@ -292,7 +292,8 @@ class CSH_StatusScreen : DoomStatusScreen
 	// in the cvar, because the intermission has no actors left to ask and
 	// resolving a class name to a sprite here would mean reaching into play
 	// scope from a UI class.
-	private void DrawKilled(Font f, double lx, double rx, double y, double u)
+	private void DrawKilled(Font f, double lx, double rx, double y, double u,
+							int total)
 	{
 		if(csh_last_tally.Length() == 0) return;
 
@@ -300,7 +301,13 @@ class CSH_StatusScreen : DoomStatusScreen
 		csh_last_tally.Split(rows, "|");
 		if(rows.Size() == 0) return;
 
-		PText(f, "KILLED", lx, y, Font.CR_GRAY, 0.30 * u, false);
+		// The total goes in the heading. The grid is the top few species plus an
+		// OTHERS cell, so without the number to measure against, six rows of
+		// single digits out of three hundred kills just looked wrong.
+		String head = "KILLED";
+		if(total > 0) head = head .. "  " .. total;
+
+		PText(f, head, lx, y, Font.CR_GRAY, 0.30 * u, false);
 		y += f.GetHeight() * 0.30 * u + 14 * u;
 
 		double cellW = 142 * u;

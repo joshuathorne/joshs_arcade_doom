@@ -397,7 +397,7 @@ server bool		csh_set_records			= true;
 // level had started) and a column in the engine's tally (every figure stated
 // twice, in the engine's font).
 server int		csh_tally_page			= 1;	// 0 off, 1 first, 2 after
-server int		csh_tally_rows			= 12;
+server int		csh_tally_rows			= 16;
 server string	csh_last_tally			= "";
 
 // ----------------------------------------------------------- results screen
