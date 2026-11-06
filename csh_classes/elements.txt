@@ -1,0 +1,273 @@
+// ============================================================================
+//  Elemental statuses
+// ============================================================================
+//
+// A read-only layer over damage Project Brutality is already dealing. PB has
+// deep elemental machinery of its own - 174 Death.Fire states, 147 Death.Ice,
+// 235 Death.Plasma, 48 Death.Disintegrate, plus burning monster variants and
+// GZDoom poison on its acid pools - so this does NOT simulate burning or
+// freezing. Re-implementing any of that would double-dip damage and fight a
+// system that already works.
+//
+// What it does instead is watch the damage types go past, accumulate stacks per
+// element, and surface the result: an icon above the monster, a callout when a
+// status takes hold, and - the part that earns its place in this mod - scoring
+// for combining elements on one target.
+//
+// Corrosion is PB's "Disintegrate". Its acid grenades, acid drums, caustic
+// DTech rifle mode and acid pools all deal it:
+//
+//     PB_AcidGrenade          DamageType "Disintegrate"
+//     LiquidAcid              DamageType "Disintegrate" + PoisonDamage 4, 6
+//     AcidSpot                DamageType "Disintegrate"
+//     CausticGreenPlasmaBall  DamageType "Disintegrate"
+
+enum CSH_ElemType
+{
+	CSH_EL_FIRE,
+	CSH_EL_ICE,
+	CSH_EL_ELEC,
+	CSH_EL_ACID,
+
+	CSH_EL_COUNT
+}
+
+// Element combinations worth announcing.
+enum CSH_ElemCombo
+{
+	CSH_CB_NONE,
+	CSH_CB_SHATTER,		// something heavy into a frozen target
+	CSH_CB_INFERNO,		// fire piled onto fire
+	CSH_CB_OVERLOAD,	// electricity into a frozen target
+	CSH_CB_MELTDOWN,	// fire into a corroded target
+	CSH_CB_PRISM		// three or more elements held at once
+}
+
+// Finisher kinds. All of these arrive as A_Die(<type>) with a null source and
+// a null inflictor, so they can only be caught in WorldThingDamaged.
+enum CSH_FinisherKind
+{
+	CSH_FIN_NONE = -1,
+	CSH_FIN_EXECUTION,	// glory kill  - GloryKills add-on and PB alike
+	CSH_FIN_CRUCIBLE,	// GloryKills add-on energy sword
+	CSH_FIN_BLOODPUNCH,	// GloryKills add-on charged melee
+	CSH_FIN_FATALITY	// PB's own brutalities - by far the most common
+}
+
+class CSH_Finishers
+{
+	clearscope static int Classify(Name damageType)
+	{
+		if(damageType == 'Execution')  return CSH_FIN_EXECUTION;
+		if(damageType == 'Fatality')   return CSH_FIN_FATALITY;
+		if(damageType == 'Crucible')   return CSH_FIN_CRUCIBLE;
+		if(damageType == 'BloodPunch') return CSH_FIN_BLOODPUNCH;
+
+		// Case-insensitive fallback, since a mod on top may spell them freely.
+		String d = String.Format("%s", damageType);
+		d = d.MakeLower();
+
+		if(d == "execution")  return CSH_FIN_EXECUTION;
+		if(d == "fatality")   return CSH_FIN_FATALITY;
+		if(d == "crucible")   return CSH_FIN_CRUCIBLE;
+		if(d == "bloodpunch") return CSH_FIN_BLOODPUNCH;
+
+		return CSH_FIN_NONE;
+	}
+
+	clearscope static String GetGraphic(int k, int chain)
+	{
+		switch(k)
+		{
+			case CSH_FIN_CRUCIBLE:   return "Graphics/csh_crucible.png";
+			case CSH_FIN_BLOODPUNCH: return "Graphics/csh_bloodpunch.png";
+			case CSH_FIN_FATALITY:   return chain >= 5
+									  ? "Graphics/csh_ripandtear.png"
+									  : "Graphics/csh_brutality.png";
+		}
+		return chain >= 5 ? "Graphics/csh_ripandtear.png"
+						  : "Graphics/csh_glorykill.png";
+	}
+}
+
+class CSH_Elements
+{
+	// Damage type -> element.
+	//
+	// Compared as a lowercased string rather than as a Name because PB spells
+	// these inconsistently across DECORATE and ZScript ("Fire" / "fire",
+	// "Flames" / "flames"), and Name comparison is case sensitive.
+	clearscope static int Classify(Name damageType)
+	{
+		if(damageType == 'None') return -1;
+
+		String d = String.Format("%s", damageType);
+		d = d.MakeLower();
+
+		if(d.Length() == 0) return -1;
+
+		// Substrings for the distinctive stems, exact matches for the short
+		// ambiguous ones. Project Brutality names these inconsistently across
+		// DECORATE and ZScript, and a mod loaded on top can invent its own, so
+		// matching only an exact whitelist missed most of what actually lands.
+		// "ice" is checked exactly - as a substring it would catch slice,
+		// device, juice and police.
+		if(d.IndexOf("fire") >= 0 || d.IndexOf("burn") >= 0 ||
+		   d.IndexOf("flame") >= 0 || d.IndexOf("incinerat") >= 0 ||
+		   d.IndexOf("ignit") >= 0 || d.IndexOf("scorch") >= 0 ||
+		   d.IndexOf("lava") >= 0 || d.IndexOf("napalm") >= 0 ||
+		   d.IndexOf("hellfire") >= 0)
+			return CSH_EL_FIRE;
+
+		if(d == "ice" || d.IndexOf("freez") >= 0 || d.IndexOf("frost") >= 0 ||
+		   d.IndexOf("cryo") >= 0 || d.IndexOf("chill") >= 0 ||
+		   d.IndexOf("icebeam") >= 0 || d.IndexOf("iceexplosion") >= 0 ||
+		   d.IndexOf("icicle") >= 0 || d.IndexOf("glacier") >= 0)
+			return CSH_EL_ICE;
+
+		if(d.IndexOf("plasma") >= 0 || d.IndexOf("shock") >= 0 ||
+		   d.IndexOf("electr") >= 0 || d.IndexOf("lightn") >= 0 ||
+		   d.IndexOf("railgun") >= 0 || d.IndexOf("tesla") >= 0 ||
+		   d.IndexOf("volt") >= 0 || d == "stun")
+			return CSH_EL_ELEC;
+
+		if(d.IndexOf("acid") >= 0 || d.IndexOf("caustic") >= 0 ||
+		   d.IndexOf("corros") >= 0 || d.IndexOf("disintegrat") >= 0 ||
+		   d.IndexOf("toxic") >= 0 || d.IndexOf("venom") >= 0 ||
+		   d.IndexOf("poison") >= 0 || d.IndexOf("nukage") >= 0 ||
+		   d.IndexOf("slime") >= 0)
+			return CSH_EL_ACID;
+
+		return -1;
+	}
+
+	// Does this damage type count as a heavy blow for SHATTER purposes?
+	clearscope static bool IsConcussive(Name damageType)
+	{
+		String d = String.Format("%s", damageType);
+		d = d.MakeLower();
+
+		return (d.IndexOf("melee") >= 0 || d.IndexOf("explos") >= 0 ||
+				d == "kick" || d == "blast" || d == "extreme" ||
+				d == "stomp" || d == "trample" || d == "ssg" ||
+				d == "shrapnel" || d == "saw" || d == "cut");
+	}
+
+	clearscope static String GetName(int e)
+	{
+		switch(e)
+		{
+			case CSH_EL_FIRE: return "IGNITED";
+			case CSH_EL_ICE:  return "FROZEN";
+			case CSH_EL_ELEC: return "SHOCKED";
+			case CSH_EL_ACID: return "CORRODED";
+		}
+		return "";
+	}
+
+	clearscope static String GetIcon(int e, bool hot)
+	{
+		switch(e)
+		{
+			case CSH_EL_FIRE: return hot ? "Graphics/cshicon/csh_el_fireH.png"
+										 : "Graphics/cshicon/csh_el_fire.png";
+			case CSH_EL_ICE:  return hot ? "Graphics/cshicon/csh_el_iceH.png"
+										 : "Graphics/cshicon/csh_el_ice.png";
+			case CSH_EL_ELEC: return hot ? "Graphics/cshicon/csh_el_elecH.png"
+										 : "Graphics/cshicon/csh_el_elec.png";
+			case CSH_EL_ACID: return hot ? "Graphics/cshicon/csh_el_acidH.png"
+										 : "Graphics/cshicon/csh_el_acid.png";
+		}
+		return "";
+	}
+
+	clearscope static String GetCallout(int e)
+	{
+		switch(e)
+		{
+			case CSH_EL_FIRE: return "Graphics/csh_ignited.png";
+			case CSH_EL_ICE:  return "Graphics/csh_frozen.png";
+			case CSH_EL_ELEC: return "Graphics/csh_shocked.png";
+			case CSH_EL_ACID: return "Graphics/csh_corroded.png";
+		}
+		return "";
+	}
+
+	clearscope static int GetColor(int e)
+	{
+		switch(e)
+		{
+			case CSH_EL_FIRE: return Font.CR_ORANGE;
+			case CSH_EL_ICE:  return Font.CR_CYAN;
+			case CSH_EL_ELEC: return Font.CR_YELLOW;
+			case CSH_EL_ACID: return Font.CR_GREEN;
+		}
+		return Font.CR_UNTRANSLATED;
+	}
+
+	// ------------------------------------------------------------- combos
+	clearscope static String ComboName(int c)
+	{
+		switch(c)
+		{
+			case CSH_CB_SHATTER:  return "SHATTER";
+			case CSH_CB_INFERNO:  return "INFERNO";
+			case CSH_CB_OVERLOAD: return "OVERLOAD";
+			case CSH_CB_MELTDOWN: return "MELTDOWN";
+			case CSH_CB_PRISM:    return "PRISM";
+		}
+		return "";
+	}
+
+	clearscope static String ComboCallout(int c)
+	{
+		switch(c)
+		{
+			case CSH_CB_SHATTER:  return "Graphics/csh_shatter.png";
+			case CSH_CB_INFERNO:  return "Graphics/csh_inferno.png";
+			case CSH_CB_OVERLOAD: return "Graphics/csh_overload.png";
+			case CSH_CB_MELTDOWN: return "Graphics/csh_meltdown.png";
+			case CSH_CB_PRISM:    return "Graphics/csh_prism.png";
+		}
+		return "";
+	}
+
+	clearscope static int ComboScore(int c)
+	{
+		switch(c)
+		{
+			case CSH_CB_PRISM:    return 400;
+			case CSH_CB_MELTDOWN: return 260;
+			case CSH_CB_OVERLOAD: return 240;
+			case CSH_CB_SHATTER:  return 220;
+			case CSH_CB_INFERNO:  return 180;
+		}
+		return 0;
+	}
+
+	clearscope static int ComboColor(int c)
+	{
+		switch(c)
+		{
+			case CSH_CB_PRISM:    return Font.CR_PURPLE;
+			case CSH_CB_MELTDOWN: return Font.CR_GREEN;
+			case CSH_CB_OVERLOAD: return Font.CR_YELLOW;
+			case CSH_CB_SHATTER:  return Font.CR_CYAN;
+			case CSH_CB_INFERNO:  return Font.CR_FIRE;
+		}
+		return Font.CR_UNTRANSLATED;
+	}
+
+	clearscope static Sound ComboSting(int c)
+	{
+		switch(c)
+		{
+			case CSH_CB_PRISM:    return "csh/perfect";
+			case CSH_CB_MELTDOWN: return "csh/overkill";
+			case CSH_CB_OVERLOAD: return "csh/airshot";
+			case CSH_CB_SHATTER:  return "csh/backstab";
+			case CSH_CB_INFERNO:  return "csh/overkill";
+		}
+		return "";
+	}
+}

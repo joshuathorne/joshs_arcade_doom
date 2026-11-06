@@ -1,10 +1,12 @@
-Arcade Doom v 1.3
+Josh's Arcade Doom
 ---------------------------------
+
+A fork of AxeL Arcade DooM 1.2, itself built on Mikk's Critical Shots.
 
 Changelog:
 
-Version 1.3
------------
+Changes from AxeL Arcade DooM 1.2
+---------------------------------
 
 Hit accuracy
  - Head zones are now anchored to the monster (pos.z) instead of to the floor
@@ -76,6 +78,57 @@ Presentation
    backing panel sits under the block so it survives both pitch-black corridors
    and bright marble.
  - Floating score numbers gained the same outline and a punch on arrival.
+ - CSHARCADE, a generated font in the callout face, so the score, grade, chain
+   count and floating numbers are drawn in the same lettering as the popups
+   instead of in stock BIGFONT beside them. Glyphs are solid white with no
+   baked outline: the black ring is applied at draw time, which keeps it pure
+   black under any colour rather than letting GZDoom's translation tint it to
+   dark brown. See tools/make_font.py.
+ - Callouts are now a cluster, not a single graphic: a starburst behind the
+   word, the damage multiplier the shot actually earned tagged above it, and
+   the points it scored tagged below. Scoring is resolved before the callout
+   fires so the numbers are real rather than estimated.
+ - Grade promotions pop on screen with the same treatment.
+ - Much heavier randomisation. Callouts take a wide positional scatter, a
+   random resting tilt, a spin that unwinds as they settle, and a random size
+   variance; floating numbers drift sideways as they rise. Repeat hits throw
+   their indicators around instead of stacking them on one pixel.
+ - A chain cooldown ring, drawn as arc segments rather than a sprite sheet so
+   it stays smooth at any fill and any resolution. Sits at the crosshair by
+   default, unwinds as the chain times out and runs hot as it empties.
+
+Glory kills
+ - Executions are scored, on their own escalating chain. Hooked off the
+   "Execution" damage type, which both Project Brutality's native fatalities
+   and the GloryKills add-on raise via A_Die("Execution"). Inert if neither is
+   loaded, so nothing depends on them being installed.
+ - Not the "GloryKill" damage type, despite the name: that comes from the
+   add-on's GloryKillPuff actor, which its own notes confirm is never applied
+   by any code path.
+ - The add-on's Crucible and Blood Punch kills feed the same chain. GloryFire
+   is deliberately left out, being a burn that would tick the chain on every
+   scorched corpse.
+ - A deep execution chain graduates the callout from GLORY KILL to RIP AND
+   TEAR, and each execution in a chain lands bigger and scores more than the
+   last.
+ - Executions refresh and advance the shooting chain rather than being punished
+   by it. This matters: an execution animation runs for seconds, far longer
+   than the ~1.4s chain window, so without it every glory kill would break the
+   combo you were building and the two systems would fight each other.
+ - Execution chain milestones bank a reward, scaling with how deep the chain is.
+ - A_Die passes a null source and inflictor, so credit for an execution falls
+   through to the monster's own target.
+
+Chain rewards
+ - Crossing a chain tier banks a powerup rather than firing it, so the payoff
+   lands when you choose to spend it instead of when the counter happened to
+   tick. Bound to a key (V by default) through keyconf.txt, which routes to a
+   netevent - the only supported way for a keypress to reach play scope.
+ - The ladder runs x2 Overdrive, x3 Adrenaline, x4 Regen, x6 Invulnerability,
+   x8 Time Stop. Durations are short on purpose: these are bursts earned inside
+   a chain window measured in seconds, not floor pickups.
+ - The key spends the highest tier banked first, and says so when the bank is
+   empty rather than doing nothing silently.
 
 Scoring
  - Points per shot state and per kill, kills valued from monster toughness.
@@ -116,6 +169,12 @@ Based in Mikk Mini-mod...
 
 
 	Critical Shots - a mini-mod by Mikk.
+
+Elemental status icons:
+	Font Awesome 6 Free Solid - fire, snowflake, bolt, biohazard.
+	Icons CC BY 4.0, fonts SIL OFL 1.1. https://fontawesome.com
+	Rasterised from the OTF and recoloured into this mod's flat-fill /
+	heavy-outline treatment by tools/make_icons.py.
 
 Visual FX:
 	Hit Sparks 			-		Neoworm's Touhou Rips (https://forum.zdoom.org/viewtopic.php?f=37&t=15908&start=15)

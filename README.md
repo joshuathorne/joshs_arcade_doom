@@ -1,6 +1,6 @@
-# Arcade Doom 1.3
+# Josh's Arcade Doom
 
-A rework of AxeL Arcade DooM 1.2 (itself built on Mikk's *Critical Shots*) aimed
+A fork of AxeL Arcade DooM 1.2 (itself built on Mikk's *Critical Shots*) aimed
 at three things: making shots and shot calling actually accurate, adding more
 shot states, and adding an arcade scoring layer.
 
@@ -12,11 +12,11 @@ degrades cleanly to vanilla behaviour on anything else.
 Loads as a folder or as a pk3:
 
 ```
-uzdoom.exe -iwad DOOM2.WAD -file Project_Brutality.pk3 Axel_Arcade_Doom_1.3.pk3
+uzdoom.exe -iwad DOOM2.WAD -file Project_Brutality.pk3 joshs_arcade_doom.pk3
 ```
 
-Load it **after** your gameplay mod. Keep 1.2 unloaded — they define the same
-classes and will conflict.
+Load it **after** your gameplay mod. Keep AxeL Arcade DooM 1.2 unloaded — they
+define the same classes and will conflict.
 
 ## What changed, and why
 
@@ -95,8 +95,67 @@ if you want them back. The original art's `HEADSHOOT` spelling is corrected.
   cut through Doom's and PB's heavier weapon audio instead of adding weight.
 - **Hitmarkers** finally work — the mod shipped `HITMARKR.png` and a
   `csh_Hitmarker` class, but the draw code was commented out. Gold on a kill.
-- **Rank-ups** play a fanfare when they happen, rather than at level end where
-  the cue would play into the intermission wipe.
+- **Rank-ups** pop on screen with a fanfare when they happen, rather than at
+  level end where the cue would play into the intermission wipe.
+- **CSHARCADE**, a generated font in the callout face (`tools/make_font.py`), so
+  the score, grade, chain count and floating numbers are drawn in the same
+  lettering as the popups. Glyphs are solid white with **no baked outline** — the
+  black ring is applied at draw time, which keeps it pure black under any colour
+  instead of letting GZDoom's translation tint it to dark brown.
+- **Callouts are a cluster**, not one graphic: starburst behind the word, the
+  damage multiplier the shot earned tagged above, the points it scored below.
+  Scoring resolves *before* the callout fires, so those numbers are real.
+- **Heavy randomisation** — wide positional scatter, random resting tilt, a spin
+  that unwinds as the pop settles, random size variance, and sideways drift on
+  floating numbers. Repeat hits throw their indicators around rather than
+  stacking them on one pixel.
+- **Chain cooldown ring** at the crosshair, drawn as arc segments via
+  `Screen.DrawThickLine` so it stays smooth at any fill fraction and resolution.
+  Unwinds as the chain times out and runs hot as it empties.
+
+### Glory kills
+
+Executions are scored on their own escalating chain, hooked off the **`Execution`
+damage type** — raised by `A_Die("Execution")` in both Project Brutality's native
+fatalities and the GloryKills add-on's `PB_ExecuteGK()`. Inert if you run
+neither, so nothing here depends on them.
+
+Not the `GloryKill` damage type, despite the name — that comes from the add-on's
+`GloryKillPuff`, which its own notes confirm is never applied by any code path.
+The add-on's **Crucible** and **Blood Punch** kills feed the same chain;
+`GloryFire` is left out, being a burn that would tick the chain on every
+scorched corpse.
+
+- Each execution in a chain lands bigger and scores more than the last.
+- A deep chain graduates the callout from **GLORY KILL** to **RIP AND TEAR**.
+- Chain milestones bank a reward, scaling with depth.
+- **Executions refresh and advance the shooting chain** rather than being
+  punished by it. This is the important one: an execution animation runs for
+  seconds, far longer than the ~1.4s chain window, so without it every glory
+  kill would break the combo you were building and the two systems would fight
+  each other. Toggleable, but on by default for that reason.
+
+Credit note: `A_Die` passes a null source *and* inflictor, so credit falls
+through to the monster's own target.
+
+### Chain rewards
+
+Crossing a chain tier **banks** a powerup rather than firing it, so the payoff
+lands when you choose to spend it. Bound to **V** by default (Options → Josh's
+Arcade Doom → Controls).
+
+| Tier | Reward | Duration |
+|---|---|---|
+| x2 | Overdrive (quad damage) | 10s |
+| x3 | Adrenaline (speed) | 18s |
+| x4 | Regen | 20s |
+| x6 | Invulnerability | 8s |
+| x8 | Time Stop | 6s |
+
+The key spends the highest tier banked first. Durations are short on purpose —
+these are bursts earned inside a chain window measured in seconds, not the
+minute-long powerups you pick up off the floor. There's a *Spend Automatically*
+option if you'd rather not manage them.
 
 ### Scoring
 
@@ -145,17 +204,28 @@ fixes it — but you can compensate:
 ## Menu map
 
 ```
-Options → Arcade Doom Menu
-  ├── Critical Hits      multipliers, counter window, stagger, perfect counters
-  ├── Headshots          multipliers, gibs, splash exclusion
-  ├── Backstabs          unchanged from 1.2
-  ├── Situational Shots  airshot / range / overkill / revenge, multiplier cap
-  ├── Scoring & Combo    chain window, break-on-damage, callouts, floaters
-  ├── Score HUD          corner, scale, backing panel, callout position
-  ├── Presentation       callout art, sting volume, mult pops, hitmarkers
-  ├── Records            print to console, clear all
-  └── Hit Zone Tuning    width, height bias, diagnostic readout
+Options → Josh's Arcade Doom
+  │  quick toggles: scoring, callouts, HUD, hitmarkers, chain rewards
+  │
+  ├─ Shot states
+  │   ├── Critical Hits & Counters  multipliers, counter window, perfect
+  │   ├── Headshots                 multipliers, gibs, splash exclusion
+  │   ├── Backstabs                 unchanged from 1.2
+  │   └── Situational Shots         airshot / range / overkill / revenge
+  ├─ Arcade layer
+  │   ├── Scoring & Chain           chain window, break-on-damage, floaters
+  │   ├── Chain Rewards             the powerup ladder, bank size, auto-spend
+  │   ├── Glory Kills               scoring, chain window, chain-hold
+  │   ├── Presentation              callout art, stings, tags, scatter, pops
+  │   └── Score HUD                 corner, scale, panel, cooldown ring
+  └─ Setup
+      ├── Controls                  the powerup key, records key
+      ├── Aim & Hit Zones           width, height bias, diagnostic readout
+      └── Records                   print to console, clear all
 ```
+
+The top level carries the five switches worth reaching without digging; each is
+repeated in its own submenu next to the detail it belongs to.
 
 ## Testing status
 
@@ -191,7 +261,8 @@ csh_classes/
   SBS/                        Lewisk3's HUD projection  (unchanged)
   compat/                     per-mod puff fixes        (unchanged)
 tools/
-  make_callouts.py            generates the callout + multiplier art
+  make_callouts.py            generates the callout + multiplier art, starburst
+  make_font.py                generates CSHARCADE + fontdefs.txt
   make_sounds.py              generates the arcade sound set
 ```
 

@@ -157,6 +157,51 @@ class CSH_UIEffects : EventHandler
 	ui double prevMS;
 	ui double dT;
 	
+	// Rotating slot index for CSH_Feedback.Scatter, so consecutive popups are
+	// placed apart from each other instead of being left to chance.
+	int scatterSeq;
+
+	play static int NextScatterSlot()
+	{
+		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
+		if(!handler) return 0;
+
+		handler.scatterSeq = (handler.scatterSeq + 1) & 0x3FFF;
+		return handler.scatterSeq;
+	}
+
+	// Retire the oldest effects of a type until at most `keep` remain.
+	//
+	// Spreading popups stops them stacking on one spot, but it does not stop
+	// there being twenty of them. A hard ceiling on how many callouts can be
+	// alive at once is the only thing that actually bounds the noise during a
+	// busy fight.
+	play static void CapEffects(class<UIEffect> type, int keep)
+	{
+		if(keep < 1) return;
+
+		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
+		if(!handler) return;
+
+		int alive = 0;
+		for(int i = handler.effects.Size() - 1; i >= 0; i--)
+		{
+			let fx = handler.effects[i];
+			if(fx && fx.GetClass() == type) alive++;
+		}
+
+		// The list is append-ordered, so the oldest of the type come first.
+		for(int i = 0; i < handler.effects.Size() && alive > keep; i++)
+		{
+			let fx = handler.effects[i];
+			if(fx && fx.GetClass() == type)
+			{
+				fx.Destroy();
+				alive--;
+			}
+		}
+	}
+
 	// Lets other classes add an effect to the list. Pushing into `effects`
 	// through a handler reference from outside this class is rejected as a
 	// write to a readonly struct, so it has to be done in here.

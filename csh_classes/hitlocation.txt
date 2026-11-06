@@ -18,6 +18,7 @@ enum CSH_ShotState
 	CSH_LONGSHOT	= 1 << 6,
 	CSH_OVERKILL	= 1 << 7,
 	CSH_REVENGE		= 1 << 8,
+	CSH_GLORYKILL	= 1 << 9,
 }
 
 struct CSH_HitInfo
@@ -141,21 +142,22 @@ class CSH_ShotStates
 	//
 	// This is a switch rather than a static const array because ZScript will
 	// not read a static const array from inside a static function.
-	const TIER_COUNT = 9;
+	const TIER_COUNT = 10;
 
 	clearscope static int TierAt(int i)
 	{
 		switch(i)
 		{
-			case 0: return CSH_PERFECT;
-			case 1: return CSH_BACKSTAB;
-			case 2: return CSH_OVERKILL;
-			case 3: return CSH_HEADSHOT;
-			case 4: return CSH_CRITICAL;
-			case 5: return CSH_REVENGE;
-			case 6: return CSH_AIRSHOT;
-			case 7: return CSH_LONGSHOT;
-			case 8: return CSH_POINTBLANK;
+			case 0: return CSH_GLORYKILL;
+			case 1: return CSH_PERFECT;
+			case 2: return CSH_BACKSTAB;
+			case 3: return CSH_OVERKILL;
+			case 4: return CSH_HEADSHOT;
+			case 5: return CSH_CRITICAL;
+			case 6: return CSH_REVENGE;
+			case 7: return CSH_AIRSHOT;
+			case 8: return CSH_LONGSHOT;
+			case 9: return CSH_POINTBLANK;
 		}
 		return CSH_NONE;
 	}
@@ -174,6 +176,7 @@ class CSH_ShotStates
 	{
 		switch(bit)
 		{
+			case CSH_GLORYKILL:		return "GLORY KILL!";
 			case CSH_PERFECT:		return "PERFECT!";
 			case CSH_BACKSTAB:		return "BACKSTAB!";
 			case CSH_OVERKILL:		return "OVERKILL!";
@@ -191,6 +194,7 @@ class CSH_ShotStates
 	{
 		switch(bit)
 		{
+			case CSH_GLORYKILL:		return Font.CR_ORANGE;
 			case CSH_PERFECT:		return Font.CR_FIRE;
 			case CSH_BACKSTAB:		return Font.CR_PURPLE;
 			case CSH_OVERKILL:		return Font.CR_RED;
@@ -208,6 +212,7 @@ class CSH_ShotStates
 	{
 		switch(bit)
 		{
+			case CSH_GLORYKILL:		return 300;
 			case CSH_PERFECT:		return 250;
 			case CSH_BACKSTAB:		return 200;
 			case CSH_OVERKILL:		return 150;
@@ -231,6 +236,7 @@ class CSH_ShotStates
 		{
 			case CSH_HEADSHOT:		return "Graphics/Headshot.png";
 			case CSH_CRITICAL:		return "Graphics/Critical.png";
+			case CSH_GLORYKILL:		return "Graphics/csh_glorykill.png";
 			case CSH_PERFECT:		return "Graphics/csh_perfect.png";
 			case CSH_BACKSTAB:		return "Graphics/csh_backstab.png";
 			case CSH_OVERKILL:		return "Graphics/csh_overkill.png";
@@ -248,6 +254,7 @@ class CSH_ShotStates
 	{
 		switch(bit)
 		{
+			case CSH_GLORYKILL:		return "csh/overkill";
 			case CSH_PERFECT:		return "csh/perfect";
 			case CSH_BACKSTAB:		return "csh/backstab";
 			case CSH_OVERKILL:		return "csh/overkill";
@@ -266,6 +273,7 @@ class CSH_ShotStates
 	{
 		switch(bit)
 		{
+			case CSH_GLORYKILL:		return Color(100, 255, 140, 0);
 			case CSH_PERFECT:		return Color(90, 255, 230, 90);
 			case CSH_BACKSTAB:		return Color(80, 200, 90, 255);
 			case CSH_OVERKILL:		return Color(90, 255, 90, 20);
@@ -284,6 +292,7 @@ class CSH_ShotStates
 	{
 		switch(bit)
 		{
+			case CSH_GLORYKILL:		return 2.1;
 			case CSH_PERFECT:		return 2.0;
 			case CSH_OVERKILL:		return 1.9;
 			case CSH_BACKSTAB:		return 1.8;

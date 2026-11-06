@@ -1,0 +1,208 @@
+// ============================================================================
+//  Chain rewards - powerups banked by climbing the multiplier
+// ============================================================================
+//
+// Crossing a chain tier banks a charge rather than firing immediately. Holding
+// a reward until you choose to spend it is the whole point: it turns a combo
+// from something that just scores into something you spend, and it means the
+// payoff lands when you need it instead of when the counter happened to tick.
+//
+// Bound to a key through keyconf.txt, which routes to a netevent - the only
+// supported way for a keypress to reach play scope.
+//
+// Durations are deliberately short. These are bursts earned inside a chain
+// window measured in seconds, not the minute-long powerups you pick up off the
+// floor, and Project Brutality is already generous with those.
+
+// The reward catalogue. Each chain tier picks one of these from the menu, so
+// the ladder is yours to set rather than mine.
+//
+// The sphere and pickup entries use the vanilla class names on purpose. Project
+// Brutality replaces those items where they are *placed in a map*, but the base
+// classes always exist and behave predictably when handed straight to the
+// player, which is what matters here. PB's own PB_SoulSphereSpawner and friends
+// are spawners, not pickups, so they are not usable for this.
+enum CSH_PowerType
+{
+	CSH_PWR_NONE,
+	CSH_PWR_DAMAGE,
+	CSH_PWR_SPEED,
+	CSH_PWR_REGEN,
+	CSH_PWR_INVULN,
+	CSH_PWR_FREEZE,
+	CSH_PWR_SOUL,
+	CSH_PWR_MEGA,
+	CSH_PWR_BERSERK,
+	CSH_PWR_INVIS,
+	CSH_PWR_BACKPACK,
+	CSH_PWR_INFRARED,
+	CSH_PWR_RADSUIT,
+	CSH_PWR_MEDIKIT,
+	CSH_PWR_ARMOR,
+	CSH_PWR_BLUEARMOR,
+
+	CSH_PWR_COUNT
+}
+
+// ------------------------------------------------------------- the powerups
+class CSH_Power_Damage : PowerDamage
+{
+	Default
+	{
+		Powerup.Duration -10;
+		Powerup.Color "ff 60 00", 0.25;
+	}
+}
+
+class CSH_Power_Speed : PowerSpeed
+{
+	Default
+	{
+		Powerup.Duration -18;
+		Speed 1.6;
+		Powerup.Color "00 d0 ff", 0.15;
+	}
+}
+
+class CSH_Power_Regen : PowerRegeneration
+{
+	Default
+	{
+		Powerup.Duration -20;
+		Powerup.Strength 6;
+		Powerup.Color "00 ff 60", 0.15;
+	}
+}
+
+class CSH_Power_Invuln : PowerInvulnerable
+{
+	Default
+	{
+		Powerup.Duration -8;
+	}
+}
+
+class CSH_Power_Freeze : PowerTimeFreezer
+{
+	Default
+	{
+		Powerup.Duration -6;
+	}
+}
+
+// ---------------------------------------------------------------- the givers
+// AUTOACTIVATE means handing one of these to the player fires it on the spot,
+// which is what spending a charge should do.
+class CSH_Give_Base : PowerupGiver
+{
+	Default
+	{
+		Inventory.MaxAmount 0;
+		Inventory.PickupMessage "";
+		+INVENTORY.AUTOACTIVATE;
+		+INVENTORY.ALWAYSPICKUP;
+		+INVENTORY.UNDROPPABLE;
+		+INVENTORY.UNTOSSABLE;
+		+INVENTORY.QUIET;
+	}
+}
+
+class CSH_Give_Damage : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Damage"; } }
+class CSH_Give_Speed  : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Speed"; } }
+class CSH_Give_Regen  : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Regen"; } }
+class CSH_Give_Invuln : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Invuln"; } }
+class CSH_Give_Freeze : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Freeze"; } }
+
+// ------------------------------------------------------------- the registry
+class CSH_Powers
+{
+	// Which tier of the chain banks which reward. The ladder runs from a damage
+	// burst you will get often to a time stop you will almost never see.
+	// Ranges rather than exact values, because the multiplier is open-ended -
+	// it does not stop at x8 and will not always land on a named rung.
+	// Which reward a tier grants, read from the menu rather than hardcoded.
+	clearscope static int ForTier(int mult)
+	{
+		if(mult < 2) return CSH_PWR_NONE;
+
+		int sel;
+		if(mult < 3)      sel = csh_pwr_tier2;
+		else if(mult < 4) sel = csh_pwr_tier3;
+		else if(mult < 6) sel = csh_pwr_tier4;
+		else if(mult < 8) sel = csh_pwr_tier6;
+		else              sel = csh_pwr_tier8;
+
+		return clamp(sel, 0, CSH_PWR_COUNT - 1);
+	}
+
+	clearscope static String GiverClass(int t)
+	{
+		switch(t)
+		{
+			case CSH_PWR_DAMAGE:	return "CSH_Give_Damage";
+			case CSH_PWR_SPEED:		return "CSH_Give_Speed";
+			case CSH_PWR_REGEN:		return "CSH_Give_Regen";
+			case CSH_PWR_INVULN:	return "CSH_Give_Invuln";
+			case CSH_PWR_FREEZE:	return "CSH_Give_Freeze";
+
+			// Handed over directly; all of these autoactivate on pickup.
+			case CSH_PWR_SOUL:		return "Soulsphere";
+			case CSH_PWR_MEGA:		return "Megasphere";
+			case CSH_PWR_BERSERK:	return "Berserk";
+			case CSH_PWR_INVIS:		return "BlurSphere";
+			case CSH_PWR_BACKPACK:	return "Backpack";
+			case CSH_PWR_INFRARED:	return "Infrared";
+			case CSH_PWR_RADSUIT:	return "RadSuit";
+			case CSH_PWR_MEDIKIT:	return "Medikit";
+			case CSH_PWR_ARMOR:		return "GreenArmor";
+			case CSH_PWR_BLUEARMOR:	return "BlueArmor";
+		}
+		return "";
+	}
+
+	clearscope static String GetName(int t)
+	{
+		switch(t)
+		{
+			case CSH_PWR_DAMAGE:	return "OVERDRIVE";
+			case CSH_PWR_SPEED:		return "ADRENALINE";
+			case CSH_PWR_REGEN:		return "REGEN";
+			case CSH_PWR_INVULN:	return "INVULN";
+			case CSH_PWR_FREEZE:	return "TIME STOP";
+			case CSH_PWR_SOUL:		return "SOUL SPHERE";
+			case CSH_PWR_MEGA:		return "MEGASPHERE";
+			case CSH_PWR_BERSERK:	return "RAGE";
+			case CSH_PWR_INVIS:		return "INVISIBILITY";
+			case CSH_PWR_BACKPACK:	return "BACKPACK";
+			case CSH_PWR_INFRARED:	return "LIGHT AMP";
+			case CSH_PWR_RADSUIT:	return "RAD SUIT";
+			case CSH_PWR_MEDIKIT:	return "MEDIKIT";
+			case CSH_PWR_ARMOR:		return "ARMOR";
+			case CSH_PWR_BLUEARMOR:	return "BLUE ARMOR";
+		}
+		return "";
+	}
+
+	clearscope static int GetColor(int t)
+	{
+		switch(t)
+		{
+			case CSH_PWR_DAMAGE:	return Font.CR_ORANGE;
+			case CSH_PWR_SPEED:		return Font.CR_CYAN;
+			case CSH_PWR_REGEN:		return Font.CR_GREEN;
+			case CSH_PWR_INVULN:	return Font.CR_GOLD;
+			case CSH_PWR_FREEZE:	return Font.CR_FIRE;
+			case CSH_PWR_SOUL:		return Font.CR_BLUE;
+			case CSH_PWR_MEGA:		return Font.CR_WHITE;
+			case CSH_PWR_BERSERK:	return Font.CR_RED;
+			case CSH_PWR_INVIS:		return Font.CR_PURPLE;
+			case CSH_PWR_BACKPACK:	return Font.CR_BROWN;
+			case CSH_PWR_INFRARED:	return Font.CR_YELLOW;
+			case CSH_PWR_RADSUIT:	return Font.CR_GREEN;
+			case CSH_PWR_MEDIKIT:	return Font.CR_BRICK;
+			case CSH_PWR_ARMOR:		return Font.CR_GREEN;
+			case CSH_PWR_BLUEARMOR:	return Font.CR_LIGHTBLUE;
+		}
+		return Font.CR_UNTRANSLATED;
+	}
+}

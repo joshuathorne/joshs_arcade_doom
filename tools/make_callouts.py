@@ -94,16 +94,41 @@ CALLOUTS = {
     "csh_pointblank": ("POINT BLANK!!", (0, 255, 142)),
     "csh_longshot":   ("LONG SHOT!!!",  (74, 146, 255)),
     "csh_revenge":    ("REVENGE!!!",    (255, 0, 122)),
+
+    # Glory kills. Hooked off the "Execution" damage type, which both Project
+    # Brutality's native fatalities and the GloryKills add-on use.
+    "csh_glorykill":  ("GLORY KILL!!",  (255, 120, 0)),
+    "csh_ripandtear": ("RIP AND TEAR!", (255, 40, 40)),
+
+    # The GloryKills add-on's other execution-class kills, which feed the same
+    # chain. Documented in its AGENTS.md damage-type table.
+    "csh_crucible":   ("CRUCIBLE!!!",   (90, 220, 255)),
+    "csh_bloodpunch": ("BLOOD PUNCH!",  (255, 60, 90)),
+    "csh_brutality":  ("BRUTALITY!!!",  (255, 30, 30)),
+    "csh_newrecord":  ("NEW RECORD!!",  (255, 215, 0)),
+
+    # GloryKills equipment launcher.
+    "csh_flamebelch": ("FLAME BELCH!",  (255, 140, 0)),
+    "csh_icebomb":    ("ICE BOMB!!!",   (120, 225, 255)),
+
+    # Elemental status procs and the combos between them. Hooked off the
+    # damage types Project Brutality already deals.
+    "csh_ignited":    ("IGNITED!!!",    (255, 118, 10)),
+    "csh_frozen":     ("FROZEN!!!",     (90, 215, 255)),
+    "csh_shocked":    ("SHOCKED!!!",    (255, 232, 40)),
+    "csh_corroded":   ("CORRODED!!!",   (140, 255, 40)),
+
+    "csh_shatter":    ("SHATTER!!!",    (190, 245, 255)),
+    "csh_inferno":    ("INFERNO!!!",    (255, 70, 0)),
+    "csh_overload":   ("OVERLOAD!!!",   (255, 255, 120)),
+    "csh_meltdown":   ("MELTDOWN!!!",   (190, 255, 0)),
+    "csh_prism":      ("PRISM!!!",      (235, 120, 255)),
 }
 
-# Combo multipliers escalate in heat.
-MULTS = {
-    2: (120, 255, 60),
-    3: (255, 232, 0),
-    4: (255, 150, 0),
-    6: (255, 48, 0),
-    8: (255, 0, 160),
-}
+# No multiplier art. The chain multiplier is open-ended - it keeps climbing
+# with the chain rather than stopping at x8 - so there is no finite set of
+# graphics that could cover it. The pop is drawn as text in CSHARCADE instead,
+# which is the same face these graphics are generated from.
 
 EXTRA = {
     "csh_combobreak": ("CHAIN LOST", (150, 150, 160)),
@@ -120,16 +145,6 @@ def main():
         img.save(p)
         made.append((name, img.getbbox()))
 
-    for m, col in MULTS.items():
-        # Multipliers are the loudest thing on screen when a chain climbs,
-        # so they get the full height of the canvas rather than the word band.
-        img = render("x%d" % m, col, stroke=7, band_h=124, max_pt=200)
-        p = os.path.join(OUT, "csh_mult%d.png" % m)
-        img.save(p)
-        made.append(("csh_mult%d" % m, img.getbbox()))
-
-    make_extras()
-
     for n, bb in made:
         print("%-20s %s" % (n, bb))
     print("%d graphics written to %s" % (len(made), os.path.normpath(OUT)))
@@ -137,45 +152,7 @@ def main():
 
 
 
-# ---------------------------------------------------------------- starburst
-def make_burst(path, spikes=12, outer=104, inner=66, jag=0.86):
-    """
-    Comic-book impact starburst, drawn white so it can be tinted per state.
 
-    Sits behind a callout at low alpha. Alternating long and short spikes with a
-    little per-point jitter keep it from reading as a tidy gear.
-    """
-    import math, random as _r
-    _r.seed(0xB0054)
-
-    SSB = 4
-    size = 256
-    img = Image.new("RGBA", (size * SSB, size * SSB), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    c = size * SSB / 2
-
-    pts = []
-    for i in range(spikes * 2):
-        ang = (i / (spikes * 2)) * 2 * math.pi
-        if i % 2 == 0:
-            rad = outer * SSB * _r.uniform(0.86, 1.0)
-        else:
-            rad = inner * SSB * _r.uniform(jag, 1.0)
-        pts.append((c + math.cos(ang) * rad, c + math.sin(ang) * rad))
-
-    # A thin edge only. A heavy one eats the spikes, which are narrow at the
-    # tip, and the whole shape reads as a black gear instead of a flash.
-    d.polygon(pts, fill=(255, 255, 255, 255),
-              outline=(0, 0, 0, 255), width=2 * SSB)
-
-    img = img.resize((size, size), Image.LANCZOS)
-    img.save(path)
-    return img.getbbox()
-
-
-def make_extras():
-    bb = make_burst(os.path.join(OUT, "csh_burst.png"))
-    print("%-20s %s" % ("csh_burst", bb))
 
 
 if __name__ == "__main__":

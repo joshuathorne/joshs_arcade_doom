@@ -38,6 +38,16 @@ class CSH_PlayerScore
 	int		rankIndex;		// highest grade reached so far this map
 	int		rankFlash;
 
+	// Powerups banked by climbing the chain, spent with a bound key.
+	int		powerBank[CSH_PWR_COUNT];
+	int		powerFlash;
+
+	// Glory kill chain, tracked separately from the shooting chain because it
+	// runs on a much slower clock - an execution animation is seconds long.
+	int		gkChain;
+	int		gkBest;
+	double	gkTimer;
+
 	void ResetMap()
 	{
 		score = 0;
@@ -57,6 +67,30 @@ class CSH_PlayerScore
 		lastGainTic = 0;
 		rankIndex = 0;
 		rankFlash = 0;
+		powerFlash = 0;
+		gkChain = 0;
+		gkBest = 0;
+		gkTimer = 0;
+
+		for(int i = 0; i < CSH_PWR_COUNT; i++) powerBank[i] = 0;
+	}
+
+	// Best thing currently banked, or -1 for nothing. Highest tier first, so
+	// the key always spends the most valuable charge.
+	int BestBanked() const
+	{
+		for(int i = CSH_PWR_COUNT - 1; i >= 0; i--)
+		{
+			if(powerBank[i] > 0) return i;
+		}
+		return -1;
+	}
+
+	int TotalBanked() const
+	{
+		int n = 0;
+		for(int i = 0; i < CSH_PWR_COUNT; i++) n += powerBank[i];
+		return n;
 	}
 }
 
@@ -66,9 +100,20 @@ class CSH_ScoreHandler : EventHandler
 
 	int		mapPar;			// total point value of everything that spawned
 	int		mapHighScore;	// best previous run on this map, read once at load
+	String	mapHighRank;	// and the grade that run earned
+	bool	recordBeaten;	// has this run already passed it?
+	bool	recordDirty;	// a commit is owed
+	int		lastCommitTic;
 	int		lastGained;		// for the HUD's "+N" flash
 	int		lastStates;
 	int		lastGainedTime;
+
+	// GloryKills equipment launcher. Resolved once rather than by name each
+	// tick, so this costs nothing and simply stays null without the add-on.
+	class<Inventory>	gkFlameReady;
+	class<Inventory>	gkIceReady;
+	int					prevFlameReady[MAXPLAYERS];
+	int					prevIceReady[MAXPLAYERS];
 
 	clearscope static CSH_ScoreHandler Get()
 	{
@@ -79,6 +124,47 @@ class CSH_ScoreHandler : EventHandler
 	{
 		for(int i = 0; i < MAXPLAYERS; i++)
 			scores[i] = new("CSH_PlayerScore");
+
+		// Looked up by name at runtime, not cast from a literal: a literal cast
+		// is resolved at compile time, so naming a class the add-on owns would
+		// make this mod fail to load without it. Null here simply means the
+		// GloryKills add-on is absent, and the checks below skip.
+		gkFlameReady = FindOptionalInv('FlameBelchReady');
+		gkIceReady = FindOptionalInv('IceBombReady');
+	}
+
+	// Resolve a class another mod owns, without a compile-time dependency on it.
+	private static class<Inventory> FindOptionalInv(Name want)
+	{
+		for(int i = 0; i < AllClasses.Size(); i++)
+		{
+			if(AllClasses[i].GetClassName() == want)
+				return (class<Inventory>)(AllClasses[i]);
+		}
+		return null;
+	}
+
+	// Flame Belch and Ice Bomb both work by taking a readiness token when
+	// fired, so the moment of use is that token going from present to absent.
+	private void CheckEquipment(int i, Actor mo)
+	{
+		if(!csh_equip_callouts || !mo) return;
+
+		if(gkFlameReady)
+		{
+			int now = mo.CountInv(gkFlameReady);
+			if(prevFlameReady[i] > 0 && now == 0)
+				CSH_Feedback.Equipment(mo, 0);
+			prevFlameReady[i] = now;
+		}
+
+		if(gkIceReady)
+		{
+			int now = mo.CountInv(gkIceReady);
+			if(prevIceReady[i] > 0 && now == 0)
+				CSH_Feedback.Equipment(mo, 1);
+			prevIceReady[i] = now;
+		}
 	}
 
 	clearscope CSH_PlayerScore GetScore(int pnum)
@@ -91,50 +177,98 @@ class CSH_ScoreHandler : EventHandler
 	// Thresholds are deliberately low because the chain window is short: with a
 	// ~1.4 second lapse you only hold a high multiplier by keeping up a steady
 	// stream of hits, so the tiers have to be reachable inside that pressure.
+	// Named tiers up to x8, then open-ended growth.
+	//
+	// The early rungs are hand-placed because they are the ones you feel: x2
+	// almost immediately, x8 as a real achievement. Past that the multiplier
+	// just keeps climbing with the chain, so a chain that never breaks is worth
+	// chasing into the hundreds rather than flattening out at a ceiling.
 	clearscope static int ComboMult(int combo)
 	{
 		if(!csh_combo_enabled) return 1;
-		if(combo >= 40) return 8;
-		if(combo >= 25) return 6;
-		if(combo >= 15) return 4;
-		if(combo >= 8)  return 3;
-		if(combo >= 4)  return 2;
-		return 1;
+
+		int m;
+		if(combo >= 40)     m = 8 + ((combo - 40) / max(1, csh_combo_growth));
+		else if(combo >= 25) m = 6;
+		else if(combo >= 15) m = 4;
+		else if(combo >= 8)  m = 3;
+		else if(combo >= 3)  m = 2;
+		else                 m = 1;
+
+		return min(m, max(2, csh_combo_maxmult));
 	}
 
+	// Which multipliers are loud enough to announce.
+	//
+	// Every integer step would be constant noise once the chain is long, so
+	// the spacing opens up as the number grows: every rung to x10, every fifth
+	// to x50, every twenty-fifth beyond.
+	clearscope static bool IsMilestone(int m)
+	{
+		if(m < 2) return false;
+		if(m <= 10) return true;
+		if(m <= 50) return (m % 5) == 0;
+		return (m % 25) == 0;
+	}
+
+	// The grade ladder.
+	//
+	// Graded on score against the map's own par, so it self-calibrates to size.
+	// The top of the ladder is deliberately absurd: with an open-ended chain
+	// multiplier a long flawless run can reach many times par, and there should
+	// still be something left to climb towards when it does.
 	clearscope static String RankFor(int score, int par)
 	{
 		if(par <= 0) return "-";
 
 		double r = double(score) / double(par);
 
-		if(r >= 3.0) return "SS";
-		if(r >= 2.0) return "S";
-		if(r >= 1.4) return "A";
-		if(r >= 0.9) return "B";
-		if(r >= 0.5) return "C";
+		if(r >= 35.0) return "OMEGA";
+		if(r >= 25.0) return "APOCALYPSE";
+		if(r >= 18.0) return "ANNIHILATOR";
+		if(r >= 13.0) return "DEMIGOD";
+		if(r >= 9.0)  return "WARLORD";
+		if(r >= 6.5)  return "SLAYER";
+		if(r >= 4.5)  return "SSS";
+		if(r >= 3.0)  return "SS";
+		if(r >= 2.0)  return "S";
+		if(r >= 1.4)  return "A";
+		if(r >= 0.9)  return "B";
+		if(r >= 0.5)  return "C";
 		return "D";
 	}
 
-	// D C B A S SS, as an ordinal, so the HUD can tell when a grade improves.
+	// The ladder as an ordinal, so the HUD can tell when a grade improves.
 	clearscope static int RankIndex(String rank)
 	{
-		if(rank == "SS") return 6;
-		if(rank == "S")  return 5;
-		if(rank == "A")  return 4;
-		if(rank == "B")  return 3;
-		if(rank == "C")  return 2;
-		if(rank == "D")  return 1;
+		if(rank == "OMEGA")       return 13;
+		if(rank == "APOCALYPSE")  return 12;
+		if(rank == "ANNIHILATOR") return 11;
+		if(rank == "DEMIGOD")     return 10;
+		if(rank == "WARLORD")     return 9;
+		if(rank == "SLAYER")      return 8;
+		if(rank == "SSS")         return 7;
+		if(rank == "SS")          return 6;
+		if(rank == "S")           return 5;
+		if(rank == "A")           return 4;
+		if(rank == "B")           return 3;
+		if(rank == "C")           return 2;
+		if(rank == "D")           return 1;
 		return 0;
 	}
 
 	clearscope static int RankColor(String rank)
 	{
-		if(rank == "SS") return Font.CR_FIRE;
-		if(rank == "S")  return Font.CR_GOLD;
-		if(rank == "A")  return Font.CR_GREEN;
-		if(rank == "B")  return Font.CR_CYAN;
-		if(rank == "C")  return Font.CR_UNTRANSLATED;
+		int i = RankIndex(rank);
+
+		if(i >= 12) return Font.CR_PURPLE;	// Apocalypse, Omega
+		if(i >= 10) return Font.CR_WHITE;	// Demigod, Annihilator
+		if(i >= 8)  return Font.CR_FIRE;	// Slayer, Warlord
+		if(i >= 6)  return Font.CR_GOLD;	// SS, SSS
+		if(i >= 5)  return Font.CR_ORANGE;	// S
+		if(i >= 4)  return Font.CR_GREEN;	// A
+		if(i >= 3)  return Font.CR_CYAN;	// B
+		if(i >= 2)  return Font.CR_UNTRANSLATED;
 		return Font.CR_DARKGRAY;
 	}
 
@@ -157,6 +291,31 @@ class CSH_ScoreHandler : EventHandler
 	override void WorldThingDamaged(WorldEvent e)
 	{
 		if(!e.Thing) return;
+
+		// Finishers have to be caught here, not at death. WorldThingDied
+		// populates only Thing and Inflictor - no DamageType, no DamageSource -
+		// so testing the damage type there could never match, which is why no
+		// glory kill or brutality ever registered. Record it on the victim and
+		// consume it when it dies.
+		if(csh_gk_enabled && e.Thing.bISMONSTER)
+		{
+			int kind = CSH_Finishers.Classify(e.DamageType);
+			if(kind != CSH_FIN_NONE)
+			{
+				let brain = csh_Brain(e.Thing.FindInventory("csh_Brain"));
+				if(brain)
+				{
+					brain.finisherKind = kind;
+					brain.finisherTic = level.maptime;
+
+					// A_Die passes no source, so fall back to whoever the
+					// monster was fighting.
+					Actor by = e.DamageSource;
+					if(!by || !(by is "PlayerPawn")) by = e.Thing.target;
+					brain.finisherBy = by;
+				}
+			}
+		}
 
 		// Remember who hurt the player, for REVENGE, and break the chain.
 		let pl = PlayerPawn(e.Thing);
@@ -187,20 +346,42 @@ class CSH_ScoreHandler : EventHandler
 		if(!e.Thing || !e.Thing.bISMONSTER) return;
 		if(e.Thing.bFRIENDLY) return;
 
-		// Who gets the credit. DamageSource is the attacker where the engine
-		// knows it; fall back to the inflictor's shooter and then to whoever
-		// the monster was fighting.
-		Actor killer = e.DamageSource;
-		if(!killer || !(killer is "PlayerPawn"))
-			killer = e.Inflictor ? e.Inflictor.target : null;
+		// Who gets the credit.
+		//
+		// WorldThingDied does not populate DamageSource at all, so this works
+		// from the inflictor's shooter, then from whoever the monster was
+		// fighting, then from whatever the finisher stash recorded.
+		let brain = csh_Brain(e.Thing.FindInventory("csh_Brain"));
+
+		Actor killer = e.Inflictor ? e.Inflictor.target : null;
 		if(!killer || !(killer is "PlayerPawn"))
 			killer = e.Thing.target;
+		if((!killer || !(killer is "PlayerPawn")) && brain)
+			killer = brain.finisherBy;
 		if(!killer || !(killer is "PlayerPawn")) return;
 
 		let sc = GetScore(killer.PlayerNumber());
 		if(!sc) return;
 
 		sc.kills++;
+
+		// A glory kill arrives as A_Die("Execution") - damage type "Execution",
+		// with a null source and inflictor, which is why the credit above has
+		// to fall through to the monster's own target. Both Project Brutality's
+		// native fatalities and the GloryKills add-on use it.
+		// Executions, brutalities, Crucible and Blood Punch all feed the same
+		// chain. The kind was stashed when the damage landed; a stale stash is
+		// ignored so an ordinary death long afterwards cannot inherit it.
+		if(csh_gk_enabled && brain &&
+		   brain.finisherKind != CSH_FIN_NONE &&
+		   (level.maptime - brain.finisherTic) <= 35)
+		{
+			int kind = brain.finisherKind;
+			brain.finisherKind = CSH_FIN_NONE;
+
+			GloryKill(killer.PlayerNumber(), e.Thing, kind);
+			return;
+		}
 
 		int gained = KillValue(e.Thing) * ComboMult(sc.combo);
 		sc.score += gained;
@@ -233,22 +414,8 @@ class CSH_ScoreHandler : EventHandler
 		sc.specials++;
 		if(shotFlags & CSH_HEADSHOT) sc.headshots++;
 
-		int prevMult = ComboMult(sc.combo);
-
-		sc.combo++;
-		sc.comboTimer = csh_combo_window;
-		if(sc.combo > sc.bestCombo) sc.bestCombo = sc.combo;
-
-		// Crossing a tier is the moment worth celebrating, so it gets the
-		// full-screen multiplier slam and a rising sting rather than being
-		// something you only notice by watching the HUD.
-		int nowMult = ComboMult(sc.combo);
-		if(nowMult > prevMult)
-		{
-			CSH_Feedback.MultiplierPop(players[pnum].mo, nowMult);
-			sc.multFlash = 14;
-		}
-
+		// The chain itself is advanced by RegisterHit on every landed shot;
+		// this only pays out the bonus for the states that shot matched.
 		int gained = base * ComboMult(sc.combo);
 		sc.score += gained;
 
@@ -269,6 +436,175 @@ class CSH_ScoreHandler : EventHandler
 		}
 
 		return gained;
+	}
+
+	// A glory kill landed. Scored on its own escalating chain, and - importantly
+	// - it refreshes the shooting chain rather than being punished by it: an
+	// execution animation runs for seconds, far longer than the ~1.4s chain
+	// window, so without this every glory kill would break the combo you were
+	// building and the two systems would fight each other.
+	void GloryKill(int pnum, Actor victim, int kind)
+	{
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		let mo = players[pnum].mo;
+
+		sc.kills++;
+		sc.gkChain++;
+		sc.gkTimer = csh_gk_window;
+		if(sc.gkChain > sc.gkBest) sc.gkBest = sc.gkChain;
+
+		// Each execution in the chain is worth more than the last.
+		double chainBonus = 1.0 + (csh_gk_chainbonus * (sc.gkChain - 1));
+
+		if(csh_gk_holdchain)
+			AdvanceChain(pnum, max(1, csh_gk_chainsteps));
+
+		int base = int(round((csh_gk_score + KillValue(victim)) * chainBonus));
+		int gained = base * ComboMult(sc.combo);
+
+		sc.score += gained;
+		sc.specials++;
+		sc.scorePunch = 1.0;
+		sc.lastGain = gained;
+		sc.lastGainTic = level.maptime;
+
+		lastGained = gained;
+		lastStates = CSH_GLORYKILL;
+		lastGainedTime = level.maptime;
+
+		// Milestones in the execution chain bank a reward of their own.
+		int every = max(0, csh_gk_bankevery);
+		if(every > 0 && (sc.gkChain % every) == 0)
+		{
+			// Deeper chains bank better rewards.
+			int tierIdx = clamp(sc.gkChain / every, 1, 5);
+			int tiers[] = { 2, 2, 3, 4, 6, 8 };
+			BankPower(pnum, tiers[tierIdx]);
+		}
+
+		CSH_Feedback.GloryKill(mo, victim, sc.gkChain, gained, kind);
+
+		if(csh_score_floaters && mo && victim)
+			CSH_Feedback.FloatText(mo, victim, String.Format("+%d", gained),
+								   Font.CR_ORANGE, 0.85);
+	}
+
+	// An elemental combination landed. Scored like any other special and fed
+	// into the shooting chain, so stacking elements is a way of keeping a
+	// chain alive rather than a separate minigame.
+	void ElementCombo(int pnum, Actor victim, int combo)
+	{
+		if(!csh_score_enabled || !csh_elem_enabled) return;
+
+		let sc = GetScore(pnum);
+		if(!sc || combo == CSH_CB_NONE) return;
+
+		int base = CSH_Elements.ComboScore(combo);
+		if(base <= 0) return;
+
+		AdvanceChain(pnum, 1);
+
+		int gained = base * ComboMult(sc.combo);
+
+		sc.score += gained;
+		sc.specials++;
+		sc.scorePunch = max(sc.scorePunch, 0.85);
+		sc.lastGain = gained;
+		sc.lastGainTic = level.maptime;
+
+		lastGained = gained;
+		lastGainedTime = level.maptime;
+
+		CSH_Feedback.ElementCombo(players[pnum].mo, victim, combo, gained);
+	}
+
+	// Crossing a tier banks that tier's reward.
+	void BankPower(int pnum, int mult)
+	{
+		if(!csh_powers_enabled) return;
+
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		int t = CSH_Powers.ForTier(mult);
+		if(t < 0) return;
+
+		int cap = max(1, csh_powers_maxbank);
+		if(sc.powerBank[t] >= cap) return;
+
+		sc.powerBank[t]++;
+		sc.powerFlash = 24;
+
+		if(csh_powers_autouse) SpendPower(pnum);
+		else CSH_Feedback.PowerBanked(players[pnum].mo, t);
+	}
+
+	// Spend the best charge on hand.
+	void SpendPower(int pnum)
+	{
+		if(!csh_powers_enabled) return;
+
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		let mo = players[pnum].mo;
+		if(!mo) return;
+
+		int t = sc.BestBanked();
+		if(t < 0)
+		{
+			CSH_Feedback.PowerEmpty(mo);
+			return;
+		}
+
+		sc.powerBank[t]--;
+		sc.powerFlash = 24;
+
+		String giver = CSH_Powers.GiverClass(t);
+		if(giver.Length() > 0) mo.GiveInventory(giver, 1);
+
+		CSH_Feedback.PowerSpent(mo, t);
+	}
+
+	// Advance the chain. Called once per landed shot regardless of whether it
+	// earned a named state, so ordinary hits keep a combo alive.
+	void RegisterHit(int pnum)
+	{
+		AdvanceChain(pnum, 1);
+	}
+
+	// The single place the chain moves.
+	//
+	// Ordinary hits advance it by one; finishers and elemental combos advance
+	// it by more. Routing all three through here means a tier crossed by any
+	// of them pops and banks its reward, which was not true while each path
+	// incremented the counter itself.
+	void AdvanceChain(int pnum, int steps)
+	{
+		if(!csh_score_enabled || !csh_combo_enabled || steps <= 0) return;
+
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		int prevMult = ComboMult(sc.combo);
+
+		sc.combo += steps;
+		sc.comboTimer = csh_combo_window;
+		if(sc.combo > sc.bestCombo) sc.bestCombo = sc.combo;
+
+		int nowMult = ComboMult(sc.combo);
+		if(nowMult > prevMult)
+		{
+			sc.multFlash = 14;
+
+			if(IsMilestone(nowMult))
+			{
+				CSH_Feedback.MultiplierPop(players[pnum].mo, nowMult);
+				BankPower(pnum, nowMult);
+			}
+		}
 	}
 
 	// Did this monster hurt the player recently enough to count as revenge?
@@ -292,6 +628,8 @@ class CSH_ScoreHandler : EventHandler
 			let sc = scores[i];
 			if(!sc) continue;
 
+			CheckEquipment(i, players[i].mo);
+
 			if(sc.comboTimer > 0)
 			{
 				sc.comboTimer--;
@@ -304,9 +642,43 @@ class CSH_ScoreHandler : EventHandler
 				}
 			}
 
+			// Records are committed during play, not only at the exit.
+			//
+			// Saving on WorldUnloaded alone meant a run was only ever written
+			// if you finished the map - die or quit to the menu and the whole
+			// thing vanished, which is why no BEST ever appeared. Writes are
+			// throttled so the config is not rewritten every time the score
+			// ticks up.
+			if(i == 0 && csh_score_enabled && sc.score > 0)
+			{
+				if(sc.score > mapHighScore)
+				{
+					if(!recordBeaten && mapHighScore > 0)
+					{
+						recordBeaten = true;
+						CSH_Feedback.NewRecord(players[i].mo);
+					}
+
+					mapHighScore = sc.score;
+					mapHighRank = RankFor(sc.score, mapPar);
+					recordDirty = true;
+				}
+
+				int every = max(5, csh_record_autosave) * 35;
+				if(recordDirty && (level.maptime - lastCommitTic) >= every)
+					CommitRecord();
+			}
+
 			if(sc.scorePunch > 0) sc.scorePunch = max(0.0, sc.scorePunch - 0.08);
 			if(sc.multFlash > 0) sc.multFlash--;
 			if(sc.rankFlash > 0) sc.rankFlash--;
+			if(sc.powerFlash > 0) sc.powerFlash--;
+
+			if(sc.gkTimer > 0)
+			{
+				sc.gkTimer--;
+				if(sc.gkTimer <= 0) sc.gkChain = 0;
+			}
 
 			// Climbing a grade is announced as it happens. An end-of-level
 			// fanfare would mostly play into the intermission screen wipe.
@@ -341,6 +713,10 @@ class CSH_ScoreHandler : EventHandler
 
 		// Parsed once here rather than per frame in the HUD.
 		mapHighScore = GetHighScore(level.MapName);
+		mapHighRank = GetHighRank(level.MapName);
+		recordBeaten = false;
+		recordDirty = false;
+		lastCommitTic = 0;
 
 		for(int i = 0; i < MAXPLAYERS; i++)
 		{
@@ -375,6 +751,18 @@ class CSH_ScoreHandler : EventHandler
 			return;
 		}
 
+		if(e.Name == "csh_power")
+		{
+			SpendPower(e.Player);
+			return;
+		}
+
+		if(e.Name == "csh_records")
+		{
+			PrintRecords();
+			return;
+		}
+
 		if(e.Name == "csh_stats")
 		{
 			int pnum = e.Player;
@@ -393,6 +781,7 @@ class CSH_ScoreHandler : EventHandler
 				Console.Printf("  Score %d / par %d  (rank %s)", sc.score, mapPar, rank);
 				Console.Printf("  Kills %d  specials %d  headshots %d  best chain %d",
 							   sc.kills, sc.specials, sc.headshots, sc.bestCombo);
+				Console.Printf("  Best glory kill chain : %d", sc.gkBest);
 				Console.Printf("  Best on file   : %d", mapHighScore);
 			}
 			return;
@@ -435,7 +824,24 @@ class CSH_ScoreHandler : EventHandler
 		AddToCVar('csh_stat_headshots', sc.headshots);
 		MaxIntoCVar('csh_stat_bestcombo', sc.bestCombo);
 
-		RecordHighScore(level.MapName, sc.score);
+		if(sc.score > mapHighScore)
+		{
+			mapHighScore = sc.score;
+			mapHighRank = RankFor(sc.score, mapPar);
+		}
+		recordDirty = true;
+		CommitRecord();
+	}
+
+	// Write the current map's record out and flush it to the config.
+	void CommitRecord()
+	{
+		if(!recordDirty || mapHighScore <= 0) return;
+
+		RecordHighScore(level.MapName, mapHighScore, mapHighRank);
+
+		recordDirty = false;
+		lastCommitTic = level.maptime;
 
 		CVar.SaveConfig();
 	}
@@ -452,13 +858,18 @@ class CSH_ScoreHandler : EventHandler
 		if(c && value > c.GetInt()) c.SetInt(value);
 	}
 
-	// The table is one string cvar holding "MAP01=1234;MAP02=567;". Keeping it
-	// in a single cvar avoids declaring one per map and survives in the ini
-	// like any other setting.
-	static int GetHighScore(String mapname)
+	// The table is one string cvar holding "MAP01=1234:S;MAP02=567:A;".
+	//
+	// One cvar rather than one per map, so it survives in the ini like any
+	// other setting with no per-map declarations. The ":grade" suffix is
+	// optional when reading, so tables written before grades were stored still
+	// parse. This is the same approach War Trophies uses for its own stats.
+	private static String FieldFor(String mapname, out String rank)
 	{
+		rank = "";
+
 		let c = CVar.FindCVar('csh_score_table');
-		if(!c) return 0;
+		if(!c) return "";
 
 		String key = mapname.MakeUpper();
 		Array<String> entries;
@@ -469,12 +880,32 @@ class CSH_ScoreHandler : EventHandler
 			Array<String> kv;
 			entries[i].Split(kv, "=");
 			if(kv.Size() != 2) continue;
-			if(kv[0].MakeUpper() == key) return kv[1].ToInt();
+			if(kv[0].MakeUpper() != key) continue;
+
+			Array<String> sr;
+			kv[1].Split(sr, ":");
+			if(sr.Size() > 1) rank = sr[1];
+
+			return sr.Size() > 0 ? sr[0] : kv[1];
 		}
-		return 0;
+		return "";
 	}
 
-	private static void RecordHighScore(String mapname, int score)
+	static int GetHighScore(String mapname)
+	{
+		String rank;
+		String v = FieldFor(mapname, rank);
+		return v.Length() > 0 ? v.ToInt() : 0;
+	}
+
+	static String GetHighRank(String mapname)
+	{
+		String rank;
+		FieldFor(mapname, rank);
+		return rank;
+	}
+
+	private static void RecordHighScore(String mapname, int score, String rank)
 	{
 		let c = CVar.FindCVar('csh_score_table');
 		if(!c) return;
@@ -497,8 +928,15 @@ class CSH_ScoreHandler : EventHandler
 			if(kv[0].MakeUpper() == key)
 			{
 				found = true;
-				int best = max(kv[1].ToInt(), score);
-				rebuilt = rebuilt .. key .. "=" .. best .. ";";
+
+				Array<String> sr;
+				kv[1].Split(sr, ":");
+				int prev = sr.Size() > 0 ? sr[0].ToInt() : 0;
+
+				if(score >= prev)
+					rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank .. ";";
+				else
+					rebuilt = rebuilt .. kv[0] .. "=" .. kv[1] .. ";";
 			}
 			else
 			{
@@ -506,7 +944,8 @@ class CSH_ScoreHandler : EventHandler
 			}
 		}
 
-		if(!found) rebuilt = rebuilt .. key .. "=" .. score .. ";";
+		if(!found)
+			rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank .. ";";
 
 		// A string cvar is not unbounded; keep the newest entries if the table
 		// ever grows past what is sane to store.
@@ -514,5 +953,47 @@ class CSH_ScoreHandler : EventHandler
 			rebuilt = rebuilt.Mid(rebuilt.Length() - 3500);
 
 		c.SetString(rebuilt);
+	}
+
+	// Every stored map record, printed to the console.
+	private static void PrintRecords()
+	{
+		let c = CVar.FindCVar('csh_score_table');
+		if(!c || c.GetString().Length() == 0)
+		{
+			Console.Printf("\cjArcade Doom:\c- no map records yet.");
+			return;
+		}
+
+		Array<String> entries;
+		c.GetString().Split(entries, ";");
+
+		Console.Printf("\cjArcade Doom - map records\c-");
+
+		int shown = 0;
+		int total = 0;
+
+		for(int i = 0; i < entries.Size(); i++)
+		{
+			if(entries[i].Length() == 0) continue;
+
+			Array<String> kv;
+			entries[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			Array<String> sr;
+			kv[1].Split(sr, ":");
+
+			int sc = sr.Size() > 0 ? sr[0].ToInt() : 0;
+			String rk = sr.Size() > 1 ? sr[1] : "-";
+
+			Console.Printf("  %-10s %9d   %s", kv[0], sc, rk);
+
+			shown++;
+			total += sc;
+		}
+
+		Console.Printf("  %d map%s, %d points total", shown,
+					   shown == 1 ? "" : "s", total);
 	}
 }

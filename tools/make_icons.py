@@ -1,0 +1,111 @@
+"""
+Generates the elemental status icons.
+
+The shapes come from **Font Awesome 6 Free Solid**, rasterised out of its OTF
+and recoloured into this mod's flat-fill / heavy-black-outline treatment, so
+they sit alongside the callout art and CSHARCADE rather than looking imported.
+
+Hand-plotted polygons were tried first and abandoned - getting a flame or a
+snowflake to read at 72px by eye is a losing game against geometry somebody
+already drew properly.
+
+The outline is produced by dilating the glyph's own alpha mask rather than by
+stroking it. Stroking eats thin geometry - the lightning bolt especially - the
+same way it ate the starburst's spikes.
+
+Each element gets two frames: a plain icon, and a "hot" variant with a brighter
+core, used once a status is near its proc threshold.
+
+Font Awesome Free is CC BY 4.0 (icons) / SIL OFL 1.1 (fonts); the attribution
+is carried in credits.txt.
+
+Install the source package with:
+    pip install --target E:/tmp/pylibs fontawesomefree
+"""
+import os
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+FA = ("E:/tmp/pylibs/fontawesomefree/static/fontawesomefree/otfs/"
+      "Font Awesome 6 Free-Solid-900.otf")
+
+SS = 6              # supersample
+SIZE = 72           # final icon size
+OUTLINE = 3         # final-pixel outline thickness
+GLYPH = 0.76        # glyph height as a fraction of the icon, leaving outline room
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "graphics", "cshicon")
+
+
+def glyph_mask(ch):
+    """Render one Font Awesome glyph centred on the canvas as an alpha mask."""
+    px = SIZE * SS
+    font = ImageFont.truetype(FA, int(px * GLYPH))
+
+    m = Image.new("L", (px, px), 0)
+    d = ImageDraw.Draw(m)
+    d.text((px // 2, px // 2), ch, font=font, fill=255, anchor="mm")
+
+    # Re-centre on the inked pixels; Font Awesome glyphs are not all centred
+    # on their own em box.
+    bb = m.getbbox()
+    if bb:
+        cx = (bb[0] + bb[2]) // 2
+        cy = (bb[1] + bb[3]) // 2
+        m = m.transform(m.size, Image.AFFINE,
+                        (1, 0, cx - px // 2, 0, 1, cy - px // 2))
+    return m
+
+
+def _finish(mask, fill, hot=False):
+    """Mask -> outlined, filled, downscaled RGBA icon."""
+    r = OUTLINE * SS
+    win = r * 2 + 1
+    grown = mask.filter(ImageFilter.MaxFilter(min(win, 99)))
+
+    img = Image.new("RGBA", mask.size, (0, 0, 0, 0))
+    img.paste((0, 0, 0, 255), (0, 0), grown)
+
+    body = Image.new("RGBA", mask.size, fill + (255,))
+    img.paste(body, (0, 0), mask)
+
+    if hot:
+        core = mask.filter(ImageFilter.MinFilter(min(r * 2 + 1, 99)))
+        pale = tuple(min(255, int(c + (255 - c) * 0.62)) for c in fill)
+        img.paste(Image.new("RGBA", mask.size, pale + (255,)), (0, 0), core)
+
+    return img.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+# name -> (Font Awesome codepoint, fill colour)
+ICONS = [
+    ("csh_el_fire",  "", (255, 118, 10)),   # fire
+    ("csh_el_ice",   "", (90, 215, 255)),   # snowflake
+    ("csh_el_elec",  "", (255, 232, 40)),   # bolt
+    ("csh_el_acid",  "", (140, 255, 40)),   # biohazard
+]
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+
+    if not os.path.exists(FA):
+        raise SystemExit(
+            "Font Awesome OTF not found at %s - "
+            "pip install --target E:/tmp/pylibs fontawesomefree" % FA)
+
+    for name, ch, col in ICONS:
+        mask = glyph_mask(ch)
+        if not mask.getbbox():
+            raise SystemExit("glyph U+%04X rendered empty" % ord(ch))
+
+        for hot, suffix in ((False, ""), (True, "H")):
+            _finish(mask, col, hot).save(os.path.join(OUT, name + suffix + ".png"))
+
+        print("%-16s U+%04X  ok" % (name, ord(ch)))
+
+    print("%d icons written to %s" % (len(ICONS) * 2, os.path.normpath(OUT)))
+
+
+if __name__ == "__main__":
+    main()

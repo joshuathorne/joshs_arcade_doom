@@ -109,6 +109,17 @@ class CSH_ScoreHUD : EventHandler
 		}
 	}
 
+	// How far down the block to step after drawing a line at `scl`.
+	//
+	// This has to come from the font, not from a constant. The layout was first
+	// tuned against BIGFONT, whose glyphs are about 20px tall; CSHARCADE's are
+	// 65px, so every hardcoded advance was roughly half of what the glyphs
+	// actually occupied and the whole block drew on top of itself.
+	ui static double Adv(Font fnt, double scl)
+	{
+		return fnt ? (fnt.GetHeight() * scl * 1.04) : (20.0 * scl);
+	}
+
 	// Where the view centre actually is, accounting for a status bar eating
 	// the bottom of the screen.
 	ui static vector2 ViewCentre()
@@ -138,29 +149,42 @@ class CSH_ScoreHUD : EventHandler
 
 		double scl = max(0.25, csh_score_hudscale);
 
-		bool showCombo = (csh_combo_enabled && ps.combo > 0);
+		// Always shown, even at x1 with no chain running. A number that appears
+		// and disappears cannot be read at a glance mid-fight; one that always
+		// sits in the same place can, and it is the only place the multiplier
+		// is stated now that the popups no longer carry it.
+		bool showCombo = csh_combo_enabled;
 		bool showBest  = (sc.mapHighScore > 0);
+		bool showGK    = (csh_gk_enabled && ps.gkChain > 0);
+		int  banked    = csh_powers_enabled ? ps.TotalBanked() : 0;
+		int  bestPwr   = banked > 0 ? ps.BestBanked() : -1;
+		bool showPwr   = (bestPwr >= 0);
 
 		// ------------------------------------------------- block geometry
-		// Measured up front so the backing panel can be sized to fit.
-		double lineScore = 76.0 * scl;
-		double lineGain  = 30.0 * scl;
-		double lineRank  = 62.0 * scl;
-		double lineBest  = 30.0 * scl;
-		double lineMult  = 58.0 * scl;
-		double lineChain = 28.0 * scl;
-		double lineMeter = 22.0 * scl;
+		// Per-element type sizes. Every advance below is derived from these
+		// through Adv(), so changing a size cannot desynchronise the layout.
+		double szScore = 1.50 * scl;
+		double szGain  = 0.60 * scl;
+		double szRank  = 0.85 * scl;
+		double szBest  = 0.50 * scl;
+		double szGK    = 0.55 * scl;
+		double szPwr   = 0.55 * scl;
+		double szMult  = 1.05 * scl;
+		double szChain = 0.55 * scl;
+		double hMeter  = 16.0 * scl;
 
-		double blockW = 250.0 * scl;
-		double blockH = lineScore + lineGain + lineRank
-					  + (showBest ? lineBest : 0)
-					  + (showCombo ? (lineMult + lineChain + lineMeter) : 0);
+		double blockW = 300.0 * scl;
+		double blockH = Adv(big, szScore) + Adv(small, szGain) + Adv(big, szRank)
+					  + (showBest ? Adv(small, szBest) : 0)
+					  + (showGK ? Adv(small, szGK) : 0)
+					  + (showPwr ? Adv(small, szPwr) : 0)
+					  + (showCombo ? (Adv(big, szMult) + Adv(small, szChain) + hMeter) : 0);
 
 		int corner = clamp(csh_score_hudpos, 0, 3);
 		bool right = (corner == 0 || corner == 2);
 		bool bottom = (corner == 2 || corner == 3);
 
-		double margin = 30.0;
+		double margin = 44.0;
 		double x = right ? (HUD_W - margin) : margin;
 		double y = bottom ? (HUD_H - margin - blockH) : margin;
 
@@ -183,13 +207,13 @@ class CSH_ScoreHUD : EventHandler
 		int shown = int(floor(ps.displayScore + 0.5));
 
 		double punch = clamp(ps.scorePunch, 0.0, 1.0);
-		double sscale = 2.3 * scl * (1.0 + 0.20 * punch);
+		double sscale = szScore * (1.0 + 0.18 * punch);
 		int scol = (punch > 0.55) ? Font.CR_WHITE : Font.CR_GOLD;
 
 		Label(big, String.Format("%d", shown), (x, y), scol, 1.0, sscale,
 			  right, 3);
 
-		y += lineScore;
+		y += Adv(big, szScore);
 
 		// The amount just gained, rising away under the score.
 		if(ps.lastGain > 0)
@@ -201,16 +225,16 @@ class CSH_ScoreHUD : EventHandler
 
 				Label(small, String.Format("+%d", ps.lastGain),
 					  (x, y - (f * 14.0 * scl)),
-					  Font.CR_YELLOW, 1.0 - f, 1.05 * scl, right, 2);
+					  Font.CR_YELLOW, 1.0 - f, szGain, right, 2);
 			}
 		}
 
-		y += lineGain;
+		y += Adv(small, szGain);
 
 		// ----------------------------------------------------- live grade
 		String rank = CSH_ScoreHandler.RankFor(ps.score, sc.mapPar);
 		int rcol = CSH_ScoreHandler.RankColor(rank);
-		double rscale = 1.5 * scl;
+		double rscale = szRank;
 
 		if(ps.rankFlash > 0)
 		{
@@ -219,33 +243,108 @@ class CSH_ScoreHUD : EventHandler
 			if((ps.rankFlash / 3) % 2 == 0) rcol = Font.CR_WHITE;
 		}
 
-		// One string, so the word and the letter can never collide.
-		Label(big, "RANK " .. rank, (x, y), rcol, 1.0, rscale, right, 3);
+		// The top of the ladder has names, not letters - SLAYER, ANNIHILATOR,
+		// APOCALYPSE. They are drawn at full size and allowed to run past the
+		// block; a grade that overruns its own panel reads as the brag it is.
+		// Long grades drop the "RANK " prefix so the name itself carries it.
+		String rtext = (rank.Length() > 3) ? rank : ("RANK " .. rank);
 
-		y += lineRank;
+		Label(big, rtext, (x, y), rcol, 1.0, rscale, right, 3);
+
+		y += Adv(big, szRank);
 
 		// ---------------------------------------------------- best on file
 		if(showBest)
 		{
-			Label(small, String.Format("BEST %d", sc.mapHighScore), (x, y),
-				  Font.CR_GRAY, 1.0, 0.95 * scl, right, 2);
+			String btxt = (sc.mapHighRank.Length() > 0)
+						  ? String.Format("BEST %d  %s", sc.mapHighScore,
+										  sc.mapHighRank)
+						  : String.Format("BEST %d", sc.mapHighScore);
 
-			y += lineBest;
+			// Gold once this run is ahead of it.
+			int bcol = (ps.score >= sc.mapHighScore) ? Font.CR_GOLD
+													 : Font.CR_GRAY;
+
+			Label(small, btxt, (x, y), bcol, 1.0, szBest, right, 2);
+
+			y += Adv(small, szBest);
+		}
+
+		// ---------------------------------------------- glory kill chain
+		if(showGK)
+		{
+			int gcol = (ps.gkChain >= 5) ? Font.CR_FIRE : Font.CR_ORANGE;
+
+			Label(small, String.Format("%d GLORY KILL CHAIN", ps.gkChain),
+				  (x, y), gcol, 1.0, szGK, right, 2);
+
+			y += Adv(small, szGK);
+		}
+
+		// ------------------------------------------------- banked powerups
+		// What the key will spend, and how many are waiting behind it.
+		if(showPwr)
+		{
+			int pcol = CSH_Powers.GetColor(bestPwr);
+			double pscale = szPwr;
+
+			if(ps.powerFlash > 0)
+			{
+				double f = ps.powerFlash / 24.0;
+				pscale *= 1.0 + (0.35 * f);
+				if((ps.powerFlash / 3) % 2 == 0) pcol = Font.CR_WHITE;
+			}
+
+			String ptxt = CSH_Powers.GetName(bestPwr);
+			if(banked > 1) ptxt = ptxt .. " X" .. banked;
+
+			Label(small, ptxt, (x, y), pcol, 1.0, pscale, right, 2);
+
+			y += Adv(small, szPwr);
+		}
+
+		// -------------------------------------------------- cooldown ring
+		if(csh_combo_ring > 0 && ps.combo > 0 && csh_combo_window > 0)
+		{
+			double rfrac = clamp(ps.comboTimer / double(csh_combo_window),
+								 0.0, 1.0);
+
+			int rm = CSH_ScoreHandler.ComboMult(ps.combo);
+			Color ringc = (rfrac < 0.3) ? Color(255, 255, 60, 40)
+						: (rfrac < 0.6) ? Color(255, 255, 190, 0)
+										: Color(255, 255, 255, 255);
+
+			if(rfrac >= 0.6)
+			{
+				if(rm >= 50)      ringc = Color(255, 200, 80, 255);
+				else if(rm >= 25) ringc = Color(255, 255, 70, 200);
+				else if(rm >= 10) ringc = Color(255, 255, 90, 40);
+				else if(rm >= 4)  ringc = Color(255, 255, 170, 40);
+			}
+
+			vector2 ringAt = (csh_combo_ring == 1)
+							 ? ViewCentre()
+							 : (right ? (HUD_W - margin - blockW * 0.5)
+									  : (margin + blockW * 0.5),
+								y + 30.0 * scl);
+
+			double rrad = max(16.0, csh_combo_ring_radius)
+						  * (csh_combo_ring == 1 ? 1.0 : 0.5);
+
+			// A dim full ring behind the live arc gives it a track to run in.
+			Ring(ringAt, rrad, 1.0, Color(255, 0, 0, 0), 0.35, 7.0 * scl);
+			Ring(ringAt, rrad, rfrac, ringc, 0.95, 5.0 * scl);
 		}
 
 		// ----------------------------------------------- chain multiplier
 		if(showCombo)
 		{
 			int m = CSH_ScoreHandler.ComboMult(ps.combo);
+			bool live = (ps.combo > 0);
 
-			int ccol = Font.CR_WHITE;
-			if(m >= 8)      ccol = Font.CR_FIRE;
-			else if(m >= 6) ccol = Font.CR_RED;
-			else if(m >= 4) ccol = Font.CR_ORANGE;
-			else if(m >= 3) ccol = Font.CR_GOLD;
-			else if(m >= 2) ccol = Font.CR_GREEN;
+			int ccol = live ? CSH_Feedback.ChainColor(m) : Font.CR_DARKGRAY;
 
-			double mscale = 1.9 * scl;
+			double mscale = szMult;
 
 			if(ps.multFlash > 0)
 			{
@@ -254,24 +353,24 @@ class CSH_ScoreHUD : EventHandler
 				if((ps.multFlash / 2) % 2 == 0) ccol = Font.CR_WHITE;
 			}
 
-			Label(big, String.Format("x%d", m), (x, y), ccol, 1.0, mscale,
+			Label(big, String.Format("X%d", m), (x, y), ccol, 1.0, mscale,
 				  right, 3);
 
-			y += lineMult;
+			y += Adv(big, szMult);
 
-			Label(small, String.Format("%d CHAIN", ps.combo), (x, y),
-				  ccol, 1.0, 0.95 * scl, right, 2);
+			Label(small, live ? String.Format("%d CHAIN", ps.combo) : "NO CHAIN",
+				  (x, y), ccol, 1.0, szChain, right, 2);
 
-			y += lineChain;
+			y += Adv(small, szChain);
 
 			// Decay meter. The chain window is short by design, so this is the
 			// part the player actually watches.
 			double frac = 0.0;
-			if(csh_combo_window > 0)
+			if(live && csh_combo_window > 0)
 				frac = clamp(ps.comboTimer / double(csh_combo_window), 0.0, 1.0);
 
 			double barW = blockW;
-			double barH = 13.0 * scl;
+			double barH = hMeter * 0.7;
 			double bx = right ? (x - barW) : x;
 
 			// Outline, trough, then fill - so it reads against any background.

@@ -132,8 +132,6 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 	double	tilt;
 	double	spinIn;			// extra rotation that unwinds as it settles
 
-	bool	showBurst;
-	Color	burstTint;
 
 	String	tagMult;		// "X3.2" - what the shot actually multiplied for
 	String	tagScore;		// "+450"
@@ -180,13 +178,6 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 		vector2 at = (prop.pos.x, prop.pos.y + drop);
 		double total = baseScale * s;
 
-		// Starburst first, so the word sits on top of it.
-		if(showBurst)
-		{
-			CSHSBS.DrawImage("Graphics/csh_burst.png", at, 0,
-							 alpha * 0.5, (total * 1.5, total * 1.5),
-							 rotation: -rot * 0.6, tint: burstTint);
-		}
 
 		CSHSBS.DrawImage(graphic, at, 0, alpha, (total, total), rotation: rot);
 
@@ -213,9 +204,14 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 }
 
 // Combo tier-up. Bigger, faster and more violent than a callout.
+// Combo tier-up. Drawn as text rather than from baked art: the multiplier is
+// open-ended, so there is no finite set of graphics that could cover it. The
+// CSHARCADE font is the same face the art was generated from, so an x137 reads
+// exactly like the old x8 PNG did.
 class CSH_Effect_MultPop : CSH_TimedEffect
 {
-	String	graphic;
+	String	text;
+	int		textColor;
 	double	baseScale;
 	double	spin;
 	double	tilt;
@@ -250,15 +246,14 @@ class CSH_Effect_MultPop : CSH_TimedEffect
 		}
 
 		alpha = clamp(alpha, 0.0, 1.0);
-		double rot = tilt + (spin * (1.0 - t));
 		vector2 at = (prop.pos.x, prop.pos.y - rise);
 
-		CSHSBS.DrawImage("Graphics/csh_burst.png", at, 0,
-						 alpha * 0.45, (baseScale * s * 1.7, baseScale * s * 1.7),
-						 rotation: -rot * 0.5, tint: Color(200, 255, 220, 60));
+		Font fnt = CSH_Art.Arcade();
+		if(!fnt) return;
 
-		CSHSBS.DrawImage(graphic, at, 0, alpha,
-						 (baseScale * s, baseScale * s), rotation: rot);
+		CSH_TextDraw.Outlined(fnt, text, at,
+							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
+							  textColor, alpha, baseScale * s, 3);
 	}
 }
 
@@ -298,10 +293,6 @@ class CSH_Effect_RankPop : CSH_TimedEffect
 		double scl = prop.scale.x * s;
 		vector2 at = (prop.pos.x, prop.pos.y - (t * 30.0));
 
-		CSHSBS.DrawImage("Graphics/csh_burst.png", at, 0,
-						 alpha * 0.45, (scl * 2.6, scl * 2.6),
-						 rotation: (tilt + spinIn * (1.0 - t)) * -0.5,
-						 tint: Color(220, 255, 200, 40));
 
 		CSH_TextDraw.Outlined(fnt, text, at,
 							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
@@ -411,7 +402,7 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 		double pop = (t < 0.12) ? (0.6 + 3.3 * t) : 1.0;
 
 		double dist = max(64.0, viewActor.Distance3D(onActor));
-		double scl = prop.scale.x * pop * clamp(420.0 / dist, 0.35, 1.3);
+		double scl = prop.scale.x * pop * clamp(380.0 / dist, 0.30, 0.95);
 
 		// Sideways drift, so a burst of numbers fans out rather than stacking.
 		spos.x += drift * rise;
@@ -422,18 +413,181 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 	}
 }
 
+// An element icon riding above a monster for as long as the status holds.
+//
+// Unlike every other effect here this one is open-ended rather than timed: it
+// asks the monster's csh_Brain each tick whether the status is still active and
+// retires itself when it is not. That keeps the pip honest - it cannot outlive
+// the thing it is reporting.
+class CSH_Effect_ElemPip : UIEffect
+{
+	int		element;
+	int		slot;			// which column, so several pips sit side by side
+	double	bob;
+
+	override void Init()
+	{
+		prop.alpha = 1.0;
+		bob = frandom(0, 360);
+	}
+
+	override void PlayUpdate()
+	{
+		bob += 6.0;
+
+		if(!onActor || onActor.health <= 0)
+		{
+			Destroy();
+			return;
+		}
+
+		let brain = csh_Brain(onActor.FindInventory("csh_Brain"));
+		if(!brain || !brain.IsElemActive(element) || !csh_elem_pips)
+		{
+			Destroy();
+			return;
+		}
+	}
+
+	override void Draw(double deltaTime)
+	{
+		if(!viewActor || !onActor) return;
+
+		let vp = CSHSBS.GetActorViewProj(viewActor);
+		if(!vp) return;
+
+		bool infront;
+		vector2 spos;
+		[infront, spos] = CSHSBS.GetActorHUDPos(vp, onActor,
+												viewOffs.x, viewOffs.y,
+												viewOffs.z);
+		if(!infront) return;
+
+		let brain = csh_Brain(onActor.FindInventory("csh_Brain"));
+		if(!brain) return;
+
+		// Near the top of its stack range the icon switches to its bright
+		// core, so a heavily stacked target reads differently from a freshly
+		// lit one.
+		bool hot = brain.elemStacks[element] >=
+				   max(1, csh_elem_maxstacks) - 1;
+
+		String icon = CSH_Elements.GetIcon(element, hot);
+		if(icon.Length() == 0) return;
+
+		double dist = max(64.0, viewActor.Distance3D(onActor));
+		double scl = clamp(300.0 / dist, 0.25, 1.0) * csh_elem_pipscale;
+
+		// Columns, so four statuses do not sit on top of each other.
+		double res = Screen.GetWidth() / 1920.0;
+		double step = 46.0 * scl * res;
+		double x = spos.x + (slot - 1.5) * step;
+		double y = spos.y + sin(bob) * 2.0 * res;
+
+		CSHSBS.DrawImage(icon, (x, y), 0, prop.alpha, (scl, scl),
+						 absolute: true);
+	}
+}
+
 class CSH_Feedback
 {
 	// Indicators are scattered around their anchor rather than drawn at the
 	// exact same pixel every time. Two callouts landing on top of each other
 	// read as one flickering graphic instead of two separate events, which
 	// matters most on the rapid-fire weapons that trigger them in bursts.
+	// Where a popup goes.
+	//
+	// Previously this was an offset from a fixed anchor near the top of the
+	// screen, which is why every callout piled into the same band no matter
+	// how wide the scatter got. Positions are now absolute and cover most of
+	// the view.
+	//
+	// The sequence is R2, the 2D low-discrepancy quasirandom sequence: step
+	// two irrational constants and take the fractional part. It fills a
+	// rectangle far more evenly than uniform noise, which clumps by nature.
+	// Two keep-out zones are carved from it - the crosshair, so popups never
+	// sit on what you are shooting at, and the HUD corner.
+	play static vector2 PopupPos()
+	{
+		double j = clamp(csh_callout_jitter, 0.0, 4.0);
+
+		if(j <= 0) return (csh_callout_x, csh_callout_y);
+
+		double cx = 960.0;
+		double cy = 520.0;
+
+		double spanX = clamp(790.0 * j, 140.0, 820.0);
+		double spanY = clamp(400.0 * j, 90.0, 400.0);
+
+		int corner = clamp(csh_score_hudpos, 0, 3);
+		bool hr = (corner == 0 || corner == 2);
+		bool hb = (corner == 2 || corner == 3);
+
+		// Rejection sampling over the whole rectangle.
+		//
+		// Two earlier attempts both produced the "favours some areas" look for
+		// the same underlying reason: they *moved* unwanted points instead of
+		// discarding them. Shoving points out of the crosshair piled them on
+		// its boundary ring; sliding them out of the HUD piled them at one
+		// offset; and placing everything in an annulus to dodge the problem
+		// just meant popups only ever used a ring band and never the corners.
+		//
+		// Drawing again from the sequence keeps the distribution exactly as
+		// uniform as it started, and leaves no edge for points to collect on.
+		double px = cx, py = cy;
+
+		for(int tries = 0; tries < 8; tries++)
+		{
+			int n = CSH_UIEffects.NextScatterSlot();
+
+			// R2 low-discrepancy pair, jittered by half a cell so a handful of
+			// popups on screen at once do not trace the sequence's pattern.
+			double fx = ((n * 0.7548776662) % 1.0) + frandom(-0.09, 0.09);
+			double fy = ((n * 0.5698402909) % 1.0) + frandom(-0.09, 0.09);
+
+			px = cx + (clamp(fx, 0.0, 1.0) * 2.0 - 1.0) * spanX;
+			py = cy + (clamp(fy, 0.0, 1.0) * 2.0 - 1.0) * spanY;
+
+			// Keep off what you are shooting at.
+			double dx = (px - cx) / 1.6;
+			double dy = py - cy;
+			if(sqrt(dx * dx + dy * dy) < 150.0) continue;
+
+			// Keep out of the HUD corner.
+			if((hr ? px > 1390.0 : px < 530.0) &&
+			   (hb ? py > 610.0 : py < 530.0)) continue;
+
+			break;
+		}
+
+		return (clamp(px, 180.0, 1740.0), clamp(py, 120.0, 880.0));
+	}
+
+	// Kept for the world-anchored floaters, which scatter around a monster
+	// rather than around the screen.
 	play static vector2 Scatter(double sx, double sy)
 	{
 		double j = clamp(csh_callout_jitter, 0.0, 4.0);
 		if(j <= 0) return (0, 0);
 
-		return (frandom(-sx, sx) * j, frandom(-sy, sy) * j);
+		int n = CSH_UIEffects.NextScatterSlot();
+		double ang = (n * 137.507) % 360.0;
+		double rad = 0.45 + 0.55 * ((n % 4) / 3.0);
+
+		return (cos(ang) * sx * rad * j, sin(ang) * sy * rad * j);
+	}
+
+	// Colour band for a chain multiplier. Keeps climbing past the named rungs,
+	// so a three-digit chain does not come out the same colour as an x8.
+	clearscope static int ChainColor(int m)
+	{
+		if(m >= 100) return Font.CR_PURPLE;
+		if(m >= 50)  return Font.CR_FIRE;
+		if(m >= 25)  return Font.CR_RED;
+		if(m >= 10)  return Font.CR_ORANGE;
+		if(m >= 6)   return Font.CR_GOLD;
+		if(m >= 3)   return Font.CR_GREEN;
+		return Font.CR_WHITE;
 	}
 
 	// Colour band for a damage multiplier, so a big number looks big.
@@ -450,30 +604,29 @@ class CSH_Feedback
 	play static void CalloutGraphic(String graphic, double scale, double mult,
 									int points, Color tint)
 	{
+		CSH_UIEffects.CapEffects("CSH_Effect_Callout_GFX",
+								 max(1, csh_callout_max) - 1);
+
 		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
 		if(!fx) return;
 
-		vector2 off = Scatter(118.0, 62.0);
 
 		fx.graphic = graphic;
 		fx.baseScale = scale * frandom(0.92, 1.12);
-		fx.prop.pos = (csh_callout_x + off.x, csh_callout_y + off.y);
+		fx.prop.pos = PopupPos();
 		fx.prop.alpha = 1.0;
 		fx.prop.frames = 1;
-		fx.showBurst = csh_callout_burst;
-		fx.burstTint = tint;
 
-		if(csh_callout_tags)
-		{
-			// Only worth showing when the shot actually multiplied something.
-			if(mult >= 1.05)
-				fx.tagMult = String.Format("X%.1f", mult);
+		// The damage multiplier is off by default. Every callout carrying its
+		// own "X2.0" put the same number on screen a dozen times over, which is
+		// what made the display unreadable - the HUD counter says it once.
+		if(csh_tag_mult && mult >= 1.05)
+			fx.tagMult = String.Format("X%.1f", mult);
 
-			if(points > 0)
-				fx.tagScore = String.Format("+%d", points);
+		if(csh_tag_points && points > 0)
+			fx.tagScore = String.Format("+%d", points);
 
-			fx.tagColor = MultColor(mult);
-		}
+		fx.tagColor = MultColor(mult);
 
 		fx.Init();
 		CSH_UIEffects.PushEffect(fx);
@@ -486,12 +639,11 @@ class CSH_Feedback
 		let fx = CSH_Effect_Callout(new("CSH_Effect_Callout"));
 		if(!fx) return;
 
-		vector2 off = Scatter(118.0, 62.0);
 
 		fx.text = text;
 		fx.textColor = color;
 		fx.prop.scale = (scale, scale);
-		fx.prop.pos = (csh_callout_x + off.x, csh_callout_y + off.y);
+		fx.prop.pos = PopupPos();
 		fx.prop.alpha = 1.0;
 		fx.prop.frames = 1;
 		fx.Init();
@@ -504,6 +656,9 @@ class CSH_Feedback
 							   double scale = 0.7)
 	{
 		if(!viewer || !victim || !viewer.player) return;
+
+		CSH_UIEffects.CapEffects("CSH_Effect_FloatText",
+								 max(1, csh_floater_max) - 1);
 
 		let fx = CSH_Effect_FloatText(new("CSH_Effect_FloatText"));
 		if(!fx) return;
@@ -530,24 +685,18 @@ class CSH_Feedback
 	{
 		if(!csh_multpop_enabled || mult < 2) return;
 
-		String gfx;
-		switch(mult)
-		{
-			case 2:  gfx = "Graphics/csh_mult2.png"; break;
-			case 3:  gfx = "Graphics/csh_mult3.png"; break;
-			case 4:  gfx = "Graphics/csh_mult4.png"; break;
-			case 6:  gfx = "Graphics/csh_mult6.png"; break;
-			default: gfx = "Graphics/csh_mult8.png"; break;
-		}
-
 		let fx = CSH_Effect_MultPop(new("CSH_Effect_MultPop"));
 		if(fx)
 		{
-			vector2 off = Scatter(86.0, 44.0);
 
-			fx.graphic = gfx;
-			fx.baseScale = 1.1;
-			fx.prop.pos = (csh_callout_x + off.x, csh_callout_y + 210 + off.y);
+			fx.text = String.Format("X%d", mult);
+			fx.textColor = ChainColor(mult);
+
+			// Bigger numbers land bigger, but tail off so a three-digit
+			// multiplier does not cover the screen.
+			fx.baseScale = 1.6 + min(1.4, 0.16 * (mult - 2));
+
+			fx.prop.pos = PopupPos();
 			fx.prop.alpha = 1.0;
 			fx.prop.frames = 1;
 			fx.Init();
@@ -557,7 +706,11 @@ class CSH_Feedback
 
 		if(source)
 		{
-			int idx = clamp(mult <= 4 ? mult - 1 : (mult == 6 ? 4 : 5), 1, 5);
+			// Five stings for an open-ended ladder, so they keep pace with the
+			// number rather than running out at x8.
+			int idx = (mult >= 50) ? 5 : (mult >= 25) ? 4
+					: (mult >= 10) ? 3 : (mult >= 4) ? 2 : 1;
+
 			source.A_StartSound(String.Format("csh/combo%d", idx), 104, 0,
 								csh_sting_vol);
 		}
@@ -570,13 +723,11 @@ class CSH_Feedback
 			let fx = CSH_Effect_RankPop(new("CSH_Effect_RankPop"));
 			if(fx)
 			{
-				vector2 off = Scatter(70.0, 40.0);
 
 				fx.text = "RANK " .. rank;
 				fx.textColor = color;
 				fx.prop.scale = (1.5, 1.5);
-				fx.prop.pos = (csh_callout_x + off.x,
-							   csh_callout_y - 150 + off.y);
+				fx.prop.pos = PopupPos();
 				fx.prop.alpha = 1.0;
 				fx.prop.frames = 1;
 				fx.Init();
@@ -587,6 +738,181 @@ class CSH_Feedback
 
 		if(source && csh_rank_sting)
 			source.A_StartSound("csh/rank", 106, 0, csh_sting_vol);
+	}
+
+	// ------------------------------------------------------------ elements
+	play static void ElementProc(Actor source, Actor victim, int e)
+	{
+		if(!source || !csh_score_callouts) return;
+
+		String gfx = CSH_Elements.GetCallout(e);
+		if(gfx.Length() == 0) return;
+
+		CalloutGraphic(gfx, 1.25, 1.0, 0, Color(70, 255, 255, 255));
+	}
+
+	// One pip per monster per element, parented to the viewer who lit it.
+	play static void ElementPip(Actor source, Actor victim, int e)
+	{
+		if(!csh_elem_pips || !source || !victim || !source.player) return;
+
+		let fx = CSH_Effect_ElemPip(new("CSH_Effect_ElemPip"));
+		if(!fx) return;
+
+		fx.element = e;
+		fx.slot = e;
+		fx.viewActor = source;
+		fx.onActor = victim;
+		fx.viewOffs = (0, 0, victim.height * 1.12);
+		fx.prop.frames = 1;
+		fx.Init();
+
+		CSH_UIEffects.PushEffect(fx);
+	}
+
+	play static void ElementCombo(Actor source, Actor victim, int c, int points)
+	{
+		if(!source) return;
+
+		String gfx = CSH_Elements.ComboCallout(c);
+		int col = CSH_Elements.ComboColor(c);
+
+		if(gfx.Length() > 0 && csh_score_callouts)
+		{
+			let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
+			if(fx)
+			{
+
+				fx.graphic = gfx;
+				fx.baseScale = 1.85 * frandom(0.94, 1.08);
+				fx.prop.pos = PopupPos();
+				fx.prop.alpha = 1.0;
+				fx.prop.frames = 1;
+
+				if(csh_tag_points && points > 0)
+				{
+					fx.tagScore = String.Format("+%d", points);
+					fx.tagColor = col;
+				}
+
+				fx.Init();
+				CSH_UIEffects.PushEffect(fx);
+			}
+		}
+
+		Sound st = CSH_Elements.ComboSting(c);
+		if(st != "") source.A_StartSound(st, 110, 0, csh_sting_vol);
+	}
+
+	// ----------------------------------------------------------- equipment
+	// The GloryKills equipment launcher. Detected from its readiness token
+	// being taken rather than from any projectile, because that is the moment
+	// the thing is actually used, and it works for both pieces identically.
+	play static void Equipment(Actor source, int kind)
+	{
+		if(!source || !csh_equip_callouts) return;
+
+		String gfx = (kind == 1) ? "Graphics/csh_icebomb.png"
+								 : "Graphics/csh_flamebelch.png";
+
+		CalloutGraphic(gfx, 1.6, 1.0, 0, Color(0, 0, 0, 0));
+
+		source.A_StartSound(kind == 1 ? "csh/airshot" : "csh/overkill",
+							111, 0, csh_sting_vol);
+	}
+
+	// ------------------------------------------------------------- records
+	play static void NewRecord(Actor source)
+	{
+		if(!source) return;
+
+		CalloutGraphic("Graphics/csh_newrecord.png", 2.0, 1.0, 0,
+					   Color(0, 0, 0, 0));
+
+		source.A_StartSound("csh/rank", 112, 0, csh_sting_vol);
+	}
+
+	// --------------------------------------------------------- glory kills
+	// A deep execution chain graduates from GLORY KILL to RIP AND TEAR, which
+	// is the only honest thing to call it.
+	play static void GloryKill(Actor source, Actor victim, int chain, int points,
+							   int kind = 0)
+	{
+		if(!source) return;
+
+		String gfx = CSH_Finishers.GetGraphic(kind, chain);
+
+		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
+		if(fx)
+		{
+
+			fx.graphic = gfx;
+			// Each execution in a chain lands bigger than the last.
+			fx.baseScale = (2.1 + min(0.5, 0.1 * (chain - 1)))
+						   * frandom(0.94, 1.08);
+			fx.prop.pos = PopupPos();
+			fx.prop.alpha = 1.0;
+			fx.prop.frames = 1;
+
+			if(chain > 1) fx.tagMult = String.Format("X%d GK", chain);
+			if(csh_tag_points && points > 0)
+				fx.tagScore = String.Format("+%d", points);
+			fx.tagColor = (chain >= 5) ? Font.CR_FIRE : Font.CR_ORANGE;
+
+			fx.Init();
+			CSH_UIEffects.PushEffect(fx);
+		}
+
+		source.A_StartSound("csh/overkill", 108, 0, csh_sting_vol);
+
+		// The chain climbing is worth hearing on top of the execution itself.
+		if(chain > 1)
+		{
+			int idx = clamp(chain - 1, 1, 5);
+			source.A_StartSound(String.Format("csh/combo%d", idx), 109, 0,
+								csh_sting_vol * 0.8);
+		}
+	}
+
+	// ------------------------------------------------------- chain rewards
+	play static void PowerBanked(Actor source, int t)
+	{
+		if(!source) return;
+
+		Callout(CSH_Powers.GetName(t) .. " BANKED",
+				CSH_Powers.GetColor(t), 0.85);
+
+		source.A_StartSound("csh/combo5", 107, 0, csh_sting_vol * 0.85);
+	}
+
+	play static void PowerSpent(Actor source, int t)
+	{
+		if(!source) return;
+
+		let fx = CSH_Effect_RankPop(new("CSH_Effect_RankPop"));
+		if(fx)
+		{
+
+			fx.text = CSH_Powers.GetName(t);
+			fx.textColor = CSH_Powers.GetColor(t);
+			fx.prop.scale = (1.7, 1.7);
+			fx.prop.pos = PopupPos();
+			fx.prop.alpha = 1.0;
+			fx.prop.frames = 1;
+			fx.Init();
+
+			CSH_UIEffects.PushEffect(fx);
+		}
+
+		source.A_StartSound("csh/perfect", 107, 0, csh_sting_vol);
+	}
+
+	// Pressing the key with nothing banked should say so rather than do
+	// nothing silently.
+	play static void PowerEmpty(Actor source)
+	{
+		if(!source) return;
+		source.A_StartSound("csh/combobreak", 107, 0, csh_sting_vol * 0.5);
 	}
 
 	play static void ComboBreak(Actor source)

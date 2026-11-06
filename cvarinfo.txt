@@ -43,6 +43,8 @@ server float	csh_headshot_zbias		= 0.0;
 server bool		csh_headshot_nosplash	= true;
 server float	csh_damage_maxmult		= 12.0;
 server bool		csh_debug_hitzones		= false;
+server bool		csh_debug_elements		= false;
+server bool		csh_debug_crits			= false;
 
 // ---------------------------------------------------------- new shot states
 server bool		csh_perfect_enabled		= true;
@@ -71,25 +73,64 @@ server int		csh_revenge_window		= 350;
 server bool		csh_score_enabled		= true;
 server bool		csh_combo_enabled		= true;
 server int		csh_combo_window		= 50;
+server int		csh_combo_growth		= 4;
+server int		csh_combo_maxmult		= 999;
 server bool		csh_combo_breakondamage	= true;
 server bool		csh_score_floaters		= true;
 server bool		csh_score_hud			= true;
 server int		csh_score_hudpos		= 0;
-server float	csh_score_hudscale		= 1.15;
+server float	csh_score_hudscale		= 1.0;
 server bool		csh_score_hudpanel		= true;
 server bool		csh_score_callouts		= true;
 server int		csh_callout_x			= 960;
-server int		csh_callout_y			= 300;
+server int		csh_callout_y			= 520;
 
 // ------------------------------------------------------------- presentation
 server float	csh_sting_vol			= 0.75;
 server float	csh_callout_jitter		= 1.0;
-server bool		csh_callout_burst		= true;
-server bool		csh_callout_tags		= true;
+server bool		csh_tag_points			= true;
+server bool		csh_tag_mult			= false;
+server int		csh_callout_max			= 4;
+server int		csh_burst_window		= 6;
+server int		csh_floater_max			= 10;
 server bool		csh_rankpop_enabled		= true;
 server int		csh_combo_ring			= 1;
+// --------------------------------------------------------------- elements
+// A read-only layer over damage Project Brutality already deals. Fire, ice and
+// plasma map onto its own types; corrosion is its "Disintegrate", which every
+// PB acid source uses. Inert without a mod that deals these.
+server bool		csh_elem_enabled		= true;
+server bool		csh_elem_combos			= true;
+server bool		csh_elem_pips			= true;
+server float	csh_elem_pipscale		= 0.5;
+server int		csh_elem_threshold		= 3;
+server int		csh_elem_maxstacks		= 6;
+server int		csh_elem_decay			= 24;
+
+// ------------------------------------------------------------- glory kills
+// Hooked off the "Execution" damage type, which both Project Brutality's native
+// fatalities and the GloryKills add-on use. Inert if neither is loaded.
+server bool		csh_gk_enabled			= true;
+server bool		csh_equip_callouts		= true;
+server int		csh_gk_window			= 245;
+server int		csh_gk_score			= 300;
+server int		csh_gk_chainsteps		= 3;
+server bool		csh_gk_holdchain		= true;
+server int		csh_gk_bankevery		= 3;
+server float	csh_gk_chainbonus		= 0.5;
+
+server bool		csh_powers_enabled		= true;
+
+// Which reward each chain tier banks. See CSH_PowerType in powerups.txt.
+server int		csh_pwr_tier2			= 1;	// Overdrive
+server int		csh_pwr_tier3			= 2;	// Adrenaline
+server int		csh_pwr_tier4			= 6;	// Soul Sphere
+server int		csh_pwr_tier6			= 4;	// Invulnerability
+server int		csh_pwr_tier8			= 7;	// Megasphere
+server int		csh_powers_maxbank		= 3;
+server bool		csh_powers_autouse		= false;
 server float	csh_combo_ring_radius	= 86.0;
-server bool		csh_multpop_enabled		= true;
+server bool		csh_multpop_enabled		= false;
 server bool		csh_hitmarker_enabled	= true;
 server bool		csh_hitmarker_sound		= true;
 server float	csh_hitmarker_vol		= 0.45;
@@ -104,3 +145,4 @@ server int		csh_stat_kills			= 0;
 server int		csh_stat_headshots		= 0;
 server int		csh_stat_bestcombo		= 0;
 server string	csh_score_table			= "";
+server int		csh_record_autosave		= 20;

@@ -1,0 +1,20 @@
+// Josh's Arcade Doom - key bindings
+//
+// A keypress cannot reach play scope directly, so each bind is an alias onto a
+// netevent, which CSH_ScoreHandler.NetworkProcess picks up.
+
+addkeysection "Josh's Arcade Doom" cshcontrols
+
+addmenukey "Spend Banked Powerup" csh_usepower
+addmenukey "Show Records"         csh_showstats
+addmenukey "Show Map Records"     csh_showrecords
+
+alias csh_usepower  "netevent csh_power"
+alias csh_showstats "netevent csh_stats"
+alias csh_showrecords "netevent csh_records"
+
+// Deliberately not V: that collides with a bullet-dodge bind a lot of Project
+// Brutality configs already carry, and a defaultbind never applies to a config
+// that already has the key assigned. Bind it under
+// Options > Josh's Arcade Doom > Controls.
+defaultbind b csh_usepower

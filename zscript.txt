@@ -4,6 +4,8 @@ version "4.12"
 // builds on them.
 #include "csh_classes/profiles.txt"
 #include "csh_classes/hitlocation.txt"
+#include "csh_classes/powerups.txt"
+#include "csh_classes/elements.txt"
 
 #include "csh_classes/core.txt"
 #include "csh_classes/delayer.txt"

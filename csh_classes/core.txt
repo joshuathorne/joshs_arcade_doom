@@ -2,6 +2,118 @@ class csh_Brain : inventory
 {
 	mixin csh_Info;
 
+	// ------------------------------------------------------ elemental state
+	// Stacks per element, decaying over time. csh_Brain is already attached to
+	// every monster and already sees every damage event, so the status layer
+	// costs nothing extra to host here.
+	int		elemStacks[CSH_EL_COUNT];
+	int		elemLast[CSH_EL_COUNT];		// maptime of the last application
+	bool	elemActive[CSH_EL_COUNT];	// has it crossed the proc threshold?
+	int		decayTick;
+
+	// ---------------------------------------------------------- burst state
+	// ModifyDamage runs once per pellet. A shotgun blast is eight to twelve of
+	// them landing in the same tic, and without this each one announced its own
+	// callout, awarded its own score and advanced the chain - one trigger pull
+	// reading as a dozen events. These collapse a burst to the states it
+	// actually contained.
+	int		burstFlags;		// shot states already announced this burst
+	int		burstTic;		// maptime the burst started
+
+	// -------------------------------------------------------- finisher stash
+	// WorldThingDied carries only Thing and Inflictor - it does NOT populate
+	// DamageType or DamageSource (see events.cpp: WorldThingDied sets exactly
+	// two fields). Detecting an execution there was therefore impossible, which
+	// is why none of them ever registered. The damage type is recorded here
+	// from WorldThingDamaged, which does carry it, and consumed at death.
+	int		finisherKind;	// -1 none, else CSH_FIN_*
+	int		finisherTic;
+	Actor	finisherBy;
+
+	bool IsElemActive(int e) const
+	{
+		return (e >= 0 && e < CSH_EL_COUNT) ? elemActive[e] : false;
+	}
+
+	int ActiveElemCount() const
+	{
+		int n = 0;
+		for(int i = 0; i < CSH_EL_COUNT; i++) if(elemActive[i]) n++;
+		return n;
+	}
+
+	// An uninitialised int is 0, and 0 is CSH_FIN_EXECUTION - so without this
+	// every monster would spawn already marked as having been glory killed.
+	override void AttachToOwner(Actor other)
+	{
+		super.AttachToOwner(other);
+		finisherKind = CSH_FIN_NONE;
+	}
+
+	// Stacks bleed off once an element stops being applied, so a status is a
+	// window you have to keep feeding rather than a permanent brand.
+	override void DoEffect()
+	{
+		super.DoEffect();
+
+		if(!owner || !csh_elem_enabled) return;
+
+		if(++decayTick < max(1, csh_elem_decay)) return;
+		decayTick = 0;
+
+		int grace = max(1, csh_elem_decay) * 2;
+
+		for(int i = 0; i < CSH_EL_COUNT; i++)
+		{
+			if(elemStacks[i] <= 0) continue;
+			if(level.maptime - elemLast[i] < grace) continue;
+
+			elemStacks[i]--;
+
+			if(elemStacks[i] < max(1, csh_elem_threshold))
+				elemActive[i] = false;
+		}
+	}
+
+	// Returns the combo this hit completed, if any.
+	int ApplyElement(Actor monster, Actor source, int e, Name damageType)
+	{
+		if(e < 0 || e >= CSH_EL_COUNT) return CSH_CB_NONE;
+
+		int thresh = max(1, csh_elem_threshold);
+		bool was = elemActive[e];
+
+		elemStacks[e] = min(elemStacks[e] + 1, max(thresh, csh_elem_maxstacks));
+		elemLast[e] = level.maptime;
+
+		if(!was && elemStacks[e] >= thresh)
+		{
+			elemActive[e] = true;
+
+			CSH_Feedback.ElementProc(source, monster, e);
+			CSH_Feedback.ElementPip(source, monster, e);
+		}
+
+		// --------------------------------------------------------- combos
+		// Checked on the incoming element against what is already burning,
+		// frozen or corroded on the target.
+		if(!csh_elem_combos) return CSH_CB_NONE;
+
+		if(e == CSH_EL_ELEC && elemActive[CSH_EL_ICE])
+			return CSH_CB_OVERLOAD;
+
+		if(e == CSH_EL_FIRE && elemActive[CSH_EL_ACID])
+			return CSH_CB_MELTDOWN;
+
+		if(e == CSH_EL_FIRE && was && elemStacks[e] >= thresh)
+			return CSH_CB_INFERNO;
+
+		if(ActiveElemCount() >= 3)
+			return CSH_CB_PRISM;
+
+		return CSH_CB_NONE;
+	}
+
 	void PlayVisualEffect(uint effectID, vector3 pos)
 	{
 		switch(effectID)
@@ -90,6 +202,9 @@ class csh_Brain : inventory
 		// States are collected into a bitmask and the multipliers accumulate.
 		int shotFlags = 0;
 		double mult = 1.0;
+
+		let sc = CSH_ScoreHandler.Get();
+		int pnum = source.PlayerNumber();
 
 		CSH_HitInfo hit;
 		CSH_HitLocation.Resolve(monster, inflictor, source, flags, hit);
@@ -248,21 +363,71 @@ class csh_Brain : inventory
 			}
 		}
 
-		let sc = CSH_ScoreHandler.Get();
-		int pnum = source.PlayerNumber();
-
 		if(sc && pnum >= 0 && sc.IsRevengeTarget(pnum, monster))
 			shotFlags |= CSH_REVENGE;
+
+		// ------------------------------------------------------------ elements
+		// Read-only: PB is already simulating the burning and the freezing.
+		// This only watches the damage types go past and scores what they add
+		// up to. SHATTER is checked before the element is applied, because it
+		// is a heavy blow landing on an existing freeze rather than a new
+		// element arriving.
+		if(csh_debug_elements && damage > 0)
+		{
+			// Ground truth for what the loaded mods actually deal. The element
+			// table is guesswork about naming until this says otherwise.
+			int dbg = CSH_Elements.Classify(damageType);
+			Console.Printf("csh elem: type='%s' -> %s", damageType,
+						   dbg >= 0 ? CSH_Elements.GetName(dbg) : "\cg(unmatched)\c-");
+		}
+
+		if(csh_elem_enabled && damage > 0)
+		{
+			int combo = CSH_CB_NONE;
+
+			if(elemActive[CSH_EL_ICE] && csh_elem_combos &&
+			   CSH_Elements.IsConcussive(damageType))
+			{
+				combo = CSH_CB_SHATTER;
+				elemStacks[CSH_EL_ICE] = 0;
+				elemActive[CSH_EL_ICE] = false;
+			}
+
+			int el = CSH_Elements.Classify(damageType);
+			if(el >= 0)
+			{
+				int c2 = ApplyElement(monster, source, el, damageType);
+				if(combo == CSH_CB_NONE) combo = c2;
+			}
+
+			if(combo != CSH_CB_NONE && sc && pnum >= 0)
+				sc.ElementCombo(pnum, monster, combo);
+		}
 
 		// ----------------------------------------------------------- hitmarker
 		// Fires on every landed shot, state or not, so plain hits still read.
 		// Multi-pellet weapons land several hitscans in one tic, so the stock
 		// csh_Hitmarker delayer (which already existed, unused) dedupes them
 		// down to one marker per burst.
-		if(csh_hitmarker_enabled && damage > 0 && !monster.CountInv("csh_Hitmarker"))
+		// One chain step per landed shot, whatever it hit.
+		//
+		// The chain used to advance only inside AwardShot, which is reached
+		// only when a shot matched a named state. Plain body shots therefore
+		// did nothing for it at all, so at any range where most hits are
+		// ordinary - a marksman rifle, say - the multiplier sat on x1 forever.
+		// Shot states now add bonus points on top; keeping the chain alive is
+		// the job of simply hitting things.
+		//
+		// The csh_Hitmarker token is reused as the per-burst guard, so a
+		// shotgun's pellets count once between them rather than eight times.
+		if(damage > 0 && !monster.CountInv("csh_Hitmarker"))
 		{
 			monster.GiveInventory("csh_Hitmarker", 1);
-			CSH_Feedback.Hitmarker(source, damage >= monster.health);
+
+			if(csh_hitmarker_enabled)
+				CSH_Feedback.Hitmarker(source, damage >= monster.health);
+
+			if(sc && pnum >= 0) sc.RegisterHit(pnum);
 		}
 
 		// ------------------------------------------------------------- compose
@@ -305,11 +470,21 @@ class csh_Brain : inventory
 		newDamage = finalDmg;
 
 		// ------------------------------------------------------------ feedback
-		int topState = CSH_ShotStates.Loudest(shotFlags);
+		// Only the states this burst has not already reported are worth
+		// announcing or scoring; the rest are further pellets of the same shot.
+		if(level.maptime - burstTic > max(1, csh_burst_window)) burstFlags = 0;
+		burstTic = level.maptime;
+
+		int freshFlags = shotFlags & ~burstFlags;
+		burstFlags |= shotFlags;
+
+		if(!freshFlags) return;
+
+		int topState = CSH_ShotStates.Loudest(freshFlags);
 
 		// Score first, so the callout can be tagged with what the shot earned.
 		int points = (sc && pnum >= 0)
-					 ? sc.AwardShot(pnum, monster, shotFlags, finalDmg) : 0;
+					 ? sc.AwardShot(pnum, monster, freshFlags, finalDmg) : 0;
 
 		AnnounceSound(source, topState);
 		CSH_Feedback.Announce(source, monster, topState, capped, points);
@@ -321,6 +496,7 @@ class csh_critController : inventory
 	int stunTime;
 	int maxTime;
 	int windowOpened;	// owner age when the attack window opened
+	State lastState;	// for spotting the tic an attack begins
 	bool inAction;
 	bool canStun;
 	bool isStunned;
@@ -339,17 +515,21 @@ class csh_critController : inventory
 		}
 	}
 
-	bool isAttacking(void)
-	{
-		return (owner.inStateSequence(owner.curState, owner.findState("Missile")) || owner.inStateSequence(owner.curState, owner.findState("Melee")));
-	}
 
 	// True only for the first few tics of the windup. Hitting that slice is a
 	// PERFECT counter rather than an ordinary one.
 	bool IsPerfectWindow()
 	{
 		if(!owner || !inAction) return false;
-		return (owner.GetAge() - windowOpened) <= csh_perfect_window;
+
+		int into = owner.GetAge() - windowOpened;
+		bool perfect = (into <= csh_perfect_window);
+
+		if(csh_debug_crits)
+			Console.Printf("csh crit: counter %d tics into the windup -> %s",
+						   into, perfect ? "PERFECT" : "normal");
+
+		return perfect;
 	}
 
 	void initStun()
@@ -398,17 +578,47 @@ class csh_critController : inventory
 		if(!stunTime && isStunned) endStun();
 		if(inAction && canStun && owner.getAge() > maxTime) canStun = false;
 
-		if(isAttacking() && !inAction)
-		{
-			inAction = true;
-			canStun = true;
-			windowOpened = owner.getAge();
+		// Spot the exact tic an attack begins.
+		//
+		// This used to ask InStateSequence whether the current state lay in the
+		// run starting at Missile or Melee. That primitive only walks states
+		// physically adjacent in memory:
+		//
+		//     while (thisstate == basestate+1);        // p_mobj.cpp
+		//
+		// so any goto, loop or A_Jump ends the walk. Project Brutality's
+		// attacks are built out of exactly those jumps, so the test flickered
+		// false and true repeatedly within one swing, reopening the window each
+		// time and making nearly every counter read as PERFECT.
+		//
+		// MissileState and MeleeState are the pointers the engine's own AI
+		// enters an attack through - A_DoChase(self, false, self->MeleeState,
+		// self->MissileState, ...) - so catching the transition into one of
+		// them is an exact, single event. The window then runs purely on a
+		// timer and whatever the monster's states do afterwards is irrelevant.
+		State cur = owner.curState;
 
-			// The counter window was a hardcoded 10 tics, which is tuned for
-			// vanilla windups. Project Brutality's attacks wind up for much
-			// longer, so this is a cvar.
-			maxTime = owner.getAge() + max(1, csh_critical_window);
+		if(cur != lastState)
+		{
+			lastState = cur;
+
+			if(cur && (cur == owner.MissileState || cur == owner.MeleeState))
+			{
+				inAction = true;
+				canStun = true;
+				windowOpened = owner.GetAge();
+				maxTime = owner.GetAge() + max(1, csh_critical_window);
+
+				if(csh_debug_crits)
+					Console.Printf("csh crit: %s began an attack (age %d)",
+								   owner.GetClassName(), owner.GetAge());
+			}
 		}
-		if(!isAttacking() && inAction) inaction = false;
+
+		if(inAction && owner.GetAge() > maxTime)
+		{
+			canStun = false;
+			inAction = false;
+		}
 	}
 }
