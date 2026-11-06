@@ -1,0 +1,126 @@
+// ============================================================================
+//  Intermission tally
+// ============================================================================
+//
+// The arcade figures and a kill breakdown, in the empty right half of the
+// end-of-level screen.
+//
+// A subclass, not an overlay: RenderOverlay comes from
+// DBaseStatusBar::DrawTopStuff (shared_sbar.cpp:1226) and only runs while the
+// status bar draws. The intermission is a scriptable class instead, picked by
+// the gameinfo key statscreen_single (gi.cpp:477). super.drawStats() draws the
+// normal screen; this only adds to it.
+//
+// The numbers arrive through cvars because CSH_ScoreHandler dies with the
+// level, before this screen is built.
+
+class CSH_StatusScreen : DoomStatusScreen
+{
+	// Doom's 320x200 canvas. Vanilla takes the left column from x=50 and the
+	// clock at y=168, leaving the right half free.
+	const CSH_X     = 168;
+	const CSH_RIGHT = 312;
+	const CSH_Y     = 50;
+
+	override void drawStats(void)
+	{
+		super.drawStats();
+
+		if(!csh_tally_enabled) return;
+
+		Font f = generic_ui ? NewSmallFont : content.mFont;
+		if(!f) return;
+
+		int lh = f.GetHeight() + 1;
+		int y = CSH_Y;
+
+		Array<String> sum;
+		csh_last_summary.Split(sum, "|");
+
+		// A map exited with no score writes an empty summary. Show nothing.
+		if(sum.Size() >= 10 && sum[1].ToInt() > 0)
+		{
+			y = Row(f, y, lh, "SCORE", sum[1], Font.CR_GOLD);
+			y = Row(f, y, lh, "GRADE", sum[3], Font.CR_WHITE);
+			y = Row(f, y, lh, "PAR", sum[2], Font.CR_DARKGRAY);
+			y = Row(f, y, lh, "BEST CHAIN", sum[7], Font.CR_WHITE);
+
+			if(sum[8].ToInt() > 0)
+				y = Row(f, y, lh, "GLORY CHAIN", sum[8], Font.CR_ORANGE);
+
+			if(sum[9].ToInt() != 0)
+			{
+				DrawText(f, Font.CR_FIRE, CSH_X, y, "NEW RECORD");
+				y += lh;
+			}
+
+			// Fields 10-13 need map_titles for the set key. Missing is normal.
+			if(sum.Size() >= 14 && sum[10] != "-" && sum[12].ToInt() > 0)
+			{
+				y = Row(f, y, lh, "SET TOTAL", sum[11], Font.CR_GOLD);
+
+				int done = sum[12].ToInt();
+				int all = sum[13].ToInt();
+
+				y = Row(f, y, lh, "SET MAPS",
+						all > 0 ? String.Format("%d / %d", done, all)
+								: String.Format("%d", done),
+						Font.CR_WHITE);
+			}
+
+			y += lh / 2;
+		}
+
+		// Via FindCVar, not a global. A global for another mod's cvar resolves
+		// at compile time and would stop this mod loading without map_titles.
+		String context = MapsetContext();
+		if(context.Length() > 0)
+		{
+			DrawText(f, Font.CR_DARKGRAY, CSH_X, y, context);
+			y += lh + lh / 2;
+		}
+
+		Array<String> rows;
+		csh_last_tally.Split(rows, "|");
+
+		if(rows.Size() == 0 || csh_last_tally.Length() == 0) return;
+
+		DrawText(f, Font.CR_GRAY, CSH_X, y, "KILLED");
+		y += lh;
+
+		for(int i = 0; i < rows.Size(); i++)
+		{
+			if(rows[i].Length() == 0) continue;
+
+			Array<String> kv;
+			rows[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			// Stop before running into the clock rather than drawing over it.
+			if(y + lh > SP_TIMEY - lh) break;
+
+			y = Row(f, y, lh, kv[0], kv[1], Font.CR_UNTRANSLATED);
+		}
+	}
+
+	// "SET 1A2B - 32 MAPS", or empty without map_titles.
+	private static String MapsetContext()
+	{
+		let key = CVar.FindCVar('maptitles_setkey');
+		let count = CVar.FindCVar('maptitles_mapcount');
+
+		if(!key || !count) return "";
+		if(key.GetInt() == 0 || count.GetInt() <= 0) return "";
+
+		return String.Format("SET %04X - %d MAPS", key.GetInt(), count.GetInt());
+	}
+
+	// Values right-aligned so they form a column.
+	private int Row(Font f, int y, int lh, String label, String value, int col)
+	{
+		DrawText(f, Font.CR_GRAY, CSH_X, y, label);
+		DrawText(f, col, CSH_RIGHT - f.StringWidth(value), y, value);
+
+		return y + lh;
+	}
+}

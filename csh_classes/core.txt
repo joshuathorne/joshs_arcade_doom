@@ -144,9 +144,8 @@ class csh_Brain : inventory
 		}
 	}
 
-	// The sound indices are server cvars and nothing stops a console from
-	// putting one out of range. The stock code indexed csh_sounds directly,
-	// which would abort the VM on a bad value.
+	// The sound indices are cvars, so a console can set anything. Indexing
+	// csh_sounds directly aborts the VM on a bad value.
 	void PlaySafeSound(Actor src, int idx, int chan, double vol)
 	{
 		if(!src) return;
@@ -404,30 +403,30 @@ class csh_Brain : inventory
 				sc.ElementCombo(pnum, monster, combo);
 		}
 
-		// ----------------------------------------------------------- hitmarker
-		// Fires on every landed shot, state or not, so plain hits still read.
-		// Multi-pellet weapons land several hitscans in one tic, so the stock
-		// csh_Hitmarker delayer (which already existed, unused) dedupes them
-		// down to one marker per burst.
-		// One chain step per landed shot, whatever it hit.
+		// ------------------------------------------------- hitmarker and chain
+		// Both fire on any landed shot, not only one that matched a state: the
+		// chain used to advance inside AwardShot, so ordinary body shots never
+		// moved it and the multiplier sat on x1 forever.
 		//
-		// The chain used to advance only inside AwardShot, which is reached
-		// only when a shot matched a named state. Plain body shots therefore
-		// did nothing for it at all, so at any range where most hits are
-		// ordinary - a marksman rifle, say - the multiplier sat on x1 forever.
-		// Shot states now add bonus points on top; keeping the chain alive is
-		// the job of simply hitting things.
-		//
-		// The csh_Hitmarker token is reused as the per-burst guard, so a
-		// shotgun's pellets count once between them rather than eight times.
-		if(damage > 0 && !monster.CountInv("csh_Hitmarker"))
+		// Separate tokens, because they answer different questions - how often a
+		// marker may be drawn, and how often one monster may advance the chain.
+		if(damage > 0)
 		{
-			monster.GiveInventory("csh_Hitmarker", 1);
-
-			if(csh_hitmarker_enabled)
+			if(csh_hitmarker_enabled && !monster.CountInv("csh_Hitmarker"))
+			{
+				monster.GiveInventory("csh_Hitmarker", 1);
 				CSH_Feedback.Hitmarker(source, damage >= monster.health);
+			}
 
-			if(sc && pnum >= 0) sc.RegisterHit(pnum);
+			if(sc && pnum >= 0 && !monster.CountInv("csh_ChainGuard"))
+			{
+				monster.GiveInventory("csh_ChainGuard", 1);
+
+				let g = csh_Delayer(monster.FindInventory("csh_ChainGuard"));
+				if(g) g.age = max(1, csh_chain_guard);
+
+				sc.RegisterHit(pnum);
+			}
 		}
 
 		// ------------------------------------------------------------- compose
@@ -472,8 +471,15 @@ class csh_Brain : inventory
 		// ------------------------------------------------------------ feedback
 		// Only the states this burst has not already reported are worth
 		// announcing or scoring; the rest are further pellets of the same shot.
-		if(level.maptime - burstTic > max(1, csh_burst_window)) burstFlags = 0;
-		burstTic = level.maptime;
+		// Anchored to the start of the burst, not pushed along by each hit.
+		// Refreshing it made the window slide, so it never expired under fire:
+		// the chaingun shoots every 4 tics (weaponchaingun.zs:31) against a
+		// 6-tic window, so only the first headshot of a burst ever scored.
+		if(level.maptime - burstTic > max(1, csh_burst_window))
+		{
+			burstFlags = 0;
+			burstTic = level.maptime;
+		}
 
 		int freshFlags = shotFlags & ~burstFlags;
 		burstFlags |= shotFlags;
@@ -497,6 +503,10 @@ class csh_critController : inventory
 	int maxTime;
 	int windowOpened;	// owner age when the attack window opened
 	State lastState;	// for spotting the tic an attack begins
+	bool wasAttacking;	// previous tic's MF_JUSTATTACKED, for the same
+	State missileEntry;	// first frame under Missile: that holds for a tic
+	State meleeEntry;	// and the same under Melee:
+	bool entriesResolved;
 	bool inAction;
 	bool canStun;
 	bool isStunned;
@@ -530,6 +540,26 @@ class csh_critController : inventory
 						   into, perfect ? "PERFECT" : "normal");
 
 		return perfect;
+	}
+
+	// The first frame at or under a label that holds for a tic.
+	//
+	// Aiming at the label itself misses every attack opening on a zero-tic
+	// frame, which is 89 of PB's 106. State.Tics and State.NextState are
+	// readable (doombase.zs:584-586), so walk the fall-through once per monster
+	// and aim at that.
+	//
+	// Where the opening frame is an A_Jump this finds the branch not taken.
+	// MF_JUSTATTACKED covers the ones that are.
+	private State FirstHeldFrame(State st)
+	{
+		int guard = 0;
+		while(st && st.Tics == 0 && guard < 16)
+		{
+			st = st.NextState;
+			guard++;
+		}
+		return st;
 	}
 
 	void initStun()
@@ -596,23 +626,54 @@ class csh_critController : inventory
 		// self->MissileState, ...) - so catching the transition into one of
 		// them is an exact, single event. The window then runs purely on a
 		// timer and whatever the monster's states do afterwards is irrelevant.
+		// Two signals, because the state test alone barely works.
+		//
+		// SetState loops `while (tics == 0)` (p_mobj.cpp:533-616) and an A_Jump
+		// return sets `tics = 0; continue;` (p_mobj.cpp:609), so a zero-tic
+		// entry frame is gone before the next tic and polling curState cannot
+		// see it. 89 of PB's 106 attack entries are zero-tic, so this caught 17.
+		//
+		// MF_JUSTATTACKED is a flag, not a state, so neither problem applies.
+		// The engine sets it as it commits to a missile attack (p_enemy.cpp:2658)
+		// and clears it when the monster goes back to chasing (p_enemy.cpp:2533),
+		// so it holds for the whole windup.
+		//
+		// Melee gets no such flag - p_enemy.cpp:2642 is a bare SetState - hence
+		// keeping the state test too. A melee-only monster with a zero-tic Melee
+		// frame still opens no window. Nothing to hook.
+		if(!entriesResolved)
+		{
+			entriesResolved = true;
+			missileEntry = FirstHeldFrame(owner.MissileState);
+			meleeEntry = FirstHeldFrame(owner.MeleeState);
+		}
+
+		bool attacking = owner.bJustAttacked;
+		bool began = (attacking && !wasAttacking);
+		wasAttacking = attacking;
+
 		State cur = owner.curState;
 
 		if(cur != lastState)
 		{
 			lastState = cur;
 
-			if(cur && (cur == owner.MissileState || cur == owner.MeleeState))
-			{
-				inAction = true;
-				canStun = true;
-				windowOpened = owner.GetAge();
-				maxTime = owner.GetAge() + max(1, csh_critical_window);
+			if(cur && (cur == owner.MissileState || cur == owner.MeleeState ||
+					   cur == missileEntry || cur == meleeEntry))
+				began = true;
+		}
 
-				if(csh_debug_crits)
-					Console.Printf("csh crit: %s began an attack (age %d)",
-								   owner.GetClassName(), owner.GetAge());
-			}
+		if(began)
+		{
+			inAction = true;
+			canStun = true;
+			windowOpened = owner.GetAge();
+			maxTime = owner.GetAge() + max(1, csh_critical_window);
+
+			if(csh_debug_crits)
+				Console.Printf("csh crit: %s began an attack (age %d, via %s)",
+							   owner.GetClassName(), owner.GetAge(),
+							   attacking ? "flag" : "state");
 		}
 
 		if(inAction && owner.GetAge() > maxTime)

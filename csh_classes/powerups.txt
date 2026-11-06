@@ -116,14 +116,19 @@ class CSH_Give_Freeze : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Freeze
 // ------------------------------------------------------------- the registry
 class CSH_Powers
 {
-	// Which tier of the chain banks which reward. The ladder runs from a damage
-	// burst you will get often to a time stop you will almost never see.
-	// Ranges rather than exact values, because the multiplier is open-ended -
-	// it does not stop at x8 and will not always land on a named rung.
-	// Which reward a tier grants, read from the menu rather than hardcoded.
+	// Which reward each chain tier banks, read from the menu.
+	//
+	// Ranges, not exact values: the multiplier is open-ended and will not
+	// always land on a named rung.
+	// -1 for "no reward", never CSH_PWR_NONE.
+	//
+	// CSH_PWR_NONE is 0, so it slipped through every `t < 0` guard and banked a
+	// charge in slot 0 that GiverClass() has no class for - a dud you could
+	// see, select and spend for nothing. The menu offers "Nothing" per tier, so
+	// it was reachable, not hypothetical.
 	clearscope static int ForTier(int mult)
 	{
-		if(mult < 2) return CSH_PWR_NONE;
+		if(mult < 2) return -1;
 
 		int sel;
 		if(mult < 3)      sel = csh_pwr_tier2;
@@ -132,7 +137,10 @@ class CSH_Powers
 		else if(mult < 8) sel = csh_pwr_tier6;
 		else              sel = csh_pwr_tier8;
 
-		return clamp(sel, 0, CSH_PWR_COUNT - 1);
+		// A tier set to "Nothing" is disabled, not a reward worth storing.
+		if(sel <= CSH_PWR_NONE) return -1;
+
+		return clamp(sel, CSH_PWR_NONE + 1, CSH_PWR_COUNT - 1);
 	}
 
 	clearscope static String GiverClass(int t)

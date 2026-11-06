@@ -13,8 +13,23 @@ alias csh_usepower  "netevent csh_power"
 alias csh_showstats "netevent csh_stats"
 alias csh_showrecords "netevent csh_records"
 
-// Deliberately not V: that collides with a bullet-dodge bind a lot of Project
-// Brutality configs already carry, and a defaultbind never applies to a config
-// that already has the key assigned. Bind it under
-// Options > Josh's Arcade Doom > Controls.
-defaultbind b csh_usepower
+// Default binds, and why these keys.
+//
+// defaultbind is not wiped by the config load - KEYCONF runs at
+// d_main.cpp:3421, after GameConfig->DoKeySetup at 3300 - so it does get a
+// chance to apply. But FKeyBindings::DefaultBind refuses on two conditions
+// (c_bind.cpp:535-545): the key is already bound, or the command is already
+// bound to some other key. Keysection binds from every other loaded mod live
+// in the same global table, so "free" means free across all of them.
+//
+// B was the previous default and is taken by bullettime in
+// [Doom.BulletTimeActions.Bindings]; V, the one before that, is taken by
+// wave1 in [Doom.BrutalDoomInteractions.Bindings]. Against a loaded Project
+// Brutality + Brutal Doom + Glory Kills stack, 95 keys are already spoken
+// for and almost every letter is gone - C, T and Z are not.
+//
+// A refused defaultbind is silent, so if the key does not appear, it is
+// taken: bind it under Options > Josh's Arcade Doom > Controls.
+defaultbind z csh_usepower
+defaultbind c csh_showrecords
+defaultbind t csh_showstats

@@ -92,6 +92,9 @@ server bool		csh_tag_points			= true;
 server bool		csh_tag_mult			= false;
 server int		csh_callout_max			= 4;
 server int		csh_burst_window		= 6;
+// How long one monster must wait before it can advance the chain again. Held
+// separately from the hitmarker token, which used to govern both.
+server int		csh_chain_guard			= 10;
 server int		csh_floater_max			= 10;
 server bool		csh_rankpop_enabled		= true;
 server int		csh_combo_ring			= 1;
@@ -146,3 +149,95 @@ server int		csh_stat_headshots		= 0;
 server int		csh_stat_bestcombo		= 0;
 server string	csh_score_table			= "";
 server int		csh_record_autosave		= 20;
+
+// ============================================================================
+//  Tuning that used to be hardcoded
+// ============================================================================
+// Every number below was a literal in score.txt. They are all guesswork and
+// only play can calibrate them, so they have to be reachable without a rebuild.
+
+// ------------------------------------------------------------- grade ladder
+// score/par ratio required for each rung. Read top down, so they only make
+// sense strictly descending.
+server float	csh_rank_omega			= 35.0;
+server float	csh_rank_apocalypse		= 25.0;
+server float	csh_rank_annihilator	= 18.0;
+server float	csh_rank_demigod		= 13.0;
+server float	csh_rank_warlord		= 9.0;
+server float	csh_rank_slayer			= 6.5;
+server float	csh_rank_sss			= 4.5;
+server float	csh_rank_ss				= 3.0;
+server float	csh_rank_s				= 2.0;
+server float	csh_rank_a				= 1.4;
+server float	csh_rank_b				= 0.9;
+server float	csh_rank_c				= 0.5;
+
+// Par is linear in monster count but score is not: the chain multiplier keeps
+// growing, so a 400-monster map paid roughly four times the ratio of a
+// 100-monster map for identical play. Normalising divides out the mean
+// multiplier the chain curve produces over this map's monster count, measured
+// against a reference map size, so the ladder means the same thing everywhere.
+server bool		csh_rank_normalize		= true;
+server int		csh_rank_refmonsters	= 200;
+
+// --------------------------------------------------------------- chain rungs
+// Chain length at which the multiplier steps to x2/x3/x4/x6/x8. Past the last
+// rung it grows by one every csh_combo_growth hits.
+server int		csh_combo_rung2			= 3;
+server int		csh_combo_rung3			= 8;
+server int		csh_combo_rung4			= 15;
+server int		csh_combo_rung6			= 25;
+server int		csh_combo_rung8			= 40;
+
+// ----------------------------------------------------------- what a kill pays
+// A monster is worth its spawn health divided by this, clamped.
+server int		csh_killvalue_div		= 10;
+server int		csh_killvalue_min		= 5;
+server int		csh_killvalue_max		= 500;
+
+// How long a stashed finisher stays valid between the damage landing and the
+// death arriving. Long enough for an execution animation, short enough that an
+// ordinary death later cannot inherit it.
+server int		csh_gk_stale			= 35;
+
+// ------------------------------------------------------------------- records
+// How many map records to keep. The table is one archived string, so it cannot
+// grow without bound; the lowest-scoring records are dropped first.
+server int		csh_records_max			= 200;
+
+// Scope a record to the map it was set on, not just to its lump name. Every
+// mapset ships a MAP01, so without this one record is shared by every MAP01
+// in the library and a BEST appears on maps that have never been played.
+server bool		csh_records_permapset	= true;
+
+// Set-level records: the sum of your best on every map of the loaded mapset.
+// Needs the map_titles mod for the set fingerprint; silently does nothing
+// without it.
+server bool		csh_set_records			= true;
+
+// -------------------------------------------------- intermission tally
+// Arcade figures and a kill breakdown added to the end-of-level screen.
+server bool		csh_tally_enabled		= true;
+server int		csh_tally_rows			= 6;
+server string	csh_last_tally			= "";
+
+// ----------------------------------------------------------- results screen
+server bool		csh_results_enabled		= true;
+server int		csh_results_time		= 350;
+
+// The last run, packed into one archived string. The score handler is a
+// non-static EventHandler and is destroyed at the level end, so the summary
+// cannot simply live in a field: it has to outlive the level to be shown on
+// the next one.
+server string	csh_last_summary		= "";
+
+// --------------------------------------------------------------- diagnostics
+// Glory kills depend entirely on another mod's damage types, which is exactly
+// the case that needs a readout rather than an assumption.
+server bool		csh_debug_finishers		= false;
+
+// Self-test. Writes its findings into csh_selftest_result, which is archived,
+// so the result can be read back out of the ini without needing the console.
+//   0 off  1 on next map load  2 every map load
+server int		csh_selftest			= 0;
+server string	csh_selftest_result		= "";

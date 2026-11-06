@@ -77,30 +77,79 @@ class CSH_PlayerScore
 
 	// Best thing currently banked, or -1 for nothing. Highest tier first, so
 	// the key always spends the most valuable charge.
+	//
+	// Slot CSH_PWR_NONE is deliberately skipped. Nothing should ever bank into
+	// it now, but a config carried over from before that was true can still
+	// hold a dud there, and handing one back would spend the key for nothing.
 	int BestBanked() const
 	{
-		for(int i = CSH_PWR_COUNT - 1; i >= 0; i--)
+		for(int i = CSH_PWR_COUNT - 1; i > CSH_PWR_NONE; i--)
 		{
 			if(powerBank[i] > 0) return i;
 		}
 		return -1;
 	}
 
+	// Counts what BestBanked would actually hand over, so the HUD cannot show
+	// a charge the key refuses to spend.
 	int TotalBanked() const
 	{
 		int n = 0;
-		for(int i = 0; i < CSH_PWR_COUNT; i++) n += powerBank[i];
+		for(int i = CSH_PWR_NONE + 1; i < CSH_PWR_COUNT; i++) n += powerBank[i];
 		return n;
 	}
 }
 
 class CSH_ScoreHandler : EventHandler
 {
+	// Hard ceiling on the record table, in characters. A backstop on top of
+	// csh_records_max, which caps entries but not their size.
+	const CHAR_CEILING = 8000;
+
 	CSH_PlayerScore scores[MAXPLAYERS];
 
 	int		mapPar;			// total point value of everything that spawned
-	int		mapHighScore;	// best previous run on this map, read once at load
-	String	mapHighRank;	// and the grade that run earned
+	int		mapMonsters;	// how many of them there were
+	double	parMultSum;		// running sum of ComboMult(n) over those spawns
+	double	refScale;		// mean multiplier over csh_rank_refmonsters
+	int		refScaleFor;	// the cvar value refScale was computed for
+
+	// Results card. Captured at the exit into an archived cvar, shown at the
+	// start of the next map and on the records key.
+	//
+	// Not at the exit itself: RenderOverlay comes from
+	// DBaseStatusBar::DrawTopStuff (shared_sbar.cpp:1226), so the intermission
+	// gives us no frame to draw on.
+	// What died, by type. Parallel arrays because a map of names is awkward to
+	// sort and this only holds one map's species.
+	Array<String> tallyName;
+	Array<int> tallyCount;
+
+	String	resTitle;
+	String	resBody;		// one "LABEL	VALUE" per line, split by the HUD
+	int		resTimer;
+	bool	resRecord;
+	int		mapHighScore;	// best run on this map including the one in progress
+	String	mapHighRank;	// and the grade it earned
+
+	// The record as it stood when the map began. Never written during play.
+	//
+	// mapHighScore has to follow the live run so the right figure gets saved,
+	// so the HUD's BEST line used to turn into a second copy of the score the
+	// moment you passed it, permanently gold, with the number you beat gone.
+	int		mapPrevBest;
+	String	mapPrevRank;
+
+	// The mapset, and what has been scored across it.
+	//
+	// A set record is the sum of the best on each of its maps, worked out from
+	// the per-map table. A table of its own would drift the first time a
+	// per-map record was evicted; a running session total would double-count a
+	// replay. Summing bests does neither.
+	String	setKey;			// "E81B", or empty without the map_titles mod
+	int		setTotal;		// sum of bests across this set
+	int		setScored;		// how many of its maps have a record
+	int		setMapCount;	// how many maps the set holds
 	bool	recordBeaten;	// has this run already passed it?
 	bool	recordDirty;	// a commit is owed
 	int		lastCommitTic;
@@ -174,25 +223,29 @@ class CSH_ScoreHandler : EventHandler
 	}
 
 	// ------------------------------------------------------------- combo tiers
-	// Thresholds are deliberately low because the chain window is short: with a
-	// ~1.4 second lapse you only hold a high multiplier by keeping up a steady
-	// stream of hits, so the tiers have to be reachable inside that pressure.
-	// Named tiers up to x8, then open-ended growth.
-	//
-	// The early rungs are hand-placed because they are the ones you feel: x2
-	// almost immediately, x8 as a real achievement. Past that the multiplier
-	// just keeps climbing with the chain, so a chain that never breaks is worth
-	// chasing into the hundreds rather than flattening out at a ceiling.
+	// Named rungs to x8, then it keeps climbing. The rungs sit low because the
+	// window is about 1.4s - you hold a high multiplier by never stopping, so
+	// they have to be reachable under that pressure. No ceiling, so an unbroken
+	// chain is worth chasing into the hundreds.
 	clearscope static int ComboMult(int combo)
 	{
 		if(!csh_combo_enabled) return 1;
 
+		// Rungs come from cvars and are forced ascending: a console can set them
+		// in any order, and an inverted ladder would make the multiplier fall as
+		// the chain grew.
+		int r2 = max(1, csh_combo_rung2);
+		int r3 = max(r2 + 1, csh_combo_rung3);
+		int r4 = max(r3 + 1, csh_combo_rung4);
+		int r6 = max(r4 + 1, csh_combo_rung6);
+		int r8 = max(r6 + 1, csh_combo_rung8);
+
 		int m;
-		if(combo >= 40)     m = 8 + ((combo - 40) / max(1, csh_combo_growth));
-		else if(combo >= 25) m = 6;
-		else if(combo >= 15) m = 4;
-		else if(combo >= 8)  m = 3;
-		else if(combo >= 3)  m = 2;
+		if(combo >= r8)      m = 8 + ((combo - r8) / max(1, csh_combo_growth));
+		else if(combo >= r6) m = 6;
+		else if(combo >= r4) m = 4;
+		else if(combo >= r3) m = 3;
+		else if(combo >= r2) m = 2;
 		else                 m = 1;
 
 		return min(m, max(2, csh_combo_maxmult));
@@ -217,25 +270,80 @@ class CSH_ScoreHandler : EventHandler
 	// The top of the ladder is deliberately absurd: with an open-ended chain
 	// multiplier a long flawless run can reach many times par, and there should
 	// still be something left to climb towards when it does.
-	clearscope static String RankFor(int score, int par)
+	clearscope static String RankFor(int score, double par)
 	{
 		if(par <= 0) return "-";
 
-		double r = double(score) / double(par);
+		double r = double(score) / par;
 
-		if(r >= 35.0) return "OMEGA";
-		if(r >= 25.0) return "APOCALYPSE";
-		if(r >= 18.0) return "ANNIHILATOR";
-		if(r >= 13.0) return "DEMIGOD";
-		if(r >= 9.0)  return "WARLORD";
-		if(r >= 6.5)  return "SLAYER";
-		if(r >= 4.5)  return "SSS";
-		if(r >= 3.0)  return "SS";
-		if(r >= 2.0)  return "S";
-		if(r >= 1.4)  return "A";
-		if(r >= 0.9)  return "B";
-		if(r >= 0.5)  return "C";
+		// Built upward from the bottom rung so the ladder is strictly
+		// ascending whatever the cvars say. An out-of-order rung would
+		// otherwise grade a better run worse.
+		double tc = csh_rank_c;
+		double tb = max(tc, csh_rank_b);
+		double ta = max(tb, csh_rank_a);
+		double ts = max(ta, csh_rank_s);
+		double tss = max(ts, csh_rank_ss);
+		double tsss = max(tss, csh_rank_sss);
+		double tsl = max(tsss, csh_rank_slayer);
+		double twl = max(tsl, csh_rank_warlord);
+		double tdg = max(twl, csh_rank_demigod);
+		double tan = max(tdg, csh_rank_annihilator);
+		double tap = max(tan, csh_rank_apocalypse);
+		double tom = max(tap, csh_rank_omega);
+
+		if(r >= tom)  return "OMEGA";
+		if(r >= tap)  return "APOCALYPSE";
+		if(r >= tan)  return "ANNIHILATOR";
+		if(r >= tdg)  return "DEMIGOD";
+		if(r >= twl)  return "WARLORD";
+		if(r >= tsl)  return "SLAYER";
+		if(r >= tsss) return "SSS";
+		if(r >= tss)  return "SS";
+		if(r >= ts)   return "S";
+		if(r >= ta)   return "A";
+		if(r >= tb)   return "B";
+		if(r >= tc)   return "C";
 		return "D";
+	}
+
+	// Mean multiplier an unbroken chain would reach over this map's monster
+	// count. Accumulated as they spawn so it costs O(1) per spawn instead of
+	// re-summing the whole curve every frame.
+	clearscope double ParScale() const
+	{
+		if(mapMonsters <= 0) return 1.0;
+		return max(1.0, parMultSum / mapMonsters);
+	}
+
+	// Par, corrected for map size.
+	//
+	// mapPar is linear in monster count but score is not, because the chain
+	// multiplier keeps climbing: simulating an unbroken chain gave 5.2x par at
+	// 50 monsters, 23x at 200 and 98x at 800 for identical play, so the grade
+	// was really measuring map size. Dividing out the mean multiplier for this
+	// map's size, against a reference size, makes a grade mean the same thing
+	// everywhere. At the reference size nothing changes.
+	clearscope double EffectivePar() const
+	{
+		double p = double(mapPar);
+		if(!csh_rank_normalize || p <= 0 || refScale <= 0) return p;
+
+		return p * (ParScale() / refScale);
+	}
+
+	// Depends only on a cvar, so it is maintained in play scope and merely
+	// read by the HUD - ui may read play, never write it.
+	void UpdateRefScale()
+	{
+		int want = clamp(csh_rank_refmonsters, 1, 20000);
+		if(want == refScaleFor && refScale > 0) return;
+
+		double sum = 0;
+		for(int i = 1; i <= want; i++) sum += ComboMult(i);
+
+		refScale = max(1.0, sum / want);
+		refScaleFor = want;
 	}
 
 	// The ladder as an ordinal, so the HUD can tell when a grade improves.
@@ -276,7 +384,11 @@ class CSH_ScoreHandler : EventHandler
 	clearscope static int KillValue(Actor mo)
 	{
 		if(!mo) return 0;
-		return clamp(mo.GetSpawnHealth() / 10, 5, 500);
+		int div = max(1, csh_killvalue_div);
+		int lo  = max(1, csh_killvalue_min);
+		int hi  = max(lo, csh_killvalue_max);
+
+		return clamp(mo.GetSpawnHealth() / div, lo, hi);
 	}
 
 	// ------------------------------------------------------------------ events
@@ -286,6 +398,10 @@ class CSH_ScoreHandler : EventHandler
 		if(e.Thing.bFRIENDLY) return;
 
 		mapPar += KillValue(e.Thing);
+
+		// Running mean of the chain curve over the map's size, for EffectivePar.
+		mapMonsters++;
+		parMultSum += ComboMult(mapMonsters);
 	}
 
 	override void WorldThingDamaged(WorldEvent e)
@@ -313,6 +429,24 @@ class CSH_ScoreHandler : EventHandler
 					Actor by = e.DamageSource;
 					if(!by || !(by is "PlayerPawn")) by = e.Thing.target;
 					brain.finisherBy = by;
+
+					if(csh_debug_finishers)
+					{
+						String credit = by ? String.Format("%s", by.GetClassName())
+										   : "nobody";
+
+						Console.Printf("csh fin: %s took '%s' -> kind %d, credit %s",
+									   e.Thing.GetClassName(),
+									   String.Format("%s", e.DamageType), kind, credit);
+					}
+				}
+				else if(csh_debug_finishers)
+				{
+					// No brain means no stash, so the kill cannot be credited as a
+					// finisher however right the damage type was.
+					Console.Printf("\cgcsh fin: %s took '%s' but carries no csh_Brain",
+								   e.Thing.GetClassName(),
+								   String.Format("%s", e.DamageType));
 				}
 			}
 		}
@@ -364,6 +498,7 @@ class CSH_ScoreHandler : EventHandler
 		if(!sc) return;
 
 		sc.kills++;
+		AddTally(e.Thing);
 
 		// A glory kill arrives as A_Die("Execution") - damage type "Execution",
 		// with a null source and inflictor, which is why the credit above has
@@ -374,14 +509,25 @@ class CSH_ScoreHandler : EventHandler
 		// ignored so an ordinary death long afterwards cannot inherit it.
 		if(csh_gk_enabled && brain &&
 		   brain.finisherKind != CSH_FIN_NONE &&
-		   (level.maptime - brain.finisherTic) <= 35)
+		   (level.maptime - brain.finisherTic) <= max(1, csh_gk_stale))
 		{
 			int kind = brain.finisherKind;
 			brain.finisherKind = CSH_FIN_NONE;
 
+			if(csh_debug_finishers)
+				Console.Printf("csh fin: %s died, stash kind %d age %d -> scored",
+							   e.Thing.GetClassName(), kind,
+							   level.maptime - brain.finisherTic);
+
 			GloryKill(killer.PlayerNumber(), e.Thing, kind);
 			return;
 		}
+
+		if(csh_debug_finishers && brain && brain.finisherKind != CSH_FIN_NONE)
+			Console.Printf("\cgcsh fin: %s died with a stale stash (age %d > %d)",
+						   e.Thing.GetClassName(),
+						   level.maptime - brain.finisherTic,
+						   max(1, csh_gk_stale));
 
 		int gained = KillValue(e.Thing) * ComboMult(sc.combo);
 		sc.score += gained;
@@ -450,7 +596,10 @@ class CSH_ScoreHandler : EventHandler
 
 		let mo = players[pnum].mo;
 
-		sc.kills++;
+		// The kill itself is already counted by WorldThingDied, which is this
+		// function's only caller (score.txt:500). Counting it again here made
+		// every execution worth two kills, in the map total, the lifetime stat
+		// and the tally.
 		sc.gkChain++;
 		sc.gkTimer = csh_gk_window;
 		if(sc.gkChain > sc.gkBest) sc.gkBest = sc.gkChain;
@@ -529,7 +678,7 @@ class CSH_ScoreHandler : EventHandler
 		if(!sc) return;
 
 		int t = CSH_Powers.ForTier(mult);
-		if(t < 0) return;
+		if(t <= CSH_PWR_NONE) return;
 
 		int cap = max(1, csh_powers_maxbank);
 		if(sc.powerBank[t] >= cap) return;
@@ -553,7 +702,7 @@ class CSH_ScoreHandler : EventHandler
 		if(!mo) return;
 
 		int t = sc.BestBanked();
-		if(t < 0)
+		if(t <= CSH_PWR_NONE)
 		{
 			CSH_Feedback.PowerEmpty(mo);
 			return;
@@ -621,6 +770,9 @@ class CSH_ScoreHandler : EventHandler
 
 	override void WorldTick()
 	{
+		UpdateRefScale();
+		if(resTimer > 0) resTimer--;
+
 		for(int i = 0; i < MAXPLAYERS; i++)
 		{
 			if(!playeringame[i]) continue;
@@ -660,7 +812,7 @@ class CSH_ScoreHandler : EventHandler
 					}
 
 					mapHighScore = sc.score;
-					mapHighRank = RankFor(sc.score, mapPar);
+					mapHighRank = RankFor(sc.score, EffectivePar());
 					recordDirty = true;
 				}
 
@@ -682,14 +834,14 @@ class CSH_ScoreHandler : EventHandler
 
 			// Climbing a grade is announced as it happens. An end-of-level
 			// fanfare would mostly play into the intermission screen wipe.
-			int ri = RankIndex(RankFor(sc.score, mapPar));
+			int ri = RankIndex(RankFor(sc.score, EffectivePar()));
 			if(ri > sc.rankIndex)
 			{
 				// Not on the very first grade of a map - that one is just the
 				// score leaving zero, not an achievement.
 				if(sc.rankIndex > 0)
 				{
-					String rk = RankFor(sc.score, mapPar);
+					String rk = RankFor(sc.score, EffectivePar());
 					CSH_Feedback.RankPop(players[i].mo, rk, RankColor(rk));
 				}
 
@@ -707,13 +859,23 @@ class CSH_ScoreHandler : EventHandler
 	override void WorldLoaded(WorldEvent e)
 	{
 		mapPar = 0;
+		mapMonsters = 0;
+		tallyName.Clear();
+		tallyCount.Clear();
+		parMultSum = 0;
 		lastGained = 0;
 		lastStates = 0;
 		lastGainedTime = 0;
 
 		// Parsed once here rather than per frame in the HUD.
-		mapHighScore = GetHighScore(level.MapName);
-		mapHighRank = GetHighRank(level.MapName);
+		mapHighScore = GetHighScore(MapKey());
+		mapHighRank = GetHighRank(MapKey());
+		mapPrevBest = mapHighScore;
+		mapPrevRank = mapHighRank;
+
+		setKey = SetKeyNow();
+		setMapCount = SetMapCountNow();
+		[setTotal, setScored] = SetTotals(setKey);
 		recordBeaten = false;
 		recordDirty = false;
 		lastCommitTic = 0;
@@ -722,6 +884,14 @@ class CSH_ScoreHandler : EventHandler
 		{
 			if(scores[i]) scores[i].ResetMap();
 		}
+
+		UpdateRefScale();
+
+		// The previous map's summary, shown here because the intermission has
+		// no frame we can draw on. Cleared as it is consumed so it shows once.
+		ShowLastMapResults();
+
+		CSH_Diagnostics.MaybeRun(self);
 	}
 
 	override void WorldUnloaded(WorldEvent e)
@@ -760,6 +930,7 @@ class CSH_ScoreHandler : EventHandler
 		if(e.Name == "csh_records")
 		{
 			PrintRecords();
+			ShowLiveResults(e.Player);
 			return;
 		}
 
@@ -776,7 +947,7 @@ class CSH_ScoreHandler : EventHandler
 
 			if(sc)
 			{
-				String rank = RankFor(sc.score, mapPar);
+				String rank = RankFor(sc.score, EffectivePar());
 				Console.Printf("  --- this map (%s) ---", level.MapName);
 				Console.Printf("  Score %d / par %d  (rank %s)", sc.score, mapPar, rank);
 				Console.Printf("  Kills %d  specials %d  headshots %d  best chain %d",
@@ -801,10 +972,207 @@ class CSH_ScoreHandler : EventHandler
 	}
 
 	// ------------------------------------------------------------- persistence
-	// CVARINFO cvars carry CVAR_MOD, which is what permits a mod to write them
-	// from play scope, and CVAR_ARCHIVE, which is what makes them outlive the
-	// session. SaveConfig flushes immediately so a later crash cannot lose the
-	// run.
+	// CVARINFO cvars carry CVAR_MOD, so a mod may write them from play scope,
+	// and CVAR_ARCHIVE, so they outlive the session. SaveConfig flushes at once
+	// in case of a later crash.
+	// A display name. Prefer the actor's Tag, which is what its author called
+	// it; PB_ on every class name is noise on a results screen.
+	private static String TallyNameFor(Actor mo)
+	{
+		String n = mo.GetTag("");
+		if(n.Length() == 0) n = mo.GetClassName();
+
+		n = n.MakeUpper();
+		if(n.IndexOf("PB_") == 0) n = n.Mid(3);
+
+		return n;
+	}
+
+	private void AddTally(Actor mo)
+	{
+		if(!mo || !csh_tally_enabled) return;
+
+		String n = TallyNameFor(mo);
+
+		for(int i = 0; i < tallyName.Size(); i++)
+		{
+			if(tallyName[i] == n)
+			{
+				tallyCount[i]++;
+				return;
+			}
+		}
+
+		tallyName.Push(n);
+		tallyCount.Push(1);
+	}
+
+	// Top types by count, packed "NAME=n|NAME=n" into an archived cvar. The
+	// intermission runs after this handler has been destroyed, so a cvar is the
+	// only way to hand it anything at all.
+	private void CaptureTally()
+	{
+		let c = CVar.FindCVar('csh_last_tally');
+		if(!c) return;
+
+		if(!csh_tally_enabled || tallyName.Size() == 0)
+		{
+			c.SetString("");
+			return;
+		}
+
+		int rows = clamp(csh_tally_rows, 1, 12);
+
+		Array<bool> taken;
+		for(int i = 0; i < tallyName.Size(); i++) taken.Push(false);
+
+		String packed = "";
+
+		// Selection sort by count: a dozen picks from a few dozen, once a map.
+		for(int n = 0; n < rows; n++)
+		{
+			int best = -1;
+
+			for(int i = 0; i < tallyName.Size(); i++)
+			{
+				if(taken[i]) continue;
+				if(best < 0 || tallyCount[i] > tallyCount[best]) best = i;
+			}
+
+			if(best < 0) break;
+			taken[best] = true;
+
+			if(packed.Length() > 0) packed = packed .. "|";
+			packed = packed .. tallyName[best] .. "=" .. tallyCount[best];
+		}
+
+		c.SetString(packed);
+	}
+
+	// ------------------------------------------------------------ results card
+	// One archived string: MAP|score|par|rank|kills|headshots|specials|
+	// bestchain|gkbest|record.
+	private void CaptureResults(int pnum)
+	{
+		if(!csh_results_enabled) return;
+
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		let c = CVar.FindCVar('csh_last_summary');
+		if(!c) return;
+
+		// Fields 10-13 are the mapset. A reader must tolerate their absence:
+		// without the map_titles mod there is no set key to report.
+		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d",
+								  level.MapName, sc.score, int(EffectivePar()),
+								  RankFor(sc.score, EffectivePar()),
+								  sc.kills, sc.headshots, sc.specials,
+								  sc.bestCombo, sc.gkBest, recordBeaten ? 1 : 0,
+								  setKey.Length() > 0 ? setKey : "-",
+								  setTotal, setScored, setMapCount));
+	}
+
+	// Lines are "LABEL	VALUE", joined by newlines; the HUD splits them. Built
+	// here rather than in the HUD because the numbers live in play scope.
+	private static String ResultLine(String label, String value)
+	{
+		return label .. "	" .. value .. "
+";
+	}
+
+	// The previous map's run, shown once at the start of the next one.
+	void ShowLastMapResults()
+	{
+		resTitle = "";
+		resBody = "";
+		resTimer = 0;
+		resRecord = false;
+
+		if(!csh_results_enabled) return;
+
+		let c = CVar.FindCVar('csh_last_summary');
+		if(!c) return;
+
+		String packed = c.GetString();
+		if(packed.Length() == 0) return;
+
+		// Consumed as it is read, so it shows once and not on every reload.
+		c.SetString("");
+
+		Array<String> f;
+		packed.Split(f, "|");
+		if(f.Size() < 10) return;
+
+		int score = f[1].ToInt();
+		if(score <= 0) return;
+
+		resTitle = f[0] .. " COMPLETE";
+		resRecord = (f[9].ToInt() != 0);
+
+		String b = "";
+		b = b .. ResultLine("SCORE", String.Format("%d", score));
+		b = b .. ResultLine("GRADE", f[3]);
+		b = b .. ResultLine("PAR", f[2]);
+		b = b .. ResultLine("KILLS", f[4]);
+		b = b .. ResultLine("HEADSHOTS", f[5]);
+		b = b .. ResultLine("SPECIALS", f[6]);
+		b = b .. ResultLine("BEST CHAIN", f[7]);
+		if(f[8].ToInt() > 0)
+			b = b .. ResultLine("GLORY CHAIN", f[8]);
+
+		// The set, when one was identified.
+		if(f.Size() >= 14 && f[10] != "-" && f[12].ToInt() > 0)
+		{
+			b = b .. ResultLine("SET TOTAL", f[11]);
+
+			int done = f[12].ToInt();
+			int all = f[13].ToInt();
+
+			b = b .. ResultLine("SET MAPS",
+								 all > 0 ? String.Format("%d / %d", done, all)
+										  : String.Format("%d", done));
+		}
+
+		resBody = b;
+		resTimer = max(35, csh_results_time);
+	}
+
+	// The run so far, on demand from the records key.
+	void ShowLiveResults(int pnum)
+	{
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		resTitle = level.MapName .. " SO FAR";
+		resRecord = recordBeaten;
+
+		String b = "";
+		b = b .. ResultLine("SCORE", String.Format("%d", sc.score));
+		b = b .. ResultLine("GRADE", RankFor(sc.score, EffectivePar()));
+		b = b .. ResultLine("PAR", String.Format("%d", int(EffectivePar())));
+		b = b .. ResultLine("KILLS", String.Format("%d", sc.kills));
+		b = b .. ResultLine("HEADSHOTS", String.Format("%d", sc.headshots));
+		b = b .. ResultLine("SPECIALS", String.Format("%d", sc.specials));
+		b = b .. ResultLine("BEST CHAIN", String.Format("%d", sc.bestCombo));
+		if(sc.gkBest > 0)
+			b = b .. ResultLine("GLORY CHAIN", String.Format("%d", sc.gkBest));
+		if(mapPrevBest > 0)
+			b = b .. ResultLine("BEST ON FILE", String.Format("%d", mapPrevBest));
+
+		if(setKey.Length() > 0 && setScored > 0)
+		{
+			b = b .. ResultLine("SET TOTAL", String.Format("%d", setTotal));
+			b = b .. ResultLine("SET MAPS",
+								 setMapCount > 0
+								 ? String.Format("%d / %d", setScored, setMapCount)
+								 : String.Format("%d", setScored));
+		}
+
+		resBody = b;
+		resTimer = max(35, csh_results_time);
+	}
+
 	void SaveProgress()
 	{
 		// Written for the local player; in co-op each client keeps its own
@@ -827,10 +1195,13 @@ class CSH_ScoreHandler : EventHandler
 		if(sc.score > mapHighScore)
 		{
 			mapHighScore = sc.score;
-			mapHighRank = RankFor(sc.score, mapPar);
+			mapHighRank = RankFor(sc.score, EffectivePar());
 		}
 		recordDirty = true;
 		CommitRecord();
+
+		CaptureResults(pnum);
+		CaptureTally();
 	}
 
 	// Write the current map's record out and flush it to the config.
@@ -838,7 +1209,12 @@ class CSH_ScoreHandler : EventHandler
 	{
 		if(!recordDirty || mapHighScore <= 0) return;
 
-		RecordHighScore(level.MapName, mapHighScore, mapHighRank);
+		RecordHighScore(MapKey(), mapHighScore, mapHighRank, RecordTitle(),
+						setKey);
+
+		// Re-derived after the write, so the HUD and the results card agree with
+		// what is now on file rather than with what it was at load.
+		[setTotal, setScored] = SetTotals(setKey);
 
 		recordDirty = false;
 		lastCommitTic = level.maptime;
@@ -858,15 +1234,141 @@ class CSH_ScoreHandler : EventHandler
 		if(c && value > c.GetInt()) c.SetInt(value);
 	}
 
-	// The table is one string cvar holding "MAP01=1234:S;MAP02=567:A;".
+	// A map's identity, not just its slot.
+	//
+	// Every mapset ships a MAP01, so keying on the lump name alone shared one
+	// record between all of them and put a BEST on maps never played. ZScript
+	// cannot ask which file a lump came from - Wads has no container accessor
+	// (base.zs:877-888) - so identify the map by its own lump lengths, which
+	// differ between maps and hold steady for one.
+	clearscope static String MapKey()
+	{
+		String base = level.MapName.MakeUpper();
+		if(!csh_records_permapset) return base;
+
+		int h = 0;
+
+		// A map held as a nested wad inside a pk3 is one lump, and its length
+		// alone identifies it.
+		int nested = Wads.CheckNumForFullName("maps/" .. base .. ".wad");
+		if(nested >= 0)
+		{
+			h = Wads.GetLumpLength(nested);
+		}
+		else
+		{
+			// Otherwise it is a header lump followed by its own data lumps. Walk
+			// those and stop at the first lump that is not one, so this never
+			// reads into whatever happens to be loaded next and cannot change
+			// when the load order does.
+			int hdr = Wads.CheckNumForName(base, Wads.ns_global);
+			if(hdr < 0) return base;
+
+			int total = Wads.GetNumLumps();
+
+			for(int i = hdr + 1; i < hdr + 13 && i < total; i++)
+			{
+				if(!IsMapDataLump(Wads.GetLumpName(i))) break;
+
+				h = h * 31 + Wads.GetLumpLength(i);
+			}
+		}
+
+		if(h == 0) return base;
+
+		// Four hex digits: wide enough that two maps sharing a lump name are
+		// unlikely to collide, narrow enough to keep the table inside budget.
+		//
+		// Nudged off zero because a bare lump name is what this returns when the
+		// map cannot be identified - so a map that folded to zero would be
+		// filed under the unfenced key and share a record with every other
+		// mapset's copy of that slot, which is the bug the fingerprint exists
+		// to prevent.
+		h = (h ^ (h >> 16)) & 0xFFFF;
+		if(h == 0) h = 1;
+
+		return String.Format("%s#%04X", base, h);
+	}
+
+	private clearscope static bool IsMapDataLump(String n)
+	{
+		String u = n.MakeUpper();
+
+		return u == "TEXTMAP" || u == "THINGS" || u == "LINEDEFS" ||
+			   u == "SIDEDEFS" || u == "VERTEXES" || u == "SECTORS" ||
+			   u == "SEGS" || u == "SSECTORS" || u == "NODES" ||
+			   u == "REJECT" || u == "BLOCKMAP" || u == "BEHAVIOR" ||
+			   u == "DIALOGUE" || u == "ZNODES" || u == "LIGHTMAP" ||
+			   u == "ENDMAP";
+	}
+
+	// The loaded mapset's fingerprint, published by map_titles.
+	//
+	// Via FindCVar, never as a global. A global for another mod's cvar resolves
+	// at compile time and would stop this mod loading without it; FindCVar just
+	// returns null and the set features switch themselves off.
+	private static String SetKeyNow()
+	{
+		if(!csh_set_records) return "";
+
+		let c = CVar.FindCVar('maptitles_setkey');
+		if(!c || c.GetInt() == 0) return "";
+
+		return String.Format("%04X", c.GetInt());
+	}
+
+	private static int SetMapCountNow()
+	{
+		let c = CVar.FindCVar('maptitles_mapcount');
+		return c ? c.GetInt() : 0;
+	}
+
+	// Total of the best on every map tagged with this set, and how many have
+	// one. Untagged older entries are skipped, so a set fills in as you replay.
+	private static int, int SetTotals(String want)
+	{
+		if(want.Length() == 0) return 0, 0;
+
+		let c = CVar.FindCVar('csh_score_table');
+		if(!c) return 0, 0;
+
+		Array<String> entries;
+		c.GetString().Split(entries, ";");
+
+		int total = 0;
+		int n = 0;
+
+		for(int i = 0; i < entries.Size(); i++)
+		{
+			if(entries[i].Length() == 0) continue;
+
+			Array<String> kv;
+			entries[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			Array<String> sr;
+			kv[1].Split(sr, ":");
+			if(sr.Size() < 4) continue;
+			if(sr[3].MakeUpper() != want) continue;
+
+			total += sr[0].ToInt();
+			n++;
+		}
+
+		return total, n;
+	}
+
+	// The table is one string cvar holding "MAP01#1A2B=1234:S:Title:SET;".
 	//
 	// One cvar rather than one per map, so it survives in the ini like any
 	// other setting with no per-map declarations. The ":grade" suffix is
 	// optional when reading, so tables written before grades were stored still
 	// parse. This is the same approach War Trophies uses for its own stats.
-	private static String FieldFor(String mapname, out String rank)
+	private static String FieldFor(String mapname, out String rank,
+								   out String title)
 	{
 		rank = "";
+		title = "";
 
 		let c = CVar.FindCVar('csh_score_table');
 		if(!c) return "";
@@ -885,6 +1387,7 @@ class CSH_ScoreHandler : EventHandler
 			Array<String> sr;
 			kv[1].Split(sr, ":");
 			if(sr.Size() > 1) rank = sr[1];
+			if(sr.Size() > 2) title = sr[2];
 
 			return sr.Size() > 0 ? sr[0] : kv[1];
 		}
@@ -893,19 +1396,46 @@ class CSH_ScoreHandler : EventHandler
 
 	static int GetHighScore(String mapname)
 	{
-		String rank;
-		String v = FieldFor(mapname, rank);
+		String rank, title;
+		String v = FieldFor(mapname, rank, title);
 		return v.Length() > 0 ? v.ToInt() : 0;
 	}
 
 	static String GetHighRank(String mapname)
 	{
-		String rank;
-		FieldFor(mapname, rank);
+		String rank, title;
+		FieldFor(mapname, rank, title);
 		return rank;
 	}
 
-	private static void RecordHighScore(String mapname, int score, String rank)
+	// The map's name, cleaned for storage.
+	//
+	// "MAP01#1A2B" is a correct key and an unreadable one - it does not say
+	// which of 94 MAP01s it is. The title alongside it fixes that.
+	//
+	// ; = : are the table's own delimiters and a level name is free text, so
+	// they have to go or the next read is corrupt.
+	private static String RecordTitle()
+	{
+		String t = level.LevelName;
+		if(t.Length() == 0) return "";
+
+		String clean = "";
+		int n = int(t.Length());
+
+		for(int i = 0; i < n && int(clean.Length()) < 24; i++)
+		{
+			String ch = t.Mid(i, 1);
+			if(ch == ";" || ch == "=" || ch == ":" || ch == "|") continue;
+
+			clean = clean .. ch;
+		}
+
+		return clean;
+	}
+
+	private static void RecordHighScore(String mapname, int score, String rank,
+										String title, String setTag)
 	{
 		let c = CVar.FindCVar('csh_score_table');
 		if(!c) return;
@@ -934,7 +1464,8 @@ class CSH_ScoreHandler : EventHandler
 				int prev = sr.Size() > 0 ? sr[0].ToInt() : 0;
 
 				if(score >= prev)
-					rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank .. ";";
+					rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank
+										  .. ":" .. title .. ":" .. setTag .. ";";
 				else
 					rebuilt = rebuilt .. kv[0] .. "=" .. kv[1] .. ";";
 			}
@@ -945,14 +1476,115 @@ class CSH_ScoreHandler : EventHandler
 		}
 
 		if(!found)
-			rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank .. ";";
+			rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank
+								  .. ":" .. title .. ":" .. setTag .. ";";
 
-		// A string cvar is not unbounded; keep the newest entries if the table
-		// ever grows past what is sane to store.
-		if(rebuilt.Length() > 3500)
-			rebuilt = rebuilt.Mid(rebuilt.Length() - 3500);
+		c.SetString(EvictToFit(rebuilt, key));
+	}
 
-		c.SetString(rebuilt);
+	// Keep the table small by dropping whole records, lowest score first, never
+	// the one just written.
+	//
+	// It used to be Mid(len - 3500), cutting at whatever character landed on
+	// the boundary. A cut inside a score left a readable entry under a
+	// truncated map name: a phantom record, there forever. At ~17 characters an
+	// entry that cap was about 200 maps, which a big library reaches.
+	private static String EvictToFit(String table, String keepKey)
+	{
+		int cap = clamp(csh_records_max, 1, 2000);
+
+		Array<String> entries;
+		table.Split(entries, ";");
+
+		// Parallel arrays rather than a struct array: ZScript will not sort an
+		// Array of structs in place, and this only ever runs on a record write.
+		Array<String> keys;
+		Array<String> vals;
+
+		for(int i = 0; i < entries.Size(); i++)
+		{
+			if(entries[i].Length() == 0) continue;
+
+			Array<String> kv;
+			entries[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			keys.Push(kv[0]);
+			vals.Push(kv[1]);
+		}
+
+		Array<bool> dropped;
+		for(int i = 0; i < keys.Size(); i++) dropped.Push(false);
+
+		int toDrop = max(0, int(keys.Size()) - cap);
+
+		// A second ceiling, on characters rather than records. 2000 records at
+		// the top of the slider is about 62,000 characters in one ini value.
+		// The parser would cope (configfile.cpp:751) but every SaveConfig would
+		// rewrite it. Whole entries again, never a cut.
+		int overflow = max(0, int(TableLength(keys, vals, dropped)) - CHAR_CEILING);
+		if(overflow > 0)
+		{
+			// Average entry width, so this converges in one pass instead of
+			// re-measuring after every drop.
+			int avg = max(8, int(TableLength(keys, vals, dropped)) / max(1, int(keys.Size())));
+			toDrop = max(toDrop, (overflow + avg - 1) / avg);
+		}
+
+		if(toDrop <= 0)
+		{
+			String kept = "";
+			for(int i = 0; i < keys.Size(); i++)
+				kept = kept .. keys[i] .. "=" .. vals[i] .. ";";
+			return kept;
+		}
+
+		// Lowest score first, and never the map just written.
+		for(int n = 0; n < toDrop; n++)
+		{
+			int worst = -1;
+			int worstScore = 0;
+
+			for(int i = 0; i < keys.Size(); i++)
+			{
+				if(dropped[i]) continue;
+				if(keys[i].MakeUpper() == keepKey) continue;
+
+				Array<String> sr;
+				vals[i].Split(sr, ":");
+				int sc = sr.Size() > 0 ? sr[0].ToInt() : 0;
+
+				if(worst < 0 || sc < worstScore)
+				{
+					worst = i;
+					worstScore = sc;
+				}
+			}
+
+			if(worst < 0) break;
+			dropped[worst] = true;
+		}
+
+		String kept = "";
+		for(int i = 0; i < keys.Size(); i++)
+		{
+			if(dropped[i]) continue;
+			kept = kept .. keys[i] .. "=" .. vals[i] .. ";";
+		}
+		return kept;
+	}
+
+	// Characters the table would occupy with the surviving entries.
+	private static int TableLength(Array<String> keys, Array<String> vals,
+								   Array<bool> dropped)
+	{
+		int n = 0;
+		for(int i = 0; i < keys.Size(); i++)
+		{
+			if(dropped[i]) continue;
+			n += int(keys[i].Length()) + int(vals[i].Length()) + 2;
+		}
+		return n;
 	}
 
 	// Every stored map record, printed to the console.
@@ -987,7 +1619,20 @@ class CSH_ScoreHandler : EventHandler
 			int sc = sr.Size() > 0 ? sr[0].ToInt() : 0;
 			String rk = sr.Size() > 1 ? sr[1] : "-";
 
-			Console.Printf("  %-10s %9d   %s", kv[0], sc, rk);
+			// Keys are "MAP01#1A2B" once records are fenced per mapset; split the
+			// tag off so the listing stays readable.
+			Array<String> kt;
+			kv[0].Split(kt, "#");
+
+			// The per-map fingerprint is internal and never shown: it is what
+			// makes the key unique, not something a player can act on. The set
+			// tag is, because it groups a megawad's maps together.
+			String mapName = kt.Size() > 0 ? kt[0] : kv[0];
+			String title = sr.Size() > 2 ? sr[2] : "";
+			String setTag = sr.Size() > 3 && sr[3].Length() > 0 ? sr[3] : "-";
+
+			Console.Printf("  %-8s %-4s %-26s %9d   %s",
+						   mapName, setTag, title, sc, rk);
 
 			shown++;
 			total += sc;
@@ -995,5 +1640,17 @@ class CSH_ScoreHandler : EventHandler
 
 		Console.Printf("  %d map%s, %d points total", shown,
 					   shown == 1 ? "" : "s", total);
+
+		// The set in play, if one is identified, so the figure the results card
+		// shows can be checked against the table it came from.
+		let h = Get();
+		if(h && h.setKey.Length() > 0 && h.setScored > 0)
+		{
+			Console.Printf("  this set (%s): %d points over %d map%s%s",
+						   h.setKey, h.setTotal, h.setScored,
+						   h.setScored == 1 ? "" : "s",
+						   h.setMapCount > 0
+						   ? String.Format(" of %d", h.setMapCount) : "");
+		}
 	}
 }

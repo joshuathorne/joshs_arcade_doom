@@ -13,9 +13,11 @@ version "4.12"
 #include "csh_classes/visuals.txt"
 
 // Scoring and feedback.
+#include "csh_classes/selftest.txt"
 #include "csh_classes/feedback.txt"
 #include "csh_classes/score.txt"
 #include "csh_classes/score_hud.zsc"
+#include "csh_classes/statscreen.txt"
 
 #include "csh_classes/compat/projectmsx.txt"
 #include "csh_classes/compat/nightshift.txt"
@@ -36,47 +38,6 @@ const backstab_threshold = 90.0;
 
 mixin class csh_Info 
 	{
-	// an array of actors that should *not* receive headshot damage. 
-	// either due to them having a weird hitbox (revenant), or just being a head (cacodemon) or otherwise not suiting taking headshot damage.
-	static const class<actor> headshot_Ignore[] = 
-		{
-		// Doom
-		//"Demon",
-		"Spectre",
-		"LostSoul",
-		"Cacodemon",
-		//"Revenant",
-		"PainElemental",
-		"Arachnotron",
-		"SpiderMastermind",
-		
-		// Heretic
-		"IronLich",
-		"HereticImp",
-		"HereticImpLeader",
-		"Sorcerer1",
-		"Chicken",
-		
-		// Hexen
-		"FireDemon",
-		"Dragon",
-		"Pig",
-		
-		// Strife
-		"Sentinel",
-		"CeilingTurret",
-		"Stalker",
-		"Crusader",
-		"Reaver",
-		"Inquisitor",
-		"AlienSpectre1",
-		"AlienSpectre2",
-		"AlienSpectre3",
-		"AlienSpectre4",
-		"AlienSpectre5",
-		"EntityBoss",
-		"EntitySecond"
-		};
 	
 	// Monsters that should not take backstab damage.
 	static const class<actor> backstab_Ignore[] =
@@ -118,28 +79,6 @@ mixin class csh_Info
         "criticalshots/arcade/ding"
 		};
 	
-	static const string csh_visualFX[]= 
-		{
-		"csh_visual_SmallBloodSplatter",
-		"csh_visual_LargeBloodSplatter",
-		"csh_visual_SharpBlueFlash",
-		"csh_visual_RoundRedFlash",
-		"csh_visual_RoundBlueRedFlash",
-		"csh_visual_BloodSplat"
-		};
-		
-	// iterate through the array to check if a monster should not receive headshot damage.
-	bool checkHeadshot(class<actor> check)
-		{
-		int size = headshot_Ignore.Size();
-		
-		for(int i = 0; i < size; i++)
-			{
-			if(check is headshot_Ignore[i])
-				return false;
-			}
-		return true;
-		}
 		
 	// iterate through the array to check if a monster should not receive backstab damage.
 	bool checkBackstab(class<actor> check)

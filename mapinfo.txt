@@ -1,4 +1,8 @@
 gameInfo
 {
 	addEventHandlers = "criticalShotsHandler", "csh_compatHandler", "CSH_UIEffects", "CSH_ScoreHandler", "CSH_ScoreHUD"
+
+	// The end-of-level screen. Subclasses DoomStatusScreen and only adds to it,
+	// so the vanilla layout is preserved. gi.cpp:477 is the key.
+	statscreen_single = "CSH_StatusScreen"
 }

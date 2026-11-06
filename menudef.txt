@@ -34,10 +34,15 @@ OptionMenu "csh_Menu"
 	Submenu "Score HUD", "csh_ScoreHUD"
 	StaticText " "
 
+	Submenu "Grades & Par", "csh_Grades"
+	Submenu "Chain & Kill Values", "csh_Balance"
+	StaticText " "
+
 	StaticText "Setup", "gold"
 	Submenu "Controls", "csh_Controls"
 	Submenu "Aim & Hit Zones", "csh_Tuning"
 	Submenu "Records", "csh_Records"
+	Submenu "Diagnostics", "csh_Diagnostics"
 	}
 
 OptionMenu "csh_Controls"
@@ -110,6 +115,11 @@ OptionMenu "csh_GloryKills"
 	Slider "Chain Window (tics)",			"csh_gk_window",			70, 700, 35, 0,		"csh_gk_enabled"
 	StaticText "Executions run on a slower clock than shooting - the animation", "gold"
 	StaticText "alone is seconds long - so this window is much longer.", "gold"
+	StaticText " "
+	Slider "Finisher Credit Window (tics)",	"csh_gk_stale",				5, 140, 5, 0,		"csh_gk_enabled"
+	StaticText "A finisher is recognised when its damage lands and cashed in", "gold"
+	StaticText "when the monster dies, because the death event carries no damage", "gold"
+	StaticText "type at all. This is how long it stays valid in between.", "gold"
 	StaticText " "
 	option "Executions Hold The Chain?",	"csh_gk_holdchain",			"YesNo",			"csh_gk_enabled"
 	StaticText "Refreshes and advances the shooting chain on each execution.", "gold"
@@ -304,6 +314,34 @@ OptionMenu "csh_Records"
 	Command "Print Map Records", "netevent csh_records"
 	StaticText " "
 	Slider "Autosave Interval (sec)",		"csh_record_autosave",		5, 120, 5, 0
+	StaticText " "
+	option "Separate Records Per Mapset?",	"csh_records_permapset",	"YesNo"
+	StaticText " "
+	option "Track Mapset Totals?",			"csh_set_records",			"YesNo"
+	StaticText "Adds the sum of your best on every map of the loaded set, and", "gold"
+	StaticText "how many of its maps you have scored on, to the results card and", "gold"
+	StaticText "the end-of-level screen. Needs the Map Titles mod for the set", "gold"
+	StaticText "fingerprint and does nothing without it.", "gold"
+	StaticText "Summed from the per-map records, so it cannot drift from them or", "gold"
+	StaticText "double-count a replayed map.", "gold"
+	StaticText " "
+	StaticText "Every mapset ships a MAP01. Without this they share one record,", "gold"
+	StaticText "so a BEST appears on maps you have never played. A map is told", "gold"
+	StaticText "apart by its own geometry, so this needs nothing from the wad.", "gold"
+	StaticText "Turning it off or on changes the record keys, so records written", "gold"
+	StaticText "under the other setting stop being found.", "gold"
+	StaticText " "
+	Slider "Map Records To Keep",			"csh_records_max",			10, 2000, 10, 0
+	StaticText "The table is one archived string, so it cannot grow forever.", "gold"
+	StaticText "Past this many maps the lowest-scoring records are dropped", "gold"
+	StaticText "first - never the map you are on.", "gold"
+	StaticText " "
+	StaticText "Results card", "gold"
+	option "Show Results Card?",			"csh_results_enabled",		"YesNo"
+	Slider "Card Duration (tics)",			"csh_results_time",			70, 1050, 35, 0,	"csh_results_enabled"
+	StaticText "A run is summarised on the map after it, because the", "gold"
+	StaticText "intermission screen gives a mod no frame to draw on. The", "gold"
+	StaticText "records key raises the same card for the run in progress.", "gold"
 	StaticText "Records are written during play, not only when a map ends, so", "gold"
 	StaticText "dying or quitting no longer throws the run away.", "gold"
 	StaticText " "
@@ -436,3 +474,108 @@ optionValue "cshHudPos"
 	2, "Bottom Right"
 	3, "Bottom Left"
 }
+
+OptionMenu "csh_Grades"
+	{
+	Title "Grades & Par"
+
+	StaticText "A map's par is the total point value of everything that spawned.", "gold"
+	StaticText "Your grade is score divided by par.", "gold"
+	StaticText " "
+
+	option "Correct Par For Map Size?",	"csh_rank_normalize",		"YesNo"
+	StaticText "Par grows in a straight line with monster count but score does", "gold"
+	StaticText "not, because the chain multiplier keeps climbing. Measured on an", "gold"
+	StaticText "unbroken chain, identical play scored 5.2x par at 50 monsters,", "gold"
+	StaticText "23x at 200 and 98x at 800 - so the grade was really reporting map", "gold"
+	StaticText "size. This divides that out. Off restores the raw ratio.", "gold"
+	StaticText " "
+	Slider "Reference Map Size",			"csh_rank_refmonsters",		25, 2000, 25, 0,	"csh_rank_normalize"
+	StaticText "The monster count at which the ladder below is taken literally.", "gold"
+	StaticText " "
+
+	StaticText "Ladder - score/par needed for each grade", "gold"
+	Slider "C",							"csh_rank_c",				0.1, 5.0, 0.1, 1
+	Slider "B",							"csh_rank_b",				0.1, 5.0, 0.1, 1
+	Slider "A",							"csh_rank_a",				0.1, 8.0, 0.1, 1
+	Slider "S",							"csh_rank_s",				0.5, 12.0, 0.5, 1
+	Slider "SS",							"csh_rank_ss",				0.5, 16.0, 0.5, 1
+	Slider "SSS",							"csh_rank_sss",				0.5, 20.0, 0.5, 1
+	Slider "SLAYER",						"csh_rank_slayer",			1.0, 30.0, 0.5, 1
+	Slider "WARLORD",						"csh_rank_warlord",			1.0, 40.0, 0.5, 1
+	Slider "DEMIGOD",						"csh_rank_demigod",			1.0, 50.0, 0.5, 1
+	Slider "ANNIHILATOR",					"csh_rank_annihilator",		1.0, 60.0, 1.0, 1
+	Slider "APOCALYPSE",					"csh_rank_apocalypse",		1.0, 80.0, 1.0, 1
+	Slider "OMEGA",						"csh_rank_omega",			1.0, 120.0, 1.0, 1
+	StaticText "Set in any order - the ladder is forced ascending when it is read,", "gold"
+	StaticText "so an out-of-order rung cannot grade a better run worse.", "gold"
+	}
+
+OptionMenu "csh_Balance"
+	{
+	Title "Chain & Kill Values"
+
+	StaticText "Chain length at which the multiplier steps up.", "gold"
+	StaticText " "
+	Slider "x2 At Chain",					"csh_combo_rung2",			2, 40, 1, 0,		"csh_combo_enabled"
+	Slider "x3 At Chain",					"csh_combo_rung3",			3, 60, 1, 0,		"csh_combo_enabled"
+	Slider "x4 At Chain",					"csh_combo_rung4",			4, 90, 1, 0,		"csh_combo_enabled"
+	Slider "x6 At Chain",					"csh_combo_rung6",			5, 140, 1, 0,		"csh_combo_enabled"
+	Slider "x8 At Chain",					"csh_combo_rung8",			6, 200, 1, 0,		"csh_combo_enabled"
+	StaticText "Forced ascending when read, so these cannot be set into an order", "gold"
+	StaticText "that makes the multiplier fall as the chain grows.", "gold"
+	StaticText " "
+
+	StaticText "What a kill is worth", "gold"
+	Slider "Spawn Health Divisor",			"csh_killvalue_div",		1, 50, 1, 0
+	Slider "Minimum Per Kill",				"csh_killvalue_min",		1, 100, 1, 0
+	Slider "Maximum Per Kill",				"csh_killvalue_max",		50, 2000, 50, 0
+	StaticText "A monster pays its spawn health divided by the divisor, clamped.", "gold"
+	StaticText "This also sets par, so raising it does not inflate your grade.", "gold"
+	StaticText " "
+
+	Slider "Burst Window (tics)",			"csh_burst_window",			1, 35, 1, 0
+	StaticText "One shot that lands several hitscans - a shotgun - should be", "gold"
+	StaticText "announced and scored once. This is how long those count as one", "gold"
+	StaticText "burst. It runs from the first hit, not the last, so sustained", "gold"
+	StaticText "fire cannot hold the window open forever.", "gold"
+	StaticText " "
+	Slider "Chain Re-arm Per Monster (tics)", "csh_chain_guard",		1, 70, 1, 0
+	StaticText "How long one monster must wait before it can advance the chain", "gold"
+	StaticText "again. Held separately from the hitmarker, which used to govern", "gold"
+	StaticText "both from one token.", "gold"
+	}
+
+OptionMenu "csh_Diagnostics"
+	{
+	Title "Diagnostics"
+
+	StaticText "This mod sits on top of two large mods and the engine, and most", "gold"
+	StaticText "of what it hooks fails silently when it fails. These print what", "gold"
+	StaticText "the code actually sees.", "gold"
+	StaticText " "
+
+	option "Self-Test On Map Load",			"csh_selftest",				"cshSelfTest"
+	StaticText "Counts this map's monsters, checks whether a counter window can", "gold"
+	StaticText "open on each class and whether headshots are allowed on it, looks", "gold"
+	StaticText "for the Project Brutality and Glory Kill classes, and prints the", "gold"
+	StaticText "score each grade needs here. Also written to csh_selftest_result,", "gold"
+	StaticText "which is archived - so it can be read out of the config later.", "gold"
+	StaticText " "
+
+	option "Print Finishers To Console?",	"csh_debug_finishers",		"YesNo"
+	StaticText "Glory kills, brutalities, Crucible and Blood Punch are detected", "gold"
+	StaticText "entirely from another mod's damage types. This shows each one as", "gold"
+	StaticText "it lands, what it classified as, and who got the credit.", "gold"
+	StaticText " "
+	option "Print Counter Timing To Console?", "csh_debug_crits",		"YesNo"
+	option "Print Hit Zones To Console?",	"csh_debug_hitzones",		"YesNo"
+	option "Print Damage Types To Console?", "csh_debug_elements",		"YesNo"
+	}
+
+optionValue "cshSelfTest"
+	{
+	0, "Off"
+	1, "Once, on the next map"
+	2, "Every map"
+	}
