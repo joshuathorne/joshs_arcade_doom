@@ -34,6 +34,9 @@ and the bonuses add up rather than replacing each other.
 | Overkill | Far more damage than the monster had left |
 | Revenge | Hitting back at whatever just hurt you |
 | Backstab | Melee from behind (off by default) |
+| Kick | Project Brutality's kick, in any of its forms |
+| Knife | Quick melee with the knife |
+| Thrown | A thrown axe or grenade |
 
 Head zones are set per monster rather than one height for everything, so a
 Mancubus and a Revenant have different heads. Splash damage can't score a
@@ -66,6 +69,40 @@ doesn't grade higher for the same play.
 D · C · B · A · S · SS · SSS · SLAYER · WARLORD · DEMIGOD · ANNIHILATOR · APOCALYPSE · OMEGA
 ```
 
+## Style
+
+Holding one trigger is the boring way to play Doom, so variety scores.
+
+Every hit is identified by what dealt it. The first time a chain uses a source
+it has not used yet, that scores, at the chain multiplier. A kick, a knife, a
+thrown axe and each separate weapon all count as different ways of doing it, so
+a chain built out of five things is worth far more than the same chain built out
+of one.
+
+Kicks count as one source however you throw them, not five. The same goes for
+the knife and for thrown weapons. The point is variety, not repetition in
+different postures.
+
+Three kinds of kill score for the situation rather than the hit:
+
+| Kill | Worth it for |
+|---|---|
+| After a taunt | Taunting, then killing before you recover |
+| Out of a dash | Killing within a moment of dashing |
+| In slow motion | Any kill while time is slowed |
+
+Slow-motion kills pay without a callout, because a three-second slowdown can
+cover several kills and a popup on each would bury the thing you are meant to
+be watching.
+
+The taunt and dash come from Project Brutality. Nothing here breaks without it,
+and the variety scoring works with any mod at all. Options -> Josh's Arcade
+Doom -> Style & Variety.
+
+One honest limit: a weapon's alt fire often cannot be told apart from its
+primary, because many of them fire exactly the same thing. Variety counts
+sources, not trigger modes.
+
 ## Counters
 
 Hitting a monster during its attack windup staggers it and scores a Critical.
@@ -76,11 +113,19 @@ more. It's the hardest thing in the mod to land, so it pays out three ways:
   sized to fit it, with the shot named above it, and the monster lights up for
   as long as the stagger lasts.
 - **Slow motion** on a Perfect. The world slows; you don't. Counters earn fuel,
-  each slowdown spends some, and you can see what you have on the HUD.
+  each slowdown spends some, and the HUD shows what you have.
 - **Equipment cooldowns** drop. If you run the GloryKills add-on, a counter
   takes seconds off the flame belch and ice bomb.
 
-If you run Bullet Time X, that takes priority. The two never run at once.
+If you run **Bullet Time X**, a Perfect sets off *its* bullet time instead of
+this mod's slowdown, for the same duration, then ends it. You get its shader,
+its sound, and the player speed-up this mod doesn't do on its own. It also
+tops up that mod's adrenaline by what the window uses, so counters add bullet
+time rather than spending what you were saving.
+
+That needs Bullet Time X's own key to be bound, since this works by sending the
+same key press you would. If it isn't bound, you get this mod's slowdown
+instead. Either way the two never run at the same time.
 
 ## Chain rewards
 
@@ -141,8 +186,8 @@ and a count of how many of its maps you've scored on.
 - **Hitmarkers**, gold on a kill.
 - **Tier-ups** slam the new multiplier across the screen.
 - **Results screen** at the end of a map, before the normal level tally: the
-  score big at the top, then grade, kills, headshots, best chain, and every
-  monster that died drawn as its own sprite with a count under it.
+  score big at the top, then grade, kills, headshots, best chain, style count,
+  and every monster that died drawn as its own sprite with a count under it.
 
 If you use **DamNums**, this mod colours Project Brutality's damage types to
 match its own: fire orange, ice cyan, shock yellow, acid green, gold for

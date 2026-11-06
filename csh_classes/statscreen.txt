@@ -204,6 +204,12 @@ class CSH_StatusScreen : DoomStatusScreen
 			ly = Fig(f, left, colSplit, ly, lh, rowScl, "GLORY CHAIN", sum[8],
 					 Font.CR_ORANGE);
 
+		// Field 14, appended after the mapset block, so an older summary
+		// written before it existed simply has no style row.
+		if(sum.Size() >= 15 && sum[14].ToInt() > 0)
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "STYLE", sum[14],
+					 Font.CR_PURPLE);
+
 		// Fields 10-13 need map_titles for the set key. Missing is normal.
 		if(sum.Size() >= 14 && sum[10] != "-" && sum[12].ToInt() > 0)
 		{

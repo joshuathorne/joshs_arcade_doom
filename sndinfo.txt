@@ -13,6 +13,10 @@ csh/airshot						"sounds/arcade/arcade_airshot.wav"
 csh/pointblank					"sounds/arcade/arcade_pointblank.wav"
 csh/longshot					"sounds/arcade/arcade_longshot.wav"
 csh/revenge						"sounds/arcade/arcade_revenge.wav"
+csh/kick						"sounds/arcade/arcade_kick.wav"
+csh/knife						"sounds/arcade/arcade_knife.wav"
+csh/thrown						"sounds/arcade/arcade_thrown.wav"
+csh/style						"sounds/arcade/arcade_style.wav"
 
 // Chain tier-ups, one rung higher each, so climbing a combo is audible.
 csh/combo1						"sounds/arcade/arcade_combo1.wav"

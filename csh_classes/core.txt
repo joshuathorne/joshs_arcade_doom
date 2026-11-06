@@ -294,6 +294,45 @@ class csh_Brain : inventory
 			}
 		}
 
+		// ------------------------------------------------------- stylish melee
+		// Project Brutality gives these their own actors, so they are
+		// identifiable - but only by damage type and class *name*. Naming the
+		// classes themselves would resolve at compile time and stop this mod
+		// loading without PB.
+		//
+		//  - Kick is its own damage type (MELEE.dec:1477), shared by the
+		//    slide, drop and air variants, which subclass KickAttack
+		//    (MELEE.dec:1551-1641), so one test covers all four.
+		//  - KnifeSwing / SuperKnifeSwing (MELEE.dec:1851-1892).
+		//  - PB_ThrownAxe (Axe.zs:443) and PB_ThrownGrenade
+		//    (ThrownGrenades.zs:56) both carry "Thrown" in the name, which is
+		//    why this is a substring test and not an equality.
+		//
+		// Lowercased first, because PB names damage types inconsistently
+		// across DECORATE and ZScript - the same reason CSH_Elements does it.
+		if(csh_style_moves)
+		{
+			String dt = String.Format("%s", damageType);
+			dt = dt.MakeLower();
+
+			// GetClassName returns a Name, so it has to be formatted rather
+			// than assigned - a ternary mixing the two does not compile.
+			String ic = "";
+			if(inflictor) ic = String.Format("%s", inflictor.GetClassName());
+			ic = ic.MakeLower();
+
+			if(dt == "kick")					shotFlags |= CSH_KICK;
+			else if(ic.IndexOf("knife") >= 0)	shotFlags |= CSH_KNIFE;
+			else if(ic.IndexOf("thrown") >= 0)	shotFlags |= CSH_THROWN;
+		}
+
+		// How many different ways this chain has dealt damage. Counted on every
+		// hit rather than only the named ones, because the whole point is that
+		// it does not need to know what the weapon was.
+		if(sc && pnum >= 0)
+			sc.RegisterStyle(pnum, damageType, inflictor, source, monster,
+							 shotFlags);
+
 		// ------------------------------------------------------------ headshot
 		if(csh_headshot_enabled && hit.isHead)
 		{

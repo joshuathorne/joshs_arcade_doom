@@ -963,6 +963,64 @@ class CSH_Feedback
 		if(st != "") source.A_StartSound(st, 110, 0, csh_sting_vol);
 	}
 
+	// ---------------------------------------------------------------- style
+	// A damage source this chain had not used yet. The running count rides
+	// above the word, the points below - the same cluster every other callout
+	// uses, so variety reads as one more kind of scoring event rather than as
+	// a separate system.
+	play static void StyleProc(Actor source, Actor victim, int count,
+							   int points)
+	{
+		if(!source || !csh_score_callouts) return;
+
+		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
+		if(!fx) return;
+
+		fx.graphic = "Graphics/csh_style.png";
+		fx.baseScale = 1.55 * frandom(0.94, 1.08);
+		fx.prop.pos = PopupPos();
+		fx.prop.alpha = 1.0;
+		fx.prop.frames = 1;
+
+		fx.tagMult = String.Format("%d WAYS", count);
+		fx.tagColor = Font.CR_PURPLE;
+
+		if(csh_tag_points && points > 0)
+			fx.tagScore = String.Format("+%d", points);
+
+		fx.Init();
+		CSH_UIEffects.PushEffect(fx);
+
+		source.A_StartSound("csh/style", 112, 0, csh_sting_vol);
+	}
+
+	// A kill in a stylish context - after a taunt, or out of a dash.
+	play static void StyleKill(Actor source, Actor victim, String gfx,
+							   int col, int points, Sound sting)
+	{
+		if(!source || !csh_score_callouts || gfx.Length() == 0) return;
+
+		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
+		if(!fx) return;
+
+		fx.graphic = gfx;
+		fx.baseScale = 1.7 * frandom(0.94, 1.08);
+		fx.prop.pos = PopupPos();
+		fx.prop.alpha = 1.0;
+		fx.prop.frames = 1;
+
+		if(csh_tag_points && points > 0)
+		{
+			fx.tagScore = String.Format("+%d", points);
+			fx.tagColor = col;
+		}
+
+		fx.Init();
+		CSH_UIEffects.PushEffect(fx);
+
+		if(sting != "") source.A_StartSound(sting, 113, 0, csh_sting_vol);
+	}
+
 	// ----------------------------------------------------------- equipment
 	// The GloryKills equipment launcher. Detected from its readiness token
 	// being taken rather than from any projectile, because that is the moment

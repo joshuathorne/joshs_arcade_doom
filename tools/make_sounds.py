@@ -215,6 +215,34 @@ def s_revenge():
     return cat(gain(one, 0.9), silence(0.02), two)
 
 
+def s_kick():
+    """Boot impact. Low body, hard snap, no sparkle - it is a blunt hit."""
+    body = env(sweep(180, 55, 0.2, "sine"), a=0.001, d=0.07, s=0.45, r=0.09)
+    snap = gain(decay(lowpass(noise(0.07), 0.4), 2.6), 0.6)
+    return mix(gain(body, 1.0), snap)
+
+
+def s_knife():
+    """Short metallic slice: a fast bright sweep with a thin noise edge."""
+    slice_ = env(sweep(2300, 900, 0.09, "saw"), a=0.001, d=0.03, s=0.35, r=0.05)
+    edge = gain(decay(noise(0.05), 4.0), 0.3)
+    return mix(gain(slice_, 0.85), edge)
+
+
+def s_thrown():
+    """Whoosh into a thunk, so a throw lands rather than just leaving."""
+    whoosh = gain(decay(lowpass(noise(0.14), 0.1), 1.0), 0.55)
+    thunk = env(osc(130, 0.1, "sine"), a=0.001, d=0.04, s=0.5, r=0.05)
+    return cat(whoosh, gain(thunk, 0.9))
+
+
+def s_style():
+    """Variety reward. Ascending sparkle, distinct from the chain tier-ups:
+    four quick notes rather than three, and brighter."""
+    return echo(arp([659, 880, 1109, 1397], 0.035, duty=0.25),
+                delay=0.06, feedback=0.3, taps=3)
+
+
 def s_combo(step):
     """
     Chain tier-up. One patch per tier, each a rung higher, so climbing the
@@ -245,6 +273,10 @@ PATCHES = [
     ("arcade_pointblank", s_pointblank),
     ("arcade_longshot",   s_longshot),
     ("arcade_revenge",    s_revenge),
+    ("arcade_kick",       s_kick),
+    ("arcade_knife",      s_knife),
+    ("arcade_thrown",     s_thrown),
+    ("arcade_style",      s_style),
     ("arcade_combobreak", s_combobreak),
     ("arcade_rank",       s_rank),
 ]

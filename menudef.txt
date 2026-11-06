@@ -27,6 +27,7 @@ OptionMenu "csh_Menu"
 
 	StaticText "Arcade layer", "gold"
 	Submenu "Scoring & Chain", "csh_Scoring"
+	Submenu "Style & Variety", "csh_Style"
 	Submenu "Chain Rewards", "csh_Powers"
 	Submenu "Glory Kills", "csh_GloryKills"
 	Submenu "Elemental Status", "csh_Elements"
@@ -502,6 +503,49 @@ optionValue "cshHudPos"
 	3, "Bottom Left"
 }
 
+OptionMenu "csh_Style"
+	{
+	Title "Style & Variety"
+
+	StaticText "Doom is more interesting when you do not hold one trigger. This", "gold"
+	StaticText "scores you for not doing that.", "gold"
+	StaticText " "
+	option "Variety Scoring?",				"csh_style_enabled",		"YesNo"
+	StaticText "Every hit is identified by what dealt it. The first time a chain", "gold"
+	StaticText "uses a source it has not used yet, that scores - so a kick, a", "gold"
+	StaticText "knife, a thrown axe and each separate weapon all count as", "gold"
+	StaticText "different ways of doing it.", "gold"
+	StaticText " "
+	Slider "Points Per New Source",			"csh_style_value",			0, 1000, 25, 0,		"csh_style_enabled"
+	Slider "Sources Counted Per Chain",		"csh_style_max",			1, 64, 1, 0,		"csh_style_enabled"
+	StaticText "Scored at the chain multiplier, like everything else, so variety", "gold"
+	StaticText "inside a long chain is worth far more than variety on its own.", "gold"
+	StaticText " "
+	option "Variety Callouts?",				"csh_style_callouts",		"YesNo",	"csh_style_enabled"
+	StaticText " "
+
+	StaticText "Named moves", "gold"
+	option "Name Kicks, Knives, Throws?",	"csh_style_moves",			"YesNo"
+	StaticText "These three are recognisable on their own, so they get a callout", "gold"
+	StaticText "like a headshot does. A kick to the head announces the kick.", "gold"
+	StaticText "They score on top of variety, not instead of it. What each one is", "gold"
+	StaticText "worth is set with the other shot states, under Chain & Kill Values.", "gold"
+	StaticText " "
+
+	StaticText "Stylish kills", "gold"
+	Slider "After A Taunt",					"csh_style_taunt",			0, 1000, 25, 0,		"csh_style_enabled"
+	Slider "Out Of A Dash",					"csh_style_dash",			0, 1000, 25, 0,		"csh_style_enabled"
+	Slider "In Slow Motion",				"csh_style_slowmo",			0, 1000, 25, 0,		"csh_style_enabled"
+	Slider "Window (tics)",					"csh_style_window",			10, 210, 5, 0,		"csh_style_enabled"
+	StaticText "How long a taunt or a dash stays live for the kill that follows.", "gold"
+	StaticText "One taunt pays for one kill. Slow-motion kills pay silently -", "gold"
+	StaticText "a callout on each would bury the screen in the one moment you", "gold"
+	StaticText "are meant to be watching the world.", "gold"
+	StaticText " "
+	StaticText "The taunt and dash need Project Brutality, which is where those", "gold"
+	StaticText "moves come from. Nothing here breaks without it.", "gold"
+	}
+
 OptionMenu "csh_Grades"
 	{
 	Title "Grades & Par"
@@ -553,6 +597,24 @@ OptionMenu "csh_Balance"
 	StaticText "that makes the multiplier fall as the chain grows.", "gold"
 	StaticText " "
 
+	StaticText "What each shot state is worth", "gold"
+	Slider "Perfect Counter",				"csh_val_perfect",			0, 1000, 10, 0
+	Slider "Backstab",						"csh_val_backstab",			0, 1000, 10, 0
+	Slider "Overkill",						"csh_val_overkill",			0, 1000, 10, 0
+	Slider "Thrown",						"csh_val_thrown",			0, 1000, 10, 0
+	Slider "Knife",							"csh_val_knife",			0, 1000, 10, 0
+	Slider "Critical / Counter",			"csh_val_critical",			0, 1000, 10, 0
+	Slider "Kick",							"csh_val_kick",				0, 1000, 10, 0
+	Slider "Headshot",						"csh_val_headshot",			0, 1000, 10, 0
+	Slider "Airshot",						"csh_val_airshot",			0, 1000, 10, 0
+	Slider "Revenge",						"csh_val_revenge",			0, 1000, 10, 0
+	Slider "Long Shot",						"csh_val_longshot",			0, 1000, 10, 0
+	Slider "Point Blank",					"csh_val_pointblank",		0, 1000, 10, 0
+	StaticText "One shot can earn several of these and they add up, then the", "gold"
+	StaticText "chain multiplier is applied to the total. Executions are priced", "gold"
+	StaticText "under Glory Kills, not here.", "gold"
+	StaticText " "
+
 	StaticText "What a kill is worth", "gold"
 	Slider "Spawn Health Divisor",			"csh_killvalue_div",		1, 50, 1, 0
 	Slider "Minimum Per Kill",				"csh_killvalue_min",		1, 100, 1, 0
@@ -599,6 +661,11 @@ OptionMenu "csh_Diagnostics"
 	StaticText "Glory kills, brutalities, Crucible and Blood Punch are detected", "gold"
 	StaticText "entirely from another mod's damage types. This shows each one as", "gold"
 	StaticText "it lands, what it classified as, and who got the credit.", "gold"
+	StaticText " "
+	option "Print Style Sources To Console?", "csh_debug_style",		"YesNo"
+	StaticText "Prints the fingerprint of every new damage source as a chain", "gold"
+	StaticText "picks it up, with the running counts. The one way to see what", "gold"
+	StaticText "the loaded mods are actually being identified as.", "gold"
 	StaticText " "
 	option "Print Counter Timing To Console?", "csh_debug_crits",		"YesNo"
 	option "Print Hit Zones To Console?",	"csh_debug_hitzones",		"YesNo"
@@ -678,10 +745,20 @@ OptionMenu "csh_SlowMo"
 	StaticText "to build up to.", "gold"
 	StaticText " "
 
-	StaticText "Bullet Time X, if you run it, always wins: a perfect counter", "gold"
-	StaticText "skips its slowdown while that mod is actually active, and hands", "gold"
-	StaticText "back anything it was already holding. Both work together - they", "gold"
-	StaticText "just never run in the same instant.", "gold"
+	StaticText "Bullet Time X", "gold"
+	option "Trigger Bullet Time X?",		"csh_slowmo_usebt",			"YesNo",	"csh_slowmo_enabled"
+	StaticText "With that mod installed, a perfect counter sets off its bullet", "gold"
+	StaticText "time instead of this mod's own slowdown, for the duration above,", "gold"
+	StaticText "then ends it. You get its shader, its sound and its player-side", "gold"
+	StaticText "speed-up, which this mod does not do on its own.", "gold"
+	StaticText " "
+	option "Pay For It?",					"csh_slowmo_btcharge",		"YesNo",	"csh_slowmo_usebt"
+	StaticText "Tops up its adrenaline by what the window will use, so counters", "gold"
+	StaticText "add bullet time rather than spending what you were saving.", "gold"
+	StaticText " "
+	StaticText "Needs its key bound - it is triggered by sending the same key", "gold"
+	StaticText "press you would make. Unbound, this mod's own slowdown is used", "gold"
+	StaticText "instead. The two never run at the same time either way.", "gold"
 	}
 
 optionValue "cshTallyPage"

@@ -19,6 +19,13 @@ enum CSH_ShotState
 	CSH_OVERKILL	= 1 << 7,
 	CSH_REVENGE		= 1 << 8,
 	CSH_GLORYKILL	= 1 << 9,
+
+	// Stylish melee. Identified from the damage type and the inflictor's class
+	// name, never from a class reference - naming a Project Brutality class
+	// resolves at compile time and would stop this mod loading without it.
+	CSH_KICK		= 1 << 10,
+	CSH_KNIFE		= 1 << 11,
+	CSH_THROWN		= 1 << 12,
 }
 
 struct CSH_HitInfo
@@ -130,8 +137,11 @@ class CSH_ShotStates
 	//
 	// This is a switch rather than a static const array because ZScript will
 	// not read a static const array from inside a static function.
-	const TIER_COUNT = 10;
+	const TIER_COUNT = 13;
 
+	// The three melee moves slot in above HEADSHOT, which keeps every existing
+	// tier in its existing relative order. A kick to the head announces KICK,
+	// because the kick is the interesting half.
 	clearscope static int TierAt(int i)
 	{
 		switch(i)
@@ -140,12 +150,15 @@ class CSH_ShotStates
 			case 1: return CSH_PERFECT;
 			case 2: return CSH_BACKSTAB;
 			case 3: return CSH_OVERKILL;
-			case 4: return CSH_HEADSHOT;
-			case 5: return CSH_CRITICAL;
-			case 6: return CSH_REVENGE;
-			case 7: return CSH_AIRSHOT;
-			case 8: return CSH_LONGSHOT;
-			case 9: return CSH_POINTBLANK;
+			case 4: return CSH_THROWN;
+			case 5: return CSH_KNIFE;
+			case 6: return CSH_KICK;
+			case 7: return CSH_HEADSHOT;
+			case 8: return CSH_CRITICAL;
+			case 9: return CSH_REVENGE;
+			case 10: return CSH_AIRSHOT;
+			case 11: return CSH_LONGSHOT;
+			case 12: return CSH_POINTBLANK;
 		}
 		return CSH_NONE;
 	}
@@ -174,6 +187,9 @@ class CSH_ShotStates
 			case CSH_AIRSHOT:		return "AIRSHOT!";
 			case CSH_LONGSHOT:		return "LONG SHOT!";
 			case CSH_POINTBLANK:	return "POINT BLANK!";
+			case CSH_KICK:			return "KICK!";
+			case CSH_KNIFE:			return "KNIFE!";
+			case CSH_THROWN:		return "THROWN!";
 		}
 		return "";
 	}
@@ -192,24 +208,38 @@ class CSH_ShotStates
 			case CSH_AIRSHOT:		return Font.CR_CYAN;
 			case CSH_LONGSHOT:		return Font.CR_BLUE;
 			case CSH_POINTBLANK:	return Font.CR_GREEN;
+			case CSH_KICK:			return Font.CR_YELLOW;
+			case CSH_KNIFE:			return Font.CR_ICE;
+			case CSH_THROWN:		return Font.CR_TEAL;
 		}
 		return Font.CR_UNTRANSLATED;
 	}
 
+	// Every value is a cvar. They were hardcoded here, which is the one place
+	// in the mod that contradicted "tune in cvars, not in code" - the defaults
+	// are the numbers that used to be literals, so nothing moved by converting
+	// them.
+	//
+	// CSH_GLORYKILL has no entry on purpose. It is never set into shotFlags
+	// (nothing ORs it in), so ScoreOf could never reach it, and executions are
+	// priced by csh_gk_score where they are actually scored. The bit survives
+	// in the tables below because it still picks a callout.
 	clearscope static int GetScore(int bit)
 	{
 		switch(bit)
 		{
-			case CSH_GLORYKILL:		return 300;
-			case CSH_PERFECT:		return 250;
-			case CSH_BACKSTAB:		return 200;
-			case CSH_OVERKILL:		return 150;
-			case CSH_HEADSHOT:		return 100;
-			case CSH_CRITICAL:		return 120;
-			case CSH_REVENGE:		return 80;
-			case CSH_AIRSHOT:		return 90;
-			case CSH_LONGSHOT:		return 60;
-			case CSH_POINTBLANK:	return 40;
+			case CSH_PERFECT:		return max(0, csh_val_perfect);
+			case CSH_BACKSTAB:		return max(0, csh_val_backstab);
+			case CSH_OVERKILL:		return max(0, csh_val_overkill);
+			case CSH_THROWN:		return max(0, csh_val_thrown);
+			case CSH_KNIFE:			return max(0, csh_val_knife);
+			case CSH_CRITICAL:		return max(0, csh_val_critical);
+			case CSH_KICK:			return max(0, csh_val_kick);
+			case CSH_HEADSHOT:		return max(0, csh_val_headshot);
+			case CSH_AIRSHOT:		return max(0, csh_val_airshot);
+			case CSH_REVENGE:		return max(0, csh_val_revenge);
+			case CSH_LONGSHOT:		return max(0, csh_val_longshot);
+			case CSH_POINTBLANK:	return max(0, csh_val_pointblank);
 		}
 		return 0;
 	}
@@ -232,6 +262,9 @@ class CSH_ShotStates
 			case CSH_POINTBLANK:	return "Graphics/csh_pointblank.png";
 			case CSH_LONGSHOT:		return "Graphics/csh_longshot.png";
 			case CSH_REVENGE:		return "Graphics/csh_revenge.png";
+			case CSH_KICK:			return "Graphics/csh_kick.png";
+			case CSH_KNIFE:			return "Graphics/csh_knife.png";
+			case CSH_THROWN:		return "Graphics/csh_thrown.png";
 		}
 		return "";
 	}
@@ -250,6 +283,9 @@ class CSH_ShotStates
 			case CSH_POINTBLANK:	return "csh/pointblank";
 			case CSH_LONGSHOT:		return "csh/longshot";
 			case CSH_REVENGE:		return "csh/revenge";
+			case CSH_KICK:			return "csh/kick";
+			case CSH_KNIFE:			return "csh/knife";
+			case CSH_THROWN:		return "csh/thrown";
 		}
 		return "";
 	}
@@ -271,6 +307,9 @@ class CSH_ShotStates
 			case CSH_AIRSHOT:		return Color(80, 60, 220, 255);
 			case CSH_LONGSHOT:		return Color(70, 90, 150, 255);
 			case CSH_POINTBLANK:	return Color(70, 60, 255, 150);
+			case CSH_KICK:			return Color(85, 255, 214, 0);
+			case CSH_KNIFE:			return Color(75, 215, 235, 255);
+			case CSH_THROWN:		return Color(80, 0, 220, 190);
 		}
 		return Color(60, 255, 255, 255);
 	}
@@ -288,6 +327,9 @@ class CSH_ShotStates
 			case CSH_CRITICAL:		return 1.5;
 			case CSH_REVENGE:		return 1.5;
 			case CSH_AIRSHOT:		return 1.4;
+			case CSH_THROWN:		return 1.7;
+			case CSH_KNIFE:			return 1.6;
+			case CSH_KICK:			return 1.6;
 		}
 		return 1.25;
 	}

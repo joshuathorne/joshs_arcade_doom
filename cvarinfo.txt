@@ -96,9 +96,21 @@ server bool		csh_slowmo_tint			= true;
 server float	csh_slowmo_tintalpha	= 0.22;
 server bool		csh_slowmo_sound		= true;
 
-// Bullet Time X always wins. Ours never starts while it is running, and gets
-// out of the way if it starts mid-effect. Not optional: both scale the same
-// tics and velocities, so letting them overlap is never the right answer.
+// Bullet Time X. When it is installed a perfect counter triggers *it* rather
+// than ours, by sending the same key event the mod already listens for, and
+// presses the key again when the window is up. It is the better effect and the
+// one the player configured, and it scales the player's own movement and
+// weapon speed, which ours deliberately never did.
+//
+// Ours stands in when that mod is absent, or when its key is bound to nothing
+// and there is no press to send. Never both at once: they scale the same tics
+// and velocities, so whichever restored second would restore from a number the
+// other had already changed.
+server bool		csh_slowmo_usebt		= true;
+
+// Give Bullet Time X enough charge to cover the window we are about to use, so
+// a counter adds bullet time instead of spending what the player was saving.
+server bool		csh_slowmo_btcharge		= true;
 
 // ------------------------------------------------- countered-target marker
 // A counter had no on-target feedback at all. The callout goes to a scattered
@@ -112,6 +124,62 @@ server float	csh_mark_scale			= 1.0;
 server bool		csh_mark_label			= true;
 server bool		csh_mark_glow			= true;
 server int		csh_mark_glowsize		= 112;
+
+// ------------------------------------------------------------------- style
+// Variety, rather than a list of another mod's moves.
+//
+// Every hit is fingerprinted by its damage type plus the class that delivered
+// it, and the first time a chain sees a new fingerprint it scores. That picks
+// up a kick, a knife, a thrown axe and each individual weapon without naming
+// any of them, so it works with whatever happens to be loaded instead of a
+// hand-kept table that rots the moment Project Brutality renames something.
+//
+// What it cannot separate is two firing modes that emit the same projectile.
+// PB's Deagle fires PB_50AE from both its Fire and AltFire states
+// (Deagle.zs:131,711), and the mode lives in a field on PB_WeaponBase that
+// cannot be read without naming that class at compile time.
+server bool		csh_style_enabled		= true;
+server int		csh_style_value			= 150;
+server int		csh_style_max			= 24;
+server bool		csh_style_callouts		= true;
+
+// The three melee moves that are cleanly identifiable, named as shot states so
+// they get a callout of their own like a headshot does.
+server bool		csh_style_moves			= true;
+
+// What each shot state is worth, before the chain multiplier.
+//
+// These were hardcoded in CSH_ShotStates.GetScore while the docs claimed every
+// point value was a cvar. The defaults are exactly the numbers that were in the
+// code, so nothing changes until a slider moves.
+//
+// There is no glory-kill entry: that bit is never set into shotFlags and is
+// only used to pick the callout, so its value in the registry was unreachable.
+// Executions are priced by csh_gk_score.
+server int		csh_val_perfect			= 250;
+server int		csh_val_backstab		= 200;
+server int		csh_val_overkill		= 150;
+server int		csh_val_thrown			= 140;
+server int		csh_val_knife			= 130;
+server int		csh_val_critical		= 120;
+server int		csh_val_kick			= 110;
+server int		csh_val_headshot		= 100;
+server int		csh_val_airshot			= 90;
+server int		csh_val_revenge			= 80;
+server int		csh_val_longshot		= 60;
+server int		csh_val_pointblank		= 40;
+
+// Kills in a stylish context rather than stylish hits. The window is how long
+// a taunt or a dash stays live for the kill that follows it.
+//
+// None of these needs a reference to another mod: the taunt is a netevent
+// Project Brutality already broadcasts (KEYCONF.txt, PBHandler.zc:47), the
+// dash is the engine's own BT_USER3 button bit (constants.zs:848), and the
+// slowdown is state this mod already tracks.
+server int		csh_style_window		= 70;
+server int		csh_style_taunt			= 300;
+server int		csh_style_dash			= 150;
+server int		csh_style_slowmo		= 200;
 
 server bool		csh_airshot_enabled		= true;
 server float	csh_airshot_factor		= 1.5;
@@ -313,6 +381,7 @@ server bool		csh_debug_finishers		= false;
 
 // Prints what a perfect counter did with its slowdown, and why it did not.
 server bool		csh_debug_slowmo		= false;
+server bool		csh_debug_style			= false;
 
 // Self-test. Writes its findings into csh_selftest_result, which is archived,
 // so the result can be read back out of the ini without needing the console.

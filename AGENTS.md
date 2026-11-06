@@ -106,18 +106,18 @@ event handlers.
 
 | File | Lines | Role |
 |---|---|---|
-| `csh_classes/score.txt` | 1939 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
-| `csh_classes/feedback.txt` | 1121 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
-| `csh_classes/core.txt` | 727 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
-| `menudef.txt` | 699 | Options menus |
+| `csh_classes/score.txt` | 2334 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
+| `csh_classes/feedback.txt` | 1179 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
+| `csh_classes/core.txt` | 766 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
+| `menudef.txt` | 776 | Options menus |
 | `csh_classes/score_hud.zsc` | 528 | HUD block, cooldown ring, results card, slow-motion tint |
-| `csh_classes/hitlocation.txt` | 307 | Hit resolution + shot-state registry |
+| `csh_classes/hitlocation.txt` | 349 | Hit resolution + shot-state registry (13 states) |
 | `csh_classes/elements.txt` | 287 | Elemental classification, finisher classification |
-| `cvarinfo.txt` | 321 | 164 cvars |
+| `cvarinfo.txt` | 390 | 188 cvars |
 | `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
 | `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
-| `csh_classes/statscreen.txt` | 401 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
+| `csh_classes/statscreen.txt` | 407 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
 | `csh_classes/selftest.txt` | 163 | `CSH_Diagnostics` — the self-test |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
 | `csh_classes/handler_HUDEffects.zsc` | 255 | Lewisk3's UI effects — `PushEffect` added, otherwise untouched |
@@ -403,19 +403,84 @@ tics/multiplier combinations, 6 lost a tic (3 tics at x3.5 returns as 2), which
 would permanently speed one frame up. If the actor changed state during the
 window the division is used, because the saved number no longer belongs to it.
 
-**Bullet Time X always wins, and it is not optional.** Both scale the same
-tics and velocities, so whichever restored second would restore from a number
-the other had changed. Ours never starts while BTX is running, and
-`CSH_SlowMo.ClearAll()` hands back everything it holds if BTX starts
-mid-effect. Detection is the `PostTickDummyController` actor BTX spawns on
-start and destroys on stop (`PostTickDummyController.zs:27-30`), found by name
-at runtime and looked up on statnum 126 so the check costs nothing. Sampled
-once per `WorldTick`, because the HUD calls `SlowMoAvailable()` from ui scope
-and ui has no business walking the thinker list.
+### Bullet Time X drives the slowdown when it is installed
 
-Residual: BTX will have scaled one tick's worth of our actors before we
-notice, so a tick of its slowdown is lost on them. It corrects on their next
-state change, and it beats fighting over the restore.
+This used to read "Bullet Time X always wins, and it is not optional" - a
+perfect counter simply skipped its slowdown while BTX was active. That was a
+cop-out, and it was rejected: the right answer is to trigger BTX rather than
+compete with it. It is the better effect, the one the player configured, and it
+scales the player's own movement and weapon speed, which ours deliberately
+never did.
+
+**There is exactly one way in, and it is a synthetic keypress.** BTX's
+`InputProcess` catches every keydown and forwards the scancode as a
+`BtKeyDown` netevent; its `NetworkProcess` matches that scancode against
+whatever is bound to its own `BulletTime` command and calls
+`doSlowTime(!btActive, player)` (`BulletTime.zs:62-83`). Sending the same
+event is indistinguishable from a real press.
+
+Calling `doSlowTime` directly is not available: it would mean naming
+`BulletTime` as a type, which resolves at compile time and would stop this mod
+loading without BTX - the trap in §4. `SendNetworkEvent` is `clearscope`
+(`events.zs:220`) and the global `Bindings` carries no `ui` qualifier
+(`base.zs:197`), so both are reachable from the handler.
+
+Because the event is a *toggle*, ending the window is the same press again.
+`btOurs` records that the bullet time currently running is one we started, and
+only then does the timer press the key. That flag is the whole safety
+property: a bullet time the player started must never be cut short by our
+timer, and we must never send a press that *starts* one nobody asked for.
+
+- `btWait` is a 5-tic grace after the press, because the event is processed
+  after the tick that sent it - without it the "it never started" branch
+  would fire before it had a chance to.
+- If it never comes up, ownership is dropped and **the fuel is refunded**.
+  Charging for a slowdown that did not happen is a quiet loss nobody could
+  diagnose.
+- If it ends on its own - out of charge, or the player toggled it - ownership
+  is dropped and no stray press is sent.
+- If it is already running when a counter lands, the counter does nothing.
+  Pressing the key then would turn it *off*, the opposite of what a counter
+  means.
+
+Verified by simulating BTX's own logic (`doSlowTime` at `387-425`, the charge
+accounting at `203-220`) against this state machine across five cases: empty
+bar with funding, empty bar without, the player pressing the key mid-window,
+a counter landing during the player's own bullet time, and a partial bar
+running dry. In all five, ownership ends cleared and no stray press is sent.
+
+**It pays for the window it uses.** Adrenaline is counted in *tics*, not
+seconds: one unit is taken every `round(bt_adrenaline_duration / 15)` tics
+(`BulletTime.zs:205-211`), and `MaxAmount 525` against a 15-second default bar
+is the same rate from the other end (`counter.zs:1`). So a counter grants
+`2 + tics/per` units - the margin so our timer ends the window rather than
+BTX's out-of-charge path, which is its emergency stop. `bt_adrenaline_duration`
+is read through `FindCVar` because it belongs to that mod. If the accounting
+ever changes, the worst case is a window that ends early or a little charge
+left over.
+
+**It needs BTX's key bound**, since there is no press to send otherwise. BTX
+binds `b` itself in KEYCONF, and in the live config `b` is free, so it will.
+Unbound, this mod's own slowdown is used instead and `csh_debug_slowmo` says
+so. BTX also prints `Bullet Time!` on every activation, which is its own
+behaviour and not suppressible from here.
+
+Ours still stands in when BTX is absent, or when its key is unbound, or when
+`csh_slowmo_usebt` is off. **The two never run at once** either way - that part
+of the old design was right, because both scale the same tics and velocities
+and whichever restored second would restore from a number the other had
+changed. Detection is still the `PostTickDummyController` actor BTX spawns on
+start and destroys on stop (`PostTickDummyController.zs:27-30`), found by name
+at runtime on statnum 126, sampled once per `WorldTick`.
+
+`SlowMoAvailable()` no longer means "can it start now" - it is just
+`csh_slowmo_enabled`. It used to return false while BTX was running, which
+also stopped fuel accruing and hid the meter during a slowdown; fuel is a rate
+limit and has to keep earning.
+
+Residual: if BTX starts on top of ours, it will have scaled one tick's worth
+of our actors before we notice. It corrects on their next state change, and it
+beats fighting over the restore.
 
 ## 6d. The countered target - brackets and a light
 
@@ -554,6 +619,125 @@ Not seen in play.
 
 ---
 
+## 6f. Style - measuring variety instead of naming moves
+
+Project Brutality has a kick, a knife, a dash, a drop kick, an axe throw,
+grenades, taunts and an alt mode on every weapon. The question was whether
+that can be a metric. It can, but **not** by enumerating PB's moves - that is
+a hand-kept table of another mod's internals which rots the moment PB renames
+something, and it only ever works for PB.
+
+So the metric is **variety**: every hit is fingerprinted, and the first time a
+chain sees a fingerprint it has not used, that scores. It picks up a kick, a
+knife, a thrown axe and each individual weapon without naming any of them, and
+it works with whatever is loaded.
+
+### The fingerprint
+
+Damage type, lowercased, plus the inflictor's class name when the inflictor is
+not the shooter. `RegisterStyle` lives on `CSH_ScoreHandler`, not on
+`CSH_PlayerScore` - that one is a plain Object, so data scope, and cannot call
+a play function or have its `Array<>` pushed from outside. Both of those were
+compile errors on the first attempt, and both are listed in `CLAUDE.md`.
+
+**Named moves collapse to the move, not the actor. This is the important part.**
+PB gives the standing, low, berserk, air and drop kicks five separate classes
+(`MELEE.dec:1473-1641`), the knife two and the grenades two. Keying on the
+class scored kicking in five postures as five different ways of dealing damage
+- measured at **4 x `csh_style_value` of free score per chain**, which is the
+exact opposite of what variety means. The three named moves now collapse to
+`move/kick`, `move/knife`, `move/thrown`. Measured again after: 5 kick actors
+-> 1 source, 600 points -> 0.
+
+The genuinely different kicks are still rewarded, just not here - an air kick
+also lands AIRSHOT, and a drop kick follows a dash so it pays the dash bonus.
+
+Measured over 19 real PB hits: 11 distinct sources, with three deliberate
+collapses and **two honest collisions**:
+
+- **Primary vs alt fire, where both emit the same projectile.** PB's Deagle
+  fires `PB_50AE` from both its `Fire` and `AltFire` states
+  (`Deagle.zs:131,711`). Firing mode lives in fields on `PB_WeaponBase`
+  (`rocketLauncherMode`, `akimboMode`, `wheelinfo`) and reading those means
+  naming that class at compile time - the §4 trap. **So "used every weapon's
+  alt mode" cannot be measured honestly, and is not claimed anywhere.**
+- **Two puff-less hitscans.** `P_LineAttack` passes the shooter as the
+  inflictor when there is no puff, and the shooter says nothing about the
+  weapon, so both read as the damage type alone.
+
+### The three named moves
+
+`CSH_KICK`, `CSH_KNIFE`, `CSH_THROWN` are real shot states with art, stings,
+colours and cvar point values, slotted into `TierAt` above `HEADSHOT` so every
+existing tier keeps its relative order. A kick to the head announces KICK,
+because the kick is the interesting half.
+
+| Move | Signal | Source |
+|---|---|---|
+| Kick | damage type `kick` | `MELEE.dec:1477`, shared by all four variants |
+| Knife | class name contains `knife` | `MELEE.dec:1851-1892` |
+| Thrown | class name contains `thrown` | `Axe.zs:443`, `ThrownGrenades.zs:56` |
+
+Matched on damage type and class *name*, never a class reference, and
+lowercased first because PB names damage types inconsistently across DECORATE
+and ZScript - the same reason `CSH_Elements` does it. `GetClassName()` returns
+a `Name`, so it has to be `String.Format`ed; a ternary mixing the two does not
+compile.
+
+### The three stylish kills
+
+Not shot states - they are about what you were doing, not where you hit, so
+they pay on the kill. **None of them touches PB:**
+
+- **Taunt**: PB broadcasts `netevent RequestTaunt` (`KEYCONF.txt`, handled at
+  `PBHandler.zc:47`). Netevents reach every handler, so ours sees it for
+  free. Consumed on use, so one taunt pays for one kill.
+- **Dash**: the engine's own `BT_USER3` bit off `players[n].cmd.buttons`
+  (`constants.zs:848`, `player.zs:2-11`). PB binds its Dash to `+User3`
+  (`KEYCONF.txt`), so this reads the player's input, not PB.
+- **Slow motion**: state this mod already tracks. **Silent on purpose** - a
+  three-second slowdown can cover several kills and a callout on each would
+  bury the screen in the one moment the player is meant to be watching the
+  world. The tint and the floating score already say it.
+
+### Readout
+
+`csh_debug_style` prints each new fingerprint with the running counts. The
+whole metric rests on what another mod names its projectiles and damage types,
+so there has to be a way to see the fingerprints it is *actually* producing
+rather than the ones this code assumes. Run it once on a real PB map before
+trusting any of the above.
+
+### The inconsistency this uncovered, now fixed
+
+`CSH_ShotStates.GetScore` hardcoded its point values while §6 and the README
+both claimed every point value was a cvar. All twelve scoring states are cvars
+now - `csh_val_perfect` through `csh_val_pointblank` - with sliders under Chain
+& Kill Values and defaults equal to the literals they replaced.
+
+Proved behaviour-neutral rather than asserted: the twelve defaults were read
+back off `cvarinfo.txt` and compared to the old literals, and `ScoreOf` was
+summed over **all 298 one-, two- and three-state combinations**. Zero differ.
+
+**The glory-kill entry was deleted rather than converted.** `CSH_GLORYKILL` is
+never ORed into `shotFlags` - twelve bits are, and that is not one of them - so
+`ScoreOf` could never reach its 300, and executions are priced by
+`csh_gk_score` where they are actually scored. Converting it would have created
+a second dial for a number that already had one and that nothing read. The bit
+itself stays in the name, colour, art, tint and scale tables, because it still
+picks the callout.
+
+**Three write-only fields went with it.** `lastGained`, `lastStates` and
+`lastGainedTime` on the handler were assigned in four places each and read
+nowhere - `lastGained`'s own comment said "for the HUD's +N flash", but the
+HUD reads `sc.lastGain` / `sc.lastGainTic` on `CSH_PlayerScore` instead. They
+were a superseded duplicate. Deleted on the pass that touched them, which is
+what `CLAUDE.md` asks for.
+
+Not seen in play.
+
+---
+
 ## 7. Asset pipeline
 
 All art and audio is **generated**, not hand-authored. `tools/` is source-side
@@ -562,10 +746,10 @@ and rerun.
 
 | Script | Output | Needs |
 |---|---|---|
-| `make_callouts.py` | 28 callout graphics | Pillow, `C:/Windows/Fonts/impact.ttf` |
+| `make_callouts.py` | 34 callout graphics | Pillow, `C:/Windows/Fonts/impact.ttf` |
 | `make_font.py` | `CSHARCADE` — 45 glyphs + `fontdefs.txt` | Pillow, Impact |
 | `make_icons.py` | 8 element icons | Pillow + `fontawesomefree` |
-| `make_sounds.py` | 17 WAVs | stdlib only |
+| `make_sounds.py` | 21 WAVs | stdlib only |
 
 Pillow and Font Awesome live at `E:/tmp/pylibs` — **a temp directory that may be
 cleared.** Reinstall with:
@@ -593,12 +777,20 @@ dark brown.
   `d_main.cpp:3421`, after `DoKeySetup` at `3300`. It refuses only when the key
   is taken or the command is already bound elsewhere (`c_bind.cpp:535-545`),
   and keysection binds from every loaded mod share one global table. In the
-  live config `B` is `bullettime` (`[Doom.BulletTimeActions.Bindings]`) and `V`
-  is `wave1` (`[Doom.BrutalDoomInteractions.Bindings]`) — so both defaults
-  landed on an occupied key and were silently refused. 95 keys are bound on
-  that stack; `C`, `T` and `Z` are free, and the defaults are now `Z`, `C`, `T`.
-  A refused defaultbind prints nothing, so an unbound action always means the
-  key was taken.
+  live config `V` is `wave1`, so that default landed on an occupied key and was
+  silently refused. A refused defaultbind prints nothing, so an unbound action
+  always means the key was taken.
+
+  **The `B` half of that diagnosis does not hold up.** Re-checked against the
+  config: `b` is bound to nothing, and `bullettime` appears nowhere - its
+  keysection is present but empty. Counting free keys also needs scoping to the
+  table `DefaultBind` actually checks: Doom's main bindings plus every mod
+  keysection, which share one table. `Doom.AutomapBindings`,
+  `Doom.DoubleBindings` and the `Heretic.*` sections are separate tables, and
+  counting them made `C` and `T` look taken when they are free. In the right
+  table 92 keys are bound and `B`, `C`, `T`, `U`, `Z` are free, so the current
+  defaults (`Z`, `C`, `T`) will bind - and so will BTX's own `b`, which §6c
+  depends on.
 - **The grade ladder reads far too harsh at the bottom.** Two real runs of
   16113 and 14306 points both graded **D**, which is the lowest rung. The par
   correction is working as designed - D means under 0.5x corrected par - but a
@@ -640,6 +832,15 @@ dark brown.
   get there. Unverified in play - the layout arithmetic is measured across
   nine resolutions and the sprite round-trip is checked against DOOM2.WAD, but
   nobody has looked at it.
+- **A perfect counter now triggers Bullet Time X rather than standing down**
+  (§6c), by sending the key event BTX already listens for and pressing it
+  again when the window is up. Unverified in play, but the handoff is
+  simulated against BTX's own logic and every load order compiles clean.
+  The one external dependency is BTX's key being bound.
+- **Style scoring is in** (§6f): variety of damage source per chain, three
+  named melee moves, and taunt / dash / slow-motion kills. Unverified in play.
+  Run `csh_debug_style` on a real PB map first - the fingerprints are the one
+  thing that cannot be checked without it.
 - `Addons/CUSTOM/Axel_Arcade_Doom_1.3.pk3` is a stray archive with a nested
   top-level folder (so GZDoom would not load it correctly). Not ours.
 - The `csh_` naming no longer matches the project name. Renaming cvars would

@@ -49,11 +49,52 @@ class CSH_PlayerScore
 	int		slowActive;
 	int		slowTotal;
 
+	// Distinct ways damage has been dealt inside the current chain, and the
+	// most this map managed in one chain. Variety is the metric, so this is a
+	// set and it empties when the chain breaks.
+	Array<String> styleSeen;
+	int		styleBest;
+
 	// Glory kill chain, tracked separately from the shooting chain because it
 	// runs on a much slower clock - an execution animation is seconds long.
 	int		gkChain;
 	int		gkBest;
 	double	gkTimer;
+
+	// The one place a chain ends.
+	//
+	// Both callers used to zero combo and comboTimer themselves, which is
+	// exactly how the style set would have been left behind on a break - the
+	// next chain would have started holding the last one's sources and scored
+	// nothing for them.
+	void BreakChain()
+	{
+		combo = 0;
+		comboTimer = 0;
+		styleSeen.Clear();
+	}
+
+	// Data-scope helpers for the style set. This class is a plain Object, so it
+	// cannot call play functions, and pushing into its Array<> from the handler
+	// is rejected as a readonly struct - so the owner does it.
+	bool HasStyle(String key) const
+	{
+		for(int i = 0; i < styleSeen.Size(); i++)
+			if(styleSeen[i] == key) return true;
+
+		return false;
+	}
+
+	int StyleSize() const
+	{
+		return styleSeen.Size();
+	}
+
+	void NoteStyle(String key)
+	{
+		styleSeen.Push(key);
+		if(styleSeen.Size() > styleBest) styleBest = styleSeen.Size();
+	}
 
 	void ResetMap()
 	{
@@ -78,6 +119,8 @@ class CSH_PlayerScore
 		slowFuel = 0;
 		slowActive = 0;
 		slowTotal = 0;
+		styleSeen.Clear();
+		styleBest = 0;
 		gkChain = 0;
 		gkBest = 0;
 		gkTimer = 0;
@@ -164,6 +207,15 @@ class CSH_ScoreHandler : EventHandler
 	int		bankedKills;
 	int		bankedHeadshots;
 
+	// Every distinct damage source used across the whole map, for the STYLE
+	// figure on the results screen. Separate from the per-chain set, which
+	// empties constantly.
+	Array<String> styleMap;
+
+	// When the player last taunted or dashed, for the kill that follows.
+	int		tauntTic[MAXPLAYERS];
+	int		dashTic[MAXPLAYERS];
+
 	// The mapset, and what has been scored across it.
 	//
 	// A set record is the sum of the best on each of its maps, worked out from
@@ -178,10 +230,6 @@ class CSH_ScoreHandler : EventHandler
 	bool	recordDirty;	// a commit is owed
 	int		lastCommitTic;
 	int		lastProgressTic;
-	int		lastGained;		// for the HUD's "+N" flash
-	int		lastStates;
-	int		lastGainedTime;
-
 	// GloryKills equipment launcher. Resolved once rather than by name each
 	// tick, so this costs nothing and simply stays null without the add-on.
 	class<Inventory>	gkFlameReady;
@@ -201,6 +249,19 @@ class CSH_ScoreHandler : EventHandler
 	// is empty the rest of the time.
 	class<Actor>		btController;
 	bool				btRunning;
+
+	// Bullet Time X's own charge item, so a counter can fund the window it is
+	// about to use instead of spending the player's bar.
+	class<Inventory>	btAdrenaline;
+
+	// Set when the bullet time currently running is one we started. Only then
+	// do we press the key again to end it, so a slowdown the player asked for
+	// is never cut short by our timer.
+	bool				btOurs;
+	int					btHold;		// tics until we press the key again
+	int					btWait;		// grace for it to come up after the press
+	double				btCost;		// fuel to hand back if it never starts
+	int					btPnum;
 	int					prevFlameReady[MAXPLAYERS];
 	int					prevIceReady[MAXPLAYERS];
 
@@ -230,6 +291,7 @@ class CSH_ScoreHandler : EventHandler
 		gkIceCool = FindOptionalInv('CoolIceBomb');
 
 		btController = FindOptionalActor('PostTickDummyController');
+		btAdrenaline = FindOptionalInv('BtAdrenaline');
 	}
 
 	// Resolve a class another mod owns, without a compile-time dependency on it.
@@ -554,8 +616,7 @@ class CSH_ScoreHandler : EventHandler
 			// Only worth announcing if there was a chain worth losing.
 			if(ComboMult(sc.combo) > 1) CSH_Feedback.ComboBreak(pl);
 
-			sc.combo = 0;
-			sc.comboTimer = 0;
+			sc.BreakChain();
 		}
 	}
 
@@ -614,15 +675,14 @@ class CSH_ScoreHandler : EventHandler
 						   level.maptime - brain.finisherTic,
 						   max(1, csh_gk_stale));
 
+		StyleKill(killer.PlayerNumber(), e.Thing);
+
 		int gained = KillValue(e.Thing) * ComboMult(sc.combo);
 		sc.score += gained;
 
 		sc.scorePunch = max(sc.scorePunch, 0.7);
 		sc.lastGain = gained;
 		sc.lastGainTic = level.maptime;
-
-		lastGained = gained;
-		lastGainedTime = level.maptime;
 
 		if(csh_score_floaters)
 			CSH_Feedback.FloatText(killer, e.Thing, String.Format("+%d", gained),
@@ -653,10 +713,6 @@ class CSH_ScoreHandler : EventHandler
 		sc.scorePunch = 1.0;
 		sc.lastGain = gained;
 		sc.lastGainTic = level.maptime;
-
-		lastGained = gained;
-		lastStates = shotFlags;
-		lastGainedTime = level.maptime;
 
 		if(csh_score_floaters && players[pnum].mo)
 		{
@@ -704,10 +760,6 @@ class CSH_ScoreHandler : EventHandler
 		sc.lastGain = gained;
 		sc.lastGainTic = level.maptime;
 
-		lastGained = gained;
-		lastStates = CSH_GLORYKILL;
-		lastGainedTime = level.maptime;
-
 		// Milestones in the execution chain bank a reward of their own.
 		int every = max(0, csh_gk_bankevery);
 		if(every > 0 && (sc.gkChain % every) == 0)
@@ -747,9 +799,6 @@ class CSH_ScoreHandler : EventHandler
 		sc.scorePunch = max(sc.scorePunch, 0.85);
 		sc.lastGain = gained;
 		sc.lastGainTic = level.maptime;
-
-		lastGained = gained;
-		lastGainedTime = level.maptime;
 
 		// What the elements have actually taken off this monster, so the combo
 		// says what it was worth as well as that it happened.
@@ -859,17 +908,75 @@ class CSH_ScoreHandler : EventHandler
 		if(perfect || csh_slowmo_oncounter) TriggerSlowMo(pnum);
 	}
 
-	// Both mods can be installed and both work. They cannot run at the same
-	// instant, because each scales the same tics and velocities and whichever
-	// restored second would restore from a number the other had changed.
-	//
-	// Bullet Time X wins that argument every time: it is the one the player
-	// asked for by pressing a key, and it owns the sound, the overlay and the
-	// cooldown. Ours is a garnish on a counter and can simply not happen.
+	// Whether slow motion is a thing in this game at all. Deliberately not
+	// "can it start right now": fuel is earned by counters and has to keep
+	// accruing while a slowdown is running, and the HUD wants to show the
+	// meter during one rather than hide it.
 	clearscope bool SlowMoAvailable() const
 	{
-		if(!csh_slowmo_enabled) return false;
-		if(btRunning) return false;
+		return csh_slowmo_enabled;
+	}
+
+	// Bullet Time X's key, or 0 if the player has it bound to nothing.
+	private static int BulletTimeKey()
+	{
+		int k1, k2;
+		[k1, k2] = Bindings.GetKeysForCommand("BulletTime");
+
+		return k1 ? k1 : k2;
+	}
+
+	// Press Bullet Time X's key for the player.
+	//
+	// It catches every keydown in InputProcess and forwards the scancode as a
+	// "BtKeyDown" netevent; NetworkProcess then matches that scancode against
+	// whatever is bound to its own BulletTime command and toggles
+	// (BulletTime.zs:62-83). So sending the same event is indistinguishable
+	// from a real press, which is the only way in - its handler cannot be
+	// called directly without naming the class, and naming another mod's class
+	// resolves at compile time and would stop this mod loading without it.
+	//
+	// SendNetworkEvent is clearscope (events.zs:220) and the global Bindings
+	// carries no ui qualifier (base.zs:197), so both are reachable from here.
+	private bool PressBulletTime(Actor mo, int tics)
+	{
+		int key = BulletTimeKey();
+		if(!key) return false;
+
+		// Fund the window, so a counter adds bullet time rather than spending
+		// what the player was saving.
+		//
+		// Adrenaline is counted in tics, not seconds: one unit is taken every
+		// round(bt_adrenaline_duration / 15) tics (BulletTime.zs:205-211), and
+		// MaxAmount 525 against a 15-second default bar is the same rate from
+		// the other end (counter.zs:1). Read through FindCVar because the cvar
+		// belongs to that mod. If the accounting ever changes, the worst case
+		// is a slowdown that ends early or a little charge left over.
+		if(csh_slowmo_btcharge && btAdrenaline)
+		{
+			int per = 1;
+
+			let d = CVar.FindCVar('bt_adrenaline_duration');
+			if(d) per = max(1, int(round(d.GetInt() / 15.0)));
+
+			// Two units of margin, so the window ends on our timer rather than
+			// on its out-of-charge path - that one is its emergency stop, not
+			// the behaviour we are asking for.
+			mo.GiveInventory(btAdrenaline, 2 + tics / per);
+		}
+
+		EventHandler.SendNetworkEvent("BtKeyDown", key);
+
+		btOurs = true;
+		btHold = tics;
+
+		// It cannot be running yet - the event is processed after this - so the
+		// stop logic has to wait before deciding it failed to start.
+		btWait = 5;
+
+		if(csh_debug_slowmo)
+			Console.Printf("csh slowmo: pressed bullet time (key %d) for %.2fs",
+						   key, tics / 35.0);
 
 		return true;
 	}
@@ -882,13 +989,18 @@ class CSH_ScoreHandler : EventHandler
 	// slider never applied to anything. Every slowdown anyone has seen in this
 	// mod was that floor, which is why it did not read as one. Now a trigger
 	// costs a flat csh_slowmo_cost and always runs the full csh_slowmo_time.
+	//
+	// Where the slowdown comes from: Bullet Time X if it is installed, because
+	// it is the better effect and it is the one the player already configured -
+	// it owns the shader, the heartbeat and the player-side scaling we
+	// deliberately never built. Ours stands in only when that mod is absent or
+	// its key is bound to nothing. One slowdown either way, never two scaling
+	// the same tics.
 	void TriggerSlowMo(int pnum)
 	{
-		if(!SlowMoAvailable())
+		if(!csh_slowmo_enabled)
 		{
-			if(csh_debug_slowmo)
-				Console.Printf("\cgcsh slowmo: unavailable (enabled %d, bullet time running %d)",
-							   csh_slowmo_enabled, btRunning);
+			if(csh_debug_slowmo) Console.Printf("\cgcsh slowmo: disabled");
 			return;
 		}
 
@@ -906,11 +1018,47 @@ class CSH_ScoreHandler : EventHandler
 			return;
 		}
 
+		double want = max(0.1, csh_slowmo_time);
+		int tics = int(want * 35);
+
+		// ------------------------------------------------- Bullet Time X
+		if(btController && csh_slowmo_usebt)
+		{
+			// Already running, whoever started it. Pressing the key now would
+			// turn it off, which is the opposite of what a counter means.
+			if(btRunning)
+			{
+				if(csh_debug_slowmo)
+					Console.Printf("csh slowmo: bullet time already running");
+				return;
+			}
+
+			if(PressBulletTime(mo, tics))
+			{
+				sc.slowFuel -= cost;
+
+				btCost = cost;
+				btPnum = pnum;
+				return;
+			}
+
+			// Its key is bound to nothing, so there is no press to send. Ours
+			// below rather than nothing at all.
+			if(csh_debug_slowmo)
+				Console.Printf("\cgcsh slowmo: bullet time key is unbound, using ours");
+		}
+		else if(btRunning)
+		{
+			// Installed and running, but we are not allowed to drive it.
+			// Overlapping is the one thing that must not happen.
+			if(csh_debug_slowmo)
+				Console.Printf("csh slowmo: bullet time running, standing down");
+			return;
+		}
+
+		// ------------------------------------------------------------ ours
 		sc.slowFuel -= cost;
 
-		double want = max(0.1, csh_slowmo_time);
-
-		int tics = int(want * 35);
 		int ramp = max(0, int(max(0.0, csh_slowmo_ramp) * 35));
 
 		int n = CSH_SlowMo.Apply(mo, max(0.0, csh_slowmo_radius),
@@ -971,6 +1119,179 @@ class CSH_ScoreHandler : EventHandler
 		}
 	}
 
+	// Count a distinct way of dealing damage, once per chain.
+	//
+	// The fingerprint is the damage type plus the class that delivered it.
+	// That separates a kick from a knife from a thrown axe from each
+	// individual weapon without naming any of them, so it picks up whatever is
+	// loaded rather than a table of another mod's internals.
+	//
+	// What it cannot separate is two firing modes that emit the same
+	// projectile: PB's Deagle fires PB_50AE from both its Fire and AltFire
+	// states (Deagle.zs:131,711), and the mode lives in a field on
+	// PB_WeaponBase that cannot be read without naming that class.
+	//
+	// Lives here rather than on CSH_PlayerScore because it scores, calls out
+	// and reads the map-level set - all play scope, none of which a plain
+	// data-scope Object can do.
+	void RegisterStyle(int pnum, Name damageType, Actor inflictor,
+					   Actor source, Actor victim, int moveBits)
+	{
+		if(!csh_style_enabled || !csh_score_enabled) return;
+		if(pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		String key = "";
+
+		// A named move collapses to the move, not to the actor that delivered
+		// it. Project Brutality gives the standing, low, berserk, air and drop
+		// kicks five separate classes (MELEE.dec:1473-1641), and the knife and
+		// the grenades two each - so keying on the class would have scored
+		// kicking in five postures as five different ways of dealing damage,
+		// which is the exact opposite of what variety is supposed to mean.
+		// Measured: that was 4 x csh_style_value of free score per chain.
+		//
+		// The genuinely different kicks are still rewarded, just not here: an
+		// air kick also lands AIRSHOT, and a drop kick follows a dash and so
+		// pays the dash-kill bonus.
+		if(moveBits & CSH_KICK)			key = "move/kick";
+		else if(moveBits & CSH_KNIFE)	key = "move/knife";
+		else if(moveBits & CSH_THROWN)	key = "move/thrown";
+		else
+		{
+			key = String.Format("%s", damageType);
+			key = key.MakeLower();
+
+			// The puff or projectile, when there is one. A puff-less hitscan
+			// passes the shooter itself as the inflictor (P_LineAttack), and
+			// the shooter says nothing about the weapon - so two puff-less guns
+			// are indistinguishable here, and the damage type stands alone.
+			if(inflictor && inflictor != source && !inflictor.player)
+			{
+				String ic = String.Format("%s", inflictor.GetClassName());
+				key = key .. "/" .. ic.MakeLower();
+			}
+		}
+
+		if(sc.HasStyle(key)) return;
+
+		// A console can set the cap to anything, and this grows from a damage
+		// event.
+		if(sc.StyleSize() >= clamp(csh_style_max, 1, 64)) return;
+
+		sc.NoteStyle(key);
+		NoteStyleKey(key);
+
+		int n = sc.StyleSize();
+
+		// The whole metric rests on what another mod names its projectiles and
+		// damage types, so there has to be a way to see the fingerprints it is
+		// actually producing rather than the ones this code assumes.
+		if(csh_debug_style)
+			Console.Printf("csh style: %-34s  %d this chain, %d this map",
+						   key, n, styleMap.Size());
+
+		// The first source in a chain is just "you hit something". Variety
+		// begins at the second.
+		if(n < 2) return;
+
+		int gained = max(0, csh_style_value) * ComboMult(sc.combo);
+		sc.score += gained;
+		sc.scorePunch = 1.0;
+		sc.lastGain = gained;
+		sc.lastGainTic = level.maptime;
+
+		if(csh_style_callouts && players[pnum].mo)
+			CSH_Feedback.StyleProc(players[pnum].mo, victim, n, gained);
+	}
+
+	// One entry per distinct source for the whole map.
+	private void NoteStyleKey(String key)
+	{
+		for(int i = 0; i < styleMap.Size(); i++)
+			if(styleMap[i] == key) return;
+
+		if(styleMap.Size() >= 256) return;
+
+		styleMap.Push(key);
+	}
+
+	clearscope int StyleCount() const
+	{
+		return styleMap.Size();
+	}
+
+	// A kill in a stylish context. These are not shot states - they are about
+	// what you were doing, not where you hit - so they pay out on the kill.
+	//
+	// Nothing here needs a reference to another mod. The taunt is a netevent
+	// Project Brutality already broadcasts (PBHandler.zc:47), the dash is the
+	// engine's own BT_USER3 bit, which PB happens to bind its dash to
+	// (KEYCONF.txt), and the slowdown is state this mod already tracks.
+	private void StyleKill(int pnum, Actor victim)
+	{
+		if(!csh_style_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		let sc = GetScore(pnum);
+		if(!sc || !players[pnum].mo) return;
+
+		int window = max(1, csh_style_window);
+		int now = level.maptime;
+
+		// Consumed, so one taunt pays for one kill rather than for every kill
+		// inside the window.
+		if(tauntTic[pnum] > 0 && (now - tauntTic[pnum]) <= window)
+		{
+			tauntTic[pnum] = 0;
+			PayStyleKill(pnum, victim, csh_style_taunt,
+						 "Graphics/csh_tauntkill.png", Font.CR_PURPLE,
+						 "csh/backstab");
+		}
+
+		if(dashTic[pnum] > 0 && (now - dashTic[pnum]) <= window)
+		{
+			dashTic[pnum] = 0;
+			PayStyleKill(pnum, victim, csh_style_dash,
+						 "Graphics/csh_dashkill.png", Font.CR_GREEN,
+						 "csh/airshot");
+		}
+
+		// Silent on purpose. A three-second slowdown can cover several kills,
+		// and a callout on each would bury the screen in the one moment the
+		// player is meant to be watching the world. The tint and the floating
+		// score already say it.
+		if(btRunning || sc.slowActive > 0)
+		{
+			int gained = max(0, csh_style_slowmo) * ComboMult(sc.combo);
+			if(gained > 0)
+			{
+				sc.score += gained;
+				sc.scorePunch = max(sc.scorePunch, 0.7);
+			}
+		}
+	}
+
+	private void PayStyleKill(int pnum, Actor victim, int value,
+							  String gfx, int col, Sound sting)
+	{
+		if(value <= 0) return;
+
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		int gained = max(0, value) * ComboMult(sc.combo);
+		sc.score += gained;
+		sc.scorePunch = 1.0;
+		sc.lastGain = gained;
+		sc.lastGainTic = level.maptime;
+
+		if(csh_style_callouts)
+			CSH_Feedback.StyleKill(players[pnum].mo, victim, gfx, col,
+								   gained, sting);
+	}
+
 	// Did this monster hurt the player recently enough to count as revenge?
 	bool IsRevengeTarget(int pnum, Actor monster)
 	{
@@ -1003,6 +1324,56 @@ class CSH_ScoreHandler : EventHandler
 		// holding so it owns the world from here.
 		if(btRunning && !wasRunning) CSH_SlowMo.ClearAll();
 
+		// Release a bullet time we started once its window is up. Only ours:
+		// if the player started it, or started one after we did, our timer has
+		// no business ending it.
+		if(btOurs)
+		{
+			if(btWait > 0)
+			{
+				btWait--;
+
+				// It never came up - no charge, or the mod declined. Forget it,
+				// rather than pressing the key later and starting one nobody
+				// asked for.
+				if(btWait == 0 && !btRunning)
+				{
+					btOurs = false;
+					btHold = 0;
+
+					// Hand the fuel back. It declined - no charge, or the player
+					// was dead - and charging for a slowdown that never
+					// happened is the kind of quiet loss nobody can diagnose.
+					if(btPnum >= 0 && btPnum < MAXPLAYERS && scores[btPnum])
+						scores[btPnum].slowFuel =
+							min(scores[btPnum].slowFuel + btCost,
+								max(0.0, csh_slowmo_maxfuel));
+
+					if(csh_debug_slowmo)
+						Console.Printf("\cgcsh slowmo: bullet time declined, %.2fs fuel refunded",
+									   btCost);
+				}
+			}
+			else if(!btRunning)
+			{
+				// Ended on its own: out of charge, or the player toggled it.
+				btOurs = false;
+				btHold = 0;
+			}
+			else if(--btHold <= 0)
+			{
+				// The same event toggles it off, because NetworkProcess calls
+				// doSlowTime(!btActive) (BulletTime.zs:82).
+				int key = BulletTimeKey();
+				if(key) EventHandler.SendNetworkEvent("BtKeyDown", key);
+
+				btOurs = false;
+
+				if(csh_debug_slowmo)
+					Console.Printf("csh slowmo: released bullet time");
+			}
+		}
+
 		for(int i = 0; i < MAXPLAYERS; i++)
 		{
 			if(!playeringame[i]) continue;
@@ -1020,7 +1391,7 @@ class CSH_ScoreHandler : EventHandler
 					if(ComboMult(sc.combo) > 1 && players[i].mo)
 						CSH_Feedback.ComboBreak(players[i].mo);
 
-					sc.combo = 0;
+					sc.BreakChain();
 				}
 			}
 
@@ -1059,6 +1430,12 @@ class CSH_ScoreHandler : EventHandler
 					SaveProgress();
 				}
 			}
+
+			// The dash, straight off the engine's button bits. Project
+			// Brutality binds its Dash to +User3 (KEYCONF.txt) and BT_USER3 is
+			// an ordinary engine constant (constants.zs:848), so this reads the
+			// player's own input and never touches PB.
+			if(players[i].cmd.buttons & BT_USER3) dashTic[i] = level.maptime;
 
 			if(sc.scorePunch > 0) sc.scorePunch = max(0.0, sc.scorePunch - 0.08);
 			if(sc.multFlash > 0) sc.multFlash--;
@@ -1105,9 +1482,6 @@ class CSH_ScoreHandler : EventHandler
 		tallySprite.Clear();
 		for(int i = 0; i < CSH_EL_COUNT; i++) elemTotal[i] = 0;
 		parMultSum = 0;
-		lastGained = 0;
-		lastStates = 0;
-		lastGainedTime = 0;
 
 		// Parsed once here rather than per frame in the HUD.
 		mapHighScore = GetHighScore(MapKey());
@@ -1118,6 +1492,13 @@ class CSH_ScoreHandler : EventHandler
 		bankedScore = 0;
 		bankedKills = 0;
 		bankedHeadshots = 0;
+
+		styleMap.Clear();
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			tauntTic[i] = 0;
+			dashTic[i] = 0;
+		}
 
 		setKey = SetKeyNow();
 		setMapCount = SetMapCountNow();
@@ -1175,6 +1556,17 @@ class CSH_ScoreHandler : EventHandler
 			CVar.SaveConfig();
 
 			Console.Printf("\cjArcade Doom:\c- all records cleared.");
+			return;
+		}
+
+		// Project Brutality's taunt. Netevents reach every handler, so this
+		// costs nothing and needs no agreement with that mod - it broadcasts
+		// the same event to its own handler at PBHandler.zc:47. Case-insensitive
+		// because that is how PB compares it.
+		if(e.Name ~== "RequestTaunt")
+		{
+			if(e.Player >= 0 && e.Player < MAXPLAYERS)
+				tauntTic[e.Player] = level.maptime;
 			return;
 		}
 
@@ -1388,13 +1780,16 @@ class CSH_ScoreHandler : EventHandler
 
 		// Fields 10-13 are the mapset. A reader must tolerate their absence:
 		// without the map_titles mod there is no set key to report.
-		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d",
+		// Field 14 is the style count. Readers check Size() before reaching for
+		// the later fields, so appending one does not break an older string.
+		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d",
 								  level.MapName, sc.score, int(EffectivePar()),
 								  RankFor(sc.score, EffectivePar()),
 								  sc.kills, sc.headshots, sc.specials,
 								  sc.bestCombo, sc.gkBest, recordBeaten ? 1 : 0,
 								  setKey.Length() > 0 ? setKey : "-",
-								  setTotal, setScored, setMapCount));
+								  setTotal, setScored, setMapCount,
+								  styleMap.Size()));
 	}
 
 	// Lines are "LABEL	VALUE", joined by newlines; the HUD splits them. Built

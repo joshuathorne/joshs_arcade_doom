@@ -118,6 +118,20 @@ CALLOUTS = {
     "csh_shocked":    ("SHOCKED!!!",    (255, 232, 40)),
     "csh_corroded":   ("CORRODED!!!",   (140, 255, 40)),
 
+    # Stylish moves, matched on damage type and inflictor class name rather
+    # than on any class reference. Kick is its own damage type
+    # (MELEE.dec:1477); KnifeSwing and PB_Thrown* are matched on their names.
+    "csh_kick":       ("KICK!!!",       (255, 214, 0)),
+    "csh_knife":      ("KNIFE!!!",      (215, 235, 255)),
+    "csh_thrown":     ("THROWN!!!",     (0, 220, 190)),
+
+    # Variety itself: a damage source this chain has not used yet.
+    "csh_style":      ("STYLE!!!",      (255, 120, 255)),
+
+    # Kills in a stylish context rather than a stylish hit.
+    "csh_tauntkill":  ("TAUNT KILL!",   (255, 80, 200)),
+    "csh_dashkill":   ("DASH KILL!!",   (140, 255, 90)),
+
     "csh_shatter":    ("SHATTER!!!",    (190, 245, 255)),
     "csh_inferno":    ("INFERNO!!!",    (255, 70, 0)),
     "csh_overload":   ("OVERLOAD!!!",   (255, 255, 120)),
