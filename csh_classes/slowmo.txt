@@ -19,9 +19,15 @@
 
 class csh_SlowMark : Inventory
 {
-	double mult;		// what tics were multiplied by and vel divided by
+	double mult;		// what tics were multiplied by and speed divided by
 	int	   ticsLeft;
 	bool   applied;
+
+	// A walking monster's pace comes from Speed and TryMove, not from vel, so
+	// slowing it means holding Speed down for the whole window. vel is what
+	// matters for a missile, and that one only needs dividing once because
+	// nothing rewrites it in flight.
+	double origSpeed;
 
 	// The exact tics to put back, and the state they belonged to.
 	//
@@ -49,23 +55,37 @@ class csh_SlowMark : Inventory
 		ticsLeft = max(1, tics);
 		applied = true;
 
+		origSpeed = owner.Speed;
+		owner.Speed = origSpeed / mult;
 		owner.vel /= mult;
 
-		// tics -1 means "hold this frame forever"; scaling it would unfreeze
-		// the actor rather than slow it.
-		if(owner.tics > 0)
-		{
-			origTics = owner.tics;
-			origState = owner.curState;
+		SlowFrame();
+	}
 
-			owner.tics = max(1, int(owner.tics * mult));
-		}
+	// Stretch the frame the actor is on right now.
+	//
+	// This has to happen again every time the actor changes state, which is the
+	// whole difficulty: multiplying tics once stretches one frame and then the
+	// next state arrives with its own normal duration and the slowdown is over.
+	// A 4-tic frame at x3 bought 0.34 seconds and nothing more.
+	//
+	// tics -1 means "hold this frame forever"; scaling that would unfreeze the
+	// actor rather than slow it.
+	private void SlowFrame()
+	{
+		if(!owner || owner.tics <= 0) return;
+
+		origTics = owner.tics;
+		origState = owner.curState;
+
+		owner.tics = max(1, int(owner.tics * mult));
 	}
 
 	void Restore()
 	{
 		if(applied && owner)
 		{
+			owner.Speed = origSpeed;
 			owner.vel *= mult;
 
 			if(owner.tics > 0)
@@ -92,6 +112,9 @@ class csh_SlowMark : Inventory
 			Destroy();
 			return;
 		}
+
+		// The actor moved on to a frame we have not stretched yet.
+		if(applied && owner.curState != origState) SlowFrame();
 
 		if(--ticsLeft <= 0) Restore();
 	}
@@ -143,7 +166,13 @@ class CSH_SlowMo
 		}
 	}
 
-	play static int Apply(Actor around, double radius, double mult, int tics)
+	// `ramp` spreads the release. Every actor restoring on the same tic reads
+	// as a cut, not as time coming back, so each one gets a slightly longer
+	// window than the last and the world returns to speed over `ramp` tics.
+	// Stepped by index rather than randomised: this writes actor tics, which
+	// is game state, and a deterministic stagger spreads just as evenly.
+	play static int Apply(Actor around, double radius, double mult, int tics,
+						  int ramp = 0)
 	{
 		if(!around || mult <= 1.0 || tics <= 0) return 0;
 
@@ -165,7 +194,9 @@ class CSH_SlowMo
 			let mark = csh_SlowMark(mo.FindInventory("csh_SlowMark"));
 			if(mark)
 			{
-				mark.Apply(mult, tics);
+				int hold = ramp > 0 ? tics + (touched % (ramp + 1)) : tics;
+
+				mark.Apply(mult, hold);
 				touched++;
 			}
 		}

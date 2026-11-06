@@ -257,7 +257,7 @@ class csh_Brain : inventory
 			{
 				bool perfect = csh_perfect_enabled && info.IsPerfectWindow();
 
-				info.initStun();
+				info.initStun(perfect);
 
 				// initStun pushes the owner into a new state, which can destroy
 				// it outright - this guard is the 1.2 revenant crash fix and
@@ -285,6 +285,12 @@ class csh_Brain : inventory
 					PlayVisualEffect(csh_critical_effect,
 									 level.vec3offset(monster.pos, offs));
 				}
+
+				// Brackets on the monster itself. The callout is deliberately
+				// scattered away from the crosshair, so without this nothing
+				// on screen says which monster the counter landed on.
+				if(csh_mark_enabled)
+					CSH_Feedback.CounterMark(source, monster, perfect);
 			}
 		}
 
@@ -583,12 +589,35 @@ class csh_critController : inventory
 		return st;
 	}
 
-	void initStun()
+	void initStun(bool perfect = false)
 	{
 		isStunned = true;
 		stunTime = max(1, csh_critical_stuntime);
 		owner.tics = -1;
 		owner.bNOPAIN = true;
+
+		// A light on the staggered monster, because the stagger itself is
+		// invisible: tics = -1 holds it on one frame, so the monster you
+		// countered is the only thing on screen that does not move.
+		//
+		// Attached here rather than from the hit path so the glow and the stun
+		// are the same window by construction - endStun is the only way out of
+		// this state, including the death path in doEffect, so the light
+		// cannot outlive the stagger. Before the SetState below, which can
+		// destroy the owner outright.
+		//
+		// param is the pulse period in seconds: the engine multiplies it by
+		// TICRATE for PulseLight (a_dynlight.cpp:911).
+		if(csh_mark_glow)
+		{
+			int r = clamp(csh_mark_glowsize, 16, 512);
+
+			owner.A_AttachLight('csh_counter', DynamicLight.PulseLight,
+								perfect ? Color(255, 196, 64)
+										: Color(220, 232, 255),
+								r / 2, r, 0,
+								(0, 0, owner.height * 0.5), 0.4);
+		}
 
 		// Project Brutality defines a purpose-built Pain.Stun on its monsters;
 		// prefer it over the generic Pain state where it exists, so a stagger
@@ -606,6 +635,11 @@ class csh_critController : inventory
 		stunTime = 0;
 		owner.tics = 1;
 		owner.bNOPAIN = owner.default.bNOPAIN;
+
+		// Unconditional: A_RemoveLight checks the light exists before it
+		// deletes it (a_dynlight.cpp:951-956), so this is safe whether one
+		// was ever attached or the cvar was turned off mid-stagger.
+		owner.A_RemoveLight('csh_counter');
 	}
 
 	override void doEffect()
@@ -616,7 +650,11 @@ class csh_critController : inventory
 
 		if(owner.health < 1)
 		{
-			if(stunTime) endStun();
+			// isStunned as well as stunTime. stunTime hits 0 on a tic that
+			// returns early, so a monster killed on the very next tic would
+			// reach here stunned with nothing left to count - and the counter
+			// light would sit on the corpse for the rest of the map.
+			if(stunTime || isStunned) endStun();
 			return;
 		}
 		if(stunTime)

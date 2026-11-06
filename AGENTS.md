@@ -19,8 +19,10 @@ multiplier, grades, persistent records, banked powerups, elemental statuses and
 glory-kill integration.
 
 - **Source of truth:** `Addons/CUSTOM/joshs_arcade_doom/`
-- **Shipped build:** `Addons/GAMEPLAY/joshs_arcade_doom.pk3` (repackaged from
-  source, with `tools/` excluded)
+- **Shipped build:** `Addons/GAMEPLAY/joshs_arcade_doom.pk3`
+- **Companion mod:** `Addons/CUSTOM/map_titles/`, shipped as
+  `Addons/GAMEPLAY/map_titles.pk3`. Its own README documents the API. This mod
+  reads two of its cvars and works without it.
 - **Pristine ancestor:** `Addons/CUSTOM/Axel_Arcade_Doom_1.2/` and
   `Addons/GAMEPLAY/AxeL_Arcade_DooM_1.2.pk3` — untouched, byte-identical to the
   original release. Use them to diff against the original behaviour.
@@ -28,6 +30,12 @@ glory-kill integration.
 **Target stack:** UZDoom 5.0.3 + Project Brutality (`Repos/Project_Brutality`)
 + GloryKills add-on (`Addons/GAMEPLAY/PB/GK_PB_Staging-11-1-26.pk3`).
 Degrades to vanilla cleanly; every cross-mod hook is optional.
+
+A directory loads directly with `-file`, so there is no reason to repack while
+iterating. Repack with `tools/pack.py <src> <out.pk3>`, which excludes `.git`,
+`tools/` and the two agent-facing docs. **Do not zip the folder wholesale:** a
+previous build did, and 254 of its 479 entries - 47% of the file - were the git
+repository.
 
 Internal class and cvar prefixes remain `csh_` from the Critical Shots lineage.
 That was deliberate — renaming the cvars would silently reset every tuned
@@ -50,6 +58,8 @@ ZScript can be compile-checked headlessly. **Use this after every edit.**
 - A directory works as a `-file` target, so there is no need to repackage
   between iterations.
 - Always pass `-config` to a scratch ini so the user's real config is untouched.
+- Repack with `tools/pack.py <src> <out.pk3>`. Never zip the folder wholesale;
+  a previous build carried `.git` and was twice the size it needed to be.
 
 Also verify with the real stack, because load order and cross-mod classes matter:
 
@@ -63,11 +73,27 @@ Also verify with the real stack, because load order and cross-mod classes matter
 `Script error, "translation" line 1: Missing token`. That is **Project
 Brutality's own**, present with PB alone. Do not chase it.
 
-**Limits of the harness:** `-stdout` logging stops once the game window opens,
-so this only proves load-time correctness. `+logfile` produced no file in this
-environment, and `+map X +"wait N" +quit` quits before the map loads, so
-in-game `Console.Printf` probes could not be captured. Runtime behaviour needs a
-human playing.
+**Limits of the harness. Read this twice.** Exit 57 proves the mod *loads*. It
+proves nothing about whether a feature fires, and treating it as a receipt has
+already shipped a slow-motion system that compiled, loaded and did nothing
+(§9). `-stdout` stops once the window opens; `+logfile` never executes under
+`-norun`, because deferred console commands only run when the game starts.
+
+Three things that *do* give evidence without a human watching:
+
+1. **The self-test.** `csh_selftest 1` writes to `csh_selftest_result`, an
+   archived cvar, readable straight out of the ini afterwards.
+2. **The user's config.** `Game_Config/*.ini` records what a session actually
+   did - the record table, lifetime stats, which debug cvars were on. This is
+   the fastest way to check a bug report and it costs nothing.
+3. **Simulate the arithmetic in Python.** Every real defect found in the audit
+   was settled this way: the one-shot slowdown covering 28% of its window, the
+   grade curve tracking map size, 320 maps counted instead of 32, a tics
+   round-trip losing a tic in 6 of 36 cases.
+
+**After any structural edit, check structure, not just absence.** Brace
+balance and first line, every file. Grepping for what you removed will pass
+even when the file is no longer well-formed - that has happened here.
 
 Keep scratch files on `E:\tmp`. **The C: drive is full (0 bytes free).**
 
@@ -80,17 +106,37 @@ event handlers.
 
 | File | Lines | Role |
 |---|---|---|
-| `csh_classes/score.txt` | 999 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection |
-| `csh_classes/feedback.txt` | 962 | All UI effects: callouts, floating text, pips, hitmarkers, popup placement |
-| `csh_classes/core.txt` | 624 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
-| `csh_classes/score_hud.zsc` | 391 | HUD block, cooldown ring |
-| `csh_classes/hitlocation.txt` | 319 | Hit resolution + shot-state registry |
-| `csh_classes/elements.txt` | 273 | Elemental classification, finisher classification |
-| `csh_classes/powerups.txt` | 208 | Reward catalogue |
+| `csh_classes/score.txt` | 1939 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
+| `csh_classes/feedback.txt` | 1121 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
+| `csh_classes/core.txt` | 727 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
+| `menudef.txt` | 699 | Options menus |
+| `csh_classes/score_hud.zsc` | 528 | HUD block, cooldown ring, results card, slow-motion tint |
+| `csh_classes/hitlocation.txt` | 307 | Hit resolution + shot-state registry |
+| `csh_classes/elements.txt` | 287 | Elemental classification, finisher classification |
+| `cvarinfo.txt` | 321 | 164 cvars |
+| `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
+| `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
+| `csh_classes/statscreen.txt` | 401 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
+| `csh_classes/selftest.txt` | 163 | `CSH_Diagnostics` — the self-test |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
-| `menudef.txt` | 438 | Options menus |
-| `cvarinfo.txt` | 148 | 104 cvars |
+| `csh_classes/handler_HUDEffects.zsc` | 255 | Lewisk3's UI effects — `PushEffect` added, otherwise untouched |
+| `csh_classes/visuals.txt` | 172 | World sprites for the hit effects |
+| `csh_classes/handler.txt` | 114 | Spawn hooks, attaches `csh_Brain`, per-mod compat |
+| `csh_classes/compat/` | 393 | Four inherited 1.2 puff replacements - Project MSX, Nightshift, Final Doomer, Extra Crispy. Live code: `handler.txt` dispatches them from `CheckReplacement`. None of those mods is in the target stack |
+| `csh_classes/delayer.txt` | 80 | Anti-stacking tokens |
+| `language.txt` | 60 | DamNums damage-type colours. No code; see §6b |
+
+**Line endings are mixed, and the split tracks what has been rewritten.**
+CRLF: `delayer.txt`, `handler.txt`, `visuals.txt`, `SBS/`, all four `compat/`
+files, and this file. LF: everything rewritten since 1.2, which is every
+other file in the table. A patch written for the wrong ending matches
+nothing and reports nothing - that has already cost one failed edit here.
+Check the file before patching it; `tr -dc '\r' < f | wc -c` settles it.
+
+`core_ui_old.txt` is gone - it was dead 1.2 code. So are `checkHeadshot`,
+`headshot_Ignore` and `csh_visualFX` in `zscript.txt`, superseded by
+`CSH_Profiles` and the switch in `PlayVisualEffect`.
 
 `csh_Brain` is an `Inventory` attached to every `bISMONSTER` actor on spawn. It
 already intercepts every damage event, which is why the hit-zone, element and
@@ -190,8 +236,30 @@ out of the ini afterwards without the console. That channel exists because
 `-stdout` dies when the window opens and `+logfile` never executes under
 `-norun`; the record table already proved a cvar round-trips.
 
-**Confirmed working in play** (from screenshots only): callouts, floating score,
-HUD block, records/BEST, `NEW RECORD`, AIRSHOT, REVENGE, OVERKILL, HEADSHOT.
+**Confirmed working in play.** Some of this is now backed by console output and
+by the state left in the user's config rather than by screenshots, so it can be
+relied on:
+
+- Callouts, floating score, HUD block, records/BEST, `NEW RECORD`, AIRSHOT,
+  REVENGE, OVERKILL, HEADSHOT (screenshots).
+- **Counter windows open on PB monsters, by both routes.** The console shows
+  `csh crit: MeleeSergeantGK began an attack (age 554, via state)` and
+  `csh crit: PB_DarkImpNamiGK began an attack (age 638, via flag)` - the state
+  test and `MF_JUSTATTACKED` each firing on real monsters. This is the §5 fix
+  working, not just compiling.
+- **PERFECT is detected**: `counter 0 tics into the windup -> PERFECT`.
+- **Hit zones resolve on PB monsters**:
+  `csh: PB_InfectedImpGK h=0.93 r=0.39 head=1 air=0 d=159` - 93% up the body, 39%
+  off the centre line, correctly a head.
+- **Slow motion fires**: `csh slowmo: 1.20s at x3.00 on 131 actors` - the
+  slowdown reaches real actors, and that 1.20s is the whole of §6c's duration
+  bug sitting in plain sight: the duration slider said 2.5s. The readout has
+  changed shape twice since, so the line cannot be reproduced; the 131 actors
+  are the evidence, the numbers are history.
+- **Per-map record keys, titles and set tags**, read out of the live config:
+  `MAP01#500C=16113:D:Waste Abandonment:;MAP01#3C6B=14306:D:Hangar:C819;`
+  Two different MAP01s under distinct fingerprints, with their real names and
+  a set tag where map_titles was loaded.
 
 **Confirmed by engine source, not by play** — the mechanism is sound, the
 presentation on top of it is not yet seen:
@@ -209,6 +277,14 @@ presentation on top of it is not yet seen:
   `WorldThingSpawned` fires from `CallPostBeginPlay`, which the thinker loop
   defers to the first tic (`dthinker.cpp:610`) — after `WorldLoaded`.
 
+**Confirmed to fire but NOT to be legible.** Slow motion is the live example:
+it runs exactly as designed and the user still reported it as not working,
+because `initStun()` freezes the countered monster (`owner.tics = -1`) so the
+thing being looked at does not move, and the slowdown happens in peripheral
+vision. A tint, a pitched-down sting and a higher default multiplier were added
+for that; none of it is confirmed either. **A feature that fires is not a
+feature that reads.**
+
 **Never confirmed in play:**
 
 - Elemental statuses and every combo (SHATTER, OVERLOAD, MELTDOWN, INFERNO,
@@ -216,7 +292,16 @@ presentation on top of it is not yet seen:
 - Glory kill / Brutality *scoring and presentation*. The signal arriving is
   settled above; what the chain, bonus and callouts do with it is not.
   `csh_debug_finishers` prints each one as it lands.
-- Equipment callouts (Flame Belch / Ice Bomb).
+- Equipment callouts (Flame Belch / Ice Bomb), and the counter payout that
+  shortens their cooldowns.
+- **The intermission column has been seen and works** - the user confirmed it
+  shows most of the scoring data. The three cvars behind it
+  (`csh_last_summary`, `csh_last_tally`, `csh_last_elements`) were empty in the
+  live config because they were only written at `WorldUnloaded`; writing them
+  during play (§8) is what made the column work.
+- **The new results page has not been seen** (§6e). It replaces the card that
+  used to be drawn over the next map, which had been seen and was the wrong
+  answer.
 - Banked powerups — **the user could not even bind the key** (see §8).
 - The combo cooldown ring. It was silently missing from the build for several
   iterations and has likely never been seen.
@@ -255,12 +340,55 @@ Two accumulators. `csh_Brain.elemDamage[]` per monster, written through
 combo callout. `CSH_ScoreHandler.elemTotal[]` per map, packed into
 `csh_last_elements` for the results card and the intermission.
 
-## 6c. Slow motion
+## 6b. Optional integrations — map_titles and DamNums
+
+| Mod | How | Breaks without it? |
+|---|---|---|
+| **map_titles** | `CVar.FindCVar('maptitles_setkey')` / `maptitles_mapcount`, read at `WorldLoaded`. Drives per-mapset record totals and the intermission's set line | No. FindCVar returns null and the set features switch off |
+| **DamNums** | `language.txt` only - DamNums looks up `DAMNUM_TYPECOLOR_<type>` in LANGUAGE (`damnum.txt:147`), which its author documents as the dependency-free hook. No ZScript at all | No. The strings are inert |
+
+Neither may be referenced by class name. A global identifier for another mod's
+cvar, or a literal cast to its class, resolves at compile time and would make
+this mod refuse to load without it.
+
+DamNums needs no help to show damage-over-time: its tracker polls
+`owner.health` every tic (`events.txt:90`) and reads `owner.DamageTypeReceived`,
+which the engine sets on every damage call (`p_interaction.cpp:1429`). Only the
+colour mapping was missing.
+
+## 6c. Slow motion — and why it is hard to see
 
 `csh_classes/slowmo.txt`. Only the world slows; the player is untouched, which
 is a design choice that also removes the hardest part - Bullet Time X scales
 200 weapon PSprite layers to keep a slowed player's gun in step
 (`BulletTime.zs:809-845`), and none of that exists if the player is left alone.
+
+**Fuel sets how often, `csh_slowmo_time` sets how long. They used to be the
+same number, and that was a bug.** A trigger spent `min(fuel, time)`, so the
+gain was the real ceiling and the duration slider was unreachable: a perfect
+counter earned 1.2s and then spent exactly 1.2s, never the 2.5s it advertised.
+Every slowdown this mod has ever shown anyone was the shortest one its own
+economy could produce, which is why it was reported as barely recognisable.
+Measured under the user's archived cvars, the fix is 1.2s -> 3.1s on every
+perfect counter, 2.6x, and it does not depend on the new defaults because the
+coupling is gone from the code rather than tuned around.
+
+So: an ordinary counter earns `csh_slowmo_gain`, a perfect one earns
+`csh_slowmo_gain_perfect`, both capped at `csh_slowmo_maxfuel`. A trigger
+costs a flat `csh_slowmo_cost` and always runs the full `csh_slowmo_time`.
+With the gain per perfect at or above the cost, every perfect counter slows
+time; raise the cost to make it something you build up to. `csh_slowmo_ramp`
+staggers the release - each actor holds its slowdown a tic or two longer than
+the last, stepped by index rather than randomised because this writes actor
+tics and that is game state. The world spools back up instead of cutting.
+`csh_slowmo_oncounter` (default off) fires on any counter and exists to split
+a fault in two: if it works on and fails off, perfect detection is the
+problem, not the slowdown.
+
+One consequence worth knowing: at 3.1s the slowdown now outlasts the 50-tic
+stagger by 1.67s, so the countered monster thaws *into* slow motion rather
+than the window closing while it is still frozen. That is the half of §6d's
+legibility problem that duration alone fixes.
 
 **Restore is the whole risk.** An actor left with multiplied tics is slow for
 the rest of the map. So the handler never restores anything: it hands out a
@@ -289,21 +417,142 @@ Residual: BTX will have scaled one tick's worth of our actors before we
 notice, so a tick of its slowdown is lost on them. It corrects on their next
 state change, and it beats fighting over the restore.
 
-## 6b. Optional integrations
+## 6d. The countered target - brackets and a light
 
-| Mod | How | Breaks without it? |
-|---|---|---|
-| **map_titles** | `CVar.FindCVar('maptitles_setkey')` / `maptitles_mapcount`, read at `WorldLoaded`. Drives per-mapset record totals and the intermission's set line | No. FindCVar returns null and the set features switch off |
-| **DamNums** | `language.txt` only - DamNums looks up `DAMNUM_TYPECOLOR_<type>` in LANGUAGE (`damnum.txt:147`), which its author documents as the dependency-free hook. No ZScript at all | No. The strings are inert |
+A counter had no on-target feedback at all, which is what "no context" meant
+when it was reported. The two things that fire on a counter both look away
+from the target by design: the callout is thrown clear of the crosshair so it
+never covers what you are shooting, and `initStun` sets `owner.tics = -1`, so
+the monster you countered is the one thing on screen holding still.
 
-Neither may be referenced by class name. A global identifier for another mod's
-cvar, or a literal cast to its class, resolves at compile time and would make
-this mod refuse to load without it.
+`CSH_Effect_CounterMark` (`feedback.txt`) frames it. The box is measured, not
+guessed: the monster's feet and the top of its head are each projected through
+the SBS library, which gives the on-screen height exactly, and the
+pixels-per-unit that falls out of those two points turns its radius into the
+width. No distance, FOV or aspect term of its own - they are all already in
+the two projected points. A Mancubus gets a 1.50 wide box and a Cyberdemon a
+0.73 tall one because those are their real silhouettes. Arms and thickness are
+percentages of the smaller dimension with floors, so a bracket at 30px still
+reads; under 6px it is not drawn. The label and its colour come from
+`CSH_ShotStates`, not from strings written again here, so it agrees with the
+callout by construction.
 
-DamNums needs no help to show damage-over-time: its tracker polls
-`owner.health` every tic (`events.txt:90`) and reads `owner.DamageTypeReceived`,
-which the engine sets on every damage call (`p_interaction.cpp:1429`). Only the
-colour mapping was missing.
+The light is a `PulseLight` attached in `initStun` and removed in `endStun`,
+which makes the glow and the stagger the same window by construction rather
+than by a second timer that could drift. `param` is the pulse period in
+seconds - the engine multiplies it by TICRATE for this light type
+(`a_dynlight.cpp:911`) - and `A_RemoveLight` checks the light exists before
+deleting it (`951-956`), so the removal is safe whether one was attached or
+the cvar was turned off mid-stagger.
+
+**The leak that was there and is fixed.** `doEffect`'s death branch read
+`if(stunTime) endStun()`. `stunTime` reaches 0 on a tic that returns early, so
+a monster killed on the very next tic arrived there still `isStunned` with
+nothing left to count, and the light would have sat on the corpse for the rest
+of the map. It now tests `stunTime || isStunned`. This is the same failure
+shape as `csh_SlowMark`'s restore path and worth checking first on anything
+else that modifies an actor and has to put it back.
+
+Needs a hardware renderer for the light; the brackets work everywhere.
+Neither is confirmed in play.
+
+---
+
+## 6e. The arcade results screen
+
+One screen, this mod's own font, before the engine's level tally.
+
+**Three attempts, and the first two are worth not repeating.** It began as a
+card drawn over the *next* map for ten seconds - the one screen that should
+have been a results screen, on top of a level already in progress. Then it was
+a column in the spare half of the engine's tally, which put every figure on
+screen twice across two screens, in the engine's stone font. Both are gone;
+`csh_tally_enabled` and `DrawColumn` left with the second one.
+
+**It runs inside `StatCount`, not as a fourth `CurState`.** The base `Ticker`
+and `Drawer` both `switch` on `CurState` and send anything they do not
+recognise to `drawNoState` (`statscreen.zs:839-900`), so a new state would mean
+overriding both and re-implementing their dispatch. Staying inside `StatCount`
+means only `updateStats` and `drawStats` change, and the base class still draws
+the background underneath - which is why the page dims it rather than replacing
+it.
+
+`csh_tally_page`: 0 off, **1 before the tally (default)**, 2 after it.
+
+- **Before**: the page opens in `initStats` and `super.updateStats` is simply
+  not called while it is up, so every engine counter sits where `initStats`
+  left it and the count starts when the page is dismissed.
+- **After**: `sp_state == 10` means every engine figure has finished counting
+  (`statscreen_sp.zs:116-123`), so the keypress that would have left for the
+  next level opens the page instead; the next one calls `initShowNextLoc()`.
+
+**Value 1 had its meaning swapped rather than the default changed.** The cvar
+is archived, and it was already `1` in the user's config, so a new default
+would never have reached them - the same trap as the slow-motion cvars in
+§6c. Swapping what 1 means delivered the requested behaviour with no action
+from the user. Worth remembering: on this mod, *changing a default is not a
+change* for anyone who has launched the game.
+
+### Drawn in real pixels, not the clean canvas
+
+The engine's stat screen leaves `scalemode` at -1 (`statscreen.zs:959-962`), so
+its inherited `DrawText` is `DTA_Clean` and its coordinates are 320x200. The
+page cannot use that: CSHARCADE's glyphs are 65px tall, so they have to be
+scaled, and sprite cells have to be measured in real pixels. Everything is
+positioned from the screen's own dimensions against a 1080-high design space
+and centred, through `CSH_TextDraw.Outlined` - the same path the HUD uses, so
+the outline behaviour matches.
+
+Line spacing is `f.GetHeight() * scl`, never a constant - the rule exists
+because hardcoded advances tuned against one font overlapped by 40-85 units
+when the font changed.
+
+Content half-width is `min(HALF_W * u, W * 0.5 - 40 * u)`. **The clamp is not
+decoration:** at 1024x768 the design half-width is 611px against a 512px
+half-screen, and the left column started at x = -99. Measured at 1080p, 1440p,
+2160p, 1280x720, 1920x800 and 3440x1440 ultrawide, and 800x600/1024x768/
+1280x960 4:3 - nothing off-screen, 4 to 5 sprite columns throughout, and the
+figures column never reaches the footer.
+
+### The enemy history
+
+A grid of the monsters that died, each as its own front-facing sprite with a
+count under it, rather than a list of names and numbers.
+
+**The sprite name is captured at the kill, not resolved at the intermission.**
+`CSH_ScoreHandler` is destroyed before this screen is built, so there are no
+actors left to ask, and resolving a class name to a sprite here would mean
+reaching into play scope from a UI class. `TallySpriteFor` reads
+`mo.SpawnState.GetSpriteTexture(0)` while the actor still exists and stores
+`TexMan.GetName` of it.
+
+- Rotation **0** is the front view: the native call indexes the rotation array
+  directly (`p_states.cpp:87`), and `alt_hud.zs:339` reads its key icons the
+  same way.
+- Verified against DOOM2.WAD that rotation 0 lands on the plain `*A1` lump
+  every time - POSSA1, SPOSA1, TROOA1, SARGA1, BOSSA1, FATTA1, CYBRA1 - never
+  one of the two-rotation `*A2A8` mirrors. So `GetName` -> `CheckForTexture`
+  round-trips.
+- A missing sprite resolves to `TNT1A0`; that is filtered, and the display
+  name is drawn instead. PB spawners are the expected case.
+- Cells anchor at centre-bottom via `DTA_CenterBottomOffset`, which overrides
+  each sprite's own world offsets (`alt_hud.zs:105-108` does the same), so
+  every monster stands on one line whatever its offsets are.
+
+Packed format is `SPRITE;NAME;COUNT` joined by `|`, sprite first because it is
+what gets drawn. `;` and `|` are stripped from the name, which comes from
+`GetTag` and is free text - the same reason record titles are stripped.
+
+The elemental strip uses the element icons that floated over the monsters,
+resolved through `CSH_Elements.DamageLabel`/`GetIcon` rather than a second
+table of names here, so the strip cannot drift from the pips.
+
+`csh_results_enabled` / `csh_results_time` now govern only the on-demand card
+the records key raises mid-run (`ShowLiveResults`).
+
+Not seen in play.
+
+---
 
 ## 7. Asset pipeline
 
@@ -350,6 +599,47 @@ dark brown.
   that stack; `C`, `T` and `Z` are free, and the defaults are now `Z`, `C`, `T`.
   A refused defaultbind prints nothing, so an unbound action always means the
   key was taken.
+- **The grade ladder reads far too harsh at the bottom.** Two real runs of
+  16113 and 14306 points both graded **D**, which is the lowest rung. The par
+  correction is working as designed - D means under 0.5x corrected par - but a
+  16k run reading as the worst possible grade is not useful feedback. All
+  twelve rungs are sliders under Grades & Par. This wants play, not analysis,
+  and it is the most visible thing still wrong.
+- **Slow motion was too brief, and it was arithmetic, not perception.** The
+  duration was capped by the fuel gain, not by the duration slider, so every
+  slowdown ran 1.2s against a slider that said 2.5s (§6c). Decoupled: a
+  trigger costs flat fuel and runs the full duration, measured at 1.2s -> 3.1s
+  under the user's own archived cvars. The tint and pitched sting stay, but
+  they are no longer carrying the effect on their own, and the slowdown now
+  outlasts the stagger so the countered monster thaws inside it. Unverified in
+  play.
+- **A counter now marks its target** (§6d): measured brackets plus a pulsing
+  light for the length of the stagger. This was the other half of the same
+  complaint - the callout scatters away from the crosshair and the stagger
+  freezes the monster, so nothing pointed at what you had just countered.
+  Unverified in play.
+- **The stun freeze is still a design question.** Brackets and a light say
+  *which* monster; they do not make the monster move. If the moment still does
+  not read, the honest fix is to stop freezing the countered monster during a
+  slowdown and let it move slowly instead - a change to the counter mechanic,
+  not to the slowdown.
+- **Progress saving was losing whole sessions and is newly fixed.** It ran only
+  at `WorldUnloaded`, so quitting out of a map discarded the run's lifetime
+  total and its entire summary; two confirmed sessions were lost that way. It
+  now also runs at `OnUnregister` and on the `csh_record_autosave` throttle,
+  copying War Trophies (`WT_Data.zsc:218-252`). `SaveProgress` **adds** rather
+  than sets, so it banks what it has already contributed and adds only the
+  difference - without that, every extra call would inflate the lifetime score.
+  One case it does not cover: `bankedScore` is serialised with the handler, so
+  loading a mid-map save and replaying re-adds the overlap, because the save
+  restores the old banked figure while the cvar keeps the later total. Inherent
+  to a lifetime counter that is written during play; noted, not fixed.
+  Unverified.
+- **The results screen is one screen, in the arcade font, before the engine's
+  tally, with the kills drawn as enemy sprites** (§6e). Three placements to
+  get there. Unverified in play - the layout arithmetic is measured across
+  nine resolutions and the sprite round-trip is checked against DOOM2.WAD, but
+  nobody has looked at it.
 - `Addons/CUSTOM/Axel_Arcade_Doom_1.3.pk3` is a stray archive with a nested
   top-level folder (so GZDoom would not load it correctly). Not ours.
 - The `csh_` naming no longer matches the project name. Renaming cvars would
@@ -359,7 +649,8 @@ dark brown.
 
 ## 9. Process notes
 
-Things that went wrong in this session and cost time:
+Things that went wrong and cost time. The first three are from the build
+session, the rest from the audit and feature session after it.
 
 - **Silent string replacements.** Several patches used `.replace()` without
   verifying the anchor matched. Three HUD blocks (glory-kill readout, banked
@@ -372,7 +663,57 @@ Things that went wrong in this session and cost time:
 - Uninitialised enum: an int field defaults to `0`, which was a valid enum
   value (`CSH_FIN_EXECUTION`), pre-marking every monster. Initialise explicitly.
 
+- **"It compiles" was treated as a receipt three times, and was wrong three
+  times.** The slow-motion system compiled, loaded and did nothing, because it
+  scaled `tics` and `vel` once instead of continuously - a 4-tic frame at x3
+  bought 0.34s of a 1.2s window and the rest ran at full speed, and walkers
+  move on `Speed` and `TryMove` so dividing `vel` never touched them. The fix
+  was already visible in Bullet Time X (`slowActor:736-741`), which had been
+  read and cited in the same change. **Exit 57 proves the mod loads. It proves
+  nothing else.**
+
+- **A regex excision broke the build and the check missed it.** Removing dead
+  code with `.*?\t\t\}` matched the for-loop's closing brace instead of the
+  method's, leaving an orphaned `return true; }`. Grepping for the removed
+  names passed, because the names really were gone. Structure has to be
+  checked, not just absence: brace balance and first line, every file, after
+  any structural edit.
+
+- **Debugging by reading code failed; reading the user's config worked.** Two
+  rounds were spent theorising about why slow motion "was not triggering". The
+  console showed it firing on 131 actors on the first perfect counter. The
+  archived cvars in `Game_Config/*.ini` are a free record of what a session
+  actually did - records written, stats banked, which debug cvars were on -
+  and should be the first thing read when something is reported broken.
+
+- **A readout that only speaks on success cannot report a failure.** The first
+  slow-motion readout printed only after a perfect counter, so "nothing
+  happened" produced silence and taught nothing. It now prints on every
+  counter, perfect or not.
+
+- **Test the stack the mod is for.** Running GloryKills without Project
+  Brutality produced 42 errors that looked like a regression; GK subclasses
+  PB's monsters. Confirmed by running GK alone without this mod and getting
+  the identical 42.
+
 User preferences observed: wants loud arcade presentation but *legible* data;
 dislikes redundant numbers (the multiplier is stated once, on the HUD);
 likes popups scattered widely and overflowing panels; wants a tight chain
-window; prefers real geometry over hand-drawn approximations.
+window; prefers real geometry over hand-drawn approximations. Pushes back on
+either/or answers and is usually right to - the Bullet Time X conflict turned
+out to be about overlap in time, not about both being installed.
+
+---
+
+## 10. Where to start
+
+1. Read `CLAUDE.md` beside this file first. It binds the ways of working.
+2. Run the self-test on a real map: `csh_selftest 1`, or Options -> Josh's
+   Arcade Doom -> Diagnostics. It writes to `csh_selftest_result`, which is
+   archived, so it can be read straight out of the ini afterwards. Nobody has
+   run it yet.
+3. Read the user's config under `Game_Config/` before believing a bug report.
+   The record table, the lifetime stats and every debug toggle are in there.
+4. The highest-value open item is the grade ladder reading D on good runs
+   (§8). The highest-risk code is `csh_SlowMark`'s restore path - if a monster
+   is ever left permanently slow, that is where it happened.

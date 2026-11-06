@@ -45,6 +45,10 @@ class CSH_PlayerScore
 	// Slow-motion fuel, in seconds.
 	double	slowFuel;
 
+	// Tics of slowdown still running, for the screen tint.
+	int		slowActive;
+	int		slowTotal;
+
 	// Glory kill chain, tracked separately from the shooting chain because it
 	// runs on a much slower clock - an execution animation is seconds long.
 	int		gkChain;
@@ -72,6 +76,8 @@ class CSH_PlayerScore
 		rankFlash = 0;
 		powerFlash = 0;
 		slowFuel = 0;
+		slowActive = 0;
+		slowTotal = 0;
 		gkChain = 0;
 		gkBest = 0;
 		gkTimer = 0;
@@ -128,6 +134,7 @@ class CSH_ScoreHandler : EventHandler
 	// sort and this only holds one map's species.
 	Array<String> tallyName;
 	Array<int> tallyCount;
+	Array<String> tallySprite;
 
 	// Damage dealt by each element this map.
 	int		elemTotal[CSH_EL_COUNT];
@@ -147,6 +154,16 @@ class CSH_ScoreHandler : EventHandler
 	int		mapPrevBest;
 	String	mapPrevRank;
 
+	// What of this map's run has already gone into the lifetime totals.
+	//
+	// SaveProgress adds rather than sets, so calling it more than once a map
+	// would count the same points again. Banking the running total and adding
+	// only the difference makes it safe to call as often as we like, which is
+	// what lets it run on a throttle instead of only at the exit.
+	int		bankedScore;
+	int		bankedKills;
+	int		bankedHeadshots;
+
 	// The mapset, and what has been scored across it.
 	//
 	// A set record is the sum of the best on each of its maps, worked out from
@@ -160,6 +177,7 @@ class CSH_ScoreHandler : EventHandler
 	bool	recordBeaten;	// has this run already passed it?
 	bool	recordDirty;	// a commit is owed
 	int		lastCommitTic;
+	int		lastProgressTic;
 	int		lastGained;		// for the HUD's "+N" flash
 	int		lastStates;
 	int		lastGainedTime;
@@ -806,6 +824,14 @@ class CSH_ScoreHandler : EventHandler
 		let sc = GetScore(pnum);
 		if(!mo || !sc) return;
 
+		// Printed for every counter, not only the perfect ones. A readout that
+		// only speaks after a perfect cannot tell you that no perfect happened,
+		// which is the thing you actually need to know.
+		if(csh_debug_slowmo)
+			Console.Printf("csh counter: %s, fuel %.2fs",
+						   perfect ? "\cdPERFECT\c-" : "ordinary (no slowdown)",
+						   sc.slowFuel);
+
 		// ------------------------------------------------------- equipment
 		int secs = int(floor(max(0.0,
 						perfect ? csh_counter_equip_perfect : csh_counter_equip)));
@@ -830,7 +856,7 @@ class CSH_ScoreHandler : EventHandler
 											 : csh_slowmo_gain),
 						  max(0.0, csh_slowmo_maxfuel));
 
-		if(perfect) TriggerSlowMo(pnum);
+		if(perfect || csh_slowmo_oncounter) TriggerSlowMo(pnum);
 	}
 
 	// Both mods can be installed and both work. They cannot run at the same
@@ -848,25 +874,62 @@ class CSH_ScoreHandler : EventHandler
 		return true;
 	}
 
-	// Spend fuel on a slowdown. Fuel is seconds and buys seconds, so a short
-	// tank gives a short effect rather than nothing.
+	// Fire a slowdown, if there is fuel for one.
+	//
+	// Fuel is a rate limit, not a duration budget. It used to be both: the
+	// trigger spent min(fuel, csh_slowmo_time), so a perfect counter that had
+	// just earned 1.2s of fuel got a 1.2s slowdown and the 2.5s duration
+	// slider never applied to anything. Every slowdown anyone has seen in this
+	// mod was that floor, which is why it did not read as one. Now a trigger
+	// costs a flat csh_slowmo_cost and always runs the full csh_slowmo_time.
 	void TriggerSlowMo(int pnum)
 	{
-		if(!SlowMoAvailable()) return;
+		if(!SlowMoAvailable())
+		{
+			if(csh_debug_slowmo)
+				Console.Printf("\cgcsh slowmo: unavailable (enabled %d, bullet time running %d)",
+							   csh_slowmo_enabled, btRunning);
+			return;
+		}
 
 		let sc = GetScore(pnum);
 		let mo = players[pnum].mo;
 		if(!sc || !mo) return;
 
+		double cost = max(0.0, csh_slowmo_cost);
+
+		if(sc.slowFuel < cost)
+		{
+			if(csh_debug_slowmo)
+				Console.Printf("csh slowmo: %.2fs of fuel, needs %.2fs",
+							   sc.slowFuel, cost);
+			return;
+		}
+
+		sc.slowFuel -= cost;
+
 		double want = max(0.1, csh_slowmo_time);
-		double spend = min(sc.slowFuel, want);
 
-		if(spend < max(0.0, csh_slowmo_minimum)) return;
+		int tics = int(want * 35);
+		int ramp = max(0, int(max(0.0, csh_slowmo_ramp) * 35));
 
-		sc.slowFuel -= spend;
+		int n = CSH_SlowMo.Apply(mo, max(0.0, csh_slowmo_radius),
+								 max(1.01, csh_slowmo_mult), tics, ramp);
 
-		CSH_SlowMo.Apply(mo, max(0.0, csh_slowmo_radius),
-						 max(1.01, csh_slowmo_mult), int(spend * 35));
+		// The tint covers the ramp too, so the screen clears as the last
+		// actors come back rather than while they are still slow.
+		sc.slowActive = tics + ramp;
+		sc.slowTotal = tics + ramp;
+
+		// An existing sting dropped an octave. A slowed-down version of a sound
+		// you already associate with a perfect counter reads as time stretching
+		// without needing a new asset for it.
+		if(csh_slowmo_sound)
+			mo.A_StartSound("csh/perfect", 111, 0, csh_sting_vol, ATTN_NONE, 0.5);
+
+		if(csh_debug_slowmo)
+			Console.Printf("csh slowmo: %.2fs (+%.2fs ramp) at x%.2f on %d actors, %.2fs fuel left",
+						   want, ramp / 35.0, csh_slowmo_mult, n, sc.slowFuel);
 	}
 
 	// Advance the chain. Called once per landed shot regardless of whether it
@@ -986,12 +1049,22 @@ class CSH_ScoreHandler : EventHandler
 				int every = max(5, csh_record_autosave) * 35;
 				if(recordDirty && (level.maptime - lastCommitTic) >= every)
 					CommitRecord();
+
+				// The lifetime totals and the run summary go out on the same
+				// clock. Only the difference since the last write is added, so
+				// repeating this cannot inflate anything.
+				if((level.maptime - lastProgressTic) >= every)
+				{
+					lastProgressTic = level.maptime;
+					SaveProgress();
+				}
 			}
 
 			if(sc.scorePunch > 0) sc.scorePunch = max(0.0, sc.scorePunch - 0.08);
 			if(sc.multFlash > 0) sc.multFlash--;
 			if(sc.rankFlash > 0) sc.rankFlash--;
 			if(sc.powerFlash > 0) sc.powerFlash--;
+			if(sc.slowActive > 0) sc.slowActive--;
 
 			if(sc.gkTimer > 0)
 			{
@@ -1029,6 +1102,7 @@ class CSH_ScoreHandler : EventHandler
 		mapMonsters = 0;
 		tallyName.Clear();
 		tallyCount.Clear();
+		tallySprite.Clear();
 		for(int i = 0; i < CSH_EL_COUNT; i++) elemTotal[i] = 0;
 		parMultSum = 0;
 		lastGained = 0;
@@ -1041,12 +1115,17 @@ class CSH_ScoreHandler : EventHandler
 		mapPrevBest = mapHighScore;
 		mapPrevRank = mapHighRank;
 
+		bankedScore = 0;
+		bankedKills = 0;
+		bankedHeadshots = 0;
+
 		setKey = SetKeyNow();
 		setMapCount = SetMapCountNow();
 		[setTotal, setScored] = SetTotals(setKey);
 		recordBeaten = false;
 		recordDirty = false;
 		lastCommitTic = 0;
+		lastProgressTic = 0;
 
 		for(int i = 0; i < MAXPLAYERS; i++)
 		{
@@ -1055,10 +1134,6 @@ class CSH_ScoreHandler : EventHandler
 
 		UpdateRefScale();
 
-		// The previous map's summary, shown here because the intermission has
-		// no frame we can draw on. Cleared as it is consumed so it shows once.
-		ShowLastMapResults();
-
 		CSH_Diagnostics.MaybeRun(self);
 	}
 
@@ -1066,6 +1141,20 @@ class CSH_ScoreHandler : EventHandler
 	{
 		if(!csh_score_enabled) return;
 		SaveProgress();
+	}
+
+	// WorldUnloaded alone is not enough. Quitting out of a map in progress
+	// never fires it, so a run's lifetime total and its whole summary were
+	// thrown away - the records survived only because CommitRecord already ran
+	// on a throttle during play.
+	//
+	// War Trophies saves on three triggers for the same reason: WorldUnloaded,
+	// OnUnregister, and a timer (WT_Data.zsc:218-252). This is the second of
+	// those; the throttle below is the third.
+	override void OnUnregister()
+	{
+		if(csh_score_enabled) SaveProgress();
+		super.OnUnregister();
 	}
 
 	// Driven from the options menu via "netevent", which is the supported way
@@ -1153,12 +1242,45 @@ class CSH_ScoreHandler : EventHandler
 		n = n.MakeUpper();
 		if(n.IndexOf("PB_") == 0) n = n.Mid(3);
 
+		// ; and | are the packed string's delimiters and a tag is free text.
+		String clean = "";
+		int len = int(n.Length());
+
+		for(int i = 0; i < len && int(clean.Length()) < 18; i++)
+		{
+			String ch = n.Mid(i, 1);
+			if(ch == ";" || ch == "|") continue;
+
+			clean = clean .. ch;
+		}
+
+		return clean;
+	}
+
+	// The texture name of the monster's front-facing sprite, resolved here
+	// because the intermission has no actors left to ask: it runs after this
+	// handler is destroyed, so anything it needs has to travel in a cvar.
+	//
+	// Rotation 0 is the front view - the native call indexes the rotation
+	// array directly (p_states.cpp:87) and alt_hud.zs:339 reads its key icons
+	// the same way.
+	private static String TallySpriteFor(Actor mo)
+	{
+		if(!mo || !mo.SpawnState) return "";
+
+		TextureID tex = mo.SpawnState.GetSpriteTexture(0);
+		if(!tex.IsValid()) return "";
+
+		// A missing sprite resolves to TNT1A0, which would draw an empty cell.
+		String n = TexMan.GetName(tex);
+		if(n.Length() == 0 || n.MakeUpper() == "TNT1A0") return "";
+
 		return n;
 	}
 
 	private void AddTally(Actor mo)
 	{
-		if(!mo || !csh_tally_enabled) return;
+		if(!mo || csh_tally_page == 0) return;
 
 		String n = TallyNameFor(mo);
 
@@ -1167,23 +1289,32 @@ class CSH_ScoreHandler : EventHandler
 			if(tallyName[i] == n)
 			{
 				tallyCount[i]++;
+
+				// A later kill can carry a sprite the first one did not, so
+				// the first usable one wins rather than the first one seen.
+				if(tallySprite[i].Length() == 0)
+					tallySprite[i] = TallySpriteFor(mo);
+
 				return;
 			}
 		}
 
 		tallyName.Push(n);
 		tallyCount.Push(1);
+		tallySprite.Push(TallySpriteFor(mo));
 	}
 
-	// Top types by count, packed "NAME=n|NAME=n" into an archived cvar. The
-	// intermission runs after this handler has been destroyed, so a cvar is the
-	// only way to hand it anything at all.
+	// Top types by count, packed "SPRITE;NAME;n|SPRITE;NAME;n" into an archived
+	// cvar. The intermission runs after this handler has been destroyed, so a
+	// cvar is the only way to hand it anything at all. The sprite is first
+	// because it is what the page draws; the name is the fallback for a
+	// monster whose spawn frame has no usable art.
 	private void CaptureTally()
 	{
 		let c = CVar.FindCVar('csh_last_tally');
 		if(!c) return;
 
-		if(!csh_tally_enabled || tallyName.Size() == 0)
+		if(csh_tally_page == 0 || tallyName.Size() == 0)
 		{
 			c.SetString("");
 			return;
@@ -1211,7 +1342,8 @@ class CSH_ScoreHandler : EventHandler
 			taken[best] = true;
 
 			if(packed.Length() > 0) packed = packed .. "|";
-			packed = packed .. tallyName[best] .. "=" .. tallyCount[best];
+			packed = packed .. tallySprite[best] .. ";" .. tallyName[best]
+						   .. ";" .. tallyCount[best];
 		}
 
 		c.SetString(packed);
@@ -1273,64 +1405,10 @@ class CSH_ScoreHandler : EventHandler
 ";
 	}
 
-	// The previous map's run, shown once at the start of the next one.
-	void ShowLastMapResults()
-	{
-		resTitle = "";
-		resBody = "";
-		resTimer = 0;
-		resRecord = false;
-
-		if(!csh_results_enabled) return;
-
-		let c = CVar.FindCVar('csh_last_summary');
-		if(!c) return;
-
-		String packed = c.GetString();
-		if(packed.Length() == 0) return;
-
-		// Consumed as it is read, so it shows once and not on every reload.
-		c.SetString("");
-
-		Array<String> f;
-		packed.Split(f, "|");
-		if(f.Size() < 10) return;
-
-		int score = f[1].ToInt();
-		if(score <= 0) return;
-
-		resTitle = f[0] .. " COMPLETE";
-		resRecord = (f[9].ToInt() != 0);
-
-		String b = "";
-		b = b .. ResultLine("SCORE", String.Format("%d", score));
-		b = b .. ResultLine("GRADE", f[3]);
-		b = b .. ResultLine("PAR", f[2]);
-		b = b .. ResultLine("KILLS", f[4]);
-		b = b .. ResultLine("HEADSHOTS", f[5]);
-		b = b .. ResultLine("SPECIALS", f[6]);
-		b = b .. ResultLine("BEST CHAIN", f[7]);
-		if(f[8].ToInt() > 0)
-			b = b .. ResultLine("GLORY CHAIN", f[8]);
-
-		// The set, when one was identified.
-		if(f.Size() >= 14 && f[10] != "-" && f[12].ToInt() > 0)
-		{
-			b = b .. ResultLine("SET TOTAL", f[11]);
-
-			int done = f[12].ToInt();
-			int all = f[13].ToInt();
-
-			b = b .. ResultLine("SET MAPS",
-								 all > 0 ? String.Format("%d / %d", done, all)
-										  : String.Format("%d", done));
-		}
-
-		resBody = b;
-		resTimer = max(35, csh_results_time);
-	}
-
-	// The run so far, on demand from the records key.
+	// The run so far, on demand from the records key. The end-of-map summary
+	// is the intermission's own page now (CSH_StatusScreen); it used to be
+	// this same card drawn over the *next* level, which put the one screen
+	// that should have been a results screen on top of a map in progress.
 	void ShowLiveResults(int pnum)
 	{
 		let sc = GetScore(pnum);
@@ -1387,10 +1465,14 @@ class CSH_ScoreHandler : EventHandler
 		let sc = GetScore(pnum);
 		if(!sc || sc.score <= 0) return;
 
-		AddToCVar('csh_score_lifetime', sc.score);
-		AddToCVar('csh_stat_kills', sc.kills);
-		AddToCVar('csh_stat_headshots', sc.headshots);
+		AddToCVar('csh_score_lifetime', sc.score - bankedScore);
+		AddToCVar('csh_stat_kills', sc.kills - bankedKills);
+		AddToCVar('csh_stat_headshots', sc.headshots - bankedHeadshots);
 		MaxIntoCVar('csh_stat_bestcombo', sc.bestCombo);
+
+		bankedScore = sc.score;
+		bankedKills = sc.kills;
+		bankedHeadshots = sc.headshots;
 
 		if(sc.score > mapHighScore)
 		{

@@ -133,6 +133,29 @@ class CSH_ScoreHUD : EventHandler
 		Label(fnt, text, (px, y), col, alpha, scl, false, thickness);
 	}
 
+	// A wash of colour while time is slowed.
+	//
+	// The slowdown itself is reliable but nearly unreadable: the monster you
+	// countered is frozen by the stagger, so your focal point does not move and
+	// the change happens entirely in peripheral vision. This gives the moment
+	// an edge you cannot miss. It fades in fast and out slowly, which is what
+	// time stretching feels like.
+	ui static void SlowTint(CSH_PlayerScore ps)
+	{
+		if(!csh_slowmo_tint || ps.slowTotal <= 0) return;
+
+		double f = ps.slowActive / double(ps.slowTotal);
+		double gone = 1.0 - f;
+
+		// Up over the first tenth, then a long decay.
+		double a = (gone < 0.1) ? (gone / 0.1) : f;
+		a *= clamp(csh_slowmo_tintalpha, 0.0, 1.0);
+
+		if(a <= 0.001) return;
+
+		Screen.Dim(0xFF2060FF, a, 0, 0, Screen.GetWidth(), Screen.GetHeight());
+	}
+
 	// The results card. Shown at the start of the map after a run, and on the
 	// records key - not at the exit, since RenderOverlay only runs while the
 	// status bar draws (shared_sbar.cpp:1226).
@@ -221,8 +244,10 @@ class CSH_ScoreHUD : EventHandler
 		let ps = sc.GetScore(pnum);
 		if(!ps) return;
 
-		// Drawn whether or not the live block is on: it is the summary of a
-		// finished run, not part of the in-fight readout.
+		// Drawn whether or not the live block is on.
+		if(ps.slowActive > 0) SlowTint(ps);
+
+		// The summary of a finished run, not part of the in-fight readout.
 		if(sc.resTimer > 0) ResultsCard(sc);
 
 		if(!csh_score_hud) return;

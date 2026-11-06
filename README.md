@@ -93,13 +93,28 @@ so the time is removed rather than banked.
 
 **Slow motion.** A perfect counter slows the world for a moment. You are not
 slowed: movement, weapon and view run at full speed, so it reads as being fast
-rather than as the game dragging. Fuel is held in seconds, earned by counters
-and spent by perfects, and shown on the HUD when you have any.
+rather than as the game dragging. The world comes back to speed over a short
+tail rather than all on one tic, so time returns rather than cutting.
+
+Fuel is held in seconds and shown on the HUD when you have any, but it only
+decides how *often* a slowdown happens - counters earn it, each trigger costs a
+flat amount of it, and the length is the duration slider, nothing else. Those
+used to be one number and the slowdown was always as short as the economy could
+make it.
 
 This is ours rather than a hook into Bullet Time X, which means the duration,
 the multiplier and the radius are all dials here. It stands down while Bullet
 Time X is loaded, because both scale the same tics and velocities and whichever
 restored second would be restoring from a number the other had already changed.
+
+**The countered target.** A counter puts brackets on the monster it landed on
+and a pulsing light on it for as long as the stagger lasts, with CRITICAL or
+PERFECT named above it. The callout itself is thrown clear of the crosshair on
+purpose, and the stagger freezes the monster, so without these nothing on
+screen pointed at what you had actually hit. Brackets are sized from the
+monster's own height and radius, so they fit a Zombieman and a Cyberdemon
+alike. Options -> Josh's Arcade Doom -> Critical Hit Settings -> Countered
+Target; the light needs a hardware renderer.
 
 ### Chain rewards
 
@@ -129,8 +144,8 @@ which every PB acid source deals. Inert without a mod that deals these types.
 
 Elemental damage is counted as it lands. A combo callout carries what the
 statuses have taken off that monster above the word (`340 DMG`), and the
-results card and end-of-level screen break the map's total down by type, in
-the same colours as the pips.
+results card breaks the map's total down by type in the same colours as the
+pips, and the results screen shows it as the icons themselves.
 
 The counting happens on the damage event, not on the hit you landed. Most of
 what a status effect does arrives as ticks with no source at all, so counting
@@ -194,12 +209,16 @@ is left alone on purpose.
   smooth at any fill fraction and resolution. Runs hot as it empties.
 - **Hitmarkers**, gold on a kill.
 - **Rank-ups** pop with a fanfare as they happen.
-- **Results card** after a run: score, grade, par, kills, headshots, specials,
-  best chain, set total. Shown at the start of the next map, because the
-  intermission gives a mod no frame to draw on. The records key raises the same
-  card for the run in progress.
-- **Intermission tally** in the empty right half of the end-of-level screen —
-  the arcade figures plus a breakdown of what died, by type.
+- **Results screen** at the end of a map, in the arcade font, before the normal
+  level tally: the score big at the top, then grade, par, kills, headshots,
+  specials, best chain and set total, with the elemental damage as the same
+  icons that floated over the monsters. Press a key to move on from it.
+  Options -> Josh's Arcade Doom -> Records.
+- **Enemy history** on that screen: every monster that died drawn as its own
+  sprite with a count under it, biggest body count first, rather than a list of
+  names. They stand on one line whatever their sprite offsets are.
+- **Results card** on demand: the records key raises the run in progress at any
+  time during a map.
 - **Art and audio are generated**, not hand-drawn: 28 callout graphics, 8
   element icons, a 45-glyph font (CSHARCADE) and 17 synthesised sounds. One
   face, one convention, so the set reads as one thing.

@@ -489,6 +489,134 @@ class CSH_Effect_ElemPip : UIEffect
 	}
 }
 
+// Brackets locked onto the monster you just countered.
+//
+// A counter had no on-target feedback. The callout goes to a scattered popup
+// position on purpose - it must stay off the crosshair - and the stagger
+// freezes the monster, so the two things that fire on a counter both avoid
+// saying which monster it was.
+//
+// The box is measured rather than guessed. The monster's feet and the top of
+// its head are each projected, which gives the on-screen height exactly; the
+// pixels-per-unit that falls out of those two points converts its radius into
+// the width. So it is correct at any distance, FOV or aspect without a fudge
+// factor, and a Cyberdemon gets a Cyberdemon-sized bracket.
+class CSH_Effect_CounterMark : UIEffect
+{
+	int		life;
+	int		maxLife;
+	bool	perfect;
+
+	// Tics of the lock-on, and of the fade at the end.
+	const LOCK = 7;
+	const FADE = 10;
+
+	override void Init()
+	{
+		prop.alpha = 1.0;
+	}
+
+	override void PlayUpdate()
+	{
+		// Open-ended effects have to retire themselves; nothing else owns this.
+		if(!onActor || !viewActor || onActor.health <= 0)
+		{
+			Destroy();
+			return;
+		}
+
+		if(--life <= 0) Destroy();
+	}
+
+	// Bracket arm, with a black copy a pixel down-right. The HUD font gets its
+	// legibility from an outline for the same reason - a thin bright bar over
+	// a bright wall is invisible otherwise.
+	ui static void Arm(double x, double y, double w, double h,
+					   Color col, double alpha)
+	{
+		if(w < 1 || h < 1 || alpha <= 0) return;
+
+		Screen.Dim(Color(0, 0, 0), alpha * 0.7,
+				   int(x + 1), int(y + 1), int(w), int(h));
+		Screen.Dim(col, alpha, int(x), int(y), int(w), int(h));
+	}
+
+	override void Draw(double deltaTime)
+	{
+		if(!viewActor || !onActor || maxLife <= 0) return;
+		if(onActor.height <= 0) return;
+
+		let vp = CSHSBS.GetActorViewProj(viewActor);
+		if(!vp) return;
+
+		bool feetIn, topIn;
+		vector2 feet, top;
+		[feetIn, feet] = CSHSBS.GetActorHUDPos(vp, onActor, 0, 0, 0);
+		[topIn,  top]  = CSHSBS.GetActorHUDPos(vp, onActor, 0, 0,
+											   onActor.height);
+		if(!feetIn || !topIn) return;
+
+		double boxH = abs(feet.y - top.y);
+		if(boxH < 6) return;
+
+		// No distance or FOV term of its own: both are already in the two
+		// projected points.
+		double pxPerUnit = boxH / onActor.height;
+		double halfW = max(5.0, onActor.radius * pxPerUnit)
+					 * clamp(csh_mark_scale, 0.25, 3.0);
+
+		int age = maxLife - life;
+
+		// Snaps in from outside the target and settles, eased so it decelerates
+		// onto the box. A bracket that simply appears reads as a HUD artefact;
+		// one that converges reads as a lock.
+		double t = clamp(age / double(LOCK), 0.0, 1.0);
+		double ease = 1.0 - (1.0 - t) * (1.0 - t);
+		double spread = (1.0 - ease) * boxH * 0.45;
+
+		double a = clamp(prop.alpha, 0.0, 1.0)
+				 * clamp(life / double(FADE), 0.0, 1.0);
+		if(a <= 0) return;
+
+		double cx = (feet.x + top.x) * 0.5;
+		double x0 = cx - halfW - spread;
+		double x1 = cx + halfW + spread;
+		double y0 = min(feet.y, top.y) - spread;
+		double y1 = max(feet.y, top.y) + spread;
+
+		double arm = max(4.0, min(x1 - x0, y1 - y0) * 0.26);
+		double th  = max(2.0, min(x1 - x0, y1 - y0) * 0.035);
+
+		Color col = perfect ? Color(255, 196, 64) : Color(220, 232, 255);
+
+		// Four corners, two arms each.
+		Arm(x0, y0, arm, th, col, a);
+		Arm(x0, y0, th, arm, col, a);
+		Arm(x1 - arm, y0, arm, th, col, a);
+		Arm(x1 - th, y0, th, arm, col, a);
+		Arm(x0, y1 - th, arm, th, col, a);
+		Arm(x0, y1 - arm, th, arm, col, a);
+		Arm(x1 - arm, y1 - th, arm, th, col, a);
+		Arm(x1 - th, y1 - arm, th, arm, col, a);
+
+		if(!csh_mark_label) return;
+
+		// Name and colour come from the shot-state registry rather than being
+		// written again here, so the bracket agrees with the callout and the
+		// HUD by construction.
+		Font fnt = Font.FindFont("CSHARCADE");
+		if(!fnt) return;
+
+		int bit = perfect ? CSH_PERFECT : CSH_CRITICAL;
+		double scl = clamp(boxH / 320.0, 0.30, 0.85);
+
+		CSH_TextDraw.Outlined(fnt, CSH_ShotStates.GetName(bit),
+							  (cx, y0 - fnt.GetHeight() * scl - 4.0),
+							  (Screen.GetWidth(), Screen.GetHeight()),
+							  CSH_ShotStates.GetColor(bit), a, scl, 2);
+	}
+}
+
 class CSH_Feedback
 {
 	// Indicators are scattered around their anchor rather than drawn at the
@@ -749,6 +877,27 @@ class CSH_Feedback
 		if(gfx.Length() == 0) return;
 
 		CalloutGraphic(gfx, 1.25, 1.0, 0, Color(70, 255, 255, 255));
+	}
+
+	// Brackets on the monster a counter just landed on.
+	play static void CounterMark(Actor source, Actor victim, bool perfect)
+	{
+		if(!csh_mark_enabled || !source || !victim || !source.player) return;
+
+		let fx = CSH_Effect_CounterMark(new("CSH_Effect_CounterMark"));
+		if(!fx) return;
+
+		int tics = int(clamp(csh_mark_time, 0.2, 10.0) * 35);
+
+		fx.life = tics;
+		fx.maxLife = tics;
+		fx.perfect = perfect;
+		fx.viewActor = source;
+		fx.onActor = victim;
+		fx.prop.frames = 1;
+		fx.Init();
+
+		CSH_UIEffects.PushEffect(fx);
 	}
 
 	// One pip per monster per element, parented to the viewer who lit it.

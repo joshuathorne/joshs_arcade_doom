@@ -61,20 +61,57 @@ server float	csh_counter_equip		= 1.5;
 server float	csh_counter_equip_perfect = 4.0;
 
 // ----------------------------------------------------------- slow motion
-// Fuel is held in seconds and buys slow motion second for second. A perfect
-// counter spends it; an ordinary counter only earns it.
+// Fuel decides how OFTEN a slowdown fires; csh_slowmo_time decides how LONG it
+// lasts. Those used to be one number and that was the bug: a trigger spent
+// whatever fuel it held, so the gain was the real ceiling and the duration
+// slider was unreachable. At the old defaults a perfect counter earned 1.2s
+// and then spent exactly that - never the 2.5s it claimed - and every
+// slowdown in the game was the shortest one the economy could produce.
+// One number, one job now: a trigger costs csh_slowmo_cost and always runs
+// for csh_slowmo_time.
 server bool		csh_slowmo_enabled		= true;
-server float	csh_slowmo_gain			= 0.4;
-server float	csh_slowmo_gain_perfect	= 1.2;
-server float	csh_slowmo_maxfuel		= 6.0;
-server float	csh_slowmo_time			= 2.5;
-server float	csh_slowmo_minimum		= 0.75;
-server float	csh_slowmo_mult			= 3.0;
+server float	csh_slowmo_gain			= 0.5;
+server float	csh_slowmo_gain_perfect	= 1.0;
+server float	csh_slowmo_cost			= 1.0;
+server float	csh_slowmo_maxfuel		= 4.0;
+server float	csh_slowmo_time			= 3.0;
+server float	csh_slowmo_mult			= 4.0;
 server float	csh_slowmo_radius		= 0.0;
+
+// Seconds of staggered release. Every actor snapping back on the same tic
+// reads as a hard cut rather than as time returning, so each one holds its
+// slowdown for a slightly different extra span and the world spools back up.
+server float	csh_slowmo_ramp			= 0.6;
+
+// Fire on any counter rather than only a perfect one. Mostly a diagnostic:
+// if slow motion works with this on and not off, the slowdown is fine and
+// perfect detection is the problem.
+server bool		csh_slowmo_oncounter	= false;
+
+// The effect fires reliably but is hard to read: the monster you countered is
+// frozen solid by the stagger, so the thing you are looking at does not change
+// and the slowdown happens in peripheral vision. These make the moment
+// unmistakable rather than making it stronger.
+server bool		csh_slowmo_tint			= true;
+server float	csh_slowmo_tintalpha	= 0.22;
+server bool		csh_slowmo_sound		= true;
 
 // Bullet Time X always wins. Ours never starts while it is running, and gets
 // out of the way if it starts mid-effect. Not optional: both scale the same
 // tics and velocities, so letting them overlap is never the right answer.
+
+// ------------------------------------------------- countered-target marker
+// A counter had no on-target feedback at all. The callout goes to a scattered
+// popup position by design, and the stagger freezes the monster
+// (csh_critController.initStun sets tics = -1), so the one thing on screen
+// that should have changed is the one thing holding still. Both the brackets
+// and the light name the monster you actually countered.
+server bool		csh_mark_enabled		= true;
+server float	csh_mark_time			= 2.0;
+server float	csh_mark_scale			= 1.0;
+server bool		csh_mark_label			= true;
+server bool		csh_mark_glow			= true;
+server int		csh_mark_glowsize		= 112;
 
 server bool		csh_airshot_enabled		= true;
 server float	csh_airshot_factor		= 1.5;
@@ -245,8 +282,18 @@ server bool		csh_set_records			= true;
 
 // -------------------------------------------------- intermission tally
 // Arcade figures and a kill breakdown added to the end-of-level screen.
-server bool		csh_tally_enabled		= true;
-server int		csh_tally_rows			= 6;
+// The results screen.
+//
+// 1 means *before* the engine's level tally, which is where it reads best and
+// is the default. Value 1 used to mean "after"; the meaning was swapped rather
+// than the default changed, because the cvar is archived and a new default
+// would never have reached a config that already had one.
+//
+// Earlier attempts, for the record: a card over the next map (unreadable, the
+// level had started) and a column in the engine's tally (every figure stated
+// twice, in the engine's font).
+server int		csh_tally_page			= 1;	// 0 off, 1 first, 2 after
+server int		csh_tally_rows			= 12;
 server string	csh_last_tally			= "";
 
 // ----------------------------------------------------------- results screen
@@ -263,6 +310,9 @@ server string	csh_last_summary		= "";
 // Glory kills depend entirely on another mod's damage types, which is exactly
 // the case that needs a readout rather than an assumption.
 server bool		csh_debug_finishers		= false;
+
+// Prints what a perfect counter did with its slowdown, and why it did not.
+server bool		csh_debug_slowmo		= false;
 
 // Self-test. Writes its findings into csh_selftest_result, which is archived,
 // so the result can be read back out of the ini without needing the console.

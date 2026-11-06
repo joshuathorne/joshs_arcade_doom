@@ -1,134 +1,393 @@
 // ============================================================================
-//  Intermission tally
+//  The arcade results screen
 // ============================================================================
 //
-// The arcade figures and a kill breakdown, in the empty right half of the
-// end-of-level screen.
+// One screen, in this mod's own font, before the engine's level tally.
 //
 // A subclass, not an overlay: RenderOverlay comes from
 // DBaseStatusBar::DrawTopStuff (shared_sbar.cpp:1226) and only runs while the
 // status bar draws. The intermission is a scriptable class instead, picked by
-// the gameinfo key statscreen_single (gi.cpp:477). super.drawStats() draws the
-// normal screen; this only adds to it.
+// the gameinfo key statscreen_single (gi.cpp:477).
 //
 // The numbers arrive through cvars because CSH_ScoreHandler dies with the
 // level, before this screen is built.
+//
+// Two earlier attempts are worth not repeating. It began as a card drawn over
+// the *next* map for ten seconds - the one screen that should have been a
+// results screen, on top of a level already in progress. Then it was a column
+// in the spare half of the engine's tally, in the engine's stone font, which
+// said every figure twice across two screens.
+//
+// Drawn in real pixels, not the 320x200 clean canvas the engine's own stat
+// screen uses: CSHARCADE's glyphs are 65px tall, so they have to be scaled,
+// and sprite cells have to be measured. Everything is positioned from the
+// screen's own dimensions against a 1080-high design space and centred, so it
+// holds on any aspect.
 
 class CSH_StatusScreen : DoomStatusScreen
 {
-	// Doom's 320x200 canvas. Vanilla takes the left column from x=50 and the
-	// clock at y=168, leaving the right half free.
-	const CSH_X     = 168;
-	const CSH_RIGHT = 312;
-	const CSH_Y     = 50;
+	// Design space. u maps it onto the real screen.
+	const DESIGN_H  = 1080.0;
+	const HALF_W    = 860.0;	// content half-width, design units
+
+	// The page runs inside StatCount rather than as a fourth CurState. The
+	// base Ticker and Drawer both switch on CurState and send anything they do
+	// not recognise to drawNoState (statscreen.zs:839-900), so a new state
+	// would mean overriding both and re-implementing their dispatch. Staying
+	// inside StatCount means only updateStats and drawStats change, and the
+	// base class still draws the background underneath us.
+	enum ECSHPage
+	{
+		PAGE_NONE,
+		PAGE_OPEN,
+		PAGE_DONE,
+	}
+
+	int cshPage;
+
+	// csh_tally_page: 0 off, 1 before the level tally, 2 after it.
+	override void initStats()
+	{
+		super.initStats();
+
+		cshPage = (csh_tally_page == 1 && HasRun()) ? PAGE_OPEN : PAGE_NONE;
+	}
+
+	override void updateStats()
+	{
+		if(cshPage == PAGE_OPEN)
+		{
+			// autoSkip as well as a keypress. DoomStatusScreen never calls it -
+			// single-player vanilla waits at sp_state 10 too - but a page this
+			// mod added should not be the thing that holds up a wi_autoadvance
+			// session.
+			if(acceleratestage || autoSkip())
+			{
+				acceleratestage = 0;
+				cshPage = PAGE_DONE;
+				PlaySound("intermission/paststats");
+
+				// Page 2 comes after the tally, so dismissing it is the end of
+				// the stat half - which is what the keypress that opened it
+				// would have done (statscreen_sp.zs:116-123). Page 1 comes
+				// first, so the tally simply starts counting now.
+				if(csh_tally_page == 2) initShowNextLoc();
+			}
+			return;
+		}
+
+		// After the tally: sp_state 10 means every engine figure has finished
+		// counting, so the keypress that would have left for the next level
+		// opens the page instead.
+		if(csh_tally_page == 2 && cshPage == PAGE_NONE &&
+		   sp_state == 10 && acceleratestage && HasRun())
+		{
+			acceleratestage = 0;
+			cshPage = PAGE_OPEN;
+			PlaySound("intermission/paststats");
+			return;
+		}
+
+		super.updateStats();
+	}
 
 	override void drawStats(void)
 	{
+		if(cshPage == PAGE_OPEN)
+		{
+			DrawPage();
+			return;
+		}
+
 		super.drawStats();
+	}
 
-		if(!csh_tally_enabled) return;
-
-		Font f = generic_ui ? NewSmallFont : content.mFont;
-		if(!f) return;
-
-		int lh = f.GetHeight() + 1;
-		int y = CSH_Y;
-
+	// A map exited with no score has no page, and the intermission should then
+	// behave exactly as stock.
+	private static bool HasRun()
+	{
 		Array<String> sum;
 		csh_last_summary.Split(sum, "|");
 
-		// A map exited with no score writes an empty summary. Show nothing.
-		if(sum.Size() >= 10 && sum[1].ToInt() > 0)
+		return sum.Size() >= 10 && sum[1].ToInt() > 0;
+	}
+
+	// ------------------------------------------------------------- text
+	// The outline is drawn in the shrunken virtual canvas, so a fixed
+	// thickness vanishes at small scales. 2.5 design units of ring at any
+	// size.
+	private static int Ring(double scl)
+	{
+		return max(2, int(2.5 / max(0.05, scl)));
+	}
+
+	private static void PText(Font f, String s, double x, double y, int col,
+							  double scl, bool center)
+	{
+		if(!f || s.Length() == 0) return;
+
+		CSH_TextDraw.Outlined(f, s, (x, y),
+							  (Screen.GetWidth(), Screen.GetHeight()),
+							  col, 1.0, scl, Ring(scl), center);
+	}
+
+	// ------------------------------------------------------------- the page
+	private void DrawPage()
+	{
+		Array<String> sum;
+		csh_last_summary.Split(sum, "|");
+		if(sum.Size() < 10) return;
+
+		Font f = Font.FindFont("CSHARCADE");
+		if(!f) f = BigFont;
+		if(!f) return;
+
+		double W = Screen.GetWidth();
+		double H = Screen.GetHeight();
+		double u = H / DESIGN_H;
+		double cx = W * 0.5;
+
+		// Over the intermission background rather than instead of it: the base
+		// Drawer has already drawn it (statscreen.zs:884-888) and drawStats
+		// has no way to suppress that. Dark enough to read as its own screen.
+		Screen.Dim(Color(0, 0, 0), 0.88, 0, 0, int(W), int(H));
+
+		// Clamped to the screen, not just scaled by height. On 4:3 the design
+		// half-width exceeds half the screen - 860 design units at u=0.711 is
+		// 611px against a 512px half - and the left column ran off the edge.
+		double half  = min(HALF_W * u, W * 0.5 - 40 * u);
+		double left  = cx - half;
+		double right = cx + half;
+
+		// ---------------------------------------------------------- heading
+		double y = 58 * u;
+
+		PText(f, sum[0], cx, y, Font.CR_GRAY, 0.44 * u, true);
+		y += f.GetHeight() * 0.44 * u + 10 * u;
+
+		// The score is the point of the screen, so it is the biggest thing on
+		// it and nothing else repeats it.
+		PText(f, sum[1], cx, y, Font.CR_GOLD, 1.15 * u, true);
+		y += f.GetHeight() * 1.15 * u + 6 * u;
+
+		String grade = "GRADE " .. sum[3] .. "   PAR " .. sum[2];
+		PText(f, grade, cx, y, Font.CR_WHITE, 0.40 * u, true);
+		y += f.GetHeight() * 0.40 * u + 8 * u;
+
+		if(sum[9].ToInt() != 0)
 		{
-			y = Row(f, y, lh, "SCORE", sum[1], Font.CR_GOLD);
-			y = Row(f, y, lh, "GRADE", sum[3], Font.CR_WHITE);
-			y = Row(f, y, lh, "PAR", sum[2], Font.CR_DARKGRAY);
-			y = Row(f, y, lh, "BEST CHAIN", sum[7], Font.CR_WHITE);
-
-			if(sum[8].ToInt() > 0)
-				y = Row(f, y, lh, "GLORY CHAIN", sum[8], Font.CR_ORANGE);
-
-			if(sum[9].ToInt() != 0)
-			{
-				DrawText(f, Font.CR_FIRE, CSH_X, y, "NEW RECORD");
-				y += lh;
-			}
-
-			// Fields 10-13 need map_titles for the set key. Missing is normal.
-			if(sum.Size() >= 14 && sum[10] != "-" && sum[12].ToInt() > 0)
-			{
-				y = Row(f, y, lh, "SET TOTAL", sum[11], Font.CR_GOLD);
-
-				int done = sum[12].ToInt();
-				int all = sum[13].ToInt();
-
-				y = Row(f, y, lh, "SET MAPS",
-						all > 0 ? String.Format("%d / %d", done, all)
-								: String.Format("%d", done),
-						Font.CR_WHITE);
-			}
-
-			y += lh / 2;
+			PText(f, "NEW RECORD", cx, y, Font.CR_FIRE, 0.52 * u, true);
+			y += f.GetHeight() * 0.52 * u;
 		}
 
-		// Via FindCVar, not a global. A global for another mod's cvar resolves
-		// at compile time and would stop this mod loading without map_titles.
+		y += 16 * u;
+		Screen.Dim(Color(120, 120, 120), 0.5,
+				   int(left), int(y), int(right - left), max(1, int(2 * u)));
+		y += 20 * u;
+
+		// ------------------------------------------- left column: the figures
+		double rowScl = 0.34 * u;
+		double lh = f.GetHeight() * rowScl + 7 * u;
+		double colSplit = cx - 40 * u;
+
+		double ly = y;
+		ly = Fig(f, left, colSplit, ly, lh, rowScl, "KILLS", sum[4],
+				 Font.CR_WHITE);
+		ly = Fig(f, left, colSplit, ly, lh, rowScl, "HEADSHOTS", sum[5],
+				 Font.CR_WHITE);
+		ly = Fig(f, left, colSplit, ly, lh, rowScl, "SPECIALS", sum[6],
+				 Font.CR_WHITE);
+		ly = Fig(f, left, colSplit, ly, lh, rowScl, "BEST CHAIN",
+				 "X" .. sum[7], Font.CR_GOLD);
+
+		if(sum[8].ToInt() > 0)
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "GLORY CHAIN", sum[8],
+					 Font.CR_ORANGE);
+
+		// Fields 10-13 need map_titles for the set key. Missing is normal.
+		if(sum.Size() >= 14 && sum[10] != "-" && sum[12].ToInt() > 0)
+		{
+			ly += lh * 0.4;
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET TOTAL", sum[11],
+					 Font.CR_GOLD);
+
+			int done = sum[12].ToInt();
+			int all = sum[13].ToInt();
+
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET MAPS",
+					 all > 0 ? String.Format("%d / %d", done, all)
+							 : String.Format("%d", done),
+					 Font.CR_WHITE);
+		}
+
+		// -------------------------------------------- right column: the dead
+		DrawKilled(f, cx + 40 * u, right, y, u);
+
+		// ----------------------------------------------------------- footer
+		double fy = H - 112 * u;
+
+		DrawElements(f, left, fy, u);
+
 		String context = MapsetContext();
 		if(context.Length() > 0)
-		{
-			DrawText(f, Font.CR_DARKGRAY, CSH_X, y, context);
-			y += lh + lh / 2;
-		}
+			PText(f, context, left, H - 54 * u, Font.CR_DARKGRAY, 0.26 * u,
+				  false);
 
-		// What each element took off this map, when any did.
-		Array<String> els;
-		csh_last_elements.Split(els, "|");
+		PText(f, "PRESS A KEY", right, H - 54 * u, Font.CR_GRAY, 0.26 * u,
+			  false);
+	}
 
-		if(csh_last_elements.Length() > 0)
-		{
-			DrawText(f, Font.CR_GRAY, CSH_X, y, "ELEMENTAL");
-			y += lh;
+	// "LABEL            VALUE" across the left column.
+	private int Fig(Font f, double lx, double rx, double y, double lh,
+					double scl, String label, String value, int col)
+	{
+		PText(f, label, lx, y, Font.CR_GRAY, scl, false);
 
-			for(int i = 0; i < els.Size(); i++)
-			{
-				if(els[i].Length() == 0) continue;
+		// Right-aligned, so the values form a column. StringWidth is in font
+		// units, so it scales with the text.
+		PText(f, value, rx - f.StringWidth(value) * scl, y, col, scl, false);
 
-				Array<String> kv;
-				els[i].Split(kv, "=");
-				if(kv.Size() != 2) continue;
+		return int(y + lh);
+	}
 
-				if(y + lh > SP_TIMEY - lh) break;
-
-				y = Row(f, y, lh, kv[0], kv[1], ElemColor(kv[0]));
-			}
-
-			y += lh / 2;
-		}
+	// ------------------------------------------------------- enemy history
+	// A grid of the monsters that died, by their own front-facing sprite, with
+	// a count under each. The sprite name is captured at the kill and carried
+	// in the cvar, because the intermission has no actors left to ask and
+	// resolving a class name to a sprite here would mean reaching into play
+	// scope from a UI class.
+	private void DrawKilled(Font f, double lx, double rx, double y, double u)
+	{
+		if(csh_last_tally.Length() == 0) return;
 
 		Array<String> rows;
 		csh_last_tally.Split(rows, "|");
+		if(rows.Size() == 0) return;
 
-		if(rows.Size() == 0 || csh_last_tally.Length() == 0) return;
+		PText(f, "KILLED", lx, y, Font.CR_GRAY, 0.30 * u, false);
+		y += f.GetHeight() * 0.30 * u + 14 * u;
 
-		DrawText(f, Font.CR_GRAY, CSH_X, y, "KILLED");
-		y += lh;
+		double cellW = 142 * u;
+		double cellH = 150 * u;
+		double artH  = 104 * u;
+
+		int cols = max(1, int((rx - lx) / cellW));
+
+		int shown = 0;
 
 		for(int i = 0; i < rows.Size(); i++)
 		{
 			if(rows[i].Length() == 0) continue;
 
-			Array<String> kv;
-			rows[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
+			Array<String> p;
+			rows[i].Split(p, ";");
+			if(p.Size() != 3) continue;
 
-			// Stop before running into the clock rather than drawing over it.
-			if(y + lh > SP_TIMEY - lh) break;
+			int col = shown % cols;
+			int row = shown / cols;
 
-			y = Row(f, y, lh, kv[0], kv[1], Font.CR_UNTRANSLATED);
+			double x = lx + col * cellW;
+			double cellY = y + row * cellH;
+
+			// Never into the footer.
+			if(cellY + cellH > Screen.GetHeight() - 130 * u) break;
+
+			double midX = x + cellW * 0.5;
+			double baseY = cellY + artH;
+
+			TextureID tex = p[0].Length() > 0
+						  ? TexMan.CheckForTexture(p[0], TexMan.Type_Any)
+						  : TexMan.CheckForTexture("", TexMan.Type_Any);
+
+			if(tex.IsValid())
+			{
+				// Fitted into the cell and anchored centre-bottom, so every
+				// monster stands on one line whatever its own sprite offsets
+				// are. DTA_CenterBottomOffset is what overrides them
+				// (alt_hud.zs:105-108 does the same for its key icons).
+				vector2 sz = TexMan.GetScaledSize(tex);
+
+				if(sz.x > 0 && sz.y > 0)
+				{
+					double s = min(cellW * 0.82 / sz.x, artH / sz.y);
+
+					Screen.DrawTexture(tex, false, midX, baseY,
+									   DTA_DestWidth, int(sz.x * s),
+									   DTA_DestHeight, int(sz.y * s),
+									   DTA_CenterBottomOffset, 1,
+									   DTA_KeepRatio, true);
+				}
+			}
+			else
+			{
+				// No usable sprite - PB spawners and anything whose spawn
+				// frame is TNT1A0. The name is the fallback, not the plan.
+				PText(f, p[1], midX, baseY - artH * 0.5, Font.CR_DARKGRAY,
+					  0.22 * u, true);
+			}
+
+			PText(f, "X" .. p[2], midX, baseY + 8 * u, Font.CR_WHITE,
+				  0.28 * u, true);
+
+			shown++;
 		}
 	}
 
+	// The elemental damage as a strip of the same icons that floated over the
+	// monsters, rather than a second list of words.
+	private void DrawElements(Font f, double lx, double y, double u)
+	{
+		if(csh_last_elements.Length() == 0) return;
+
+		Array<String> els;
+		csh_last_elements.Split(els, "|");
+
+		double x = lx;
+		double icon = 44 * u;
+
+		for(int i = 0; i < els.Size(); i++)
+		{
+			if(els[i].Length() == 0) continue;
+
+			Array<String> kv;
+			els[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			// Resolved through CSH_Elements rather than a second table of
+			// names here, so the strip cannot drift from the pips.
+			int e = ElemIndex(kv[0]);
+			if(e < 0) continue;
+
+			TextureID tex = TexMan.CheckForTexture(CSH_Elements.GetIcon(e, false),
+												   TexMan.Type_Any);
+
+			if(tex.IsValid())
+				Screen.DrawTexture(tex, false, x, y,
+								   DTA_DestWidth, int(icon),
+								   DTA_DestHeight, int(icon),
+								   DTA_KeepRatio, true);
+
+			PText(f, kv[1], x + icon + 8 * u, y + icon * 0.28,
+				  Font.CR_WHITE, 0.28 * u, false);
+
+			x += icon + 20 * u + f.StringWidth(kv[1]) * 0.28 * u + 40 * u;
+		}
+	}
+
+	private static int ElemIndex(String label)
+	{
+		for(int e = 0; e < CSH_EL_COUNT; e++)
+		{
+			if(CSH_Elements.DamageLabel(e) == label) return e;
+		}
+
+		return -1;
+	}
+
 	// "SET 1A2B - 32 MAPS", or empty without map_titles.
+	//
+	// Via FindCVar, not a global. A global for another mod's cvar resolves at
+	// compile time and would stop this mod loading without map_titles.
 	private static String MapsetContext()
 	{
 		let key = CVar.FindCVar('maptitles_setkey');
@@ -138,26 +397,5 @@ class CSH_StatusScreen : DoomStatusScreen
 		if(key.GetInt() == 0 || count.GetInt() <= 0) return "";
 
 		return String.Format("SET %04X - %d MAPS", key.GetInt(), count.GetInt());
-	}
-
-	// Matched to CSH_Elements.GetColor, so the end-of-level figures agree with
-	// the pips that were floating over the monsters.
-	private static int ElemColor(String label)
-	{
-		if(label == "FIRE")  return Font.CR_ORANGE;
-		if(label == "ICE")   return Font.CR_CYAN;
-		if(label == "SHOCK") return Font.CR_YELLOW;
-		if(label == "ACID")  return Font.CR_GREEN;
-
-		return Font.CR_UNTRANSLATED;
-	}
-
-	// Values right-aligned so they form a column.
-	private int Row(Font f, int y, int lh, String label, String value, int col)
-	{
-		DrawText(f, Font.CR_GRAY, CSH_X, y, label);
-		DrawText(f, col, CSH_RIGHT - f.StringWidth(value), y, value);
-
-		return y + lh;
 	}
 }
