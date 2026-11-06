@@ -732,9 +732,6 @@ class CSH_Feedback
 	play static void CalloutGraphic(String graphic, double scale, double mult,
 									int points, Color tint)
 	{
-		CSH_UIEffects.CapEffects("CSH_Effect_Callout_GFX",
-								 max(1, csh_callout_max) - 1);
-
 		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
 		if(!fx) return;
 
@@ -784,9 +781,6 @@ class CSH_Feedback
 							   double scale = 0.7)
 	{
 		if(!viewer || !victim || !viewer.player) return;
-
-		CSH_UIEffects.CapEffects("CSH_Effect_FloatText",
-								 max(1, csh_floater_max) - 1);
 
 		let fx = CSH_Effect_FloatText(new("CSH_Effect_FloatText"));
 		if(!fx) return;

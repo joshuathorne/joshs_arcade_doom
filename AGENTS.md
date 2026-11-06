@@ -107,20 +107,20 @@ event handlers.
 | File | Lines | Role |
 |---|---|---|
 | `csh_classes/score.txt` | 2334 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
-| `csh_classes/feedback.txt` | 1179 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
+| `csh_classes/feedback.txt` | 1173 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
 | `csh_classes/core.txt` | 766 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
-| `menudef.txt` | 776 | Options menus |
+| `menudef.txt` | 784 | Options menus |
 | `csh_classes/score_hud.zsc` | 528 | HUD block, cooldown ring, results card, slow-motion tint |
 | `csh_classes/hitlocation.txt` | 349 | Hit resolution + shot-state registry (13 states) |
 | `csh_classes/elements.txt` | 287 | Elemental classification, finisher classification |
-| `cvarinfo.txt` | 390 | 188 cvars |
+| `cvarinfo.txt` | 404 | 191 cvars |
 | `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
 | `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
 | `csh_classes/statscreen.txt` | 407 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
 | `csh_classes/selftest.txt` | 163 | `CSH_Diagnostics` — the self-test |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
-| `csh_classes/handler_HUDEffects.zsc` | 255 | Lewisk3's UI effects — `PushEffect` added, otherwise untouched |
+| `csh_classes/handler_HUDEffects.zsc` | 326 | Lewisk3's UI effects. `UIEffect` and `Effect_HitCombo` are his and untouched; `CSH_UIEffects` is ours and holds the push and the on-screen caps |
 | `csh_classes/visuals.txt` | 172 | World sprites for the hit effects |
 | `csh_classes/handler.txt` | 114 | Spawn hooks, attaches `csh_Brain`, per-mod compat |
 | `csh_classes/compat/` | 393 | Four inherited 1.2 puff replacements - Project MSX, Nightshift, Final Doomer, Extra Crispy. Live code: `handler.txt` dispatches them from `CheckReplacement`. None of those mods is in the target stack |
@@ -738,6 +738,56 @@ Not seen in play.
 
 ---
 
+## 6g. The on-screen cap, and why it lives in `PushEffect`
+
+Reported as: an area weapon fills the screen about twice over before the
+limiter gives way. The threshold was not the problem.
+
+**Capping was each spawner's job, and 2 of 13 spawners did it.**
+`CalloutGraphic` and `FloatText` called `CapEffects`; the other eleven called
+`PushEffect` straight. Worse, `CSH_Effect_Callout_GFX` - the full-size word -
+is spawned from **five** places (`CalloutGraphic`, `ElementCombo`,
+`StyleProc`, `StyleKill`, `GloryKill`) and only the first capped it, so four
+of the five paths that put a word on screen were unlimited. A flamethrower
+lighting a dozen monsters in one tic drives exactly those paths.
+
+The cap is applied in `PushEffect` now, which every spawner already goes
+through, so a new spawner is capped without anyone having to remember. The two
+hand-rolled calls are gone.
+
+Measured, one tic of an area weapon, at the user's archived `csh_callout_max`
+of 4 and `csh_floater_max` of 10:
+
+| Monsters hit | Indicators before | After |
+|---|---|---|
+| 5 | 24 | 17 |
+| 10 | 44 | 18 |
+| 20 | **74** | **18** |
+
+Word callouts alone went from 24 at twenty monsters to 4. The total plateaus
+because `csh_fx_max` (12 transient) plus the pip ceiling (6) bounds it
+regardless of how many monsters are burning.
+
+**Two effects are exempt from the total.** `CSH_Effect_ElemPip` and
+`CSH_Effect_CounterMark` are parented to a monster and live as long as the
+thing they report, so culling one by a global cap would make it vanish while
+its subject was still burning or still staggered. `IsPersistent` names them;
+their own per-kind ceilings bound them instead.
+
+`CapEffects` also had `if(keep < 1) return;`, so a ceiling of 1 silently
+capped nothing - `PushEffect` passes `ceiling - 1`, which is 0 for a ceiling
+of 1. Now `keep < 0`.
+
+**The defaults will not reach an existing config.** `csh_callout_max` and
+`csh_floater_max` are archived at 4 and 10 in the live config, so lowering
+their defaults to 3 and 6 only helps a fresh one - the same trap as §6c and
+§6e. The coverage fix is what actually bites, and `csh_elem_pipmax`,
+`csh_hitmarker_max` and `csh_fx_max` are new so their defaults do apply.
+
+Not seen in play.
+
+---
+
 ## 7. Asset pipeline
 
 All art and audio is **generated**, not hand-authored. `tools/` is source-side
@@ -841,6 +891,31 @@ dark brown.
   named melee moves, and taunt / dash / slow-motion kills. Unverified in play.
   Run `csh_debug_style` on a real PB map first - the fingerprints are the one
   thing that cannot be checked without it.
+- **Transforming into a monster at a chain tier: investigated, declined.**
+  Not worth re-deriving, so the findings:
+
+  - **Project Brutality cannot do it.** One `PlayerClasses` line in the whole
+    mod (`zmapinfo.txt:109`, `PB_PlayerPrawn`, with `NoRandomPlayerClass`),
+    three `PlayerPawn` subclasses (base, marine, voodoo doll), and **zero**
+    references to `MorphPlayer`, `MorphProjectile`, `MorphedMonster` or
+    `A_Morph`. Scanning 77 archives under `Addons/GAMEPLAY` found only marine
+    variants and a third-person fatality player. The monster-named classes in
+    PB that look promising are gore corpses inheriting `CurbstompedMarine`.
+  - **The engine constrains it.** `MorphPlayer` takes a
+    `class<PlayerPawn>`, so the target must be an authored playable
+    character, not a monster actor. And monsters have no first-person art,
+    so a morph reads as "my gun vanished" unless third person is forced.
+  - **God Complex does have it** (`Mods/God Complex/`):
+    `Demon_LegendaryRevenantUV`, `Demon_HellFireCyberdemonUV`,
+    `Demon_SaiyanMorph` as `PlayerPawn` subclasses, 225 morph references in
+    `9. GodComplex-GZ_1.2.0.4.pk3`. It would have hooked cleanly through the
+    existing `FindOptionalActor` pattern - no compile-time dependency, no
+    assets copied.
+
+  **Declined because it would tie a reward to one niche mod stack.** The
+  reward only ever functions in a God Complex session, which is the wrong
+  shape for a catalogue entry. Revisit only if a monster-player mod becomes
+  common enough that the reward is not dead weight for most players.
 - `Addons/CUSTOM/Axel_Arcade_Doom_1.3.pk3` is a stray archive with a nested
   top-level folder (so GZDoom would not load it correctly). Not ours.
 - The `csh_` naming no longer matches the project name. Renaming cvars would
@@ -891,6 +966,14 @@ session, the rest from the audit and feature session after it.
   slow-motion readout printed only after a perfect counter, so "nothing
   happened" produced silence and taught nothing. It now prints on every
   counter, perfect or not.
+
+- **A rule enforced at every call site is a rule that gets forgotten.** The
+  on-screen cap was the spawner's responsibility and 2 of 13 spawners
+  honoured it (§6g); every feature added since simply did not know it
+  existed. Moving it into the chokepoint everything already goes through
+  fixed eleven paths at once. Worth checking for the same shape elsewhere:
+  anything the comments describe as "callers must" is a latent version of
+  this.
 
 - **Test the stack the mod is for.** Running GloryKills without Project
   Brutality produced 42 errors that looked like a regression; GK subclasses

@@ -218,12 +218,31 @@ server float	csh_sting_vol			= 0.75;
 server float	csh_callout_jitter		= 1.0;
 server bool		csh_tag_points			= true;
 server bool		csh_tag_mult			= false;
-server int		csh_callout_max			= 4;
+// How many of each kind of indicator may be on screen at once.
+//
+// Capping used to be each spawner's own job and only 2 of 13 did it, so four of
+// the five paths that put a word on screen were unlimited. An area weapon - a
+// flamethrower lights a dozen monsters in one tic, and each one wants a pip, a
+// hitmarker, a floater and possibly a combo callout - could fill the screen
+// several times over before anything gave way. The cap is applied in
+// PushEffect now, so every path is covered by construction.
+server int		csh_callout_max			= 3;
+server int		csh_elem_pipmax			= 6;
+server int		csh_hitmarker_max		= 3;
+
+// A ceiling on the total, under the per-kind ones. Skips the two effects that
+// ride on a monster and live as long as what they report.
+//
+// This is the one that decides how early the display gives way and lets the
+// chain multiplier carry the moment instead. It is deliberately the tightest
+// of the caps, and it is new - csh_callout_max and csh_floater_max are
+// archived in any config that has been played, so their defaults reach nobody.
+server int		csh_fx_max				= 8;
 server int		csh_burst_window		= 6;
 // How long one monster must wait before it can advance the chain again. Held
 // separately from the hitmarker token, which used to govern both.
 server int		csh_chain_guard			= 10;
-server int		csh_floater_max			= 10;
+server int		csh_floater_max			= 6;
 server bool		csh_rankpop_enabled		= true;
 server int		csh_combo_ring			= 1;
 // --------------------------------------------------------------- elements

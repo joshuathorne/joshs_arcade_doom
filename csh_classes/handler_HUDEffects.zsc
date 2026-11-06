@@ -178,7 +178,9 @@ class CSH_UIEffects : EventHandler
 	// busy fight.
 	play static void CapEffects(class<UIEffect> type, int keep)
 	{
-		if(keep < 1) return;
+		// keep == 0 means none of this kind, which is a legitimate request -
+		// it used to return early and silently cap nothing.
+		if(keep < 0) return;
 
 		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
 		if(!handler) return;
@@ -202,6 +204,65 @@ class CSH_UIEffects : EventHandler
 		}
 	}
 
+	// Two effects are parented to a monster and live for as long as the thing
+	// they report - an element pip stands for a burning status, a counter mark
+	// for a stagger. Culling either by a global cap would make it vanish while
+	// its subject was still there, so the total cap skips them and their own
+	// ceilings bound them instead.
+	play static bool IsPersistent(class<UIEffect> type)
+	{
+		Name n = type.GetClassName();
+
+		return n == 'CSH_Effect_ElemPip' || n == 'CSH_Effect_CounterMark';
+	}
+
+	// How many of one kind may be on screen.
+	//
+	// Compared by class name rather than by a class literal, so this stays one
+	// table instead of a reference per entry.
+	play static int CeilingFor(class<UIEffect> type)
+	{
+		Name n = type.GetClassName();
+
+		if(n == 'CSH_Effect_Callout_GFX' ||
+		   n == 'CSH_Effect_Callout')		return max(1, csh_callout_max);
+
+		if(n == 'CSH_Effect_FloatText')		return max(1, csh_floater_max);
+		if(n == 'CSH_Effect_ElemPip')		return max(1, csh_elem_pipmax);
+		if(n == 'CSH_Effect_Hitmarker')		return max(1, csh_hitmarker_max);
+
+		// Tier-ups, grades and counter marks. Singular by nature, so this is a
+		// backstop rather than a budget.
+		return 3;
+	}
+
+	// The total, as a backstop under the per-kind ceilings.
+	play static void CapTotal(int keep)
+	{
+		if(keep < 1) return;
+
+		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
+		if(!handler) return;
+
+		int alive = 0;
+		for(int i = 0; i < handler.effects.Size(); i++)
+		{
+			let fx = handler.effects[i];
+			if(fx && !IsPersistent(fx.GetClass())) alive++;
+		}
+
+		// Append-ordered, so the oldest come first.
+		for(int i = 0; i < handler.effects.Size() && alive > keep; i++)
+		{
+			let fx = handler.effects[i];
+			if(fx && !IsPersistent(fx.GetClass()))
+			{
+				fx.Destroy();
+				alive--;
+			}
+		}
+	}
+
 	// Lets other classes add an effect to the list. Pushing into `effects`
 	// through a handler reference from outside this class is rejected as a
 	// write to a readonly struct, so it has to be done in here.
@@ -215,6 +276,16 @@ class CSH_UIEffects : EventHandler
 			fx.Destroy();
 			return;
 		}
+
+		// Capped here, not at the call sites. It was the spawner's job and only
+		// 2 of 13 spawners did it, which left every other path - including four
+		// of the five that put a word on screen - unlimited. One place means a
+		// new spawner is capped without having to remember to ask.
+		CapEffects(fx.GetClass(), CeilingFor(fx.GetClass()) - 1);
+
+		if(!IsPersistent(fx.GetClass()))
+			CapTotal(max(1, csh_fx_max) - 1);
+
 		handler.effects.push(fx);
 	}
 

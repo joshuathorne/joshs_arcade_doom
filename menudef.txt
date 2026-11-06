@@ -414,6 +414,14 @@ OptionMenu "csh_Presentation"
 	StaticText " "
 	Slider "Max Callouts On Screen",		"csh_callout_max",			1, 12, 1, 0
 	Slider "Max Floating Numbers",			"csh_floater_max",			1, 30, 1, 0
+	Slider "Max Element Pips",				"csh_elem_pipmax",			1, 24, 1, 0
+	Slider "Max Hitmarkers",				"csh_hitmarker_max",		1, 12, 1, 0
+	Slider "Max Indicators, All Kinds",		"csh_fx_max",				4, 40, 1, 0
+	StaticText "An area weapon lights a dozen monsters in one tic, and each", "gold"
+	StaticText "one wants a pip, a hitmarker, a number and maybe a callout.", "gold"
+	StaticText "These are what stops that filling the screen - the oldest", "gold"
+	StaticText "gives way. Lower the first three if a flamethrower still", "gold"
+	StaticText "reads as noise.", "gold"
 	StaticText "A hard ceiling on how many can be alive at once. Spreading them", "gold"
 	StaticText "stops them stacking; only a cap stops there being twenty.", "gold"
 	StaticText " "
