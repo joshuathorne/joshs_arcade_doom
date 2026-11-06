@@ -1,0 +1,130 @@
+Arcade Doom v 1.3
+---------------------------------
+
+Changelog:
+
+Version 1.3
+-----------
+
+Hit accuracy
+ - Head zones are now anchored to the monster (pos.z) instead of to the floor
+   beneath it (FloorZ). The old form was only correct while a monster stood on
+   the ground; airborne, falling, lift-riding and explosion-launched monsters
+   had their head zone left down at floor level. This was the single largest
+   source of headshots not registering where you aimed.
+ - Added a radial check. The old test was purely vertical, so any hit at the
+   right altitude counted regardless of how far out on a wide hitbox it landed -
+   a Mancubus shot in the shoulder read as a headshot.
+ - Explosion splash no longer produces headshots. Radius damage passes the blast
+   centre as the hit point for every victim, so one rocket near head height used
+   to hand a headshot to everything caught in it. Toggleable.
+ - Head zones are now sized per monster instead of from one global 20% constant,
+   keyed on Project Brutality's Species field with a fallback to the original
+   class blacklist. PB's monsters mostly do not inherit from the vanilla actors
+   they replace, so the old blacklist only caught some of them: PB_InfernalCaco
+   inherits Cacodemon and was skipped, while PB_Afrit descends from Actor and
+   was not - an all-head floater taking headshot damage.
+ - Shot states now stack instead of overwriting each other. Each of the three
+   old branches assigned newDamage from the original damage, so whichever ran
+   last discarded the others and a critical headshot was worth exactly a
+   headshot. Multipliers now accumulate and are applied once, under a
+   configurable ceiling.
+ - The counter ("critical") window and stagger duration are now cvars. They were
+   hardcoded at 10 and 50 tics, tuned for vanilla windups; Project Brutality's
+   attacks wind up far longer, which made counters very hard to land.
+ - The stagger now prefers a monster's Pain.Stun state where one exists, which
+   Project Brutality defines, instead of always using the generic Pain state.
+ - Added a hit-zone bias slider and a diagnostic readout, to correct for the
+   GZDoom 4.13+ sprite scaling change (ZDoom issue 2759) that Project Brutality
+   warns about at startup - where the drawn head and the collision box disagree.
+
+New shot states
+ - Perfect Counter - a counter landed in the first few tics of a windup.
+ - Airshot - hitting a monster that is off the ground.
+ - Point Blank and Long Shot - range bands.
+ - Overkill - damage far exceeding the monster's remaining health.
+ - Revenge - hitting back at whatever just hurt you.
+ - Backstab finally gets a callout; it previously had a world sprite only.
+
+Presentation
+ - Every shot state now has its own callout graphic. All of them, Critical and
+   Headshot included, are generated to one face from the measurements and the
+   sampled colours of the two the mod originally shipped: same 200x200 canvas,
+   same band, same heavy black outline over a saturated fill. The untouched
+   hand-drawn originals remain in the 1.2 folder. The original art's "HEADSHOOT"
+   spelling is corrected to "HEADSHOT". See tools/make_callouts.py.
+ - Callouts punch in past full size, settle, hold, then fall away, at a size
+   that scales with how important the state is.
+ - Crossing a chain tier slams a full-screen multiplier graphic (x2 to x8) on
+   screen with a rising sting, so climbing a combo is something you see and
+   hear rather than something you notice on the HUD afterwards.
+ - 15 new sound effects, synthesised from scratch rather than sampled: a sting
+   per shot state, five rising chain tier-ups, a chain-lost cue, a rank-up
+   fanfare and a hitmarker tick. Deliberately bright and short so they cut
+   through Doom's and Project Brutality's heavier weapon audio instead of
+   adding weight to it. See tools/make_sounds.py.
+ - Hitmarkers. The mod shipped HITMARKR.png and a csh_Hitmarker class, but the
+   code that drew them was commented out. They now fire on every landed shot
+   and turn gold on a killing blow.
+ - Climbing a grade mid-map plays a fanfare, rather than waiting for an
+   end-of-level cue that would play into the intermission wipe.
+ - The score HUD was rebuilt to be readable in a firefight: much larger score
+   in the callout art's heavy outline, punching outward and flashing white as
+   points land, with the amount gained rising away beneath it. Every element
+   now gets its own line - a caption positioned off a measured string width is
+   how the grade letter and its label ended up overlapping - and a dimmed
+   backing panel sits under the block so it survives both pitch-black corridors
+   and bright marble.
+ - Floating score numbers gained the same outline and a punch on arrival.
+
+Scoring
+ - Points per shot state and per kill, kills valued from monster toughness.
+ - Combo chain with a deliberately tight window and an x2 to x8 multiplier,
+   broken by taking damage.
+ - Per-map letter grade, D through SS, scored against a par value accumulated
+   from the monsters that actually spawned, so it self-calibrates to map size.
+ - Score HUD with a combo decay meter, in any corner, scalable.
+ - Floating score numbers anchored to the monster that was hit.
+ - Lifetime score, kills, headshots, best chain and per-map high scores, saved
+   to the config at the end of each map. Viewable and clearable from the menu.
+
+Fixes
+ - Callouts are no longer drawn in the upper-left corner. They were placed at
+   (400,350) and (400,250) in a 1920x1080 virtual canvas with no anchor flag;
+   they are now centred and positionable.
+ - Guarded the null ReadyWeapon dereference in the backstab path, which would
+   abort the VM for a PlayerPawn with no ready weapon.
+ - Guarded out-of-range sound indices, which would abort the VM on an array read.
+ - The backstab angle test no longer discards a perfectly-aligned hit, and now
+   also requires the attacker to actually be behind the target rather than
+   merely aligned with its facing.
+
+Version 1.2
+-----------
+
+ - Fix the issue with revenants that make the game crash when you cast a critical.
+
+
+Thanks to:
+---------------------------------
+
+Axel Moore: idea + new visual FX
+Lewisk3: code to make it possible
+
+Based in Mikk Mini-mod...
+---------------------------------
+
+
+	Critical Shots - a mini-mod by Mikk.
+
+Visual FX:
+	Hit Sparks 			-		Neoworm's Touhou Rips (https://forum.zdoom.org/viewtopic.php?f=37&t=15908&start=15)
+	Metal Slug Blood 	- 		Metal Slug 2/X c. SNK - Ripped by Kevin Huff - https://www.spriters-resource.com/neo_geo_ngcd/ms2/sheet/32529/
+	Blood Splat			-		Major Cooke (ripped from tf2 for AEoD)
+
+Sounds:
+	Various 			- 		Dark Souls c. Bandai Namco & From Software.
+	Critical Hit		-		Megaman ZX c. Capcom & IntiCreates, ripped by Team Kiira - https://www.sounds-resource.com/ds_dsi/megamanzx/sound/7180/
+	COD Hitmarker SFX 	- 		Call of Duty, downloaded from: https://www.myinstants.com/instant/hitmarkermp3/
+	Various	Headshots	-		Counter Strike: Global Offensive & Counter Strike: Condition Zero c.Valve Software
+	Various Crits		-		Team Fortress 2 c. Valve Software

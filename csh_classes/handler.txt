@@ -1,0 +1,115 @@
+class criticalShotsHandler : eventHandler
+	{	
+	override void worldThingSpawned(worldEvent e)
+		{
+		if(e.Thing && e.Thing.bISMONSTER)
+			{
+			e.Thing.giveInventory("csh_critController", 1);
+			e.Thing.giveInventory("csh_Brain", 1);
+			}
+		}
+		
+/* 	override void RenderOverlay(renderEvent event)
+		{
+		int        playerNumber = event.camera.PlayerNumber();
+		PlayerInfo player       = players[playerNumber];
+		Actor      playerActor  = player.mo;
+		
+		int linepos = 24;
+		
+		let marker = csh_Hitmarker(playerActor.FindInventory("csh_Hitmarker"));
+		
+		
+		if(marker)
+			screen.DrawTexture("HITMARKR", false, 0, 0, DI_ITEM_CENTER | DI_SCREEN_CENTER);		
+		} */
+	}
+
+/*
+Dear Modders, please, for the love of god. Don't give your weapon puffs 0-tick durations. 
+
+All objects should exist for at least one tick! Otherwise it breaks universal systems that hook into events.
+*/
+class csh_compatHandler : eventHandler
+	{
+	override void checkReplacement(replaceEvent e)
+		{
+		name cls;
+		
+		// NightShift
+		cls = 'FightPuff';
+		if(e.Replacee is cls && (Wads.CheckNumForFullName("Actors/Weapons/NS-Base.txt") 	!= -1))
+			e.Replacement = 'csh_compat_FightPuff';
+		
+		// Project MSX
+		cls = 'arifle_impact';
+		if(e.replacee is cls)
+			e.Replacement  = 'csh_compat_arifle_impact';
+			
+		cls = 'buckshot_impact';
+		if(e.replacee is cls)
+			e.Replacement  = 'csh_compat_buckshot_impact';		
+			
+		cls = 'punch_impact';
+		if(e.replacee is cls)
+			e.Replacement  = 'csh_compat_punch_impact';		
+			
+		// Final Doomer
+		cls = 'FDBulletPuff';
+		if(e.replacee is cls)
+			e.Replacement  = 'csh_compat_FDBulletPuff';	
+		
+		// Extra Crispy
+		cls = 'Beast_Puff';
+		if(e.replacee is cls)
+			e.Replacement  = 'csh_compat_Beast_Puff';	
+
+		cls = 'Heart_Puff';
+		if(e.replacee is cls)
+			e.Replacement  = 'csh_compat_Heart_Puff';			
+
+		cls = 'Scythe_Puff';
+		if(e.replacee is cls)
+			e.Replacement  = 'csh_compat_Scythe_Puff';
+		}
+	}
+
+class csh_FightPuff : actor
+	{
+	default
+		{
+		+NOBLOCKMAP;
+		+NOGRAVITY;
+		+NOEXTREMEDEATH;
+		+PUFFONACTORS;
+		+STRIFEDAMAGE;
+		ActiveSound "weapons/wp0/move";
+		DamageType "Melee";
+		VSpeed 1;
+		}
+		
+	States
+	{
+	Spawn:
+	XDeath: //When it hits an enemy.
+		TNT1 A 0 A_StartSound("weapons/wp0/move",6);
+		TNT1 A 0 A_StartSound("weapons/wp0/miss",7);
+		TNT1 A 1 
+			{
+			name cls = 'wallShake';
+			A_SpawnItemEx(cls);
+			}
+		Stop;
+	Crash: //When it hits a wall.
+		TNT1 A 0 A_AlertMonsters();
+		TNT1 A 0 
+			{
+			name cls = 'wallShake';
+			A_SpawnItemEx(cls);
+			}
+		TNT1 A 0 A_StartSound("weapons/wp0/move",7);
+		TNT1 A 0 A_StartSound("weapons/wp0/miss",6);
+		BPUF A 1 BRIGHT;
+		Stop;
+	}
+}

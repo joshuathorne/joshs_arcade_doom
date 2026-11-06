@@ -1,0 +1,180 @@
+version "4.12"
+
+// Hit resolution and shot-state tables. These come first because core.txt
+// builds on them.
+#include "csh_classes/profiles.txt"
+#include "csh_classes/hitlocation.txt"
+
+#include "csh_classes/core.txt"
+#include "csh_classes/delayer.txt"
+#include "csh_classes/handler.txt"
+#include "csh_classes/visuals.txt"
+
+// Scoring and feedback.
+#include "csh_classes/feedback.txt"
+#include "csh_classes/score.txt"
+#include "csh_classes/score_hud.zsc"
+
+#include "csh_classes/compat/projectmsx.txt"
+#include "csh_classes/compat/nightshift.txt"
+#include "csh_classes/compat/finaldoomer.txt"
+#include "csh_classes/compat/extracrispy.txt"
+
+// HUD Projection
+#include "csh_classes/SBS/sbs_base.zsc"
+#include "csh_classes/SBS/sbs_3D.zsc"
+#include "csh_classes/handler_HUDEffects.zsc"
+
+// Damage should be calculated as (desired damage - 1), so for 2.5x damage, a value of 1.5 is required, etc.
+// Height is the factor of which the head is calculated from the actor's 'Height' variable. 
+
+const headshot_height = 0.2;
+
+const backstab_threshold = 90.0;
+
+mixin class csh_Info 
+	{
+	// an array of actors that should *not* receive headshot damage. 
+	// either due to them having a weird hitbox (revenant), or just being a head (cacodemon) or otherwise not suiting taking headshot damage.
+	static const class<actor> headshot_Ignore[] = 
+		{
+		// Doom
+		//"Demon",
+		"Spectre",
+		"LostSoul",
+		"Cacodemon",
+		//"Revenant",
+		"PainElemental",
+		"Arachnotron",
+		"SpiderMastermind",
+		
+		// Heretic
+		"IronLich",
+		"HereticImp",
+		"HereticImpLeader",
+		"Sorcerer1",
+		"Chicken",
+		
+		// Hexen
+		"FireDemon",
+		"Dragon",
+		"Pig",
+		
+		// Strife
+		"Sentinel",
+		"CeilingTurret",
+		"Stalker",
+		"Crusader",
+		"Reaver",
+		"Inquisitor",
+		"AlienSpectre1",
+		"AlienSpectre2",
+		"AlienSpectre3",
+		"AlienSpectre4",
+		"AlienSpectre5",
+		"EntityBoss",
+		"EntitySecond"
+		};
+	
+	// Monsters that should not take backstab damage.
+	static const class<actor> backstab_Ignore[] =
+		{
+		"Stalker",
+		"Sentinel"
+		};
+	
+	// Weapons that should be able to perform backstab attacks.
+	static const class<weapon> backstab_Weapons[] = 
+		{
+		// Doom
+		"Fist",
+		
+		// Heretic
+		"Staff",
+		"StaffPowered",
+		
+		// Hexen
+		"FWeapFist",
+		"CWeapMace",
+		
+		// Strife
+		"PunchDagger"
+		};		
+	
+	// Weapons that should NOT be able to perform backstabs.
+	static const class<weapon> backstab_WeaponIgnore[] = 
+		{
+		"Chainsaw",
+		"Gauntlets",
+		"GauntletsPowered"
+		};
+	
+	static const sound csh_sounds[]=
+		{
+		"",
+		"criticalshots/arcade/headhshot",
+        "criticalshots/arcade/ding"
+		};
+	
+	static const string csh_visualFX[]= 
+		{
+		"csh_visual_SmallBloodSplatter",
+		"csh_visual_LargeBloodSplatter",
+		"csh_visual_SharpBlueFlash",
+		"csh_visual_RoundRedFlash",
+		"csh_visual_RoundBlueRedFlash",
+		"csh_visual_BloodSplat"
+		};
+		
+	// iterate through the array to check if a monster should not receive headshot damage.
+	bool checkHeadshot(class<actor> check)
+		{
+		int size = headshot_Ignore.Size();
+		
+		for(int i = 0; i < size; i++)
+			{
+			if(check is headshot_Ignore[i])
+				return false;
+			}
+		return true;
+		}
+		
+	// iterate through the array to check if a monster should not receive backstab damage.
+	bool checkBackstab(class<actor> check)
+		{
+		int size = backstab_Ignore.Size();
+		
+		for(int i = 0; i < size; i++)
+			{
+			if(check is backstab_Ignore[i])
+				return false;
+			}
+		return true;
+		}	
+		
+	// iterate through the array to check if a weapon should deal backstab damage.
+	bool checkPlayerWeapon(class<weapon> check)
+		{
+		int size = backstab_Weapons.Size();
+		
+		for(int i = 0; i < size; i++)
+			{
+			if(check is backstab_Weapons[i])
+				return true;
+			}
+		return false;
+		}
+		
+	bool checkPlayerWeaponIgnore(class<weapon> check)
+		{
+		int size = backstab_WeaponIgnore.Size();
+		
+		for(int i = 0; i < size; i++)
+			{
+			if(check is backstab_WeaponIgnore[i])
+				return true;
+			}
+		return false;
+		}
+	}
+

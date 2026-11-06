@@ -1,0 +1,310 @@
+// ============================================================================
+//  Shot states and hit resolution
+// ============================================================================
+
+// Bit flags, so one shot can carry several states at once. The stock mod had
+// three mutually-exclusive branches that each assigned newDamage from the
+// original damage, meaning whichever branch ran last silently discarded the
+// others - a critical headshot was worth exactly a headshot.
+enum CSH_ShotState
+{
+	CSH_NONE		= 0,
+	CSH_HEADSHOT	= 1 << 0,
+	CSH_CRITICAL	= 1 << 1,
+	CSH_PERFECT		= 1 << 2,
+	CSH_BACKSTAB	= 1 << 3,
+	CSH_AIRSHOT		= 1 << 4,
+	CSH_POINTBLANK	= 1 << 5,
+	CSH_LONGSHOT	= 1 << 6,
+	CSH_OVERKILL	= 1 << 7,
+	CSH_REVENGE		= 1 << 8,
+}
+
+struct CSH_HitInfo
+{
+	bool	isHead;
+	bool	airborne;
+	bool	unresolved;	// no usable hit point (puff-less hitscan)
+	double	heightFrac;	// 0 at the monster's feet, 1 at the top of its hitbox
+	double	radialFrac;	// 0 on the body axis, 1 at the edge of its radius
+	double	headScale;
+	double	dist;
+
+	void Clear()
+	{
+		isHead     = false;
+		airborne   = false;
+		unresolved = false;
+		heightFrac = 0;
+		radialFrac = 0;
+		headScale  = 1.0;
+		dist       = 0;
+	}
+}
+
+class CSH_HitLocation
+{
+	// Work out where on the monster a hit landed.
+	//
+	// The stock test was:
+	//     headLower = mo.FloorZ + mo.Height - mo.Height*0.2
+	//     headUpper = mo.FloorZ + mo.Height
+	//     isHead    = inflictor.z within [headLower, headUpper]
+	//
+	// Three things are wrong with that:
+	//
+	//  - It anchors the band to FloorZ, the floor *beneath* the monster, rather
+	//    than to the monster. Those agree only while it stands on the ground.
+	//    Airborne, falling, lift-riding or explosion-launched monsters get
+	//    their head band left down at floor level - and Project Brutality
+	//    throws monsters around constantly.
+	//
+	//  - It is purely vertical. Any hit at the right altitude counted no matter
+	//    how far out on a wide hitbox it landed, so a Mancubus shot in the
+	//    shoulder read as a headshot.
+	//
+	//  - It accepts splash damage. Radius damage passes the explosion's centre
+	//    as the inflictor for every victim in the blast, so one rocket
+	//    detonating near head height handed a headshot to the whole crowd.
+	clearscope static void Resolve(Actor mo, Actor inflictor, Actor source,
+								   int flags, out CSH_HitInfo hit)
+	{
+		hit.Clear();
+
+		if(!mo || !inflictor) return;
+
+		// A hitscan with no puff passes the shooter itself as the inflictor
+		// (P_LineAttack: `puff ? puff : t1`). There is no hit point to read in
+		// that case - the shooter's own position says nothing about where the
+		// monster was struck - so the location is simply unresolvable.
+		if(inflictor == source || inflictor.player)
+		{
+			hit.unresolved = true;
+			return;
+		}
+
+		double h = max(1.0, mo.Height);
+		double r = max(1.0, mo.radius);
+
+		// Anchored to the monster, not to the floor under it.
+		hit.heightFrac = (inflictor.pos.z - mo.pos.z) / h;
+
+		// Lateral offset, measured across the line of fire rather than from the
+		// body axis.
+		//
+		// A bullet puff spawns at trace.HitPos, which is where the trace
+		// crossed the monster's bounding *cylinder* - so its distance from the
+		// body axis is always about one radius no matter where on the monster
+		// you hit, and comparing that against a fraction of the radius rejects
+		// nearly everything. Projecting onto the axis perpendicular to the shot
+		// is the measure that actually distinguishes a centred hit (~0) from a
+		// shoulder graze (~1).
+		vector2 off = (inflictor.pos.x - mo.pos.x, inflictor.pos.y - mo.pos.y);
+
+		if(source && source != mo)
+		{
+			double ang = source.AngleTo(mo);
+			vector2 across = (-sin(ang), cos(ang));
+
+			hit.radialFrac = abs(off.x * across.x + off.y * across.y) / r;
+		}
+		else
+		{
+			hit.radialFrac = off.Length() / r;
+		}
+
+		// "Off the ground" only counts for monsters that are supposed to be on
+		// it, otherwise every Cacodemon in the game is a permanent airshot.
+		hit.airborne = !mo.bNOGRAVITY && !mo.bFLOAT && !mo.bFLOATBOB &&
+					   (mo.pos.z - mo.FloorZ) > csh_airshot_minheight;
+
+		CSH_HitProfile prof;
+		CSH_Profiles.Resolve(mo, prof);
+		hit.headScale = prof.headScale;
+
+		if(!prof.allowHead) return;
+		if(csh_headshot_nosplash && (flags & DMG_EXPLOSION)) return;
+
+		double low  = clamp(prof.headLow + csh_headshot_zbias, 0.0, 0.99);
+		double high = max(low + 0.02, prof.headHigh + csh_headshot_zbias);
+		double rad  = prof.headRadius * max(0.05, csh_headshot_radius);
+
+		hit.isHead = (hit.heightFrac >= low && hit.heightFrac <= high &&
+					  hit.radialFrac <= rad);
+	}
+}
+
+class CSH_ShotStates
+{
+	// Loudest first. The callout announces the first state a shot matched;
+	// scoring awards every state it matched.
+	//
+	// This is a switch rather than a static const array because ZScript will
+	// not read a static const array from inside a static function.
+	const TIER_COUNT = 9;
+
+	clearscope static int TierAt(int i)
+	{
+		switch(i)
+		{
+			case 0: return CSH_PERFECT;
+			case 1: return CSH_BACKSTAB;
+			case 2: return CSH_OVERKILL;
+			case 3: return CSH_HEADSHOT;
+			case 4: return CSH_CRITICAL;
+			case 5: return CSH_REVENGE;
+			case 6: return CSH_AIRSHOT;
+			case 7: return CSH_LONGSHOT;
+			case 8: return CSH_POINTBLANK;
+		}
+		return CSH_NONE;
+	}
+
+	clearscope static int Loudest(int shotFlags)
+	{
+		for(int i = 0; i < TIER_COUNT; i++)
+		{
+			int bit = TierAt(i);
+			if(shotFlags & bit) return bit;
+		}
+		return CSH_NONE;
+	}
+
+	clearscope static String GetName(int bit)
+	{
+		switch(bit)
+		{
+			case CSH_PERFECT:		return "PERFECT!";
+			case CSH_BACKSTAB:		return "BACKSTAB!";
+			case CSH_OVERKILL:		return "OVERKILL!";
+			case CSH_HEADSHOT:		return "HEADSHOT!";
+			case CSH_CRITICAL:		return "CRITICAL!";
+			case CSH_REVENGE:		return "REVENGE!";
+			case CSH_AIRSHOT:		return "AIRSHOT!";
+			case CSH_LONGSHOT:		return "LONG SHOT!";
+			case CSH_POINTBLANK:	return "POINT BLANK!";
+		}
+		return "";
+	}
+
+	clearscope static int GetColor(int bit)
+	{
+		switch(bit)
+		{
+			case CSH_PERFECT:		return Font.CR_FIRE;
+			case CSH_BACKSTAB:		return Font.CR_PURPLE;
+			case CSH_OVERKILL:		return Font.CR_RED;
+			case CSH_HEADSHOT:		return Font.CR_GOLD;
+			case CSH_CRITICAL:		return Font.CR_ORANGE;
+			case CSH_REVENGE:		return Font.CR_BRICK;
+			case CSH_AIRSHOT:		return Font.CR_CYAN;
+			case CSH_LONGSHOT:		return Font.CR_BLUE;
+			case CSH_POINTBLANK:	return Font.CR_GREEN;
+		}
+		return Font.CR_UNTRANSLATED;
+	}
+
+	clearscope static int GetScore(int bit)
+	{
+		switch(bit)
+		{
+			case CSH_PERFECT:		return 250;
+			case CSH_BACKSTAB:		return 200;
+			case CSH_OVERKILL:		return 150;
+			case CSH_HEADSHOT:		return 100;
+			case CSH_CRITICAL:		return 120;
+			case CSH_REVENGE:		return 80;
+			case CSH_AIRSHOT:		return 90;
+			case CSH_LONGSHOT:		return 60;
+			case CSH_POINTBLANK:	return 40;
+		}
+		return 0;
+	}
+
+	// Callout art. One graphic per state, all 200x200 with a heavy black
+	// outline over a saturated fill, all built by tools/make_callouts.py from
+	// the measurements and colours of the two the mod originally shipped. The
+	// untouched hand-drawn originals remain in the 1.2 folder.
+	clearscope static String GetGraphic(int bit)
+	{
+		switch(bit)
+		{
+			case CSH_HEADSHOT:		return "Graphics/Headshot.png";
+			case CSH_CRITICAL:		return "Graphics/Critical.png";
+			case CSH_PERFECT:		return "Graphics/csh_perfect.png";
+			case CSH_BACKSTAB:		return "Graphics/csh_backstab.png";
+			case CSH_OVERKILL:		return "Graphics/csh_overkill.png";
+			case CSH_AIRSHOT:		return "Graphics/csh_airshot.png";
+			case CSH_POINTBLANK:	return "Graphics/csh_pointblank.png";
+			case CSH_LONGSHOT:		return "Graphics/csh_longshot.png";
+			case CSH_REVENGE:		return "Graphics/csh_revenge.png";
+		}
+		return "";
+	}
+
+	// Per-state sting. The two original sounds stay on the two original
+	// states; everything else gets its own patch from the generated set.
+	clearscope static Sound GetSting(int bit)
+	{
+		switch(bit)
+		{
+			case CSH_PERFECT:		return "csh/perfect";
+			case CSH_BACKSTAB:		return "csh/backstab";
+			case CSH_OVERKILL:		return "csh/overkill";
+			case CSH_AIRSHOT:		return "csh/airshot";
+			case CSH_POINTBLANK:	return "csh/pointblank";
+			case CSH_LONGSHOT:		return "csh/longshot";
+			case CSH_REVENGE:		return "csh/revenge";
+		}
+		return "";
+	}
+
+	// Starburst tint behind the callout. The alpha channel is the blend
+	// amount for DTA_ColorOverlay, so these stay low - the burst is a flash
+	// behind the word, not a second word.
+	clearscope static Color GetTint(int bit)
+	{
+		switch(bit)
+		{
+			case CSH_PERFECT:		return Color(90, 255, 230, 90);
+			case CSH_BACKSTAB:		return Color(80, 200, 90, 255);
+			case CSH_OVERKILL:		return Color(90, 255, 90, 20);
+			case CSH_HEADSHOT:		return Color(80, 255, 200, 40);
+			case CSH_CRITICAL:		return Color(80, 120, 255, 60);
+			case CSH_REVENGE:		return Color(80, 255, 60, 120);
+			case CSH_AIRSHOT:		return Color(80, 60, 220, 255);
+			case CSH_LONGSHOT:		return Color(70, 90, 150, 255);
+			case CSH_POINTBLANK:	return Color(70, 60, 255, 150);
+		}
+		return Color(60, 255, 255, 255);
+	}
+
+	// How big the callout should pop, by importance.
+	clearscope static double GetScale(int bit)
+	{
+		switch(bit)
+		{
+			case CSH_PERFECT:		return 2.0;
+			case CSH_OVERKILL:		return 1.9;
+			case CSH_BACKSTAB:		return 1.8;
+			case CSH_HEADSHOT:		return 1.6;
+			case CSH_CRITICAL:		return 1.5;
+			case CSH_REVENGE:		return 1.5;
+			case CSH_AIRSHOT:		return 1.4;
+		}
+		return 1.25;
+	}
+
+	// Total point value of every state a shot matched.
+	clearscope static int ScoreOf(int shotFlags)
+	{
+		int total = 0;
+
+		for(int i = 0; i < TIER_COUNT; i++)
+		{
+			int bit = TierAt(i);
+			if(shotFlags & bit) total += GetScore(bit);
+		}
+		return total;
+	}
+}

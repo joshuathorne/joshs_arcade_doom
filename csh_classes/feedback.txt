@@ -1,0 +1,636 @@
+// ============================================================================
+//  Shot feedback - callouts, stings, multiplier pops, hitmarkers
+// ============================================================================
+//
+// The stock mod drew its two callout graphics at hardcoded screen coordinates:
+//
+//     PlayUIEffect("Graphics/Critical.png", ..., (400,350), ...)
+//     PlayUIEffect("Graphics/Headshot.png", ..., (400,250), ...)
+//
+// Those are absolute positions inside a 1920x1080 virtual canvas (see
+// statscr_base_width/height in SBS/sbs_base.zsc) with no anchor flag, so the
+// callouts landed in the upper-left quadrant instead of near the crosshair.
+// They are centred here and driven off cvars.
+//
+// A callout is a cluster rather than a single graphic: a starburst behind the
+// word, the damage multiplier the shot actually earned tagged above it, and the
+// points it scored tagged below. Everything in the cluster shares one face -
+// the callout art and the CSHARCADE font come out of the same generator pair,
+// tools/make_callouts.py and tools/make_font.py - so the popups, the floating
+// numbers and the HUD all read as one piece of design rather than three.
+
+class CSH_Art
+{
+	// The generated arcade font, falling back to BIGFONT if the lump is
+	// missing for any reason.
+	ui static Font Arcade()
+	{
+		Font f = Font.FindFont("CSHARCADE");
+		if(f) return f;
+		return bigfont ? bigfont : smallfont;
+	}
+}
+
+class CSH_TextDraw
+{
+	// Draw centred text at `pos` inside a virtual canvas of `canvas` units,
+	// scaled by `scl`. Scaling is done by shrinking the canvas rather than with
+	// scale tags, which keeps centring exact at any resolution.
+	ui static void Centered(Font fnt, String text, vector2 pos, vector2 canvas,
+							int color, double alpha, double scl)
+	{
+		if(!fnt || text.Length() == 0 || scl <= 0) return;
+
+		double vw = canvas.x / scl;
+		double vh = canvas.y / scl;
+		double w  = fnt.StringWidth(text);
+
+		Screen.DrawText(fnt, color,
+			(pos.x / scl) - (w * 0.5),
+			(pos.y / scl),
+			text,
+			DTA_VirtualWidthF, vw,
+			DTA_VirtualHeightF, vh,
+			DTA_KeepRatio, true,
+			DTA_Alpha, alpha
+		);
+	}
+
+	// Same, with a heavy black outline underneath.
+	//
+	// The CSHARCADE glyphs are deliberately solid white with no baked outline:
+	// baking one in would make GZDoom's colour translation tint it along with
+	// the fill, turning black into dark brown on a gold string. Drawing the
+	// ring here in CR_BLACK keeps it pure at any colour.
+	ui static void Outlined(Font fnt, String text, vector2 pos, vector2 canvas,
+							int color, double alpha, double scl,
+							int thickness = 2, bool center = true)
+	{
+		if(!fnt || text.Length() == 0 || scl <= 0) return;
+
+		double vw = canvas.x / scl;
+		double vh = canvas.y / scl;
+		double w  = center ? fnt.StringWidth(text) * 0.5 : 0;
+		double x  = (pos.x / scl) - w;
+		double y  = (pos.y / scl);
+
+		for(int i = 0; i < 8; i++)
+		{
+			double ox = (i == 0 || i == 4 || i == 5) ? -thickness
+					  : (i == 1 || i == 2 || i == 6) ?  thickness : 0;
+			double oy = (i == 2 || i == 3 || i == 4) ? -thickness
+					  : (i == 0 || i == 6 || i == 7) ?  thickness : 0;
+
+			Screen.DrawText(fnt, Font.CR_BLACK, x + ox, y + oy, text,
+				DTA_VirtualWidthF, vw,
+				DTA_VirtualHeightF, vh,
+				DTA_KeepRatio, true,
+				DTA_Alpha, alpha
+			);
+		}
+
+		Screen.DrawText(fnt, color, x, y, text,
+			DTA_VirtualWidthF, vw,
+			DTA_VirtualHeightF, vh,
+			DTA_KeepRatio, true,
+			DTA_Alpha, alpha
+		);
+	}
+}
+
+// Base for the timed effects below. Life is counted in play scope so the
+// timing is frame-rate independent and does not stall while the console is up;
+// Draw only reads it.
+class CSH_TimedEffect : UIEffect
+{
+	double life, maxLife;
+
+	void SetLife(double tics)
+	{
+		maxLife = max(1.0, tics);
+		life = maxLife;
+	}
+
+	// 0 at birth, 1 at death.
+	double Age() const
+	{
+		return maxLife > 0 ? (1.0 - (life / maxLife)) : 1.0;
+	}
+
+	override void PlayUpdate()
+	{
+		life--;
+		if(life <= 0) Destroy();
+	}
+}
+
+// Callout cluster. Punches in past full size, settles, holds, then falls away.
+class CSH_Effect_Callout_GFX : CSH_TimedEffect
+{
+	String	graphic;
+	double	baseScale;
+	double	tilt;
+	double	spinIn;			// extra rotation that unwinds as it settles
+
+	bool	showBurst;
+	Color	burstTint;
+
+	String	tagMult;		// "X3.2" - what the shot actually multiplied for
+	String	tagScore;		// "+450"
+	int		tagColor;
+
+	override void Init()
+	{
+		SetLife(54);
+
+		// Wider than the old +/-7 degrees. Repeat callouts need to look thrown
+		// rather than placed.
+		tilt = frandom(-14.0, 14.0);
+		spinIn = frandom(-26.0, 26.0);
+	}
+
+	override void Draw(double deltaTime)
+	{
+		if(life <= 0) return;
+
+		double t = Age();
+
+		// Overshoot well past full size, snap back, hold, then drop away.
+		double s;
+		if(t < 0.11)       s = 0.30 + (1.00 * (t / 0.11));
+		else if(t < 0.24)  s = 1.30 - (0.30 * ((t - 0.11) / 0.13));
+		else               s = 1.0;
+
+		double alpha = 1.0;
+		double drop = 0.0;
+
+		if(t > 0.70)
+		{
+			double f = (t - 0.70) / 0.30;
+			alpha = 1.0 - f;
+			drop = f * 36.0;
+			s *= 1.0 - (f * 0.28);
+		}
+
+		alpha = clamp(alpha, 0.0, 1.0);
+
+		// Rotation unwinds toward the resting tilt as the pop settles.
+		double rot = tilt + (spinIn * (1.0 - min(1.0, t / 0.24)));
+
+		vector2 at = (prop.pos.x, prop.pos.y + drop);
+		double total = baseScale * s;
+
+		// Starburst first, so the word sits on top of it.
+		if(showBurst)
+		{
+			CSHSBS.DrawImage("Graphics/csh_burst.png", at, 0,
+							 alpha * 0.5, (total * 1.5, total * 1.5),
+							 rotation: -rot * 0.6, tint: burstTint);
+		}
+
+		CSHSBS.DrawImage(graphic, at, 0, alpha, (total, total), rotation: rot);
+
+		// Tags, in the arcade font so they match the word above them.
+		Font fnt = CSH_Art.Arcade();
+		if(!fnt) return;
+
+		vector2 canvas = (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight());
+
+		if(tagMult.Length() > 0)
+		{
+			CSH_TextDraw.Outlined(fnt, tagMult,
+								  (at.x + (88.0 * total), at.y - (52.0 * total)),
+								  canvas, tagColor, alpha, 0.62 * total, 2);
+		}
+
+		if(tagScore.Length() > 0)
+		{
+			CSH_TextDraw.Outlined(fnt, tagScore,
+								  (at.x, at.y + (56.0 * total)),
+								  canvas, Font.CR_GOLD, alpha, 0.70 * total, 2);
+		}
+	}
+}
+
+// Combo tier-up. Bigger, faster and more violent than a callout.
+class CSH_Effect_MultPop : CSH_TimedEffect
+{
+	String	graphic;
+	double	baseScale;
+	double	spin;
+	double	tilt;
+
+	override void Init()
+	{
+		SetLife(46);
+		spin = frandom(-30.0, 30.0);
+		tilt = frandom(-10.0, 10.0);
+	}
+
+	override void Draw(double deltaTime)
+	{
+		if(life <= 0) return;
+
+		double t = Age();
+
+		double s;
+		if(t < 0.10)      s = 2.1 - (0.95 * (t / 0.10));
+		else if(t < 0.22) s = 1.15 - (0.15 * ((t - 0.10) / 0.12));
+		else              s = 1.0;
+
+		double alpha = 1.0;
+		double rise = 0.0;
+
+		if(t > 0.55)
+		{
+			double f = (t - 0.55) / 0.45;
+			alpha = 1.0 - f;
+			rise = f * 80.0;
+			s *= 1.0 + (f * 0.4);
+		}
+
+		alpha = clamp(alpha, 0.0, 1.0);
+		double rot = tilt + (spin * (1.0 - t));
+		vector2 at = (prop.pos.x, prop.pos.y - rise);
+
+		CSHSBS.DrawImage("Graphics/csh_burst.png", at, 0,
+						 alpha * 0.45, (baseScale * s * 1.7, baseScale * s * 1.7),
+						 rotation: -rot * 0.5, tint: Color(200, 255, 220, 60));
+
+		CSHSBS.DrawImage(graphic, at, 0, alpha,
+						 (baseScale * s, baseScale * s), rotation: rot);
+	}
+}
+
+// Grade promotion. Drawn as text rather than baked art, because the grade set
+// moves with the thresholds and nine more graphics would have to track them.
+class CSH_Effect_RankPop : CSH_TimedEffect
+{
+	String	text;
+	int		textColor;
+	double	tilt;
+	double	spinIn;
+
+	override void Init()
+	{
+		SetLife(64);
+		tilt = frandom(-9.0, 9.0);
+		spinIn = frandom(-22.0, 22.0);
+	}
+
+	override void Draw(double deltaTime)
+	{
+		if(life <= 0) return;
+
+		Font fnt = CSH_Art.Arcade();
+		if(!fnt) return;
+
+		double t = Age();
+
+		double s;
+		if(t < 0.12)      s = 0.35 + (1.05 * (t / 0.12));
+		else if(t < 0.26) s = 1.40 - (0.40 * ((t - 0.12) / 0.14));
+		else              s = 1.0;
+
+		double alpha = (t > 0.68) ? (1.0 - ((t - 0.68) / 0.32)) : 1.0;
+		alpha = clamp(alpha, 0.0, 1.0);
+
+		double scl = prop.scale.x * s;
+		vector2 at = (prop.pos.x, prop.pos.y - (t * 30.0));
+
+		CSHSBS.DrawImage("Graphics/csh_burst.png", at, 0,
+						 alpha * 0.45, (scl * 2.6, scl * 2.6),
+						 rotation: (tilt + spinIn * (1.0 - t)) * -0.5,
+						 tint: Color(220, 255, 200, 40));
+
+		CSH_TextDraw.Outlined(fnt, text, at,
+							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
+							  textColor, alpha, scl, 3);
+	}
+}
+
+// Crosshair hitmarker. The mod shipped HITMARKR.png and a csh_Hitmarker class,
+// but the code that drew them was commented out.
+class CSH_Effect_Hitmarker : CSH_TimedEffect
+{
+	double	baseScale;
+	bool	killShot;
+
+	override void Init()
+	{
+		SetLife(11);
+	}
+
+	override void Draw(double deltaTime)
+	{
+		if(life <= 0) return;
+
+		double t = Age();
+		double s = baseScale * (0.72 + (0.42 * t));
+		double alpha = 1.0 - (t * t);
+
+		CSHSBS.DrawImage("HITMARKR", (0, 0), CSHSBS.SS_SCREEN_CENTER,
+						 clamp(alpha, 0.0, 1.0), (s, s),
+						 tint: killShot ? Color(255, 255, 60, 60) : Color(0, 0, 0, 0));
+	}
+}
+
+// Screen-space text callout. Fallback for anything without art.
+class CSH_Effect_Callout : CSH_TimedEffect
+{
+	String	text;
+	int		textColor;
+
+	override void Init()
+	{
+		SetLife(45);
+	}
+
+	override void Draw(double deltaTime)
+	{
+		if(life <= 0) return;
+
+		Font fnt = CSH_Art.Arcade();
+		if(!fnt) return;
+
+		double t = Age();
+		double pop = min(1.0, t / 0.12);
+		double scl = prop.scale.x * (0.5 + 0.5 * pop);
+		double alpha = (t > 0.65) ? (1.0 - ((t - 0.65) / 0.35)) : 1.0;
+
+		CSH_TextDraw.Outlined(fnt, text,
+							  (prop.pos.x, prop.pos.y - (t * 40.0)),
+							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
+							  textColor, clamp(alpha, 0.0, 1.0), scl, 2);
+	}
+}
+
+// World-anchored floating number. Rises off the monster it belongs to.
+class CSH_Effect_FloatText : CSH_TimedEffect
+{
+	String	text;
+	int		textColor;
+	double	rise;
+	double	drift;
+
+	override void Init()
+	{
+		SetLife(38);
+		rise = 0;
+		drift = frandom(-0.9, 0.9);
+	}
+
+	override void PlayUpdate()
+	{
+		rise += 1.5;
+		super.PlayUpdate();
+	}
+
+	override void Draw(double deltaTime)
+	{
+		if(life <= 0) return;
+		if(!viewActor || !onActor) return;
+
+		Font fnt = CSH_Art.Arcade();
+		if(!fnt) return;
+
+		let vp = CSHSBS.GetActorViewProj(viewActor);
+		if(!vp) return;
+
+		bool infront;
+		vector2 spos;
+		[infront, spos] = CSHSBS.GetActorHUDPos(vp, onActor,
+												viewOffs.x, viewOffs.y,
+												viewOffs.z + rise);
+		if(!infront) return;
+
+		double t = Age();
+		double alpha = (t > 0.5) ? (1.0 - ((t - 0.5) / 0.5)) : 1.0;
+
+		// Punch out on arrival, then settle.
+		double pop = (t < 0.12) ? (0.6 + 3.3 * t) : 1.0;
+
+		double dist = max(64.0, viewActor.Distance3D(onActor));
+		double scl = prop.scale.x * pop * clamp(420.0 / dist, 0.35, 1.3);
+
+		// Sideways drift, so a burst of numbers fans out rather than stacking.
+		spos.x += drift * rise;
+
+		CSH_TextDraw.Outlined(fnt, text, spos,
+							  (Screen.GetWidth(), Screen.GetHeight()),
+							  textColor, clamp(alpha, 0.0, 1.0), scl, 2);
+	}
+}
+
+class CSH_Feedback
+{
+	// Indicators are scattered around their anchor rather than drawn at the
+	// exact same pixel every time. Two callouts landing on top of each other
+	// read as one flickering graphic instead of two separate events, which
+	// matters most on the rapid-fire weapons that trigger them in bursts.
+	play static vector2 Scatter(double sx, double sy)
+	{
+		double j = clamp(csh_callout_jitter, 0.0, 4.0);
+		if(j <= 0) return (0, 0);
+
+		return (frandom(-sx, sx) * j, frandom(-sy, sy) * j);
+	}
+
+	// Colour band for a damage multiplier, so a big number looks big.
+	clearscope static int MultColor(double m)
+	{
+		if(m >= 6.0) return Font.CR_FIRE;
+		if(m >= 4.0) return Font.CR_RED;
+		if(m >= 2.5) return Font.CR_ORANGE;
+		if(m >= 1.5) return Font.CR_GOLD;
+		return Font.CR_GREEN;
+	}
+
+	// ------------------------------------------------------------- callouts
+	play static void CalloutGraphic(String graphic, double scale, double mult,
+									int points, Color tint)
+	{
+		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
+		if(!fx) return;
+
+		vector2 off = Scatter(118.0, 62.0);
+
+		fx.graphic = graphic;
+		fx.baseScale = scale * frandom(0.92, 1.12);
+		fx.prop.pos = (csh_callout_x + off.x, csh_callout_y + off.y);
+		fx.prop.alpha = 1.0;
+		fx.prop.frames = 1;
+		fx.showBurst = csh_callout_burst;
+		fx.burstTint = tint;
+
+		if(csh_callout_tags)
+		{
+			// Only worth showing when the shot actually multiplied something.
+			if(mult >= 1.05)
+				fx.tagMult = String.Format("X%.1f", mult);
+
+			if(points > 0)
+				fx.tagScore = String.Format("+%d", points);
+
+			fx.tagColor = MultColor(mult);
+		}
+
+		fx.Init();
+		CSH_UIEffects.PushEffect(fx);
+	}
+
+	play static void Callout(String text, int color, double scale = 1.0)
+	{
+		if(text.Length() == 0) return;
+
+		let fx = CSH_Effect_Callout(new("CSH_Effect_Callout"));
+		if(!fx) return;
+
+		vector2 off = Scatter(118.0, 62.0);
+
+		fx.text = text;
+		fx.textColor = color;
+		fx.prop.scale = (scale, scale);
+		fx.prop.pos = (csh_callout_x + off.x, csh_callout_y + off.y);
+		fx.prop.alpha = 1.0;
+		fx.prop.frames = 1;
+		fx.Init();
+
+		CSH_UIEffects.PushEffect(fx);
+	}
+
+	// Floating number pinned to a monster.
+	play static void FloatText(Actor viewer, Actor victim, String text, int color,
+							   double scale = 0.7)
+	{
+		if(!viewer || !victim || !viewer.player) return;
+
+		let fx = CSH_Effect_FloatText(new("CSH_Effect_FloatText"));
+		if(!fx) return;
+
+		fx.text = text;
+		fx.textColor = color;
+		fx.prop.scale = (scale, scale);
+		fx.prop.alpha = 1.0;
+		fx.prop.frames = 1;
+
+		// Scattered in world space around the victim, so a burst of hits on one
+		// monster fans its numbers out instead of stacking them into a blur.
+		fx.viewActor = viewer;
+		fx.onActor = victim;
+		fx.viewOffs = (frandom(-18.0, 18.0), frandom(-18.0, 18.0),
+					   victim.height * frandom(0.66, 1.08));
+		fx.Init();
+
+		CSH_UIEffects.PushEffect(fx);
+	}
+
+	// ----------------------------------------------------- multiplier pops
+	play static void MultiplierPop(Actor source, int mult)
+	{
+		if(!csh_multpop_enabled || mult < 2) return;
+
+		String gfx;
+		switch(mult)
+		{
+			case 2:  gfx = "Graphics/csh_mult2.png"; break;
+			case 3:  gfx = "Graphics/csh_mult3.png"; break;
+			case 4:  gfx = "Graphics/csh_mult4.png"; break;
+			case 6:  gfx = "Graphics/csh_mult6.png"; break;
+			default: gfx = "Graphics/csh_mult8.png"; break;
+		}
+
+		let fx = CSH_Effect_MultPop(new("CSH_Effect_MultPop"));
+		if(fx)
+		{
+			vector2 off = Scatter(86.0, 44.0);
+
+			fx.graphic = gfx;
+			fx.baseScale = 1.1;
+			fx.prop.pos = (csh_callout_x + off.x, csh_callout_y + 210 + off.y);
+			fx.prop.alpha = 1.0;
+			fx.prop.frames = 1;
+			fx.Init();
+
+			CSH_UIEffects.PushEffect(fx);
+		}
+
+		if(source)
+		{
+			int idx = clamp(mult <= 4 ? mult - 1 : (mult == 6 ? 4 : 5), 1, 5);
+			source.A_StartSound(String.Format("csh/combo%d", idx), 104, 0,
+								csh_sting_vol);
+		}
+	}
+
+	play static void RankPop(Actor source, String rank, int color)
+	{
+		if(csh_rankpop_enabled)
+		{
+			let fx = CSH_Effect_RankPop(new("CSH_Effect_RankPop"));
+			if(fx)
+			{
+				vector2 off = Scatter(70.0, 40.0);
+
+				fx.text = "RANK " .. rank;
+				fx.textColor = color;
+				fx.prop.scale = (1.5, 1.5);
+				fx.prop.pos = (csh_callout_x + off.x,
+							   csh_callout_y - 150 + off.y);
+				fx.prop.alpha = 1.0;
+				fx.prop.frames = 1;
+				fx.Init();
+
+				CSH_UIEffects.PushEffect(fx);
+			}
+		}
+
+		if(source && csh_rank_sting)
+			source.A_StartSound("csh/rank", 106, 0, csh_sting_vol);
+	}
+
+	play static void ComboBreak(Actor source)
+	{
+		if(!source || !csh_combo_enabled) return;
+		source.A_StartSound("csh/combobreak", 104, 0, csh_sting_vol * 0.8);
+	}
+
+	// ----------------------------------------------------------- hitmarker
+	play static void Hitmarker(Actor source, bool killShot)
+	{
+		if(!csh_hitmarker_enabled || !source || !source.player) return;
+
+		let fx = CSH_Effect_Hitmarker(new("CSH_Effect_Hitmarker"));
+		if(fx)
+		{
+			fx.baseScale = killShot ? 1.5 : 1.1;
+			fx.killShot = killShot;
+			fx.prop.alpha = 1.0;
+			fx.prop.frames = 1;
+			fx.Init();
+
+			CSH_UIEffects.PushEffect(fx);
+		}
+
+		if(csh_hitmarker_sound)
+			source.A_StartSound("csh/hit", 105, 0, csh_hitmarker_vol);
+	}
+
+	// ------------------------------------------------------------ announce
+	// Announce the loudest state on a shot, tagged with what the shot earned.
+	play static void Announce(Actor source, Actor monster, int topState,
+							  double mult, int points)
+	{
+		if(topState == CSH_NONE) return;
+		if(!csh_score_callouts) return;
+
+		String gfx = CSH_ShotStates.GetGraphic(topState);
+		double s = CSH_ShotStates.GetScale(topState);
+		int col = CSH_ShotStates.GetColor(topState);
+
+		if(gfx.Length() > 0)
+			CalloutGraphic(gfx, s, mult, points, CSH_ShotStates.GetTint(topState));
+		else
+			Callout(CSH_ShotStates.GetName(topState), col, 1.2);
+	}
+}

@@ -1,0 +1,211 @@
+// Written by Lewisk3
+struct EffectPropeties
+{
+	String graphic;
+	uint fxtranslation;
+	Color tint;
+	double alpha, rotation;
+	vector2 pos, vel, scale;
+	
+	
+	double animTimer, animSpeed;
+	int curFrame, frames;
+}
+
+class UIEffect : Object
+{
+	// Passing between play and UI here is normally a huge mess.
+	// However, structs are implemented scope agnostic, which makes them
+	// accessible to the same degree from wherever, this can cause MP issues
+	// desyncs etc, but here, just used as a visual HUD effect, it's really
+	// not an issue.
+	EffectPropeties prop;
+	
+	ui ViewProjection view3d;
+	Actor viewActor;
+	Actor onActor;
+	vector3 viewOffs;
+	
+	static UIEffect Create(class<UIEffect> type, String graphic, vector2 pos, vector2 scale = (1,1), int frames = 1, double animSpeed = 1, double alpha = 1.0, double rotation = 0)
+	{
+		let fx = UIEffect(new(type));
+		if(fx)
+		{
+			fx.prop.graphic = graphic;
+			fx.prop.pos = pos;
+			fx.prop.alpha = alpha;
+			fx.prop.scale = scale;
+			fx.prop.frames = frames;
+			fx.prop.animSpeed = fx.prop.animTimer = animSpeed;
+			fx.prop.rotation = rotation;
+			fx.Init();
+		}
+		return fx;
+	}
+	
+	virtual void Init() {}
+	
+	ui static void DrawEffects(out Array<UIEffect> fxlist, double deltaTime)
+	{
+		// Reverse-Iterate to enable elements to be dynamically deleted.
+		for(int i = fxlist.Size()-1; i >= 0; i--)
+		{
+			UIEffect effect = fxlist[i];
+			if(!effect) continue;
+			effect.Draw(deltaTime);
+		}
+	}
+	play static void UpdateEffects(out Array<UIEffect> fxlist)
+	{
+		// Reverse-Iterate to enable elements to be dynamically deleted.
+		for(int i = fxlist.Size()-1; i >= 0; i--)
+		{	
+			UIEffect effect = fxlist[i];
+			if(!effect)
+			{
+				fxlist.Delete(i);
+				continue;
+			}
+			effect.PlayUpdate();
+		}
+	}
+	
+	ui virtual void Draw(double deltaTime)
+	{
+		bool infront = true;
+		double FOVScale = 1.0;
+		
+		if(viewActor && onActor)
+		{
+			viewoffs.x += prop.vel.x * deltaTime;
+			viewoffs.z += prop.vel.y * deltaTime;
+			view3d = CSHSBS.GetActorViewProj(viewActor);
+	
+			if(view3d)
+			{
+				[infront, prop.pos] = CSHSBS.GetActorHUDPos(view3d, onActor, viewOffs.x,viewOffs.y,viewOffs.z);
+				FOVScale = 90.0 / view3d.FOV;
+			}
+		}
+	
+		prop.alpha -= (0.02 * deltaTime);
+		prop.pos += (prop.vel * deltaTime);
+		
+		if(!infront) return;
+		
+		String curGraphic = prop.graphic;
+		if(prop.frames > 1) 
+			curGraphic = String.Format("%s%c0", prop.graphic, 65 + prop.curFrame);
+		
+		CSHSBS.DrawImage(
+			curGraphic, prop.pos, 0, 
+			prop.alpha, prop.scale * FOVScale,
+			rotation:prop.rotation, 
+			tint:prop.tint, prop.fxtranslation,
+			absolute: !!view3d
+		);
+	}
+	virtual void PlayUpdate()
+	{
+		if(--prop.animTimer <= 0 && prop.frames > 1) 
+		{
+			prop.curFrame++;
+			prop.animTimer = prop.animSpeed;
+		}
+		if(prop.alpha <= 0 || (prop.curFrame > prop.frames-1)) Destroy();
+	}
+}
+
+class Effect_HitCombo : UIEffect
+{
+	double wait_timer;
+	override void Init()
+	{
+		wait_timer = 20;
+		prop.scale *= 2.0;
+		prop.rotation = frandom(10,10);
+	}
+
+	override void Draw(double deltaTime)
+	{
+		wait_timer -= 1 * deltaTime;
+		if(wait_timer <= 0)
+		{
+			if(prop.scale.x <= 1.5)
+				prop.alpha -= (0.1 * deltaTime);
+				
+			prop.scale.x -= 0.1 * deltaTime;
+			prop.scale.y -= 0.1 * deltaTime;
+		}
+		
+		prop.pos += prop.vel;
+		
+		CSHSBS.DrawImage(
+			prop.graphic, prop.pos, 0, 
+			prop.alpha, prop.scale,
+			rotation:prop.rotation, 
+			tint:prop.tint, prop.fxtranslation,
+			absolute: !!view3d
+		);		
+	}
+}
+
+class CSH_UIEffects : EventHandler
+{
+	const ANIM_FPS = 60;
+	Array<UIEffect> effects;
+	ui double prevMS;
+	ui double dT;
+	
+	// Lets other classes add an effect to the list. Pushing into `effects`
+	// through a handler reference from outside this class is rejected as a
+	// write to a readonly struct, so it has to be done in here.
+	play static void PushEffect(UIEffect fx)
+	{
+		if(!fx) return;
+
+		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
+		if(!handler)
+		{
+			fx.Destroy();
+			return;
+		}
+		handler.effects.push(fx);
+	}
+
+	static UIEffect PlayUIEffect(String sprite, class<UIEffect> type = "UIEffect", vector2 pos = (0,0), Actor shooter = null, Actor victim = null, vector3 offs = (0,0,0), vector2 scale = (0.5,0.5), int frames = 1, int frameTicks = 1, Color col = 0)
+	{
+		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
+		let marker = UIEffect.Create(type, sprite, pos, scale, frames, frameTicks, rotation:frandom(-60,60));
+		if(marker && shooter && victim)
+		{
+			marker.viewActor = shooter;
+			marker.onActor = victim;
+			marker.viewOffs = offs;
+			marker.prop.tint = col;
+		}
+		handler.effects.push(marker);
+		return marker;
+	}
+	
+	override void WorldTick()
+	{
+		UIEffect.UpdateEffects(effects);
+	}
+	
+	override void RenderOverlay(RenderEvent e)
+	{
+		UIEffect.DrawEffects(effects, dT);
+		
+		// Keep track of time, always.
+		if(!prevMS)
+		{
+			prevMS = MSTime();
+			return;
+		}
+		double ftime = MSTime()-prevMS;
+		prevMS = MSTime();
+		double dtime = 1000.0 / ANIM_FPS;
+		dT = (ftime/dtime);
+	}
+}

@@ -1,0 +1,518 @@
+// ============================================================================
+//  Arcade scoring
+// ============================================================================
+//
+// Per-player score, a decaying combo multiplier, per-map letter grades and
+// lifetime persistence. The stock mod kept no score of any kind.
+//
+// Grading is self-calibrating: as monsters spawn we accumulate a "par" value
+// for the map from their spawn health, and the grade comes from score/par. That
+// way a short map and a slaughter map are each graded against their own size
+// rather than against a hardcoded number.
+
+class CSH_PlayerScore
+{
+	int		score;			// this map
+	int		combo;			// consecutive scoring hits
+	int		bestCombo;
+	double	comboTimer;		// tics left before the chain lapses
+	int		hits;
+	int		headshots;
+	int		kills;
+	int		specials;
+
+	Actor	lastAttacker;	// for REVENGE
+	int		lastAttackerTime;
+
+	// Smoothed value the HUD counts up to, so the number rolls rather than
+	// snapping.
+	double	displayScore;
+
+	// Presentation state read by the HUD: a punch on the score when points
+	// land, a flash on the multiplier when a tier is crossed, and the last
+	// amount gained so it can be shown as a "+N".
+	double	scorePunch;
+	int		multFlash;
+	int		lastGain;
+	int		lastGainTic;
+	int		rankIndex;		// highest grade reached so far this map
+	int		rankFlash;
+
+	void ResetMap()
+	{
+		score = 0;
+		combo = 0;
+		bestCombo = 0;
+		comboTimer = 0;
+		hits = 0;
+		headshots = 0;
+		kills = 0;
+		specials = 0;
+		lastAttacker = null;
+		lastAttackerTime = 0;
+		displayScore = 0;
+		scorePunch = 0;
+		multFlash = 0;
+		lastGain = 0;
+		lastGainTic = 0;
+		rankIndex = 0;
+		rankFlash = 0;
+	}
+}
+
+class CSH_ScoreHandler : EventHandler
+{
+	CSH_PlayerScore scores[MAXPLAYERS];
+
+	int		mapPar;			// total point value of everything that spawned
+	int		mapHighScore;	// best previous run on this map, read once at load
+	int		lastGained;		// for the HUD's "+N" flash
+	int		lastStates;
+	int		lastGainedTime;
+
+	clearscope static CSH_ScoreHandler Get()
+	{
+		return CSH_ScoreHandler(EventHandler.Find("CSH_ScoreHandler"));
+	}
+
+	override void OnRegister()
+	{
+		for(int i = 0; i < MAXPLAYERS; i++)
+			scores[i] = new("CSH_PlayerScore");
+	}
+
+	clearscope CSH_PlayerScore GetScore(int pnum)
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS) return null;
+		return scores[pnum];
+	}
+
+	// ------------------------------------------------------------- combo tiers
+	// Thresholds are deliberately low because the chain window is short: with a
+	// ~1.4 second lapse you only hold a high multiplier by keeping up a steady
+	// stream of hits, so the tiers have to be reachable inside that pressure.
+	clearscope static int ComboMult(int combo)
+	{
+		if(!csh_combo_enabled) return 1;
+		if(combo >= 40) return 8;
+		if(combo >= 25) return 6;
+		if(combo >= 15) return 4;
+		if(combo >= 8)  return 3;
+		if(combo >= 4)  return 2;
+		return 1;
+	}
+
+	clearscope static String RankFor(int score, int par)
+	{
+		if(par <= 0) return "-";
+
+		double r = double(score) / double(par);
+
+		if(r >= 3.0) return "SS";
+		if(r >= 2.0) return "S";
+		if(r >= 1.4) return "A";
+		if(r >= 0.9) return "B";
+		if(r >= 0.5) return "C";
+		return "D";
+	}
+
+	// D C B A S SS, as an ordinal, so the HUD can tell when a grade improves.
+	clearscope static int RankIndex(String rank)
+	{
+		if(rank == "SS") return 6;
+		if(rank == "S")  return 5;
+		if(rank == "A")  return 4;
+		if(rank == "B")  return 3;
+		if(rank == "C")  return 2;
+		if(rank == "D")  return 1;
+		return 0;
+	}
+
+	clearscope static int RankColor(String rank)
+	{
+		if(rank == "SS") return Font.CR_FIRE;
+		if(rank == "S")  return Font.CR_GOLD;
+		if(rank == "A")  return Font.CR_GREEN;
+		if(rank == "B")  return Font.CR_CYAN;
+		if(rank == "C")  return Font.CR_UNTRANSLATED;
+		return Font.CR_DARKGRAY;
+	}
+
+	// What a monster is worth to kill, taken from its own toughness.
+	clearscope static int KillValue(Actor mo)
+	{
+		if(!mo) return 0;
+		return clamp(mo.GetSpawnHealth() / 10, 5, 500);
+	}
+
+	// ------------------------------------------------------------------ events
+	override void WorldThingSpawned(WorldEvent e)
+	{
+		if(!e.Thing || !e.Thing.bISMONSTER) return;
+		if(e.Thing.bFRIENDLY) return;
+
+		mapPar += KillValue(e.Thing);
+	}
+
+	override void WorldThingDamaged(WorldEvent e)
+	{
+		if(!e.Thing) return;
+
+		// Remember who hurt the player, for REVENGE, and break the chain.
+		let pl = PlayerPawn(e.Thing);
+		if(!pl || !pl.player) return;
+
+		let sc = GetScore(pl.PlayerNumber());
+		if(!sc) return;
+
+		if(e.DamageSource && e.DamageSource != pl)
+		{
+			sc.lastAttacker = e.DamageSource;
+			sc.lastAttackerTime = level.maptime;
+		}
+
+		if(csh_combo_breakondamage && e.Damage > 0 && sc.combo > 0)
+		{
+			// Only worth announcing if there was a chain worth losing.
+			if(ComboMult(sc.combo) > 1) CSH_Feedback.ComboBreak(pl);
+
+			sc.combo = 0;
+			sc.comboTimer = 0;
+		}
+	}
+
+	override void WorldThingDied(WorldEvent e)
+	{
+		if(!csh_score_enabled) return;
+		if(!e.Thing || !e.Thing.bISMONSTER) return;
+		if(e.Thing.bFRIENDLY) return;
+
+		// Who gets the credit. DamageSource is the attacker where the engine
+		// knows it; fall back to the inflictor's shooter and then to whoever
+		// the monster was fighting.
+		Actor killer = e.DamageSource;
+		if(!killer || !(killer is "PlayerPawn"))
+			killer = e.Inflictor ? e.Inflictor.target : null;
+		if(!killer || !(killer is "PlayerPawn"))
+			killer = e.Thing.target;
+		if(!killer || !(killer is "PlayerPawn")) return;
+
+		let sc = GetScore(killer.PlayerNumber());
+		if(!sc) return;
+
+		sc.kills++;
+
+		int gained = KillValue(e.Thing) * ComboMult(sc.combo);
+		sc.score += gained;
+
+		sc.scorePunch = max(sc.scorePunch, 0.7);
+		sc.lastGain = gained;
+		sc.lastGainTic = level.maptime;
+
+		lastGained = gained;
+		lastGainedTime = level.maptime;
+
+		if(csh_score_floaters)
+			CSH_Feedback.FloatText(killer, e.Thing, String.Format("+%d", gained),
+								   Font.CR_UNTRANSLATED, 0.55);
+	}
+
+	// Awarded by csh_Brain once per damaging shot that matched a shot state.
+	// Returns the points granted, so the callout can show what the shot earned.
+	int AwardShot(int pnum, Actor monster, int shotFlags, int dmg)
+	{
+		if(!csh_score_enabled) return 0;
+
+		let sc = GetScore(pnum);
+		if(!sc || !monster) return 0;
+
+		int base = CSH_ShotStates.ScoreOf(shotFlags);
+		if(base <= 0) return 0;
+
+		sc.hits++;
+		sc.specials++;
+		if(shotFlags & CSH_HEADSHOT) sc.headshots++;
+
+		int prevMult = ComboMult(sc.combo);
+
+		sc.combo++;
+		sc.comboTimer = csh_combo_window;
+		if(sc.combo > sc.bestCombo) sc.bestCombo = sc.combo;
+
+		// Crossing a tier is the moment worth celebrating, so it gets the
+		// full-screen multiplier slam and a rising sting rather than being
+		// something you only notice by watching the HUD.
+		int nowMult = ComboMult(sc.combo);
+		if(nowMult > prevMult)
+		{
+			CSH_Feedback.MultiplierPop(players[pnum].mo, nowMult);
+			sc.multFlash = 14;
+		}
+
+		int gained = base * ComboMult(sc.combo);
+		sc.score += gained;
+
+		sc.scorePunch = 1.0;
+		sc.lastGain = gained;
+		sc.lastGainTic = level.maptime;
+
+		lastGained = gained;
+		lastStates = shotFlags;
+		lastGainedTime = level.maptime;
+
+		if(csh_score_floaters && players[pnum].mo)
+		{
+			int top = CSH_ShotStates.Loudest(shotFlags);
+			CSH_Feedback.FloatText(players[pnum].mo, monster,
+								   String.Format("+%d", gained),
+								   CSH_ShotStates.GetColor(top), 0.7);
+		}
+
+		return gained;
+	}
+
+	// Did this monster hurt the player recently enough to count as revenge?
+	bool IsRevengeTarget(int pnum, Actor monster)
+	{
+		if(!csh_revenge_enabled) return false;
+
+		let sc = GetScore(pnum);
+		if(!sc || !sc.lastAttacker || !monster) return false;
+		if(sc.lastAttacker != monster) return false;
+
+		return (level.maptime - sc.lastAttackerTime) <= csh_revenge_window;
+	}
+
+	override void WorldTick()
+	{
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(!playeringame[i]) continue;
+
+			let sc = scores[i];
+			if(!sc) continue;
+
+			if(sc.comboTimer > 0)
+			{
+				sc.comboTimer--;
+				if(sc.comboTimer <= 0)
+				{
+					if(ComboMult(sc.combo) > 1 && players[i].mo)
+						CSH_Feedback.ComboBreak(players[i].mo);
+
+					sc.combo = 0;
+				}
+			}
+
+			if(sc.scorePunch > 0) sc.scorePunch = max(0.0, sc.scorePunch - 0.08);
+			if(sc.multFlash > 0) sc.multFlash--;
+			if(sc.rankFlash > 0) sc.rankFlash--;
+
+			// Climbing a grade is announced as it happens. An end-of-level
+			// fanfare would mostly play into the intermission screen wipe.
+			int ri = RankIndex(RankFor(sc.score, mapPar));
+			if(ri > sc.rankIndex)
+			{
+				// Not on the very first grade of a map - that one is just the
+				// score leaving zero, not an achievement.
+				if(sc.rankIndex > 0)
+				{
+					String rk = RankFor(sc.score, mapPar);
+					CSH_Feedback.RankPop(players[i].mo, rk, RankColor(rk));
+				}
+
+				sc.rankIndex = ri;
+				sc.rankFlash = 40;
+			}
+
+			// Roll the displayed number toward the real one.
+			double diff = sc.score - sc.displayScore;
+			if(abs(diff) < 1.0) sc.displayScore = sc.score;
+			else sc.displayScore += diff * 0.25;
+		}
+	}
+
+	override void WorldLoaded(WorldEvent e)
+	{
+		mapPar = 0;
+		lastGained = 0;
+		lastStates = 0;
+		lastGainedTime = 0;
+
+		// Parsed once here rather than per frame in the HUD.
+		mapHighScore = GetHighScore(level.MapName);
+
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(scores[i]) scores[i].ResetMap();
+		}
+	}
+
+	override void WorldUnloaded(WorldEvent e)
+	{
+		if(!csh_score_enabled) return;
+		SaveProgress();
+	}
+
+	// Driven from the options menu via "netevent", which is the supported way
+	// to reach play scope from a menu command.
+	override void NetworkProcess(ConsoleEvent e)
+	{
+		if(e.Name == "csh_reset")
+		{
+			SetCVarInt('csh_score_lifetime', 0);
+			SetCVarInt('csh_stat_kills', 0);
+			SetCVarInt('csh_stat_headshots', 0);
+			SetCVarInt('csh_stat_bestcombo', 0);
+
+			let c = CVar.FindCVar('csh_score_table');
+			if(c) c.SetString("");
+
+			mapHighScore = 0;
+			CVar.SaveConfig();
+
+			Console.Printf("\cjArcade Doom:\c- all records cleared.");
+			return;
+		}
+
+		if(e.Name == "csh_stats")
+		{
+			int pnum = e.Player;
+			let sc = GetScore(pnum);
+
+			Console.Printf("\cjArcade Doom records\c-");
+			Console.Printf("  Lifetime score : %d", GetCVarInt('csh_score_lifetime'));
+			Console.Printf("  Lifetime kills : %d", GetCVarInt('csh_stat_kills'));
+			Console.Printf("  Headshots      : %d", GetCVarInt('csh_stat_headshots'));
+			Console.Printf("  Best chain     : %d", GetCVarInt('csh_stat_bestcombo'));
+
+			if(sc)
+			{
+				String rank = RankFor(sc.score, mapPar);
+				Console.Printf("  --- this map (%s) ---", level.MapName);
+				Console.Printf("  Score %d / par %d  (rank %s)", sc.score, mapPar, rank);
+				Console.Printf("  Kills %d  specials %d  headshots %d  best chain %d",
+							   sc.kills, sc.specials, sc.headshots, sc.bestCombo);
+				Console.Printf("  Best on file   : %d", mapHighScore);
+			}
+			return;
+		}
+	}
+
+	private static void SetCVarInt(Name cv, int v)
+	{
+		let c = CVar.FindCVar(cv);
+		if(c) c.SetInt(v);
+	}
+
+	private static int GetCVarInt(Name cv)
+	{
+		let c = CVar.FindCVar(cv);
+		return c ? c.GetInt() : 0;
+	}
+
+	// ------------------------------------------------------------- persistence
+	// CVARINFO cvars carry CVAR_MOD, which is what permits a mod to write them
+	// from play scope, and CVAR_ARCHIVE, which is what makes them outlive the
+	// session. SaveConfig flushes immediately so a later crash cannot lose the
+	// run.
+	void SaveProgress()
+	{
+		// Written for the local player; in co-op each client keeps its own
+		// config, so this is the right side of the wire.
+		int pnum = -1;
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(playeringame[i]) { pnum = i; break; }
+		}
+		if(pnum < 0) return;
+
+		let sc = GetScore(pnum);
+		if(!sc || sc.score <= 0) return;
+
+		AddToCVar('csh_score_lifetime', sc.score);
+		AddToCVar('csh_stat_kills', sc.kills);
+		AddToCVar('csh_stat_headshots', sc.headshots);
+		MaxIntoCVar('csh_stat_bestcombo', sc.bestCombo);
+
+		RecordHighScore(level.MapName, sc.score);
+
+		CVar.SaveConfig();
+	}
+
+	private static void AddToCVar(Name cv, int amount)
+	{
+		let c = CVar.FindCVar(cv);
+		if(c) c.SetInt(c.GetInt() + amount);
+	}
+
+	private static void MaxIntoCVar(Name cv, int value)
+	{
+		let c = CVar.FindCVar(cv);
+		if(c && value > c.GetInt()) c.SetInt(value);
+	}
+
+	// The table is one string cvar holding "MAP01=1234;MAP02=567;". Keeping it
+	// in a single cvar avoids declaring one per map and survives in the ini
+	// like any other setting.
+	static int GetHighScore(String mapname)
+	{
+		let c = CVar.FindCVar('csh_score_table');
+		if(!c) return 0;
+
+		String key = mapname.MakeUpper();
+		Array<String> entries;
+		c.GetString().Split(entries, ";");
+
+		for(int i = 0; i < entries.Size(); i++)
+		{
+			Array<String> kv;
+			entries[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+			if(kv[0].MakeUpper() == key) return kv[1].ToInt();
+		}
+		return 0;
+	}
+
+	private static void RecordHighScore(String mapname, int score)
+	{
+		let c = CVar.FindCVar('csh_score_table');
+		if(!c) return;
+
+		String key = mapname.MakeUpper();
+		Array<String> entries;
+		c.GetString().Split(entries, ";");
+
+		String rebuilt = "";
+		bool found = false;
+
+		for(int i = 0; i < entries.Size(); i++)
+		{
+			if(entries[i].Length() == 0) continue;
+
+			Array<String> kv;
+			entries[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			if(kv[0].MakeUpper() == key)
+			{
+				found = true;
+				int best = max(kv[1].ToInt(), score);
+				rebuilt = rebuilt .. key .. "=" .. best .. ";";
+			}
+			else
+			{
+				rebuilt = rebuilt .. kv[0] .. "=" .. kv[1] .. ";";
+			}
+		}
+
+		if(!found) rebuilt = rebuilt .. key .. "=" .. score .. ";";
+
+		// A string cvar is not unbounded; keep the newest entries if the table
+		// ever grows past what is sane to store.
+		if(rebuilt.Length() > 3500)
+			rebuilt = rebuilt.Mid(rebuilt.Length() - 3500);
+
+		c.SetString(rebuilt);
+	}
+}

@@ -1,0 +1,106 @@
+// ============================================================================
+//  Arcade Doom - console variables
+// ============================================================================
+
+// ---------------------------------------------------------------- shot states
+server bool  	csh_critical_enabled 	= true;
+server bool  	csh_headshot_enabled 	= true;
+server bool  	csh_backstab_enabled 	= false;
+
+server float 	csh_critical_factor 	= 2.0;
+server float 	csh_critical_factor_r	= 2.0;
+server float 	csh_headshot_factor_p 	= 2.0;
+server float 	csh_headshot_factor_h 	= 4.0;
+server float	csh_backstab_factor 	= 10.0;
+
+server int 		csh_critical_sound		= 2;
+server int 		csh_headshot_sound		= 1;
+server int		csh_backstab_sound		= 2;
+
+server float	csh_critical_vol		= 1.0;
+server float	csh_headshot_vol		= 1.0;
+server float	csh_backstab_vol		= 1.0;
+
+server int  	csh_critical_effect 	= 3;
+server int  	csh_headshot_effect		= 5;
+server int  	csh_backstab_effect 	= 5;
+
+server int 		csh_headshot_gibs		= 0;
+server int 		csh_backstab_gibs		= 0;
+
+server bool 	csh_critical_anticheese = false;
+server float 	csh_headshot_stackfactor = 0.5;
+server bool 	csh_critical_dontmultiply = true;
+
+// ------------------------------------------------------------- hit resolution
+// csh_headshot_zbias shifts the head band up or down in fractions of the
+// monster's height. It exists because GZDoom 4.13+ changed how monster sprites
+// are scaled relative to their collision box (ZDoom issue 2759), which Project
+// Brutality warns about on startup: you aim at the drawn head, the mod tests
+// the hitbox. A small positive or negative bias re-aligns the two.
+server float	csh_headshot_radius		= 1.0;
+server float	csh_headshot_zbias		= 0.0;
+server bool		csh_headshot_nosplash	= true;
+server float	csh_damage_maxmult		= 12.0;
+server bool		csh_debug_hitzones		= false;
+
+// ---------------------------------------------------------- new shot states
+server bool		csh_perfect_enabled		= true;
+server float	csh_perfect_bonus		= 1.5;
+server int		csh_perfect_window		= 6;
+server int		csh_critical_window		= 10;
+server int		csh_critical_stuntime	= 50;
+
+server bool		csh_airshot_enabled		= true;
+server float	csh_airshot_factor		= 1.5;
+server float	csh_airshot_minheight	= 16.0;
+
+server bool		csh_range_enabled		= true;
+server float	csh_pointblank_range	= 96.0;
+server float	csh_pointblank_factor	= 1.25;
+server float	csh_longshot_range		= 768.0;
+server float	csh_longshot_factor		= 1.35;
+
+server bool		csh_overkill_enabled	= true;
+server float	csh_overkill_threshold	= 0.5;
+
+server bool		csh_revenge_enabled		= true;
+server int		csh_revenge_window		= 350;
+
+// --------------------------------------------------------------------- scoring
+server bool		csh_score_enabled		= true;
+server bool		csh_combo_enabled		= true;
+server int		csh_combo_window		= 50;
+server bool		csh_combo_breakondamage	= true;
+server bool		csh_score_floaters		= true;
+server bool		csh_score_hud			= true;
+server int		csh_score_hudpos		= 0;
+server float	csh_score_hudscale		= 1.15;
+server bool		csh_score_hudpanel		= true;
+server bool		csh_score_callouts		= true;
+server int		csh_callout_x			= 960;
+server int		csh_callout_y			= 300;
+
+// ------------------------------------------------------------- presentation
+server float	csh_sting_vol			= 0.75;
+server float	csh_callout_jitter		= 1.0;
+server bool		csh_callout_burst		= true;
+server bool		csh_callout_tags		= true;
+server bool		csh_rankpop_enabled		= true;
+server int		csh_combo_ring			= 1;
+server float	csh_combo_ring_radius	= 86.0;
+server bool		csh_multpop_enabled		= true;
+server bool		csh_hitmarker_enabled	= true;
+server bool		csh_hitmarker_sound		= true;
+server float	csh_hitmarker_vol		= 0.45;
+server bool		csh_rank_sting			= true;
+
+// ----------------------------------------------------------------- persistence
+// Written from ZScript via CVar.FindCVar - CVARINFO cvars carry CVAR_MOD, which
+// is what lets a mod write them outside of menu code, and CVAR_ARCHIVE, which
+// is what makes them survive a restart.
+server int		csh_score_lifetime		= 0;
+server int		csh_stat_kills			= 0;
+server int		csh_stat_headshots		= 0;
+server int		csh_stat_bestcombo		= 0;
+server string	csh_score_table			= "";

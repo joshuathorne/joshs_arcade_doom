@@ -1,0 +1,292 @@
+// ============================================================================
+//  Score HUD
+// ============================================================================
+//
+// Score, live grade, chain multiplier and its decay meter. Laid out in the same
+// 1920x1080 virtual canvas the rest of the mod's UI uses, then mapped to the
+// real resolution, so the panel sits in the same place at any size.
+//
+// The score is the loudest element on purpose: drawn large, in the same heavy
+// black outline as the callout art, punching outward and flashing white as
+// points land, with the amount gained rising away beneath it. A number quietly
+// ticking up in a corner is invisible in a firefight, which is exactly when it
+// needs to be readable.
+//
+// Layout rule: every element gets its own line, aligned to one edge. No side
+// captions, because a caption positioned off a measured string width is how the
+// grade letter and its label ended up overlapping.
+//
+// A dimmed backing panel sits under the whole block. Doom levels run from pitch
+// black to bright marble and the outline alone does not survive both.
+//
+// RenderOverlay is ui scope and the score lives in play scope. UI scope may
+// read play scope, so the handler's fields are read directly - nothing here
+// writes to them.
+
+class CSH_ScoreHUD : EventHandler
+{
+	const HUD_W = 1920.0;
+	const HUD_H = 1080.0;
+
+	// Virtual -> real pixels.
+	ui static vector2 ToReal(vector2 v)
+	{
+		return (v.x * (Screen.GetWidth() / HUD_W),
+				v.y * (Screen.GetHeight() / HUD_H));
+	}
+
+	ui static void Bar(vector2 pos, vector2 size, Color col, double alpha)
+	{
+		vector2 p = ToReal(pos);
+		vector2 s = ToReal(size);
+
+		Screen.Dim(col, alpha, int(p.x), int(p.y), max(1, int(s.x)), max(1, int(s.y)));
+	}
+
+	// Outlined text on its own line, aligned to the block edge.
+	//
+	// Position is divided by the scale and the virtual canvas multiplied by it,
+	// so the outline offset stays proportional to the glyph size instead of
+	// turning into a smear on small text and a hairline on large text.
+	ui static void Label(Font fnt, String text, vector2 pos, int color,
+						 double alpha, double scl, bool rightAlign,
+						 int thickness = 2)
+	{
+		if(!fnt || text.Length() == 0 || scl <= 0) return;
+
+		double vw = HUD_W / scl;
+		double vh = HUD_H / scl;
+		double x  = pos.x / scl;
+		double y  = pos.y / scl;
+
+		if(rightAlign) x -= fnt.StringWidth(text);
+
+		for(int i = 0; i < 8; i++)
+		{
+			double ox = (i == 0 || i == 4 || i == 5) ? -thickness
+					  : (i == 1 || i == 2 || i == 6) ?  thickness : 0;
+			double oy = (i == 2 || i == 3 || i == 4) ? -thickness
+					  : (i == 0 || i == 6 || i == 7) ?  thickness : 0;
+
+			Screen.DrawText(fnt, Font.CR_BLACK, x + ox, y + oy, text,
+				DTA_VirtualWidthF, vw, DTA_VirtualHeightF, vh,
+				DTA_KeepRatio, true, DTA_Alpha, alpha);
+		}
+
+		Screen.DrawText(fnt, color, x, y, text,
+			DTA_VirtualWidthF, vw, DTA_VirtualHeightF, vh,
+			DTA_KeepRatio, true, DTA_Alpha, alpha);
+	}
+
+	// Combo cooldown ring, drawn as arc segments rather than as a sprite sheet
+	// so it stays smooth at any fill fraction and any resolution.
+	//
+	// It unwinds clockwise from twelve o'clock and runs hot as it empties, so
+	// the chain timer is readable at the crosshair without taking the eye off
+	// the fight.
+	ui static void Ring(vector2 centre, double radius, double frac,
+						Color col, double alpha, double thickness)
+	{
+		if(frac <= 0.0) return;
+
+		double k = Screen.GetWidth() / HUD_W;
+		vector2 c = ToReal(centre);
+		double r = radius * k;
+		double th = max(1.0, thickness * k);
+
+		int SEGS = 64;
+		int lit = int(ceil(frac * SEGS));
+		int a = int(clamp(alpha, 0.0, 1.0) * 255);
+
+		for(int i = 0; i < lit; i++)
+		{
+			double a0 = -90.0 + (i * 360.0 / SEGS);
+			double a1 = -90.0 + ((i + 1) * 360.0 / SEGS);
+
+			Screen.DrawThickLine(c.x + cos(a0) * r, c.y + sin(a0) * r,
+								 c.x + cos(a1) * r, c.y + sin(a1) * r,
+								 th, col, a);
+		}
+	}
+
+	// Where the view centre actually is, accounting for a status bar eating
+	// the bottom of the screen.
+	ui static vector2 ViewCentre()
+	{
+		return (HUD_W * 0.5, (HUD_H * CSHSBS.GetStatusBarHeightRatio()) * 0.5);
+	}
+
+	override void RenderOverlay(RenderEvent e)
+	{
+		if(!csh_score_hud || !csh_score_enabled) return;
+		if(automapactive) return;
+
+		let sc = CSH_ScoreHandler.Get();
+		if(!sc || !e.Camera) return;
+
+		int pnum = e.Camera.PlayerNumber();
+		if(pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		let ps = sc.GetScore(pnum);
+		if(!ps) return;
+
+		// The same generated face the callouts use, so the HUD belongs to the
+		// same design rather than sitting in stock BIGFONT beside it.
+		Font big = CSH_Art.Arcade();
+		Font small = big;
+		if(!big) return;
+
+		double scl = max(0.25, csh_score_hudscale);
+
+		bool showCombo = (csh_combo_enabled && ps.combo > 0);
+		bool showBest  = (sc.mapHighScore > 0);
+
+		// ------------------------------------------------- block geometry
+		// Measured up front so the backing panel can be sized to fit.
+		double lineScore = 76.0 * scl;
+		double lineGain  = 30.0 * scl;
+		double lineRank  = 62.0 * scl;
+		double lineBest  = 30.0 * scl;
+		double lineMult  = 58.0 * scl;
+		double lineChain = 28.0 * scl;
+		double lineMeter = 22.0 * scl;
+
+		double blockW = 250.0 * scl;
+		double blockH = lineScore + lineGain + lineRank
+					  + (showBest ? lineBest : 0)
+					  + (showCombo ? (lineMult + lineChain + lineMeter) : 0);
+
+		int corner = clamp(csh_score_hudpos, 0, 3);
+		bool right = (corner == 0 || corner == 2);
+		bool bottom = (corner == 2 || corner == 3);
+
+		double margin = 30.0;
+		double x = right ? (HUD_W - margin) : margin;
+		double y = bottom ? (HUD_H - margin - blockH) : margin;
+
+		// ------------------------------------------------- backing panel
+		if(csh_score_hudpanel)
+		{
+			double pad = 14.0 * scl;
+			double px = right ? (x - blockW) : x;
+
+			Bar((px - pad, y - pad), (blockW + pad * 2, blockH + pad * 2),
+				0xFF000000, 0.42);
+
+			// A thin edge on the inboard side reads as a panel rather than a
+			// smudge, without boxing the whole thing in.
+			double ex = right ? (px - pad) : (px + blockW + pad - 3.0 * scl);
+			Bar((ex, y - pad), (3.0 * scl, blockH + pad * 2), 0xFFFFC000, 0.55);
+		}
+
+		// ---------------------------------------------------------- score
+		int shown = int(floor(ps.displayScore + 0.5));
+
+		double punch = clamp(ps.scorePunch, 0.0, 1.0);
+		double sscale = 2.3 * scl * (1.0 + 0.20 * punch);
+		int scol = (punch > 0.55) ? Font.CR_WHITE : Font.CR_GOLD;
+
+		Label(big, String.Format("%d", shown), (x, y), scol, 1.0, sscale,
+			  right, 3);
+
+		y += lineScore;
+
+		// The amount just gained, rising away under the score.
+		if(ps.lastGain > 0)
+		{
+			int age = level.maptime - ps.lastGainTic;
+			if(age >= 0 && age < 30)
+			{
+				double f = age / 30.0;
+
+				Label(small, String.Format("+%d", ps.lastGain),
+					  (x, y - (f * 14.0 * scl)),
+					  Font.CR_YELLOW, 1.0 - f, 1.05 * scl, right, 2);
+			}
+		}
+
+		y += lineGain;
+
+		// ----------------------------------------------------- live grade
+		String rank = CSH_ScoreHandler.RankFor(ps.score, sc.mapPar);
+		int rcol = CSH_ScoreHandler.RankColor(rank);
+		double rscale = 1.5 * scl;
+
+		if(ps.rankFlash > 0)
+		{
+			double f = ps.rankFlash / 40.0;
+			rscale *= 1.0 + (0.4 * f);
+			if((ps.rankFlash / 3) % 2 == 0) rcol = Font.CR_WHITE;
+		}
+
+		// One string, so the word and the letter can never collide.
+		Label(big, "RANK " .. rank, (x, y), rcol, 1.0, rscale, right, 3);
+
+		y += lineRank;
+
+		// ---------------------------------------------------- best on file
+		if(showBest)
+		{
+			Label(small, String.Format("BEST %d", sc.mapHighScore), (x, y),
+				  Font.CR_GRAY, 1.0, 0.95 * scl, right, 2);
+
+			y += lineBest;
+		}
+
+		// ----------------------------------------------- chain multiplier
+		if(showCombo)
+		{
+			int m = CSH_ScoreHandler.ComboMult(ps.combo);
+
+			int ccol = Font.CR_WHITE;
+			if(m >= 8)      ccol = Font.CR_FIRE;
+			else if(m >= 6) ccol = Font.CR_RED;
+			else if(m >= 4) ccol = Font.CR_ORANGE;
+			else if(m >= 3) ccol = Font.CR_GOLD;
+			else if(m >= 2) ccol = Font.CR_GREEN;
+
+			double mscale = 1.9 * scl;
+
+			if(ps.multFlash > 0)
+			{
+				double f = ps.multFlash / 14.0;
+				mscale *= 1.0 + (0.45 * f);
+				if((ps.multFlash / 2) % 2 == 0) ccol = Font.CR_WHITE;
+			}
+
+			Label(big, String.Format("x%d", m), (x, y), ccol, 1.0, mscale,
+				  right, 3);
+
+			y += lineMult;
+
+			Label(small, String.Format("%d CHAIN", ps.combo), (x, y),
+				  ccol, 1.0, 0.95 * scl, right, 2);
+
+			y += lineChain;
+
+			// Decay meter. The chain window is short by design, so this is the
+			// part the player actually watches.
+			double frac = 0.0;
+			if(csh_combo_window > 0)
+				frac = clamp(ps.comboTimer / double(csh_combo_window), 0.0, 1.0);
+
+			double barW = blockW;
+			double barH = 13.0 * scl;
+			double bx = right ? (x - barW) : x;
+
+			// Outline, trough, then fill - so it reads against any background.
+			Bar((bx - 2, y - 2), (barW + 4, barH + 4), 0xFF000000, 0.9);
+			Bar((bx, y), (barW, barH), 0xFF303030, 0.95);
+
+			if(frac > 0)
+			{
+				// Runs hot as it empties, so losing a big chain registers in
+				// peripheral vision.
+				Color fillc = (frac < 0.3) ? 0xFFFF3020
+							: (frac < 0.6) ? 0xFFFFC000 : 0xFFFFFFFF;
+
+				Bar((bx, y), (barW * frac, barH), fillc, 1.0);
+			}
+		}
+	}
+}

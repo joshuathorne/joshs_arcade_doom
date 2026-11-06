@@ -1,0 +1,66 @@
+class csh_Delayer : inventory
+	{
+	property lifeSpan: lifeSpan; int lifeSpan;
+	
+	int age;
+	
+	default
+		{
+		csh_Delayer.lifeSpan 0;
+		inventory.MaxAmount 1;
+		}
+	
+	override void DoEffect()
+		{
+		super.DoEffect();
+		
+		age--;
+		
+		if(age <= 0)
+			self.DepleteOrDestroy();
+		}
+	
+	override void AttachToOwner(actor other)
+		{
+		super.AttachToOwner(other);
+		
+		age = lifespan;
+		}
+	
+	override bool HandlePickup(inventory item)
+		{
+		age = lifespan;
+		
+		return super.HandlePickup(item);
+		}
+	}
+	
+class csh_CriticalDelayer : csh_Delayer 
+	{
+	default
+		{
+		csh_Delayer.lifeSpan 15;
+		inventory.MaxAmount 3;
+		}
+	}
+	
+class csh_HeadshotDelayer : csh_Delayer 
+	{
+	default
+		{
+		csh_Delayer.lifeSpan 2;
+		}
+	}
+	
+class csh_JustAttacked : csh_HeadshotDelayer { }
+
+class csh_JustStunned : csh_JustAttacked { }	
+
+class csh_Hitmarker : csh_Delayer // maybe for 1.9
+	{
+	default
+		{
+		csh_Delayer.lifeSpan 10;
+		inventory.MaxAmount 2;
+		}
+	}

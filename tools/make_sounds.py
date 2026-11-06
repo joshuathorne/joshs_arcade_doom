@@ -1,0 +1,272 @@
+"""
+Generates the arcade sound effects for Arcade Doom 1.3.
+
+The mod shipped with exactly two sounds - a headshot voice clip and a ding -
+which meant every new shot state had to borrow one of them. These are
+synthesised from scratch (stdlib only, no samples) in a chiptune register that
+sits on top of Doom's and Project Brutality's much heavier weapon audio without
+fighting it: short, bright, square-wave stings that cut through rather than
+add weight.
+
+Everything is 16-bit mono 44.1kHz WAV, which GZDoom loads natively.
+"""
+import os, math, struct, wave, random
+
+RATE = 44100
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sounds", "arcade")
+
+random.seed(0xA2CADE)   # deterministic noise, so rebuilds are identical
+
+
+# ---------------------------------------------------------------- primitives
+def silence(dur):
+    return [0.0] * int(RATE * dur)
+
+
+def osc(freq, dur, kind="square", duty=0.5, detune=0.0):
+    """One oscillator. Square by default - the arcade staple."""
+    n = int(RATE * dur)
+    out = [0.0] * n
+    ph = 0.0
+    for i in range(n):
+        f = freq * (1.0 + detune * i / max(1, n))
+        ph += f / RATE
+        p = ph % 1.0
+        if kind == "square":
+            v = 1.0 if p < duty else -1.0
+        elif kind == "saw":
+            v = 2.0 * p - 1.0
+        elif kind == "tri":
+            v = 4.0 * abs(p - 0.5) - 1.0
+        elif kind == "sine":
+            v = math.sin(2.0 * math.pi * p)
+        else:
+            v = random.uniform(-1.0, 1.0)
+        out[i] = v
+    return out
+
+
+def sweep(f0, f1, dur, kind="square", duty=0.5):
+    """Pitch glide, linear in frequency."""
+    n = int(RATE * dur)
+    out = [0.0] * n
+    ph = 0.0
+    for i in range(n):
+        f = f0 + (f1 - f0) * (i / max(1, n))
+        ph += f / RATE
+        p = ph % 1.0
+        if kind == "square":
+            v = 1.0 if p < duty else -1.0
+        elif kind == "saw":
+            v = 2.0 * p - 1.0
+        elif kind == "sine":
+            v = math.sin(2.0 * math.pi * p)
+        else:
+            v = random.uniform(-1.0, 1.0)
+        out[i] = v
+    return out
+
+
+def noise(dur):
+    return [random.uniform(-1.0, 1.0) for _ in range(int(RATE * dur))]
+
+
+def env(buf, a=0.002, d=0.05, s=0.6, r=0.08):
+    """ADSR, lengths in seconds. Sustain is a level, not a time."""
+    n = len(buf)
+    ai, di, ri = int(RATE * a), int(RATE * d), int(RATE * r)
+    out = [0.0] * n
+    for i in range(n):
+        if i < ai:
+            g = i / max(1, ai)
+        elif i < ai + di:
+            g = 1.0 - (1.0 - s) * ((i - ai) / max(1, di))
+        elif i > n - ri:
+            g = s * max(0.0, (n - i) / max(1, ri))
+        else:
+            g = s
+        out[i] = buf[i] * g
+    return out
+
+
+def decay(buf, power=3.0):
+    """Simple exponential-ish fall, for percussive hits."""
+    n = len(buf)
+    return [buf[i] * ((1.0 - i / n) ** power) for i in range(n)]
+
+
+def lowpass(buf, alpha=0.25):
+    out, prev = [0.0] * len(buf), 0.0
+    for i, v in enumerate(buf):
+        prev += alpha * (v - prev)
+        out[i] = prev
+    return out
+
+
+def mix(*bufs):
+    n = max(len(b) for b in bufs)
+    out = [0.0] * n
+    for b in bufs:
+        for i, v in enumerate(b):
+            out[i] += v
+    return out
+
+
+def cat(*bufs):
+    out = []
+    for b in bufs:
+        out.extend(b)
+    return out
+
+
+def gain(buf, g):
+    return [v * g for v in buf]
+
+
+def echo(buf, delay=0.07, feedback=0.35, taps=3):
+    out = list(buf) + [0.0] * int(RATE * delay * taps)
+    d = int(RATE * delay)
+    for t in range(1, taps + 1):
+        g = feedback ** t
+        for i, v in enumerate(buf):
+            j = i + d * t
+            if j < len(out):
+                out[j] += v * g
+    return out
+
+
+def arp(freqs, step, kind="square", duty=0.5, a=0.001, r=0.012):
+    """Ascending/descending note run - the core arcade sting."""
+    parts = []
+    for f in freqs:
+        parts.append(env(osc(f, step, kind, duty), a=a, d=step * 0.3, s=0.7, r=r))
+    return cat(*parts)
+
+
+def normalize(buf, peak=0.72):
+    m = max(abs(v) for v in buf) or 1.0
+    return [v * peak / m for v in buf]
+
+
+def write(name, buf):
+    buf = normalize(buf)
+    path = os.path.join(OUT, name + ".wav")
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(b"".join(
+            struct.pack("<h", int(max(-1.0, min(1.0, v)) * 32767)) for v in buf))
+    return path, len(buf) / RATE
+
+
+# ------------------------------------------------------------------- patches
+def s_hit():
+    """Hitmarker tick. Must be tiny - it plays on every single landed shot."""
+    return env(osc(1760, 0.035, "square", 0.25), a=0.001, d=0.01, s=0.3, r=0.02)
+
+
+def s_perfect():
+    """Bright four-note run up a major arpeggio, with a tail."""
+    return echo(arp([784, 1047, 1319, 1976], 0.045, duty=0.35),
+                delay=0.06, feedback=0.3, taps=2)
+
+
+def s_backstab():
+    """Downward stab - lower, dirtier, with a knife-ish noise transient."""
+    body = arp([880, 587, 392], 0.05, kind="saw", duty=0.5)
+    tick = gain(decay(lowpass(noise(0.05), 0.5), 4.0), 0.5)
+    return mix(body, tick)
+
+
+def s_overkill():
+    """Heavy: detuned low square stack plus a filtered noise blast."""
+    low = env(osc(110, 0.38, "square", 0.5, detune=-0.25), a=0.001, d=0.2, s=0.35, r=0.12)
+    low2 = env(osc(165, 0.38, "saw", detune=-0.2), a=0.001, d=0.2, s=0.25, r=0.12)
+    blast = gain(decay(lowpass(noise(0.3), 0.18), 2.2), 0.8)
+    top = arp([659, 523, 392], 0.055, kind="square", duty=0.3)
+    return mix(low, low2, blast, gain(top, 0.5))
+
+
+def s_airshot():
+    """Rising whoosh - filtered noise sweeping up under a pitch glide."""
+    air = gain(decay(lowpass(noise(0.3), 0.12), 1.2), 0.9)
+    gliss = env(sweep(440, 1568, 0.3, "square", 0.3), a=0.01, d=0.1, s=0.5, r=0.1)
+    return mix(air, gain(gliss, 0.7))
+
+
+def s_pointblank():
+    """Close-range thump. Low, short, no sparkle."""
+    body = env(sweep(220, 70, 0.17, "sine"), a=0.001, d=0.06, s=0.4, r=0.07)
+    snap = gain(decay(noise(0.05), 3.0), 0.45)
+    return mix(gain(body, 1.0), snap)
+
+
+def s_longshot():
+    """Distant ping with repeats, to sell the range."""
+    ping = env(osc(1319, 0.07, "sine"), a=0.002, d=0.03, s=0.5, r=0.04)
+    return echo(ping, delay=0.11, feedback=0.5, taps=4)
+
+
+def s_revenge():
+    """Two hard low stabs."""
+    one = env(osc(196, 0.09, "saw"), a=0.001, d=0.04, s=0.5, r=0.04)
+    two = env(osc(147, 0.14, "saw"), a=0.001, d=0.06, s=0.5, r=0.07)
+    return cat(gain(one, 0.9), silence(0.02), two)
+
+
+def s_combo(step):
+    """
+    Chain tier-up. One patch per tier, each a rung higher, so climbing the
+    chain is audible without looking at the HUD.
+    """
+    base = [392, 523, 659, 784, 1047][step]
+    notes = [base, base * 1.26, base * 1.5]
+    return echo(arp(notes, 0.04, duty=0.3), delay=0.05, feedback=0.25, taps=2)
+
+
+def s_combobreak():
+    """Chain lost. Downward, dull."""
+    return env(sweep(523, 131, 0.26, "square", 0.5), a=0.003, d=0.1, s=0.45, r=0.1)
+
+
+def s_rank():
+    """End-of-map grade fanfare."""
+    return echo(arp([523, 659, 784, 1047, 1319], 0.07, duty=0.4),
+                delay=0.09, feedback=0.35, taps=3)
+
+
+PATCHES = [
+    ("arcade_hit",        s_hit),
+    ("arcade_perfect",    s_perfect),
+    ("arcade_backstab",   s_backstab),
+    ("arcade_overkill",   s_overkill),
+    ("arcade_airshot",    s_airshot),
+    ("arcade_pointblank", s_pointblank),
+    ("arcade_longshot",   s_longshot),
+    ("arcade_revenge",    s_revenge),
+    ("arcade_combobreak", s_combobreak),
+    ("arcade_rank",       s_rank),
+]
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    total = 0.0
+
+    for name, fn in PATCHES:
+        p, dur = write(name, fn())
+        print("%-22s %5.2fs" % (name, dur))
+        total += dur
+
+    for i in range(5):
+        p, dur = write("arcade_combo%d" % (i + 1), s_combo(i))
+        print("%-22s %5.2fs" % ("arcade_combo%d" % (i + 1), dur))
+        total += dur
+
+    print("%d sounds, %.2fs total, written to %s"
+          % (len(PATCHES) + 5, total, os.path.normpath(OUT)))
+
+
+if __name__ == "__main__":
+    main()

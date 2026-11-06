@@ -1,0 +1,25 @@
+// Original two sounds.
+criticalshots/arcade/headhshot 	"sounds/arcade/arcade_headshot.ogg"
+criticalshots/arcade/ding    	"sounds/arcade/arcade_ding.ogg"
+
+// 1.3 arcade set. Synthesised chiptune stings - deliberately bright and short
+// so they cut through Doom's and Project Brutality's heavier weapon audio
+// instead of adding weight to it. See tools/make_sounds.py.
+csh/hit							"sounds/arcade/arcade_hit.wav"
+csh/perfect						"sounds/arcade/arcade_perfect.wav"
+csh/backstab					"sounds/arcade/arcade_backstab.wav"
+csh/overkill					"sounds/arcade/arcade_overkill.wav"
+csh/airshot						"sounds/arcade/arcade_airshot.wav"
+csh/pointblank					"sounds/arcade/arcade_pointblank.wav"
+csh/longshot					"sounds/arcade/arcade_longshot.wav"
+csh/revenge						"sounds/arcade/arcade_revenge.wav"
+
+// Chain tier-ups, one rung higher each, so climbing a combo is audible.
+csh/combo1						"sounds/arcade/arcade_combo1.wav"
+csh/combo2						"sounds/arcade/arcade_combo2.wav"
+csh/combo3						"sounds/arcade/arcade_combo3.wav"
+csh/combo4						"sounds/arcade/arcade_combo4.wav"
+csh/combo5						"sounds/arcade/arcade_combo5.wav"
+csh/combobreak					"sounds/arcade/arcade_combobreak.wav"
+
+csh/rank						"sounds/arcade/arcade_rank.wav"

@@ -1,0 +1,244 @@
+AddOptionMenu "OptionsMenu"
+	{
+    StaticText ""
+    Submenu "Arcade Doom Menu", "csh_Menu"
+	}
+
+OptionMenu "csh_Menu"
+	{
+	Title "Arcade Doom menu"
+
+	Submenu "Critical Hits", "csh_Criticals"
+	Submenu "Headshots", "csh_Headshots"
+	Submenu "Backstabs", "csh_Backstabs"
+	StaticText " "
+	Submenu "Situational Shots", "csh_Situational"
+	Submenu "Scoring & Combo", "csh_Scoring"
+	Submenu "Score HUD", "csh_ScoreHUD"
+	Submenu "Presentation", "csh_Presentation"
+	StaticText " "
+	Submenu "Records", "csh_Records"
+	Submenu "Hit Zone Tuning", "csh_Tuning"
+	}
+
+OptionMenu "csh_Criticals"
+	{
+	Title "Critical Hit Settings"
+
+	option "Critical Hit Enabled?", 		"csh_critical_enabled",		"YesNo"
+	StaticText " "
+	Slider "Damage Multiplier",				"csh_critical_factor",			1, 10, 0.1, 1, 	"csh_critical_enabled"
+	Slider "Stunned Damage Multiplier",		"csh_critical_factor_r",		1, 10, 0.1, 1, 	"csh_critical_enabled"
+	StaticText " "
+	option "Critical Hit Sound",			"csh_critical_sound",		"soundeffects", 	"csh_critical_enabled"
+	slider "Critical Hit Volume",			"csh_critical_vol",			0.0, 1.0, 0.1, 1, 	"csh_critical_enabled"
+	option "Critical Hit Visual FX", 		"csh_critical_effect",		"visualEffects",	"csh_critical_enabled"
+	StaticText " "
+	Slider "Counter Window (tics)",			"csh_critical_window",		2, 60, 1, 0,	"csh_critical_enabled"
+	StaticText "How long after a monster starts an attack you can still counter it.", "gold"
+	StaticText "Vanilla windups are short; Project Brutality's are much longer, so", "gold"
+	StaticText "raise this if counters feel impossible to land.", "gold"
+	StaticText " "
+	Slider "Stagger Duration (tics)",		"csh_critical_stuntime",	5, 140, 5, 0,	"csh_critical_enabled"
+	StaticText " "
+	option "Perfect Counters?",				"csh_perfect_enabled",		"YesNo",			"csh_critical_enabled"
+	StaticText "A counter landed in the first few tics scores higher and hits harder.", "gold"
+	Slider "Perfect Bonus Multiplier",		"csh_perfect_bonus",		1, 4, 0.1, 1,	"csh_perfect_enabled"
+	Slider "Perfect Window (tics)",			"csh_perfect_window",		1, 20, 1, 0,	"csh_perfect_enabled"
+	StaticText " "
+	option "Prevent Fast Crits?",			"csh_critical_anticheese",	"YesNo", 			"csh_critical_enabled"
+	staticText "Enables a check to prevent rapid fire weapon spam-hitting crits.", "gold"
+	StaticText " "
+	option "Prevent Damage Stacking?",		"csh_critical_dontmultiply","YesNo", 			"csh_critical_enabled"
+	StaticText "Prevents Headshots & Backstabs being multiplied by the Stunned Damage Multiplier.", "gold"
+	}
+
+OptionMenu "csh_Headshots"
+	{
+	Title "Headshot Settings"
+
+	option "Headshot Enabled?", 			"csh_headshot_enabled",		"YesNo"
+
+	option "Headshot Gibs?",				"csh_headshot_gibs",		"GibsOptions", 		"csh_headshot_enabled"
+	StaticText " "
+	Slider "Hitscan Damage Multiplier",		"csh_headshot_factor_h",	1, 10, 0.1, 1, "csh_headshot_enabled"
+	Slider "Projectile Damage  Multiplier",	"csh_headshot_factor_p",	1, 10, 0.1, 1, "csh_headshot_enabled"
+	StaticText " "
+	option "Headshot Sound",				"csh_headshot_sound",		"soundeffects",		"csh_headshot_enabled"
+	slider "Headshot Volume",				"csh_headshot_vol",			0.0, 1.0, 0.1, 1,	"csh_headshot_enabled"
+	option "Headshot Visual FX?", 			"csh_headshot_effect",		"visualEffects", 	"csh_headshot_enabled"
+	staticText " "
+	slider "Reduce Stacked Headshots?",	"csh_headshot_stackfactor",	0, 1, 0.1, 2,  	"csh_headshot_enabled"
+	staticText "Reduces the damage from multi-shot weapons.", "gold"
+	StaticText " "
+	option "Ignore Explosion Splash?",		"csh_headshot_nosplash",	"YesNo",			"csh_headshot_enabled"
+	StaticText "Splash damage uses the blast centre as the hit point, so without", "gold"
+	StaticText "this one rocket can headshot everything caught in it.", "gold"
+	}
+
+OptionMenu "csh_Backstabs"
+	{
+	Title "Backstab Settings"
+
+	option "Backstab Enabled?", 			"csh_backstab_enabled",		"YesNo"
+	StaticText " "
+	option "Backstab Gibs?",				"csh_backstab_gibs",		"GibsOptions", 		"csh_backstab_enabled"
+	Slider "Backstab Factor",				"csh_backstab_factor",		1, 10, 0.1, 1, 	"csh_backstab_enabled"
+	StaticText " "
+	option "Backstab Sound",				"csh_backstab_sound",		"soundeffects",	 	"csh_backstab_enabled"
+	slider "Backstab Volume",				"csh_backstab_vol",			0.0, 1.0, 0.1, 1, 	"csh_backstab_enabled"
+	option "Backstab Visual FX?", 			"csh_backstab_effect",		"visualEffects",	"csh_backstab_enabled"
+	}
+
+OptionMenu "csh_Situational"
+	{
+	Title "Situational Shots"
+
+	StaticText "Extra shot states beyond crits, headshots and backstabs.", "gold"
+	StaticText " "
+	option "Airshots?",					"csh_airshot_enabled",		"YesNo"
+	StaticText "Hitting a monster that is off the ground - launched, falling or jumping.", "gold"
+	Slider "Airshot Multiplier",			"csh_airshot_factor",		1, 4, 0.1, 1,	"csh_airshot_enabled"
+	Slider "Minimum Height",				"csh_airshot_minheight",	4, 128, 4, 0,	"csh_airshot_enabled"
+	StaticText " "
+	option "Range Shots?",					"csh_range_enabled",		"YesNo"
+	StaticText " "
+	Slider "Point Blank Range",				"csh_pointblank_range",		16, 320, 16, 0,	"csh_range_enabled"
+	Slider "Point Blank Multiplier",		"csh_pointblank_factor",	1, 3, 0.05, 2,	"csh_range_enabled"
+	StaticText " "
+	Slider "Long Shot Range",				"csh_longshot_range",		256, 3000, 64, 0, "csh_range_enabled"
+	Slider "Long Shot Multiplier",			"csh_longshot_factor",		1, 3, 0.05, 2,	"csh_range_enabled"
+	StaticText " "
+	option "Overkill?",					"csh_overkill_enabled",		"YesNo"
+	StaticText "Dealing far more damage than the monster had health left.", "gold"
+	Slider "Overkill Threshold",			"csh_overkill_threshold",	0.1, 2.0, 0.1, 1, "csh_overkill_enabled"
+	StaticText " "
+	option "Revenge Kills?",				"csh_revenge_enabled",		"YesNo"
+	StaticText "Hitting back at whatever just hurt you.", "gold"
+	Slider "Revenge Window (tics)",			"csh_revenge_window",		35, 1050, 35, 0, "csh_revenge_enabled"
+	StaticText " "
+	Slider "Max Combined Multiplier",		"csh_damage_maxmult",		1, 30, 0.5, 1
+	StaticText "Ceiling on the multipliers from all shot states stacked together.", "gold"
+	}
+
+OptionMenu "csh_Scoring"
+	{
+	Title "Scoring & Combo"
+
+	option "Scoring Enabled?",				"csh_score_enabled",		"YesNo"
+	StaticText " "
+	option "Combo Multiplier?",			"csh_combo_enabled",		"YesNo",			"csh_score_enabled"
+	Slider "Chain Window (tics)",			"csh_combo_window",			10, 210, 5, 0,	"csh_combo_enabled"
+	StaticText "How long a chain survives between scoring hits. 35 tics is one", "gold"
+	StaticText "second - the default of 50 is deliberately tight.", "gold"
+	StaticText " "
+	option "Break Chain On Damage?",		"csh_combo_breakondamage",	"YesNo",			"csh_combo_enabled"
+	StaticText " "
+	option "Callout Text?",				"csh_score_callouts",		"YesNo",			"csh_score_enabled"
+	option "Floating Score Numbers?",		"csh_score_floaters",		"YesNo",			"csh_score_enabled"
+	}
+
+OptionMenu "csh_ScoreHUD"
+	{
+	Title "Score HUD"
+
+	option "Show Score HUD?",				"csh_score_hud",			"YesNo"
+	option "HUD Corner",					"csh_score_hudpos",			"cshHudPos",		"csh_score_hud"
+	Slider "HUD Scale",						"csh_score_hudscale",		0.5, 3.0, 0.05, 2,	"csh_score_hud"
+	option "Backing Panel?",				"csh_score_hudpanel",		"YesNo",			"csh_score_hud"
+	StaticText "Dims the area behind the block so it reads on bright floors.", "gold"
+	StaticText " "
+	StaticText "Callout position, in a 1920x1080 space.", "gold"
+	Slider "Callout X",						"csh_callout_x",			0, 1920, 20, 0
+	Slider "Callout Y",						"csh_callout_y",			0, 1080, 20, 0
+	}
+
+OptionMenu "csh_Records"
+	{
+	Title "Records"
+
+	StaticText "Records are written to your config at the end of each map,", "gold"
+	StaticText "so they survive between sessions.", "gold"
+	StaticText " "
+	Command "Print Records To Console", "netevent csh_stats"
+	StaticText " "
+	SafeCommand "Clear All Records", "netevent csh_reset"
+	}
+
+OptionMenu "csh_Tuning"
+	{
+	Title "Hit Zone Tuning"
+
+	StaticText "Head zones are sized per monster. These adjust every zone at once.", "gold"
+	StaticText " "
+	Slider "Head Zone Width",				"csh_headshot_radius",		0.2, 2.0, 0.05, 2
+	StaticText "How far from the centre line a head hit may land. Lower is stricter.", "gold"
+	StaticText " "
+	Slider "Head Zone Height Bias",			"csh_headshot_zbias",		-0.3, 0.3, 0.01, 2
+	StaticText "Shifts head zones up or down the body. GZDoom 4.13+ changed how", "gold"
+	StaticText "monster sprites scale against their hitboxes, which Project Brutality", "gold"
+	StaticText "warns about on startup - if the visible head and the zone disagree,", "gold"
+	StaticText "nudge this until headshots land where you are aiming.", "gold"
+	StaticText " "
+	option "Print Hit Zones To Console?",	"csh_debug_hitzones",		"YesNo"
+	StaticText "Diagnostic. Prints the height and radius fraction of every hit so", "gold"
+	StaticText "you can calibrate the two sliders above. Very noisy.", "gold"
+	}
+
+OptionMenu "csh_Presentation"
+	{
+	Title "Presentation"
+
+	StaticText "Callout art, stings, multiplier pops and hitmarkers.", "gold"
+	StaticText " "
+	option "Callout Graphics?",			"csh_score_callouts",		"YesNo"
+	Slider "Shot Sting Volume",				"csh_sting_vol",			0.0, 1.0, 0.05, 2
+	StaticText " "
+	Slider "Indicator Scatter",				"csh_callout_jitter",		0.0, 2.5, 0.1, 1
+	StaticText "Spreads callouts and score numbers around their anchor so rapid", "gold"
+	StaticText "hits do not stack on the same pixel. 0 pins them in place.", "gold"
+	StaticText " "
+	option "Multiplier Pop?",				"csh_multpop_enabled",		"YesNo"
+	StaticText "Slams the new chain multiplier on screen when a tier is crossed.", "gold"
+	StaticText " "
+	option "Rank-Up Fanfare?",				"csh_rank_sting",			"YesNo"
+	StaticText " "
+	option "Hitmarkers?",					"csh_hitmarker_enabled",	"YesNo"
+	StaticText "Crosshair marker on every landed shot. Turns gold on a kill.", "gold"
+	option "Hitmarker Sound?",				"csh_hitmarker_sound",		"YesNo",	"csh_hitmarker_enabled"
+	Slider "Hitmarker Volume",				"csh_hitmarker_vol",		0.0, 1.0, 0.05, 2, "csh_hitmarker_sound"
+	StaticText " "
+	option "Floating Score Numbers?",		"csh_score_floaters",		"YesNo"
+	}
+
+optionValue "GibsOptions"
+	{
+	0, "Default"
+	1, "Always"
+	2, "Never"
+	}
+
+optionValue "soundeffects"
+	{
+	0, "None"
+	1, "HeadShot Voice"
+	2, "Ding"
+	}
+
+optionValue "visualEffects"
+{
+	1, "Small Bloody Splatter"
+	2, "Large Bloody Splatter"
+	3, "Sharp Blue Flash"
+	4, "Small Round Red Flash"
+	5, "Large Round Blue/Red Flash"
+	6, "Blood Splat"
+}
+
+optionValue "cshHudPos"
+{
+	0, "Top Right"
+	1, "Top Left"
+	2, "Bottom Right"
+	3, "Bottom Left"
+}

@@ -1,0 +1,414 @@
+class csh_Brain : inventory
+{
+	mixin csh_Info;
+
+	void PlayVisualEffect(uint effectID, vector3 pos)
+	{
+		switch(effectID)
+		{
+			// None
+			//case 0: break;
+
+			// Small Bloody Splatter
+			case 1: Actor.Spawn("csh_visual_SmallBloodSplatter", pos); break;
+
+			// Large Bloody Splatter
+			case 2: Actor.Spawn("csh_visual_LargeBloodSplatter", pos); break;
+
+			// Sharp Blue Flash
+			case 3: Actor.Spawn("csh_visual_SharpBlueFlash", pos); break;
+
+			// Small Round Red Flash
+			case 4: Actor.Spawn("csh_visual_RoundRedFlash", pos); break;
+
+			// Large Round Blue/Red Flash
+			case 5: Actor.Spawn("csh_visual_RoundBlueRedFlash", pos); break;
+
+			// Blood Splat
+			case 6: Actor.Spawn("csh_visual_BloodSplat", pos); break;
+
+			// Unknown effect
+			default: break;
+		}
+	}
+
+	// The sound indices are server cvars and nothing stops a console from
+	// putting one out of range. The stock code indexed csh_sounds directly,
+	// which would abort the VM on a bad value.
+	void PlaySafeSound(Actor src, int idx, int chan, double vol)
+	{
+		if(!src) return;
+		if(idx <= 0 || idx >= csh_sounds.Size()) return;
+
+		src.A_StartSound(csh_sounds[idx], chan, 0, vol);
+	}
+
+	// Pick the sound and volume that belong to the loudest state on a shot.
+	// Headshot, Critical and Backstab keep their configurable original sounds;
+	// every state added in 1.3 has its own generated sting.
+	void AnnounceSound(Actor src, int topState)
+	{
+		if(!src) return;
+
+		switch(topState)
+		{
+			case CSH_HEADSHOT:
+				PlaySafeSound(src, csh_headshot_sound, 100, csh_headshot_vol);
+				return;
+
+			case CSH_CRITICAL:
+				PlaySafeSound(src, csh_critical_sound, 99, csh_critical_vol);
+				return;
+
+			case CSH_BACKSTAB:
+				// Backstab has art and a sting now, but the original
+				// configurable sound still leads if the user picked one.
+				PlaySafeSound(src, csh_backstab_sound, 101, csh_backstab_vol);
+				break;
+		}
+
+		Sound sting = CSH_ShotStates.GetSting(topState);
+		if(sting != "") src.A_StartSound(sting, 102, 0, csh_sting_vol);
+	}
+
+	override void ModifyDamage(int damage, Name damageType, out int newdamage, bool passive, Actor inflictor, Actor source, int flags)
+	{
+		if(!passive) return;
+
+		Actor monster = owner;
+		if(!inflictor || !monster || !source) return;
+		if(!(source is "PlayerPawn")) return;
+
+		// Our own synthesised damage types must never re-enter.
+		if(damageType == 'critical' || damageType == 'headshot' ||
+		   damageType == 'backstab') return;
+
+		// A single shot can satisfy several states at once. The stock mod ran
+		// three independent branches that each assigned newDamage from the
+		// original damage, so whichever branch happened to run last discarded
+		// the others - a critical headshot was worth exactly a headshot.
+		// States are collected into a bitmask and the multipliers accumulate.
+		int shotFlags = 0;
+		double mult = 1.0;
+
+		CSH_HitInfo hit;
+		CSH_HitLocation.Resolve(monster, inflictor, source, flags, hit);
+		hit.dist = source.Distance3D(monster);
+
+		if(csh_debug_hitzones)
+		{
+			if(hit.unresolved)
+			{
+				// Worth calling out loudly: a weapon on this path can never
+				// land a headshot, and that is the weapon's fault, not the
+				// aim's. Puffs must exist for at least one tic.
+				Console.Printf("\cgcsh: %s NO HIT POINT\c- (inflictor is the shooter - weapon has no puff)",
+							   monster.GetClassName());
+			}
+			else
+			{
+				Console.Printf("csh: %s h=%.2f r=%.2f head=%d air=%d d=%.0f",
+							   monster.GetClassName(), hit.heightFrac,
+							   hit.radialFrac, hit.isHead, hit.airborne, hit.dist);
+			}
+		}
+
+		// ------------------------------------------------- critical / counter
+		// Landing a hit inside a monster's attack windup staggers it. This is
+		// the stock "critical", which is really a counter mechanic.
+		if(csh_critical_enabled)
+		{
+			let info = csh_critController(monster.FindInventory("csh_critController"));
+			if(csh_critical_anticheese) monster.GiveInventory("csh_CriticalDelayer", 1);
+
+			if(info && !info.isStunned && info.canStun &&
+			   monster.CountInv("csh_CriticalDelayer") <= 2)
+			{
+				bool perfect = csh_perfect_enabled && info.IsPerfectWindow();
+
+				info.initStun();
+
+				// initStun pushes the owner into a new state, which can destroy
+				// it outright - this guard is the 1.2 revenant crash fix and
+				// must stay.
+				if(!owner) return;
+
+				monster.GiveInventory("csh_JustStunned", 1);
+
+				shotFlags |= CSH_CRITICAL;
+				mult *= csh_critical_factor;
+
+				if(perfect)
+				{
+					shotFlags |= CSH_PERFECT;
+					mult *= csh_perfect_bonus;
+				}
+
+				if(csh_critical_effect)
+				{
+					vector3 offs = (0, 0, monster.height * 0.5);
+					PlayVisualEffect(csh_critical_effect,
+									 level.vec3offset(monster.pos, offs));
+				}
+			}
+		}
+
+		// ------------------------------------------------------------ headshot
+		if(csh_headshot_enabled && hit.isHead)
+		{
+			// DMG_INFLICTOR_IS_PUFF is the direct test for a hitscan hit. The
+			// stock code used DMG_PLAYERATTACK, which happens to agree here
+			// because P_LineAttack only sets it for player hitscans, but this
+			// says what it means.
+			double factor = (flags & DMG_INFLICTOR_IS_PUFF)
+							? csh_headshot_factor_h : csh_headshot_factor_p;
+			factor *= hit.headScale;
+
+			// Multi-pellet weapons land several hitscans in the same tic;
+			// without this a shotgun to the face multiplies once per pellet.
+			if(monster.CountInv("csh_HeadshotDelayer"))
+				factor = max(factor * csh_headshot_stackfactor, 1.0);
+
+			monster.GiveInventory("csh_HeadshotDelayer", 1);
+			monster.GiveInventory("csh_JustAttacked", 1);
+
+			shotFlags |= CSH_HEADSHOT;
+			mult *= factor;
+
+			if(csh_headshot_effect)
+			{
+				vector3 offs = (0, 0, monster.height * 0.8);
+				PlayVisualEffect(csh_headshot_effect,
+								 level.vec3offset(monster.pos, offs));
+			}
+		}
+
+		// ------------------------------------------------------------ backstab
+		if(csh_backstab_enabled && !inflictor.bMISSILE &&
+		   checkBackstab(monster.GetClass()))
+		{
+			// A PlayerPawn need not be player-controlled, and a pawn can be
+			// between weapons. The stock code dereferenced ReadyWeapon
+			// unconditionally, which is a VM abort waiting to happen.
+			Weapon weap = source.player ? source.player.ReadyWeapon : null;
+
+			if(weap && !checkPlayerWeaponIgnore(weap.GetClass()))
+			{
+				String type = String.Format("%s", damageType);
+
+				bool melee = weap.bMELEEWEAPON ||
+							 checkPlayerWeapon(weap.GetClass()) ||
+							 damageType == 'melee' || damageType == 'blade' ||
+							 type.IndexOf("Melee") != -1 ||
+							 type.IndexOf("melee") != -1;
+
+				// Behind the target: facing the same way it faces, and standing
+				// on its back rather than merely aligned with it. The stock
+				// test also required the angle difference to be strictly above
+				// zero, which threw away the perfectly-aligned case - the most
+				// ideal backstab there is.
+				double facing = source.AbsAngle(source.angle, monster.angle);
+				double behind = monster.AbsAngle(monster.angle,
+												 monster.AngleTo(source));
+
+				if(melee && facing < backstab_threshold && behind > 90.0)
+				{
+					shotFlags |= CSH_BACKSTAB;
+					mult *= csh_backstab_factor;
+					monster.GiveInventory("csh_JustAttacked", 1);
+
+					if(csh_backstab_effect)
+					{
+						vector3 offs = (0, 0, monster.height * 0.5);
+						PlayVisualEffect(csh_backstab_effect,
+										 level.vec3offset(monster.pos, offs));
+					}
+				}
+			}
+		}
+
+		// --------------------------------------------------------- situational
+		if(csh_airshot_enabled && hit.airborne)
+		{
+			shotFlags |= CSH_AIRSHOT;
+			mult *= csh_airshot_factor;
+		}
+
+		if(csh_range_enabled)
+		{
+			if(hit.dist <= csh_pointblank_range)
+			{
+				shotFlags |= CSH_POINTBLANK;
+				mult *= csh_pointblank_factor;
+			}
+			else if(hit.dist >= csh_longshot_range)
+			{
+				shotFlags |= CSH_LONGSHOT;
+				mult *= csh_longshot_factor;
+			}
+		}
+
+		let sc = CSH_ScoreHandler.Get();
+		int pnum = source.PlayerNumber();
+
+		if(sc && pnum >= 0 && sc.IsRevengeTarget(pnum, monster))
+			shotFlags |= CSH_REVENGE;
+
+		// ----------------------------------------------------------- hitmarker
+		// Fires on every landed shot, state or not, so plain hits still read.
+		// Multi-pellet weapons land several hitscans in one tic, so the stock
+		// csh_Hitmarker delayer (which already existed, unused) dedupes them
+		// down to one marker per burst.
+		if(csh_hitmarker_enabled && damage > 0 && !monster.CountInv("csh_Hitmarker"))
+		{
+			monster.GiveInventory("csh_Hitmarker", 1);
+			CSH_Feedback.Hitmarker(source, damage >= monster.health);
+		}
+
+		// ------------------------------------------------------------- compose
+		if(!shotFlags) return;
+
+		double capped = min(mult, max(1.0, csh_damage_maxmult));
+		int finalDmg = max(1, int(round(damage * capped)));
+
+		// Overkill is judged against the damage we are actually about to deal.
+		if(csh_overkill_enabled && monster.health > 0)
+		{
+			int margin = max(20, int(monster.GetSpawnHealth() * csh_overkill_threshold));
+			if(finalDmg >= monster.health + margin)
+				shotFlags |= CSH_OVERKILL;
+		}
+
+		// The stock gib clamps, applied once to the composed figure instead of
+		// separately inside each branch.
+		if(shotFlags & (CSH_HEADSHOT | CSH_BACKSTAB))
+		{
+			int gibMode = (shotFlags & CSH_BACKSTAB) ? csh_backstab_gibs
+												  : csh_headshot_gibs;
+			switch(gibMode)
+			{
+				case 1:
+					if(finalDmg > monster.health)
+						finalDmg = (monster.GetSpawnHealth() * 2) + 1;
+					break;
+
+				case 2:
+					if(finalDmg > monster.health)
+						finalDmg = monster.health;
+					break;
+
+				default:
+					break;
+			}
+		}
+
+		newDamage = finalDmg;
+
+		// ------------------------------------------------------------ feedback
+		int topState = CSH_ShotStates.Loudest(shotFlags);
+
+		// Score first, so the callout can be tagged with what the shot earned.
+		int points = (sc && pnum >= 0)
+					 ? sc.AwardShot(pnum, monster, shotFlags, finalDmg) : 0;
+
+		AnnounceSound(source, topState);
+		CSH_Feedback.Announce(source, monster, topState, capped, points);
+	}
+}
+
+class csh_critController : inventory
+{
+	int stunTime;
+	int maxTime;
+	int windowOpened;	// owner age when the attack window opened
+	bool inAction;
+	bool canStun;
+	bool isStunned;
+
+	override void ModifyDamage(int damage, Name damageType, out int newdamage, bool passive, Actor inflictor, Actor source, int flags)
+	{
+		if(passive && isStunned)
+		{
+			double a;
+			a = max(1, ApplyDamageFactors(GetClass(), damageType, damage, int(damage * csh_critical_factor_r)));
+
+			if((owner.CountInv("csh_JustStunned")) || (csh_critical_dontmultiply && owner.CountInv("csh_JustAttacked")))
+				a = damage;
+
+			newDamage = int(a);
+		}
+	}
+
+	bool isAttacking(void)
+	{
+		return (owner.inStateSequence(owner.curState, owner.findState("Missile")) || owner.inStateSequence(owner.curState, owner.findState("Melee")));
+	}
+
+	// True only for the first few tics of the windup. Hitting that slice is a
+	// PERFECT counter rather than an ordinary one.
+	bool IsPerfectWindow()
+	{
+		if(!owner || !inAction) return false;
+		return (owner.GetAge() - windowOpened) <= csh_perfect_window;
+	}
+
+	void initStun()
+	{
+		isStunned = true;
+		stunTime = max(1, csh_critical_stuntime);
+		owner.tics = -1;
+		owner.bNOPAIN = true;
+
+		// Project Brutality defines a purpose-built Pain.Stun on its monsters;
+		// prefer it over the generic Pain state where it exists, so a stagger
+		// reads as a stagger instead of as an ordinary flinch.
+		State st = owner.FindState("Pain.Stun");
+		if(!st) st = owner.FindState("Pain");
+		if(!st) st = owner.FindState("Spawn");
+
+		if(st) owner.SetState(st);
+	}
+
+	void endStun()
+	{
+		isStunned = false;
+		stunTime = 0;
+		owner.tics = 1;
+		owner.bNOPAIN = owner.default.bNOPAIN;
+	}
+
+	override void doEffect()
+	{
+		super.doEffect();
+
+		if(!owner) return;
+
+		if(owner.health < 1)
+		{
+			if(stunTime) endStun();
+			return;
+		}
+		if(stunTime)
+		{
+			owner.tics = -1;
+			stuntime--;
+			return;
+		}
+
+		if(!stunTime && isStunned) endStun();
+		if(inAction && canStun && owner.getAge() > maxTime) canStun = false;
+
+		if(isAttacking() && !inAction)
+		{
+			inAction = true;
+			canStun = true;
+			windowOpened = owner.getAge();
+
+			// The counter window was a hardcoded 10 tics, which is tuned for
+			// vanilla windups. Project Brutality's attacks wind up for much
+			// longer, so this is a cvar.
+			maxTime = owner.getAge() + max(1, csh_critical_window);
+		}
+		if(!isAttacking() && inAction) inaction = false;
+	}
+}

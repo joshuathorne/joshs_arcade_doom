@@ -1,0 +1,81 @@
+class csh_compat_FDBulletPuff : BulletPuff
+	{
+	default
+		{
+		DamageType "Bullet";
+		+THRUGHOST;
+		+NOEXTREMEDEATH;
+		+PUFFONACTORS;
+		+PUFFGETSOWNER;
+		+MTHRUSPECIES;
+		+THRUSPECIES;
+		+NOTIMEFREEZE;
+		+HITTRACER;
+		+NOTELEPORT;
+		+FORCEXYBILLBOARD;
+		-ALLOWPARTICLES;
+		-RANDOMIZE;
+		RenderStyle "Add";
+		Species "Player";
+		Alpha 0.98;
+		Scale 0.05;
+		VSpeed 0;
+		}
+	States
+		{
+		Spawn:
+		XDeath:
+			TNT1 A 0;
+			TNT1 A 0 A_Jump(256, "BleedingTarget");
+			Goto BleedingTarget;
+		Melee:
+		Crash:
+			TNT1 A 0 A_Jump(256, "SparkingTarget");
+			Goto SparkingTarget;
+
+		BleedingTarget:
+			TNT1 A 0 			
+					{
+				if(tracer && tracer.bNOBLOOD)
+					SetStateLabel("Crash");
+				}
+			TNT1 A 0 A_StartSound("bullet/hitflesh", CHAN_WEAPON, CHANF_DEFAULT, (CallACS("FD_bulletvolume")/65536.0), 1.8);
+			TNT1 A 1;
+			Stop;
+
+		SparkingTarget:
+			TNT1 A 0 A_StartSound("bullet/ricochet", CHAN_WEAPON, CHANF_DEFAULT, (CallACS("FD_bulletvolume")/65536.0), 1.6);
+			TNT1 A 0 A_JumpIf(CallACS("FD_bulletpuffs") == 0, "NormalPuff");
+			TNT1 A 0 A_JumpIf(CallACS("FD_bulletpuffs") == 2, 1);
+			Goto FadeLoop;
+			TNT1 A 0
+				{
+				name cls = 'FDGunSmoke';
+				A_SpawnItemEx(cls,0,0,0, 0,0,frandom(0.1,0.3), 0, SXF_NOCHECKPOSITION);
+				}
+			TNT1 A 0 A_Jump (256, 1,2,3,4,5,6,7);
+			TNT1 AAAAAAA 0 
+				{
+				name cls = 'FDBulletPuffSpark';
+				A_SpawnItemEx (cls, frandom(-2.0,2.0),frandom(-2.0,2.0),frandom(-2.0,2.0) ,frandom(-5.0,5.0),frandom(-5.0,5.0),frandom(-1.0,4.0), 0, SXF_NOCHECKPOSITION);
+				}
+			Goto FadeLoop;
+		FadeLoop:
+			TNT1 A 0 A_JumpIf (alpha <= 0.4, "FadeLoop2");
+			OGLO A 1 Bright Light("FDBulletPuffLight") A_SetScale (scale.x * 1.10);
+			TNT1 A 0 A_FadeTo (0, 0.1, 1);
+			Loop;
+		FadeLoop2:
+			OGLO A 1 Bright A_SetScale (scale.x * 1.10);
+			TNT1 A 0 A_FadeTo (0, 0.1, 1);
+			Loop;
+
+		NormalPuff:
+			TNT1 A 0 A_SetTranslucent (0.5, 0);
+			TNT1 A 0 ThrustThingZ (0, 5, 0, 1);
+			TNT1 A 0 A_SetScale (1.0);
+			PUFF A 4 Bright;
+			PUFF BCD 4;
+			Stop;
+		}
+	}

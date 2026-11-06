@@ -1,0 +1,4 @@
+gameInfo
+{
+	addEventHandlers = "criticalShotsHandler", "csh_compatHandler", "CSH_UIEffects", "CSH_ScoreHandler", "CSH_ScoreHUD"
+}
