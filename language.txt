@@ -1,0 +1,60 @@
+// ============================================================================
+//  Damage number colours
+// ============================================================================
+//
+// Xaser's DamNums colours a damage number by looking up
+// "DAMNUM_TYPECOLOR_<damagetype>" in LANGUAGE (damnum.txt:147). That is the
+// whole integration: no class reference, no load-order requirement, and these
+// lines are inert when DamNums is not loaded.
+//
+// DamNums already shows status-effect damage without any help, because its
+// tracker watches owner.health every tic rather than listening for damage
+// events (events.txt:90) and reads owner.DamageTypeReceived, which the engine
+// sets on every damage call (p_interaction.cpp:1429). What it cannot know is
+// which of Project Brutality's damage type names belong to which element, so
+// every burn, acid pool and plasma arc came up in one default colour.
+//
+// Colours match CSH_Elements.GetColor, so a number agrees with the element pip
+// floating over the same monster: fire orange, ice cyan, shock yellow, acid
+// green. Names below are the ones PB actually uses, read out of its DECORATE
+// and ZScript rather than guessed - DamNums matches the type exactly, so a stem
+// like "flame" would never fire.
+
+[enu default]
+
+// ---------------------------------------------------------------------- fire
+DAMNUM_TYPECOLOR_FIRE            = "DamOrange";
+DAMNUM_TYPECOLOR_FLAMES          = "DamOrange";
+DAMNUM_TYPECOLOR_BURN            = "DamOrange";
+DAMNUM_TYPECOLOR_INCINERATE      = "DamOrange";
+DAMNUM_TYPECOLOR_GREENFIRE       = "DamGreen";
+DAMNUM_TYPECOLOR_FALLINLAVA      = "DamOrange";
+DAMNUM_TYPECOLOR_FIREEXPLOSION   = "DamOrange";
+
+// ----------------------------------------------------------------------- ice
+// Overrides DamNums' own default of DamLightBlue, so the number matches this
+// mod's cyan ice pip.
+DAMNUM_TYPECOLOR_ICE             = "DamCyan";
+DAMNUM_TYPECOLOR_FREEZE          = "DamCyan";
+DAMNUM_TYPECOLOR_ICEEXPLOSION    = "DamCyan";
+
+// --------------------------------------------------------------------- shock
+DAMNUM_TYPECOLOR_PLASMA          = "DamYellow";
+DAMNUM_TYPECOLOR_SUPERPLASMA     = "DamYellow";
+DAMNUM_TYPECOLOR_RAILGUN         = "DamYellow";
+DAMNUM_TYPECOLOR_STUN            = "DamYellow";
+
+// ---------------------------------------------------------------------- acid
+// PB's acid is "Disintegrate". There is no Acid damage type; its acid
+// grenades, drums, pools and caustic plasma all deal this one.
+DAMNUM_TYPECOLOR_DISINTEGRATE    = "DamGreen";
+DAMNUM_TYPECOLOR_SLIME           = "DamGreen";
+
+// ----------------------------------------------------------------- finishers
+// Executions and brutalities deal the victim's whole remaining health at once,
+// so these numbers are the largest the game produces. Gold, to read as the
+// payoff rather than as another burn tick.
+DAMNUM_TYPECOLOR_EXECUTION       = "DamGold";
+DAMNUM_TYPECOLOR_FATALITY        = "DamGold";
+DAMNUM_TYPECOLOR_CRUCIBLE        = "DamGold";
+DAMNUM_TYPECOLOR_BLOODPUNCH      = "DamGold";

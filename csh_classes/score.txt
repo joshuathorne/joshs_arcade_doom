@@ -42,6 +42,9 @@ class CSH_PlayerScore
 	int		powerBank[CSH_PWR_COUNT];
 	int		powerFlash;
 
+	// Slow-motion fuel, in seconds.
+	double	slowFuel;
+
 	// Glory kill chain, tracked separately from the shooting chain because it
 	// runs on a much slower clock - an execution animation is seconds long.
 	int		gkChain;
@@ -68,6 +71,7 @@ class CSH_PlayerScore
 		rankIndex = 0;
 		rankFlash = 0;
 		powerFlash = 0;
+		slowFuel = 0;
 		gkChain = 0;
 		gkBest = 0;
 		gkTimer = 0;
@@ -125,6 +129,9 @@ class CSH_ScoreHandler : EventHandler
 	Array<String> tallyName;
 	Array<int> tallyCount;
 
+	// Damage dealt by each element this map.
+	int		elemTotal[CSH_EL_COUNT];
+
 	String	resTitle;
 	String	resBody;		// one "LABEL	VALUE" per line, split by the HUD
 	int		resTimer;
@@ -161,6 +168,21 @@ class CSH_ScoreHandler : EventHandler
 	// tick, so this costs nothing and simply stays null without the add-on.
 	class<Inventory>	gkFlameReady;
 	class<Inventory>	gkIceReady;
+
+	// Counter payouts into other mods. Null without them, and every use is
+	// guarded, so the payout quietly does not happen.
+	class<Inventory>	gkFlameCool;
+	class<Inventory>	gkIceCool;
+
+	// Bullet Time X, while it is actually running rather than merely installed.
+	//
+	// It spawns a PostTickDummyController when bullet time starts and that actor
+	// destroys itself the moment it stops (PostTickDummyController.zs:27-30), so
+	// its existence is an exact answer. It parks on statnum 126, which its own
+	// comment says nothing else uses, so asking costs one lookup in a list that
+	// is empty the rest of the time.
+	class<Actor>		btController;
+	bool				btRunning;
 	int					prevFlameReady[MAXPLAYERS];
 	int					prevIceReady[MAXPLAYERS];
 
@@ -180,9 +202,30 @@ class CSH_ScoreHandler : EventHandler
 		// GloryKills add-on is absent, and the checks below skip.
 		gkFlameReady = FindOptionalInv('FlameBelchReady');
 		gkIceReady = FindOptionalInv('IceBombReady');
+
+		// Glory Kills meters its equipment with a plain Inventory counter that
+		// an ACS loop raises once a second until it reaches sv_Flamebelch_Cool,
+		// then grants the Ready token and plays its own sound
+		// (EquipmentLanucher.acs:36-57). One unit is one second, so handing a
+		// few over is the whole trick and GK keeps its own bookkeeping.
+		gkFlameCool = FindOptionalInv('CoolFlameBelch');
+		gkIceCool = FindOptionalInv('CoolIceBomb');
+
+		btController = FindOptionalActor('PostTickDummyController');
 	}
 
 	// Resolve a class another mod owns, without a compile-time dependency on it.
+	// Same idea as FindOptionalInv, for an actor rather than an item.
+	private static class<Actor> FindOptionalActor(Name want)
+	{
+		for(int i = 0; i < AllClasses.Size(); i++)
+		{
+			if(AllClasses[i].GetClassName() == want)
+				return (class<Actor>)(AllClasses[i]);
+		}
+		return null;
+	}
+
 	private static class<Inventory> FindOptionalInv(Name want)
 	{
 		for(int i = 0; i < AllClasses.Size(); i++)
@@ -451,6 +494,30 @@ class CSH_ScoreHandler : EventHandler
 			}
 		}
 
+		// Elemental damage, counted here and not in csh_Brain.ModifyDamage.
+		//
+		// A burn or acid tick is most of what a status effect does, and it
+		// usually arrives with no source at all. ModifyDamage returns early
+		// unless the source is a PlayerPawn, so counting there would have seen
+		// the hit that lit the fire and nothing the fire did.
+		if(csh_elem_damage && csh_elem_enabled && e.Damage > 0 &&
+		   e.Thing.bISMONSTER && !e.Thing.bFRIENDLY)
+		{
+			// One monster setting another alight is not your damage. A tick
+			// from a fire you started carries no source, so null counts.
+			if(!e.DamageSource || e.DamageSource is "PlayerPawn")
+			{
+				int el = CSH_Elements.Classify(e.DamageType);
+				if(el >= 0 && el < CSH_EL_COUNT)
+				{
+					elemTotal[el] += e.Damage;
+
+					let b = csh_Brain(e.Thing.FindInventory("csh_Brain"));
+					if(b) b.AddElemDamage(el, e.Damage);
+				}
+			}
+		}
+
 		// Remember who hurt the player, for REVENGE, and break the chain.
 		let pl = PlayerPawn(e.Thing);
 		if(!pl || !pl.player) return;
@@ -666,7 +733,17 @@ class CSH_ScoreHandler : EventHandler
 		lastGained = gained;
 		lastGainedTime = level.maptime;
 
-		CSH_Feedback.ElementCombo(players[pnum].mo, victim, combo, gained);
+		// What the elements have actually taken off this monster, so the combo
+		// says what it was worth as well as that it happened.
+		int elemDmg = 0;
+		if(csh_elem_damage && victim)
+		{
+			let b = csh_Brain(victim.FindInventory("csh_Brain"));
+			if(b) elemDmg = b.ElemDamageTotal();
+		}
+
+		CSH_Feedback.ElementCombo(players[pnum].mo, victim, combo, gained,
+								  elemDmg);
 	}
 
 	// Crossing a tier banks that tier's reward.
@@ -715,6 +792,81 @@ class CSH_ScoreHandler : EventHandler
 		if(giver.Length() > 0) mo.GiveInventory(giver, 1);
 
 		CSH_Feedback.PowerSpent(mo, t);
+	}
+
+	// A counter landed. Pay it out.
+	//
+	// Called from csh_Brain.ModifyDamage at the moment the stagger is applied,
+	// so a counter refused by the anti-cheese guard pays nothing.
+	void RewardCounter(int pnum, bool perfect)
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		let mo = players[pnum].mo;
+		let sc = GetScore(pnum);
+		if(!mo || !sc) return;
+
+		// ------------------------------------------------------- equipment
+		int secs = int(floor(max(0.0,
+						perfect ? csh_counter_equip_perfect : csh_counter_equip)));
+
+		if(secs > 0)
+		{
+			// Only while it is still cooling. Padding the counter while the
+			// Ready token is held banks the time instead of removing it, and
+			// the next use would come back almost instantly.
+			if(gkFlameCool && (!gkFlameReady || mo.CountInv(gkFlameReady) < 1))
+				mo.GiveInventory(gkFlameCool, secs);
+
+			if(gkIceCool && (!gkIceReady || mo.CountInv(gkIceReady) < 1))
+				mo.GiveInventory(gkIceCool, secs);
+		}
+
+		// ------------------------------------------------------ slow motion
+		if(!SlowMoAvailable()) return;
+
+		sc.slowFuel = min(sc.slowFuel
+						  + max(0.0, perfect ? csh_slowmo_gain_perfect
+											 : csh_slowmo_gain),
+						  max(0.0, csh_slowmo_maxfuel));
+
+		if(perfect) TriggerSlowMo(pnum);
+	}
+
+	// Both mods can be installed and both work. They cannot run at the same
+	// instant, because each scales the same tics and velocities and whichever
+	// restored second would restore from a number the other had changed.
+	//
+	// Bullet Time X wins that argument every time: it is the one the player
+	// asked for by pressing a key, and it owns the sound, the overlay and the
+	// cooldown. Ours is a garnish on a counter and can simply not happen.
+	clearscope bool SlowMoAvailable() const
+	{
+		if(!csh_slowmo_enabled) return false;
+		if(btRunning) return false;
+
+		return true;
+	}
+
+	// Spend fuel on a slowdown. Fuel is seconds and buys seconds, so a short
+	// tank gives a short effect rather than nothing.
+	void TriggerSlowMo(int pnum)
+	{
+		if(!SlowMoAvailable()) return;
+
+		let sc = GetScore(pnum);
+		let mo = players[pnum].mo;
+		if(!sc || !mo) return;
+
+		double want = max(0.1, csh_slowmo_time);
+		double spend = min(sc.slowFuel, want);
+
+		if(spend < max(0.0, csh_slowmo_minimum)) return;
+
+		sc.slowFuel -= spend;
+
+		CSH_SlowMo.Apply(mo, max(0.0, csh_slowmo_radius),
+						 max(1.01, csh_slowmo_mult), int(spend * 35));
 	}
 
 	// Advance the chain. Called once per landed shot regardless of whether it
@@ -772,6 +924,21 @@ class CSH_ScoreHandler : EventHandler
 	{
 		UpdateRefScale();
 		if(resTimer > 0) resTimer--;
+
+		// Sampled here rather than inside SlowMoAvailable, which the HUD calls:
+		// ui scope has no business walking the thinker list.
+		bool wasRunning = btRunning;
+		btRunning = false;
+
+		if(btController)
+		{
+			ThinkerIterator it = ThinkerIterator.Create(btController, 126);
+			btRunning = (it.Next() != null);
+		}
+
+		// Bullet Time X just started on top of ours. Drop everything we were
+		// holding so it owns the world from here.
+		if(btRunning && !wasRunning) CSH_SlowMo.ClearAll();
 
 		for(int i = 0; i < MAXPLAYERS; i++)
 		{
@@ -862,6 +1029,7 @@ class CSH_ScoreHandler : EventHandler
 		mapMonsters = 0;
 		tallyName.Clear();
 		tallyCount.Clear();
+		for(int i = 0; i < CSH_EL_COUNT; i++) elemTotal[i] = 0;
 		parMultSum = 0;
 		lastGained = 0;
 		lastStates = 0;
@@ -1049,6 +1217,30 @@ class CSH_ScoreHandler : EventHandler
 		c.SetString(packed);
 	}
 
+	// Per-element damage, packed "FIRE=123|ACID=45" into an archived cvar.
+	// Elements that did nothing are left out rather than shown as zero.
+	private void CaptureElements()
+	{
+		let c = CVar.FindCVar('csh_last_elements');
+		if(!c) return;
+
+		String packed = "";
+
+		if(csh_elem_damage && csh_elem_enabled)
+		{
+			for(int i = 0; i < CSH_EL_COUNT; i++)
+			{
+				if(elemTotal[i] <= 0) continue;
+
+				if(packed.Length() > 0) packed = packed .. "|";
+				packed = packed .. CSH_Elements.DamageLabel(i)
+							   .. "=" .. elemTotal[i];
+			}
+		}
+
+		c.SetString(packed);
+	}
+
 	// ------------------------------------------------------------ results card
 	// One archived string: MAP|score|par|rank|kills|headshots|specials|
 	// bestchain|gkbest|record.
@@ -1160,6 +1352,14 @@ class CSH_ScoreHandler : EventHandler
 		if(mapPrevBest > 0)
 			b = b .. ResultLine("BEST ON FILE", String.Format("%d", mapPrevBest));
 
+		for(int i = 0; i < CSH_EL_COUNT; i++)
+		{
+			if(elemTotal[i] <= 0) continue;
+
+			b = b .. ResultLine(CSH_Elements.DamageLabel(i) .. " DAMAGE",
+								String.Format("%d", elemTotal[i]));
+		}
+
 		if(setKey.Length() > 0 && setScored > 0)
 		{
 			b = b .. ResultLine("SET TOTAL", String.Format("%d", setTotal));
@@ -1202,6 +1402,7 @@ class CSH_ScoreHandler : EventHandler
 
 		CaptureResults(pnum);
 		CaptureTally();
+		CaptureElements();
 	}
 
 	// Write the current map's record out and flush it to the config.

@@ -13,6 +13,7 @@ version "4.12"
 #include "csh_classes/visuals.txt"
 
 // Scoring and feedback.
+#include "csh_classes/slowmo.txt"
 #include "csh_classes/selftest.txt"
 #include "csh_classes/feedback.txt"
 #include "csh_classes/score.txt"

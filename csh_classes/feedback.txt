@@ -770,7 +770,8 @@ class CSH_Feedback
 		CSH_UIEffects.PushEffect(fx);
 	}
 
-	play static void ElementCombo(Actor source, Actor victim, int c, int points)
+	play static void ElementCombo(Actor source, Actor victim, int c, int points,
+								  int elemDamage = 0)
 	{
 		if(!source) return;
 
@@ -792,6 +793,15 @@ class CSH_Feedback
 				if(csh_tag_points && points > 0)
 				{
 					fx.tagScore = String.Format("+%d", points);
+					fx.tagColor = col;
+				}
+
+				// The tag above the word, which an element combo has no shot
+				// multiplier to put there. What the status has taken off this
+				// monster is the more interesting number anyway.
+				if(elemDamage > 0)
+				{
+					fx.tagMult = String.Format("%d DMG", elemDamage);
 					fx.tagColor = col;
 				}
 

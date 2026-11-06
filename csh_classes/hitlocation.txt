@@ -47,26 +47,14 @@ class CSH_HitLocation
 {
 	// Work out where on the monster a hit landed.
 	//
-	// The stock test was:
-	//     headLower = mo.FloorZ + mo.Height - mo.Height*0.2
-	//     headUpper = mo.FloorZ + mo.Height
-	//     isHead    = inflictor.z within [headLower, headUpper]
+	// Three things this has to get right, each of which was wrong once:
 	//
-	// Three things are wrong with that:
-	//
-	//  - It anchors the band to FloorZ, the floor *beneath* the monster, rather
-	//    than to the monster. Those agree only while it stands on the ground.
-	//    Airborne, falling, lift-riding or explosion-launched monsters get
-	//    their head band left down at floor level - and Project Brutality
-	//    throws monsters around constantly.
-	//
-	//  - It is purely vertical. Any hit at the right altitude counted no matter
-	//    how far out on a wide hitbox it landed, so a Mancubus shot in the
-	//    shoulder read as a headshot.
-	//
-	//  - It accepts splash damage. Radius damage passes the explosion's centre
-	//    as the inflictor for every victim in the blast, so one rocket
-	//    detonating near head height handed a headshot to the whole crowd.
+	//  - measure from the monster, not from FloorZ. They agree only while it
+	//    stands on the ground, and PB throws monsters around constantly.
+	//  - measure sideways as well as up. Height alone makes a Mancubus shot in
+	//    the shoulder a headshot.
+	//  - reject splash. Radius damage hands every victim the blast centre as
+	//    its hit point, so one rocket headshots the whole crowd.
 	clearscope static void Resolve(Actor mo, Actor inflictor, Actor source,
 								   int flags, out CSH_HitInfo hit)
 	{

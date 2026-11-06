@@ -80,6 +80,31 @@ class CSH_StatusScreen : DoomStatusScreen
 			y += lh + lh / 2;
 		}
 
+		// What each element took off this map, when any did.
+		Array<String> els;
+		csh_last_elements.Split(els, "|");
+
+		if(csh_last_elements.Length() > 0)
+		{
+			DrawText(f, Font.CR_GRAY, CSH_X, y, "ELEMENTAL");
+			y += lh;
+
+			for(int i = 0; i < els.Size(); i++)
+			{
+				if(els[i].Length() == 0) continue;
+
+				Array<String> kv;
+				els[i].Split(kv, "=");
+				if(kv.Size() != 2) continue;
+
+				if(y + lh > SP_TIMEY - lh) break;
+
+				y = Row(f, y, lh, kv[0], kv[1], ElemColor(kv[0]));
+			}
+
+			y += lh / 2;
+		}
+
 		Array<String> rows;
 		csh_last_tally.Split(rows, "|");
 
@@ -113,6 +138,18 @@ class CSH_StatusScreen : DoomStatusScreen
 		if(key.GetInt() == 0 || count.GetInt() <= 0) return "";
 
 		return String.Format("SET %04X - %d MAPS", key.GetInt(), count.GetInt());
+	}
+
+	// Matched to CSH_Elements.GetColor, so the end-of-level figures agree with
+	// the pips that were floating over the monsters.
+	private static int ElemColor(String label)
+	{
+		if(label == "FIRE")  return Font.CR_ORANGE;
+		if(label == "ICE")   return Font.CR_CYAN;
+		if(label == "SHOCK") return Font.CR_YELLOW;
+		if(label == "ACID")  return Font.CR_GREEN;
+
+		return Font.CR_UNTRANSLATED;
 	}
 
 	// Values right-aligned so they form a column.

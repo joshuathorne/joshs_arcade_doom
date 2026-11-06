@@ -2,26 +2,20 @@
 //  Score HUD
 // ============================================================================
 //
-// Score, live grade, chain multiplier and its decay meter. Laid out in the same
-// 1920x1080 virtual canvas the rest of the mod's UI uses, then mapped to the
-// real resolution, so the panel sits in the same place at any size.
+// Score, live grade, chain multiplier and its decay meter, laid out in the same
+// 1920x1080 canvas as the rest of the UI and mapped to the real resolution.
 //
-// The score is the loudest element on purpose: drawn large, in the same heavy
-// black outline as the callout art, punching outward and flashing white as
-// points land, with the amount gained rising away beneath it. A number quietly
-// ticking up in a corner is invisible in a firefight, which is exactly when it
-// needs to be readable.
+// The score is the loudest thing here on purpose. A number ticking up quietly
+// in a corner is invisible during a fight, which is when it has to be read.
 //
-// Layout rule: every element gets its own line, aligned to one edge. No side
-// captions, because a caption positioned off a measured string width is how the
-// grade letter and its label ended up overlapping.
+// Rules the layout follows:
 //
-// A dimmed backing panel sits under the whole block. Doom levels run from pitch
-// black to bright marble and the outline alone does not survive both.
-//
-// RenderOverlay is ui scope and the score lives in play scope. UI scope may
-// read play scope, so the handler's fields are read directly - nothing here
-// writes to them.
+//   - one element per line, aligned to one edge. Side captions are how the
+//     grade letter and its label ended up on top of each other.
+//   - a dimmed panel underneath. Doom runs from black corridors to bright
+//     marble and an outline alone does not survive both.
+//   - read the handler's fields, never write them. This is ui scope; ui may
+//     read play but not touch it.
 
 class CSH_ScoreHUD : EventHandler
 {
@@ -127,11 +121,9 @@ class CSH_ScoreHUD : EventHandler
 		return (HUD_W * 0.5, (HUD_H * CSHSBS.GetStatusBarHeightRatio()) * 0.5);
 	}
 
-	// Text centred on a given x, in the same outlined face as everything else.
-	//
-	// Label divides the position by the scale and scales the virtual canvas to
-	// match, so the centre of the canvas is cx/scl and the offset has to be
-	// half the string's scaled width.
+	// Centred text. Label divides the position by the scale and scales the
+	// canvas to match, so the centre is cx/scl and the offset is half the
+	// string's scaled width.
 	ui static void Centre(Font fnt, String text, double cx, double y, int col,
 						  double alpha, double scl, int thickness = 2)
 	{
@@ -141,15 +133,12 @@ class CSH_ScoreHUD : EventHandler
 		Label(fnt, text, (px, y), col, alpha, scl, false, thickness);
 	}
 
-	// The results card.
+	// The results card. Shown at the start of the map after a run, and on the
+	// records key - not at the exit, since RenderOverlay only runs while the
+	// status bar draws (shared_sbar.cpp:1226).
 	//
-	// Shown at the start of the map after a run, and on demand from the records
-	// key. Not at the exit, because RenderOverlay is driven from
-	// DBaseStatusBar::DrawTopStuff (shared_sbar.cpp:1226) and so only runs
-	// while the status bar draws - the intermission gives us no frame.
-	//
-	// Every string is built in play scope by the handler. ui may read play but
-	// never write it, and none of these numbers are ui's to compute.
+	// The handler builds the strings. None of these numbers are ui's to work
+	// out.
 	ui static void ResultsCard(CSH_ScoreHandler sc)
 	{
 		Font fnt = CSH_Art.Arcade();
@@ -254,6 +243,7 @@ class CSH_ScoreHUD : EventHandler
 		bool showBest  = (sc.mapPrevBest > 0);
 		bool showGK    = (csh_gk_enabled && ps.gkChain > 0);
 		int  banked    = csh_powers_enabled ? ps.TotalBanked() : 0;
+		bool showSlow  = (sc.SlowMoAvailable() && ps.slowFuel > 0.05);
 		int  bestPwr   = banked > 0 ? ps.BestBanked() : -1;
 		bool showPwr   = (bestPwr >= 0);
 
@@ -275,6 +265,7 @@ class CSH_ScoreHUD : EventHandler
 					  + (showBest ? Adv(small, szBest) : 0)
 					  + (showGK ? Adv(small, szGK) : 0)
 					  + (showPwr ? Adv(small, szPwr) : 0)
+					  + (showSlow ? Adv(small, szPwr) : 0)
 					  + (showCombo ? (Adv(big, szMult) + Adv(small, szChain) + hMeter) : 0);
 
 		int corner = clamp(csh_score_hudpos, 0, 3);
@@ -351,12 +342,9 @@ class CSH_ScoreHUD : EventHandler
 		y += Adv(big, szRank);
 
 		// ---------------------------------------------------- best on file
-		// The record as it stood when the map began, not the running best.
-		//
-		// This used to read mapHighScore, which tracks the live run so the right
-		// figure gets persisted - so the instant you passed your record this
-		// line became a second copy of the score above it, permanently gold, and
-		// the number you had actually beaten was gone from the screen.
+		// The record as it stood at the start, not the running best. Reading
+		// mapHighScore turned this into a second copy of the score the moment
+		// you passed it, permanently gold, with the figure you beat gone.
 		if(showBest)
 		{
 			bool ahead = (ps.score > sc.mapPrevBest);
@@ -365,9 +353,7 @@ class CSH_ScoreHUD : EventHandler
 
 			if(ahead)
 			{
-				// Once it is beaten, the useful figure is the margin - the record
-				// itself is now history and the score line already states where
-				// you are.
+				// Past it, the margin is the useful number.
 				btxt = String.Format("BEST %d  +%d", sc.mapPrevBest,
 									 ps.score - sc.mapPrevBest);
 			}
@@ -414,6 +400,17 @@ class CSH_ScoreHUD : EventHandler
 			if(banked > 1) ptxt = ptxt .. " X" .. banked;
 
 			Label(small, ptxt, (x, y), pcol, 1.0, pscale, right, 2);
+
+			y += Adv(small, szPwr);
+		}
+
+		// ------------------------------------------------- slow-motion fuel
+		// Without this the mechanic is invisible: a perfect counter that does
+		// not slow time looks broken rather than out of fuel.
+		if(showSlow)
+		{
+			Label(small, String.Format("SLOW-MO %.1fS", ps.slowFuel),
+				  (x, y), Font.CR_LIGHTBLUE, 1.0, szPwr, right, 2);
 
 			y += Adv(small, szPwr);
 		}

@@ -53,6 +53,29 @@ server int		csh_perfect_window		= 6;
 server int		csh_critical_window		= 10;
 server int		csh_critical_stuntime	= 50;
 
+// What a counter pays out. 0 turns a payout off; each is inert without the
+// mod it feeds.
+//
+// Seconds taken off the Glory Kills belch and bomb cooldowns.
+server float	csh_counter_equip		= 1.5;
+server float	csh_counter_equip_perfect = 4.0;
+
+// ----------------------------------------------------------- slow motion
+// Fuel is held in seconds and buys slow motion second for second. A perfect
+// counter spends it; an ordinary counter only earns it.
+server bool		csh_slowmo_enabled		= true;
+server float	csh_slowmo_gain			= 0.4;
+server float	csh_slowmo_gain_perfect	= 1.2;
+server float	csh_slowmo_maxfuel		= 6.0;
+server float	csh_slowmo_time			= 2.5;
+server float	csh_slowmo_minimum		= 0.75;
+server float	csh_slowmo_mult			= 3.0;
+server float	csh_slowmo_radius		= 0.0;
+
+// Bullet Time X always wins. Ours never starts while it is running, and gets
+// out of the way if it starts mid-effect. Not optional: both scale the same
+// tics and velocities, so letting them overlap is never the right answer.
+
 server bool		csh_airshot_enabled		= true;
 server float	csh_airshot_factor		= 1.5;
 server float	csh_airshot_minheight	= 16.0;
@@ -109,6 +132,11 @@ server float	csh_elem_pipscale		= 0.5;
 server int		csh_elem_threshold		= 3;
 server int		csh_elem_maxstacks		= 6;
 server int		csh_elem_decay			= 24;
+
+// Count the damage each element actually deals and show it: on the combo
+// callout for the monster in front of you, and per type at the level end.
+server bool		csh_elem_damage			= true;
+server string	csh_last_elements		= "";
 
 // ------------------------------------------------------------- glory kills
 // Hooked off the "Execution" damage type, which both Project Brutality's native

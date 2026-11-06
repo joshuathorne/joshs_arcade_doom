@@ -238,6 +238,73 @@ which is the precondition for calibrating them and not a substitute for it.
 
 ---
 
+## 6a. Elemental damage accounting
+
+Counted in `CSH_ScoreHandler.WorldThingDamaged`, not in
+`csh_Brain.ModifyDamage`. ModifyDamage returns early unless the source is a
+`PlayerPawn`, and a burn or acid tick - which is most of what a status does -
+usually arrives with no source, so counting there would have recorded the hit
+that lit the fire and nothing after it.
+
+The filter is: damage to a hostile monster, with a null source or a
+`PlayerPawn` source, whose damage type `CSH_Elements.Classify` recognises. A
+monster burning another monster is excluded by the source test.
+
+Two accumulators. `csh_Brain.elemDamage[]` per monster, written through
+`AddElemDamage()` rather than reached into from the handler, and read by the
+combo callout. `CSH_ScoreHandler.elemTotal[]` per map, packed into
+`csh_last_elements` for the results card and the intermission.
+
+## 6c. Slow motion
+
+`csh_classes/slowmo.txt`. Only the world slows; the player is untouched, which
+is a design choice that also removes the hardest part - Bullet Time X scales
+200 weapon PSprite layers to keep a slowed player's gun in step
+(`BulletTime.zs:809-845`), and none of that exists if the player is left alone.
+
+**Restore is the whole risk.** An actor left with multiplied tics is slow for
+the rest of the map. So the handler never restores anything: it hands out a
+`csh_SlowMark`, and each mark restores its own owner on expiry or on
+`OwnerDied`. Nothing outside the mark can leave an actor slow, and a destroyed
+actor takes its mark with it. `MaxAmount 1` plus an `applied` flag make a
+double-apply impossible; a second give only extends the window.
+
+The mark stores the original tics and the state they belonged to, and puts that
+number back verbatim. Dividing back out is not exact: measured over 36
+tics/multiplier combinations, 6 lost a tic (3 tics at x3.5 returns as 2), which
+would permanently speed one frame up. If the actor changed state during the
+window the division is used, because the saved number no longer belongs to it.
+
+**Bullet Time X always wins, and it is not optional.** Both scale the same
+tics and velocities, so whichever restored second would restore from a number
+the other had changed. Ours never starts while BTX is running, and
+`CSH_SlowMo.ClearAll()` hands back everything it holds if BTX starts
+mid-effect. Detection is the `PostTickDummyController` actor BTX spawns on
+start and destroys on stop (`PostTickDummyController.zs:27-30`), found by name
+at runtime and looked up on statnum 126 so the check costs nothing. Sampled
+once per `WorldTick`, because the HUD calls `SlowMoAvailable()` from ui scope
+and ui has no business walking the thinker list.
+
+Residual: BTX will have scaled one tick's worth of our actors before we
+notice, so a tick of its slowdown is lost on them. It corrects on their next
+state change, and it beats fighting over the restore.
+
+## 6b. Optional integrations
+
+| Mod | How | Breaks without it? |
+|---|---|---|
+| **map_titles** | `CVar.FindCVar('maptitles_setkey')` / `maptitles_mapcount`, read at `WorldLoaded`. Drives per-mapset record totals and the intermission's set line | No. FindCVar returns null and the set features switch off |
+| **DamNums** | `language.txt` only - DamNums looks up `DAMNUM_TYPECOLOR_<type>` in LANGUAGE (`damnum.txt:147`), which its author documents as the dependency-free hook. No ZScript at all | No. The strings are inert |
+
+Neither may be referenced by class name. A global identifier for another mod's
+cvar, or a literal cast to its class, resolves at compile time and would make
+this mod refuse to load without it.
+
+DamNums needs no help to show damage-over-time: its tracker polls
+`owner.health` every tic (`events.txt:90`) and reads `owner.DamageTypeReceived`,
+which the engine sets on every damage call (`p_interaction.cpp:1429`). Only the
+colour mapping was missing.
+
 ## 7. Asset pipeline
 
 All art and audio is **generated**, not hand-authored. `tools/` is source-side

@@ -7,6 +7,7 @@ class csh_Brain : inventory
 	// every monster and already sees every damage event, so the status layer
 	// costs nothing extra to host here.
 	int		elemStacks[CSH_EL_COUNT];
+	int		elemDamage[CSH_EL_COUNT];	// damage each element has dealt to it
 	int		elemLast[CSH_EL_COUNT];		// maptime of the last application
 	bool	elemActive[CSH_EL_COUNT];	// has it crossed the proc threshold?
 	int		decayTick;
@@ -29,6 +30,22 @@ class csh_Brain : inventory
 	int		finisherKind;	// -1 none, else CSH_FIN_*
 	int		finisherTic;
 	Actor	finisherBy;
+
+	// Written from the event handler, so it goes through a method rather than
+	// reaching into the array from outside.
+	void AddElemDamage(int e, int amount)
+	{
+		if(e < 0 || e >= CSH_EL_COUNT || amount <= 0) return;
+
+		elemDamage[e] += amount;
+	}
+
+	int ElemDamageTotal() const
+	{
+		int n = 0;
+		for(int i = 0; i < CSH_EL_COUNT; i++) n += elemDamage[i];
+		return n;
+	}
 
 	bool IsElemActive(int e) const
 	{
@@ -257,6 +274,10 @@ class csh_Brain : inventory
 					shotFlags |= CSH_PERFECT;
 					mult *= csh_perfect_bonus;
 				}
+
+				// Here rather than at the callout: this is the branch that
+				// actually staggered the monster.
+				if(sc && pnum >= 0) sc.RewardCounter(pnum, perfect);
 
 				if(csh_critical_effect)
 				{
@@ -608,25 +629,8 @@ class csh_critController : inventory
 		if(!stunTime && isStunned) endStun();
 		if(inAction && canStun && owner.getAge() > maxTime) canStun = false;
 
-		// Spot the exact tic an attack begins.
-		//
-		// This used to ask InStateSequence whether the current state lay in the
-		// run starting at Missile or Melee. That primitive only walks states
-		// physically adjacent in memory:
-		//
-		//     while (thisstate == basestate+1);        // p_mobj.cpp
-		//
-		// so any goto, loop or A_Jump ends the walk. Project Brutality's
-		// attacks are built out of exactly those jumps, so the test flickered
-		// false and true repeatedly within one swing, reopening the window each
-		// time and making nearly every counter read as PERFECT.
-		//
-		// MissileState and MeleeState are the pointers the engine's own AI
-		// enters an attack through - A_DoChase(self, false, self->MeleeState,
-		// self->MissileState, ...) - so catching the transition into one of
-		// them is an exact, single event. The window then runs purely on a
-		// timer and whatever the monster's states do afterwards is irrelevant.
-		// Two signals, because the state test alone barely works.
+		// Spot the tic an attack begins. Two signals, because the state test
+		// alone barely works.
 		//
 		// SetState loops `while (tics == 0)` (p_mobj.cpp:533-616) and an A_Jump
 		// return sets `tics = 0; continue;` (p_mobj.cpp:609), so a zero-tic

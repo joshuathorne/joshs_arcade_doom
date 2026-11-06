@@ -1,0 +1,175 @@
+// ============================================================================
+//  Slow motion
+// ============================================================================
+//
+// A short slowdown of everything except you, triggered by a perfect counter.
+//
+// Only the world slows. The player's movement, weapon and view are untouched,
+// so the effect reads as you being fast rather than the game being sluggish -
+// and it avoids the part of this that is genuinely hard. Bullet Time X scales
+// 200 weapon PSprite layers to keep a slowed player's gun in step
+// (BulletTime.zs:809-845); leaving the player alone means none of that exists.
+//
+// Restore is the dangerous half. An actor left with multiplied tics is slowed
+// for the rest of the map, and a handler that dies mid-effect would do exactly
+// that. So the handler never restores anything: it only hands out a mark, and
+// each mark restores its own owner when it expires. Nothing outside the mark
+// can leave an actor slow, and an actor that is destroyed takes its mark with
+// it.
+
+class csh_SlowMark : Inventory
+{
+	double mult;		// what tics were multiplied by and vel divided by
+	int	   ticsLeft;
+	bool   applied;
+
+	// The exact tics to put back, and the state they belonged to.
+	//
+	// Dividing back out is not lossy enough to notice once but it is not exact:
+	// at a multiplier of 3.5, 3 tics becomes 10 and comes back as 2. Six of
+	// thirty-six tested combinations lost a tic that way, permanently speeding
+	// one frame up. Remembering the number avoids the arithmetic entirely.
+	int	   origTics;
+	State  origState;
+
+	Default
+	{
+		Inventory.MaxAmount 1;
+		+INVENTORY.UNDROPPABLE;
+		+INVENTORY.UNTOSSABLE;
+	}
+
+	// The slow goes on here rather than in the handler, so an actor can never
+	// be slowed twice: MaxAmount 1 means a second give becomes HandlePickup.
+	void Apply(double m, int tics)
+	{
+		if(applied || !owner || m <= 1.0) return;
+
+		mult = m;
+		ticsLeft = max(1, tics);
+		applied = true;
+
+		owner.vel /= mult;
+
+		// tics -1 means "hold this frame forever"; scaling it would unfreeze
+		// the actor rather than slow it.
+		if(owner.tics > 0)
+		{
+			origTics = owner.tics;
+			origState = owner.curState;
+
+			owner.tics = max(1, int(owner.tics * mult));
+		}
+	}
+
+	void Restore()
+	{
+		if(applied && owner)
+		{
+			owner.vel *= mult;
+
+			if(owner.tics > 0)
+			{
+				// Only exact while the actor is still on the frame we slowed.
+				// If it moved on, its tics came from a state we never touched,
+				// so the division is the only honest answer.
+				owner.tics = (origTics > 0 && owner.curState == origState)
+							 ? origTics
+							 : max(1, int(owner.tics / mult));
+			}
+		}
+
+		applied = false;
+		DepleteOrDestroy();
+	}
+
+	override void DoEffect()
+	{
+		super.DoEffect();
+
+		if(!owner)
+		{
+			Destroy();
+			return;
+		}
+
+		if(--ticsLeft <= 0) Restore();
+	}
+
+	// A second give extends the window without touching the velocity again.
+	override bool HandlePickup(Inventory item)
+	{
+		if(item is "csh_SlowMark")
+		{
+			let m = csh_SlowMark(item);
+			if(m) ticsLeft = max(ticsLeft, m.ticsLeft);
+
+			item.bPickupGood = true;
+			return true;
+		}
+
+		return super.HandlePickup(item);
+	}
+
+	// Belt and braces: if the owner dies mid-effect its velocity no longer
+	// matters, but its tics do - a corpse animation would crawl.
+	override void OwnerDied()
+	{
+		Restore();
+	}
+}
+
+class CSH_SlowMo
+{
+	// Mark everything worth slowing within range of a point.
+	//
+	// Monsters and missiles only. Slowing decorations buys nothing, and slowing
+	// the player is the thing this deliberately does not do.
+	// Give up every slowdown we are holding, now.
+	//
+	// Used when Bullet Time X starts on top of us. It will already have scaled
+	// one tick's worth of these actors before we notice, so a tick of its
+	// slowdown is lost on them - which beats fighting over the restore and is
+	// corrected the next time each actor changes state.
+	play static void ClearAll()
+	{
+		ThinkerIterator it = ThinkerIterator.Create("Actor");
+		Actor mo;
+
+		while(mo = Actor(it.Next()))
+		{
+			let mark = csh_SlowMark(mo.FindInventory("csh_SlowMark"));
+			if(mark) mark.Restore();
+		}
+	}
+
+	play static int Apply(Actor around, double radius, double mult, int tics)
+	{
+		if(!around || mult <= 1.0 || tics <= 0) return 0;
+
+		int touched = 0;
+
+		ThinkerIterator it = ThinkerIterator.Create("Actor");
+		Actor mo;
+
+		while(mo = Actor(it.Next()))
+		{
+			if(mo.player) continue;
+			if(!mo.bISMONSTER && !mo.bMISSILE) continue;
+			if(mo.health < 1 && mo.bISMONSTER) continue;
+
+			if(radius > 0 && around.Distance3D(mo) > radius) continue;
+
+			mo.GiveInventory("csh_SlowMark", 1);
+
+			let mark = csh_SlowMark(mo.FindInventory("csh_SlowMark"));
+			if(mark)
+			{
+				mark.Apply(mult, tics);
+				touched++;
+			}
+		}
+
+		return touched;
+	}
+}

@@ -153,6 +153,20 @@ class CSH_Elements
 				d == "shrapnel" || d == "saw" || d == "cut");
 	}
 
+	// Short label for a damage breakdown. GetName returns the status a monster
+	// is under (IGNITED, FROZEN); this is the element doing it.
+	clearscope static String DamageLabel(int e)
+	{
+		switch(e)
+		{
+			case CSH_EL_FIRE: return "FIRE";
+			case CSH_EL_ICE:  return "ICE";
+			case CSH_EL_ELEC: return "SHOCK";
+			case CSH_EL_ACID: return "ACID";
+		}
+		return "";
+	}
+
 	clearscope static String GetName(int e)
 	{
 		switch(e)
