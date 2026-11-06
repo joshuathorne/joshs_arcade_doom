@@ -27,6 +27,11 @@ class csh_Brain : inventory
 	// two fields). Detecting an execution there was therefore impossible, which
 	// is why none of them ever registered. The damage type is recorded here
 	// from WorldThingDamaged, which does carry it, and consumed at death.
+	// Index into CSH_ScoreHandler's per-map source list, for whatever last
+	// damaged this monster. -1 is "nothing yet"; 0 is a real source, which is
+	// why this is initialised explicitly in AttachToOwner.
+	int		srcIndex;
+
 	int		finisherKind;	// -1 none, else CSH_FIN_*
 	int		finisherTic;
 	Actor	finisherBy;
@@ -65,6 +70,7 @@ class csh_Brain : inventory
 	{
 		super.AttachToOwner(other);
 		finisherKind = CSH_FIN_NONE;
+		srcIndex = -1;
 	}
 
 	// Stacks bleed off once an element stops being applied, so a status is a
@@ -330,8 +336,15 @@ class csh_Brain : inventory
 		// hit rather than only the named ones, because the whole point is that
 		// it does not need to know what the weapon was.
 		if(sc && pnum >= 0)
-			sc.RegisterStyle(pnum, damageType, inflictor, source, monster,
-							 shotFlags);
+		{
+			int si = sc.RegisterStyle(pnum, damageType, inflictor, source,
+									  monster, shotFlags);
+
+			// Stashed so the kill can be credited to whatever actually did the
+			// damage. Same shape as the finisher stash above it: the death
+			// event has no damage type of its own to read.
+			if(si >= 0) srcIndex = si;
+		}
 
 		// ------------------------------------------------------------ headshot
 		if(csh_headshot_enabled && hit.isHead)

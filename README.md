@@ -62,8 +62,13 @@ Past x8 it keeps going up, one per few hits, with no real ceiling.
 
 Each map is graded on how much you scored against what the map was worth. The
 target is built from the monsters that actually spawned, so it fits the map
-instead of using a fixed number, and it's adjusted for map size so a big map
-doesn't grade higher for the same play.
+instead of using a fixed number. It's corrected for two things: map size, so a
+big map doesn't grade higher for the same play, and difficulty, so a score on
+Nightmare isn't judged against the same bar as the same score on Hurt Me
+Plenty.
+
+With the companion map_titles mod loaded you also get campaign grades across a
+whole mapset - your best grade anywhere in it, and your average.
 
 ```
 D · C · B · A · S · SS · SSS · SLAYER · WARLORD · DEMIGOD · ANNIHILATOR · APOCALYPSE · OMEGA
@@ -187,7 +192,8 @@ and a count of how many of its maps you've scored on.
 - **Tier-ups** slam the new multiplier across the screen.
 - **Results screen** at the end of a map, before the normal level tally: the
   score big at the top, then grade, kills, headshots, best chain, style count,
-  and every monster that died drawn as its own sprite with a count under it.
+  which weapon finished the most monsters, and every monster that died drawn as
+  its own sprite with a count under it. FLAWLESS if nothing touched you.
 
 If you use **DamNums**, this mod colours Project Brutality's damage types to
 match its own: fire orange, ice cyan, shock yellow, acid green, gold for

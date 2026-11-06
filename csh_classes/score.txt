@@ -209,12 +209,24 @@ class CSH_ScoreHandler : EventHandler
 
 	// Every distinct damage source used across the whole map, for the STYLE
 	// figure on the results screen. Separate from the per-chain set, which
-	// empties constantly.
+	// empties constantly. styleKills runs parallel to it - one kill count per
+	// source - so the mastery line costs an int per source rather than a
+	// second pass over anything.
 	Array<String> styleMap;
+	Array<int> styleKills;
+
+	// Whether the player has taken any damage this map. The chain already
+	// breaks on damage, so the hook was already here.
+	bool mapFlawless;
 
 	// When the player last taunted or dashed, for the kill that follows.
 	int		tauntTic[MAXPLAYERS];
 	int		dashTic[MAXPLAYERS];
+
+	// The best grade reached anywhere in the loaded set, and the sum of every
+	// recorded grade in it, for the campaign line.
+	int		setBest;
+	int		setRankSum;
 
 	// The mapset, and what has been scored across it.
 	//
@@ -447,12 +459,46 @@ class CSH_ScoreHandler : EventHandler
 	// was really measuring map size. Dividing out the mean multiplier for this
 	// map's size, against a reference size, makes a grade mean the same thing
 	// everywhere. At the reference size nothing changes.
+	// How dangerous the chosen skill is, as a multiplier around 1.0.
+	//
+	// Only the axes par cannot already see: how hard monsters hit, how
+	// aggressive they are, and whether they move fast. Monster health is
+	// excluded because GetSpawnHealth is already scaled by SKILLP_MonsterHealth
+	// (p_mobj.cpp:7777), so par follows it on its own.
+	//
+	// Clamped hard at both ends. These are properties a mod or a custom skill
+	// definition can set to anything, and an unset float can come back as 0.
+	clearscope static double SkillFactor()
+	{
+		if(!csh_rank_skillscale) return 1.0;
+
+		// 0.25 on PB's easiest, 1.5 on its hardest.
+		double dmg = clamp(G_SkillPropertyFloat(SKILLP_DamageFactor), 0.05, 8.0);
+
+		// 0 on PB's lower skills, 0.5 on Nightmare.
+		double aggr = clamp(G_SkillPropertyFloat(SKILLP_Aggressiveness), 0.0, 1.0);
+
+		bool fast = G_SkillPropertyInt(SKILLP_FastMonsters) != 0;
+
+		double f = 1.0
+				 + clamp(csh_rank_skill_dmg, 0.0, 4.0) * (dmg - 1.0)
+				 + clamp(csh_rank_skill_aggr, 0.0, 4.0) * aggr
+				 + (fast ? clamp(csh_rank_skill_fast, 0.0, 2.0) : 0.0);
+
+		return clamp(f, 0.25, 4.0);
+	}
+
 	clearscope double EffectivePar() const
 	{
 		double p = double(mapPar);
-		if(!csh_rank_normalize || p <= 0 || refScale <= 0) return p;
+		if(p <= 0) return p;
 
-		return p * (ParScale() / refScale);
+		if(csh_rank_normalize && refScale > 0)
+			p *= ParScale() / refScale;
+
+		// Divided, not multiplied: a harder skill should need less score for
+		// the same grade, because the same score is harder to get.
+		return p / SkillFactor();
 	}
 
 	// Depends only on a cvar, so it is maintained in play scope and merely
@@ -611,6 +657,8 @@ class CSH_ScoreHandler : EventHandler
 			sc.lastAttackerTime = level.maptime;
 		}
 
+		if(e.Damage > 0) mapFlawless = false;
+
 		if(csh_combo_breakondamage && e.Damage > 0 && sc.combo > 0)
 		{
 			// Only worth announcing if there was a chain worth losing.
@@ -645,6 +693,8 @@ class CSH_ScoreHandler : EventHandler
 
 		sc.kills++;
 		AddTally(e.Thing);
+
+		if(brain) NoteStyleKill(brain.srcIndex);
 
 		// A glory kill arrives as A_Die("Execution") - damage type "Execution",
 		// with a null source and inflictor, which is why the credit above has
@@ -1134,14 +1184,17 @@ class CSH_ScoreHandler : EventHandler
 	// Lives here rather than on CSH_PlayerScore because it scores, calls out
 	// and reads the map-level set - all play scope, none of which a plain
 	// data-scope Object can do.
-	void RegisterStyle(int pnum, Name damageType, Actor inflictor,
-					   Actor source, Actor victim, int moveBits)
+	// Returns the per-map source index, so the caller can stash it on the
+	// monster and credit the kill to whatever dealt the damage. -1 means there
+	// is nothing to attribute.
+	int RegisterStyle(int pnum, Name damageType, Actor inflictor,
+					  Actor source, Actor victim, int moveBits)
 	{
-		if(!csh_style_enabled || !csh_score_enabled) return;
-		if(pnum < 0 || pnum >= MAXPLAYERS) return;
+		if(!csh_style_enabled || !csh_score_enabled) return -1;
+		if(pnum < 0 || pnum >= MAXPLAYERS) return -1;
 
 		let sc = GetScore(pnum);
-		if(!sc) return;
+		if(!sc) return -1;
 
 		String key = "";
 
@@ -1175,14 +1228,17 @@ class CSH_ScoreHandler : EventHandler
 			}
 		}
 
-		if(sc.HasStyle(key)) return;
+		// Already counted for this chain - but the map-level index still has to
+		// come back, or every repeat hit would lose its attribution.
+		if(sc.HasStyle(key)) return StyleIndex(key);
 
 		// A console can set the cap to anything, and this grows from a damage
 		// event.
-		if(sc.StyleSize() >= clamp(csh_style_max, 1, 64)) return;
+		if(sc.StyleSize() >= clamp(csh_style_max, 1, 64)) return StyleIndex(key);
+
+		int idx = StyleIndex(key);
 
 		sc.NoteStyle(key);
-		NoteStyleKey(key);
 
 		int n = sc.StyleSize();
 
@@ -1195,7 +1251,7 @@ class CSH_ScoreHandler : EventHandler
 
 		// The first source in a chain is just "you hit something". Variety
 		// begins at the second.
-		if(n < 2) return;
+		if(n < 2) return idx;
 
 		int gained = max(0, csh_style_value) * ComboMult(sc.combo);
 		sc.score += gained;
@@ -1205,17 +1261,65 @@ class CSH_ScoreHandler : EventHandler
 
 		if(csh_style_callouts && players[pnum].mo)
 			CSH_Feedback.StyleProc(players[pnum].mo, victim, n, gained);
+
+		return idx;
 	}
 
-	// One entry per distinct source for the whole map.
-	private void NoteStyleKey(String key)
+	// One entry per distinct source for the whole map. Returns its index, so a
+	// kill can be attributed to it later; -1 only if the list is full.
+	private int StyleIndex(String key)
 	{
 		for(int i = 0; i < styleMap.Size(); i++)
-			if(styleMap[i] == key) return;
+			if(styleMap[i] == key) return i;
 
-		if(styleMap.Size() >= 256) return;
+		if(styleMap.Size() >= 256) return -1;
 
 		styleMap.Push(key);
+		styleKills.Push(0);
+
+		return styleMap.Size() - 1;
+	}
+
+	// Credited from the kill, not the hit, so the count is "what finished
+	// them" rather than "what touched them".
+	void NoteStyleKill(int idx)
+	{
+		if(idx >= 0 && idx < styleKills.Size()) styleKills[idx]++;
+	}
+
+	// The source with the most kills this map, as a display name and a count.
+	//
+	// The key is internal - "bullet/pb_shotgunpuff", "move/kick" - so it is
+	// tidied for display: the part after the slash, without a pb_ prefix or a
+	// puff/attack/swing suffix, uppercased. A name nobody has to decode.
+	clearscope String, int TopSource() const
+	{
+		int best = -1;
+
+		for(int i = 0; i < styleKills.Size(); i++)
+			if(best < 0 || styleKills[i] > styleKills[best]) best = i;
+
+		if(best < 0 || styleKills[best] <= 0) return "", 0;
+
+		String k = styleMap[best];
+
+		int slash = k.IndexOf("/");
+		if(slash >= 0) k = k.Mid(slash + 1);
+
+		if(k.IndexOf("pb_") == 0) k = k.Mid(3);
+
+		for(int pass = 0; pass < 3; pass++)
+		{
+			int n = int(k.Length());
+			if(n > 4 && k.Mid(n - 4) == "puff") { k = k.Left(n - 4); continue; }
+			if(n > 6 && k.Mid(n - 6) == "attack") { k = k.Left(n - 6); continue; }
+			if(n > 5 && k.Mid(n - 5) == "swing") { k = k.Left(n - 5); continue; }
+			break;
+		}
+
+		if(k.Length() == 0) k = styleMap[best];
+
+		return k.MakeUpper(), styleKills[best];
 	}
 
 	clearscope int StyleCount() const
@@ -1494,6 +1598,9 @@ class CSH_ScoreHandler : EventHandler
 		bankedHeadshots = 0;
 
 		styleMap.Clear();
+		styleKills.Clear();
+		mapFlawless = true;
+
 		for(int i = 0; i < MAXPLAYERS; i++)
 		{
 			tauntTic[i] = 0;
@@ -1502,7 +1609,7 @@ class CSH_ScoreHandler : EventHandler
 
 		setKey = SetKeyNow();
 		setMapCount = SetMapCountNow();
-		[setTotal, setScored] = SetTotals(setKey);
+		[setTotal, setScored, setBest, setRankSum] = SetTotals(setKey);
 		recordBeaten = false;
 		recordDirty = false;
 		lastCommitTic = 0;
@@ -1782,14 +1889,23 @@ class CSH_ScoreHandler : EventHandler
 		// without the map_titles mod there is no set key to report.
 		// Field 14 is the style count. Readers check Size() before reaching for
 		// the later fields, so appending one does not break an older string.
-		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d",
+		// Fields 15-19 are the flawless flag, the most lethal source and its
+		// count, and the campaign grades. Readers check Size() before reaching
+		// for later fields, so appending cannot break an older string.
+		String top;
+		int topKills;
+		[top, topKills] = TopSource();
+
+		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d",
 								  level.MapName, sc.score, int(EffectivePar()),
 								  RankFor(sc.score, EffectivePar()),
 								  sc.kills, sc.headshots, sc.specials,
 								  sc.bestCombo, sc.gkBest, recordBeaten ? 1 : 0,
 								  setKey.Length() > 0 ? setKey : "-",
 								  setTotal, setScored, setMapCount,
-								  styleMap.Size()));
+								  styleMap.Size(),
+								  mapFlawless ? 1 : 0, top, topKills,
+								  setBest, setScored > 0 ? setRankSum / setScored : 0));
 	}
 
 	// Lines are "LABEL	VALUE", joined by newlines; the HUD splits them. Built
@@ -1892,7 +2008,7 @@ class CSH_ScoreHandler : EventHandler
 
 		// Re-derived after the write, so the HUD and the results card agree with
 		// what is now on file rather than with what it was at load.
-		[setTotal, setScored] = SetTotals(setKey);
+		[setTotal, setScored, setBest, setRankSum] = SetTotals(setKey);
 
 		recordDirty = false;
 		lastCommitTic = level.maptime;
@@ -2003,18 +2119,24 @@ class CSH_ScoreHandler : EventHandler
 
 	// Total of the best on every map tagged with this set, and how many have
 	// one. Untagged older entries are skipped, so a set fills in as you replay.
-	private static int, int SetTotals(String want)
+	// Total, how many maps have a record, the best grade reached across the
+	// set and the sum of its grade indices - the last two being what makes a
+	// campaign grade possible from the per-map table alone, with no second
+	// table to drift.
+	private static int, int, int, int SetTotals(String want)
 	{
-		if(want.Length() == 0) return 0, 0;
+		if(want.Length() == 0) return 0, 0, 0, 0;
 
 		let c = CVar.FindCVar('csh_score_table');
-		if(!c) return 0, 0;
+		if(!c) return 0, 0, 0, 0;
 
 		Array<String> entries;
 		c.GetString().Split(entries, ";");
 
 		int total = 0;
 		int n = 0;
+		int best = 0;
+		int sum = 0;
 
 		for(int i = 0; i < entries.Size(); i++)
 		{
@@ -2031,9 +2153,35 @@ class CSH_ScoreHandler : EventHandler
 
 			total += sr[0].ToInt();
 			n++;
+
+			int ri = RankIndex(sr[1]);
+			sum += ri;
+			if(ri > best) best = ri;
 		}
 
-		return total, n;
+		return total, n, best, sum;
+	}
+
+	// The inverse of RankIndex, for an averaged grade.
+	clearscope static String RankName(int idx)
+	{
+		switch(idx)
+		{
+			case 13: return "OMEGA";
+			case 12: return "APOCALYPSE";
+			case 11: return "ANNIHILATOR";
+			case 10: return "DEMIGOD";
+			case 9:  return "WARLORD";
+			case 8:  return "SLAYER";
+			case 7:  return "SSS";
+			case 6:  return "SS";
+			case 5:  return "S";
+			case 4:  return "A";
+			case 3:  return "B";
+			case 2:  return "C";
+			case 1:  return "D";
+		}
+		return "-";
 	}
 
 	// The table is one string cvar holding "MAP01#1A2B=1234:S:Title:SET;".

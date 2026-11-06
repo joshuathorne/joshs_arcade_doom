@@ -332,6 +332,23 @@ server float	csh_rank_c				= 0.5;
 server bool		csh_rank_normalize		= true;
 server int		csh_rank_refmonsters	= 200;
 
+// Grades ignored the skill you picked, so the same score on I'm Too Young To
+// Die graded the same as on Nightmare. Par is divided by a danger coefficient
+// built from the skill's own properties, so a harder skill needs less score
+// for the same grade - which is the same idea as the map-size correction next
+// to it, applied to the other axis.
+//
+// Monster health is deliberately NOT in the coefficient. Par already follows
+// it: KillValue reads GetSpawnHealth, and the engine multiplies that by
+// SKILLP_MonsterHealth (p_mobj.cpp:7777). Counting it here would double it.
+//
+// Read from the skill rather than from a table of names, so Project
+// Brutality's own five skills and any custom one work without being listed.
+server bool		csh_rank_skillscale		= true;
+server float	csh_rank_skill_dmg		= 1.0;
+server float	csh_rank_skill_aggr		= 0.6;
+server float	csh_rank_skill_fast		= 0.15;
+
 // --------------------------------------------------------------- chain rungs
 // Chain length at which the multiplier steps to x2/x3/x4/x6/x8. Past the last
 // rung it grows by one every csh_combo_growth hits.

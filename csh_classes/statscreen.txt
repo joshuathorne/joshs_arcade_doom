@@ -210,6 +210,20 @@ class CSH_StatusScreen : DoomStatusScreen
 			ly = Fig(f, left, colSplit, ly, lh, rowScl, "STYLE", sum[14],
 					 Font.CR_PURPLE);
 
+		// Field 16/17: the source that finished the most monsters here.
+		if(sum.Size() >= 18 && sum[16].Length() > 0 && sum[17].ToInt() > 0)
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "DEADLIEST",
+					 sum[16] .. " " .. sum[17], Font.CR_ICE);
+
+		// Field 15. Only shown when earned - a FLAWLESS row reading "NO" on
+		// every other map would be noise, not information.
+		if(sum.Size() >= 16 && sum[15].ToInt() != 0)
+		{
+			ly += lh * 0.3;
+			PText(f, "FLAWLESS", left, ly, Font.CR_FIRE, rowScl * 1.15, false);
+			ly += lh;
+		}
+
 		// Fields 10-13 need map_titles for the set key. Missing is normal.
 		if(sum.Size() >= 14 && sum[10] != "-" && sum[12].ToInt() > 0)
 		{
@@ -225,6 +239,22 @@ class CSH_StatusScreen : DoomStatusScreen
 							 : String.Format("%d", done),
 					 Font.CR_WHITE);
 		}
+
+			// Fields 18/19: the campaign grades, worked out from the per-map
+			// table rather than stored, so they cannot drift from it.
+			if(sum.Size() >= 20)
+			{
+				int sbest = sum[18].ToInt();
+				int savg = sum[19].ToInt();
+
+				if(sbest > 0)
+					ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET BEST",
+							 CSH_ScoreHandler.RankName(sbest), Font.CR_GOLD);
+
+				if(savg > 0)
+					ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET AVERAGE",
+							 CSH_ScoreHandler.RankName(savg), Font.CR_WHITE);
+			}
 
 		// -------------------------------------------- right column: the dead
 		DrawKilled(f, cx + 40 * u, right, y, u);

@@ -106,18 +106,18 @@ event handlers.
 
 | File | Lines | Role |
 |---|---|---|
-| `csh_classes/score.txt` | 2334 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
+| `csh_classes/score.txt` | 2482 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
 | `csh_classes/feedback.txt` | 1173 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
-| `csh_classes/core.txt` | 766 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
-| `menudef.txt` | 784 | Options menus |
+| `csh_classes/core.txt` | 779 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
+| `menudef.txt` | 795 | Options menus |
 | `csh_classes/score_hud.zsc` | 528 | HUD block, cooldown ring, results card, slow-motion tint |
 | `csh_classes/hitlocation.txt` | 349 | Hit resolution + shot-state registry (13 states) |
 | `csh_classes/elements.txt` | 287 | Elemental classification, finisher classification |
-| `cvarinfo.txt` | 404 | 191 cvars |
+| `cvarinfo.txt` | 426 | 195 cvars |
 | `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
 | `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
-| `csh_classes/statscreen.txt` | 407 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
+| `csh_classes/statscreen.txt` | 437 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
 | `csh_classes/selftest.txt` | 163 | `CSH_Diagnostics` — the self-test |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
 | `csh_classes/handler_HUDEffects.zsc` | 326 | Lewisk3's UI effects. `UIEffect` and `Effect_HitCombo` are his and untouched; `CSH_UIEffects` is ours and holds the push and the on-screen caps |
@@ -788,6 +788,91 @@ Not seen in play.
 
 ---
 
+## 6h. Difficulty in the grade, campaign grades, and mastery
+
+### Par now knows what skill you picked
+
+Grades ignored difficulty entirely - the same score on I'm Too Young To Die
+graded the same as on Nightmare. `EffectivePar()` divides by `SkillFactor()`,
+built from the skill's own properties rather than a table of skill names, so
+Project Brutality's five and any custom skill work without being listed.
+
+**Monster health is deliberately excluded, and this is the trap.** Par already
+follows it: `KillValue` reads `GetSpawnHealth`, and the engine multiplies that
+by `SKILLP_MonsterHealth` (`p_mobj.cpp:7777`). Counting it in the coefficient
+would have doubled it. What is left are the axes par cannot see -
+`SKILLP_DamageFactor`, `SKILLP_Aggressiveness`, `SKILLP_FastMonsters` - each
+weighted by a cvar and the result clamped to 0.25-4.0, because a mod can set
+these to anything and an unset float can come back as 0.
+
+Divided, not multiplied: a harder skill should need *less* score for the same
+grade. Measured against PB's actual skill definitions:
+
+| PB skill | DamageFactor | Aggression | Coefficient |
+|---|---|---|---|
+| I'm Too Young To Die | 0.25 | 0 | 0.25 |
+| Hurt Me Plenty | 1.0 | 0 | 1.00 |
+| Ultra-Violence | 1.2 | 0.25 | 1.35 |
+| Nightmare | 1.5 | 0.5 (+fast) | 1.95 |
+
+**It does not fix §8's D-on-16k problem, and should not be reported as if it
+does.** On the two real 16113 and 14306 runs it moves them D -> C on
+Ultra-Violence and D -> B / D -> C on Nightmare. One or two rungs. The bottom
+of the ladder is still too harsh - C at 0.5x corrected par - and that remains
+a tuning job.
+
+### Campaign grades
+
+`SetTotals()` now returns four values instead of two: the set total, how many
+of its maps have a record, the best grade reached anywhere in it, and the sum
+of its grade indices. SET BEST and SET AVERAGE on the results screen come from
+those.
+
+Derived from the per-map record table, like the set total already was - no
+second table, so it cannot drift from the per-map records and a replay cannot
+double-count. `RankName()` is the inverse of `RankIndex()`, added for the
+average.
+
+### Mastery and FLAWLESS
+
+The style fingerprint already catalogued every distinct damage source per map
+and then threw all of it away but the count. `styleKills` runs parallel to
+`styleMap`, one kill count per source, and the DEADLIEST row names the one
+that finished the most monsters.
+
+**Credited from the kill, not the hit.** `RegisterStyle` returns the per-map
+source index and `csh_Brain.srcIndex` stashes it, so `WorldThingDied` can
+attribute the kill to whatever actually dealt the damage - the same
+stash-then-consume shape as the finisher detection, for the same reason: the
+death event carries no damage type of its own.
+
+- `srcIndex` is initialised to **-1** in `AttachToOwner`. 0 is a real source,
+  so a default of 0 would have credited every environment kill to the first
+  weapon used on the map - the uninitialised-enum bug in §9 again.
+- Both early returns in `RegisterStyle` still return the index. Returning -1
+  there would have lost attribution on every repeat hit, which is most of
+  them.
+- Simulated over a 64-kill map: 62 attributed across 5 sources, the 2
+  environment kills correctly uncounted, arrays parallel.
+
+Display names are tidied from the internal key - part after the slash, no
+`pb_` prefix, no `puff`/`attack`/`swing` suffix, uppercased. Good on most
+(SHOTGUN, SSG, KICK, KNIFE, EXECUTION), rough on a few (PLASMABALL,
+THROWNGRENADE, FLAMETHING). Informative rather than elegant.
+
+FLAWLESS hangs off the player-damage path the chain break already used. Shown
+**only when earned** - a row reading "NO" on every other map is noise, not
+information.
+
+The summary string is 20 fields now. Every reader guards on `Size()` before
+reaching a later field, verified by extracting the writer's format string and
+every `sum[n]` in the reader: highest index 19, writer emits 20, every guard
+covers the index it protects.
+
+Not seen in play.
+
+---
+
 ## 7. Asset pipeline
 
 All art and audio is **generated**, not hand-authored. `tools/` is source-side
@@ -841,6 +926,8 @@ dark brown.
   table 92 keys are bound and `B`, `C`, `T`, `U`, `Z` are free, so the current
   defaults (`Z`, `C`, `T`) will bind - and so will BTX's own `b`, which §6c
   depends on.
+- **Difficulty is in par now** (§6h), which moves a 16k run up one or two
+  rungs on the harder skills but does not fix the item below it.
 - **The grade ladder reads far too harsh at the bottom.** Two real runs of
   16113 and 14306 points both graded **D**, which is the lowest rung. The par
   correction is working as designed - D means under 0.5x corrected par - but a
