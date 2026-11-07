@@ -457,11 +457,11 @@ server bool		csh_rank_sting			= true;
 // Written from ZScript via CVar.FindCVar - CVARINFO cvars carry CVAR_MOD, which
 // is what lets a mod write them outside of menu code, and CVAR_ARCHIVE, which
 // is what makes them survive a restart.
-server int		csh_score_lifetime		= 0;
-server int		csh_stat_kills			= 0;
-server int		csh_stat_headshots		= 0;
-server int		csh_stat_bestcombo		= 0;
-server string	csh_score_table			= "";
+nosave int		csh_score_lifetime		= 0;
+nosave int		csh_stat_kills			= 0;
+nosave int		csh_stat_headshots		= 0;
+nosave int		csh_stat_bestcombo		= 0;
+nosave string	csh_score_table			= "";
 server int		csh_record_autosave		= 20;
 
 // ============================================================================
@@ -622,4 +622,4 @@ server bool		csh_debug_style			= false;
 // so the result can be read back out of the ini without needing the console.
 //   0 off  1 on next map load  2 every map load
 server int		csh_selftest			= 0;
-server string	csh_selftest_result		= "";
+nosave string	csh_selftest_result		= "";

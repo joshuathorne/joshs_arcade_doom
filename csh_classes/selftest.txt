@@ -150,23 +150,20 @@ class CSH_Diagnostics
 		}
 
 		String out5 = String.Format(
-			"zones pbmon=%s pbproj=%s %s | champ=%s | tspy=%s bridge=%s | damnum=%s dmgcol=%s",
+			"zones pbmon=%s pbproj=%s %s | champ=%s | tspy=%s | damnum=%s dmgcol=%s",
 			Present("PB_Monster") ? "y" : "n",
 			sc.pbProjectile ? "y" : "n", defer,
 			champ,
 			Present("ts_EventHandler") ? "y" : "n",
-			Present("csh_TargetSpyInfo") ? "y" : "n",
 			Present("DamNum") ? "y" : "n", dmgcol);
 
 		String all = keyLine .. " // " .. out1 .. " // " .. out2 .. " // "
 					 .. out3 .. " // " .. out4 .. " // " .. out5;
 
+		// Set, not flushed: the engine writes the config on a normal exit, the
+		// same way War Trophies persists everything it stores.
 		let r = CVar.FindCVar('csh_selftest_result');
-		if(r)
-		{
-			r.SetString(all);
-			CVar.SaveConfig();
-		}
+		if(r) r.SetString(all);
 
 		Console.Printf("\cjarcade selftest\c-");
 		Console.Printf("  %s", keyLine);

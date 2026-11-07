@@ -247,7 +247,6 @@ class CSH_ScoreHandler : EventHandler
 	int		setMapCount;	// how many maps the set holds
 	bool	recordBeaten;	// has this run already passed it?
 	bool	recordDirty;	// a commit is owed
-	bool	configDirty;	// a disk flush is owed (see FlushConfig)
 	int		lastCommitTic;
 	int		lastProgressTic;
 	// GloryKills equipment launcher. Resolved once rather than by name each
@@ -1911,7 +1910,6 @@ class CSH_ScoreHandler : EventHandler
 	{
 		if(!csh_score_enabled) return;
 		SaveProgress();
-		FlushConfig();
 	}
 
 	// WorldUnloaded alone is not enough. Quitting out of a map in progress
@@ -1925,7 +1923,6 @@ class CSH_ScoreHandler : EventHandler
 	override void OnUnregister()
 	{
 		if(csh_score_enabled) SaveProgress();
-		FlushConfig();
 		super.OnUnregister();
 	}
 
@@ -1944,9 +1941,6 @@ class CSH_ScoreHandler : EventHandler
 			if(c) c.SetString("");
 
 			mapHighScore = 0;
-			// An explicit, one-off user action, so flushing here is fine.
-			configDirty = true;
-			FlushConfig();
 
 			Console.Printf("\cjArcade Doom:\c- all records cleared.");
 			return;
@@ -2426,7 +2420,6 @@ class CSH_ScoreHandler : EventHandler
 		bankedScore = sc.score;
 		bankedKills = sc.kills;
 		bankedHeadshots = sc.headshots;
-		configDirty = true;
 
 		if(sc.score > mapHighScore)
 		{
@@ -2458,32 +2451,28 @@ class CSH_ScoreHandler : EventHandler
 		recordDirty = false;
 		lastCommitTic = level.maptime;
 
-		// Deliberately NOT CVar.SaveConfig() here. See FlushConfig.
-		configDirty = true;
+		// The record is in an archived cvar from here on, which is all the
+		// persistence it needs - see the note above FlushConfig's old home.
 	}
 
+	// There is deliberately no config flush anywhere in this mod.
+	//
 	// CVar.SaveConfig() is not "write my cvars" -- it is M_SaveDefaults(), a
-	// rewrite of the WHOLE config file. That path runs M_SaveCustomKeys(),
-	// which does ClearCurrentSection() on every registered key section and
-	// re-derives it from the live binding table, and then rewrites
-	// [Doom.Bindings] as well (gameconfigfile.cpp:861-870).
+	// rewrite of the WHOLE config file, which re-derives every registered key
+	// section and [Doom.Bindings] from the live binding table
+	// (gameconfigfile.cpp:861-873, keysections.cpp:79-88). The config writer is
+	// not atomic either: it opens the real file and rewrites it in place, with
+	// no temp file and no rename (configfile.cpp:790). An interrupted write
+	// therefore truncates the config, and the per-mod key sections are written
+	// last, so they are the first thing lost.
 	//
-	// Calling it on the in-play throttle meant re-serialising every keybinding
-	// in the game roughly every 20 seconds of play, which is a lot of exposure
-	// for something we only need at map boundaries.
+	// War Trophies - which this mod already copies its save triggers from -
+	// contains no SaveConfig call at all. It writes its cvars and lets the
+	// engine write the config on a normal exit. We now do exactly the same.
 	//
-	// The records themselves do not need it: they live in CVAR_ARCHIVE cvars,
-	// so they are already safe in memory the moment CommitRecord runs, and the
-	// engine writes them out on a normal exit. Dying and quitting to the menu
-	// both keep the process alive, so the case this throttle was added for is
-	// still covered without touching the disk. A hard crash now costs the
-	// current map's progress, which is the trade.
-	void FlushConfig()
-	{
-		if(!configDirty) return;
-		configDirty = false;
-		CVar.SaveConfig();
-	}
+	// The trade: a hard crash costs this session's records instead of this
+	// map's. A normal quit, dying, quitting to the menu and changing level all
+	// still persist, because the values are in memory by then.
 
 	private static void AddToCVar(Name cv, int amount)
 	{

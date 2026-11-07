@@ -252,11 +252,6 @@ for executions. Ordinary gunfire is deliberately left in your own colour - that
 is the baseline the rest read against. Nothing to set up, and it does nothing if
 DamNums isn't loaded.
 
-If you use **Target Spy**, load `csh_targetspy.pk3` as well and the statuses a
-monster is carrying - and what each one has taken off it - appear under its
-health bar. That one is a separate file because it needs both mods present to
-load at all.
-
 ## Controls
 
 `Options → Josh's Arcade Doom → Controls`

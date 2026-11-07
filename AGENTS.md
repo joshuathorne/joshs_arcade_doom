@@ -27,12 +27,6 @@ glory-kill integration.
   `Addons/GAMEPLAY/parry.pk3`. Parryable Projectiles - swat monster shots
   out of the air and throw them back. This mod scores them; see §6o. It is
   **not** a dependency in either direction: both hooks are matched by name.
-- **Companion mod:** `Addons/CUSTOM/csh_targetspy/`, shipped as
-  `Addons/GAMEPLAY/csh_targetspy.pk3`. Puts elemental status and the damage
-  each status has done on Target Spy's target readout. **Separate because it
-  is the one hard dependency in the tree** - it subclasses
-  `ts_ExternalActorInfoProvider` and names `csh_Brain`, so it needs both mods
-  present to load. See §6b.
 - **Pristine ancestor:** `Addons/CUSTOM/Axel_Arcade_Doom_1.2/` and
   `Addons/GAMEPLAY/AxeL_Arcade_DooM_1.2.pk3` — untouched, byte-identical to the
   original release. Use them to diff against the original behaviour.
@@ -435,7 +429,7 @@ icon above it by construction - the values are the exact fills
 |---|---|---|
 | **map_titles** | `CVar.FindCVar('maptitles_setkey')` / `maptitles_mapcount`, read at `WorldLoaded`. Drives per-mapset record totals and the intermission's set line | No. FindCVar returns null and the set features switch off |
 | **DamNums** | `language.txt` only - DamNums looks up `DAMNUM_TYPECOLOR_<type>` in LANGUAGE (`damnum.txt:147`), which its author documents as the dependency-free hook. No ZScript at all | No. The strings are inert |
-| **Target Spy** | A separate pk3, `Addons/CUSTOM/csh_targetspy/`. Subclasses `ts_ExternalActorInfoProvider` (`ts_external_actor_info_provider.zs:25`); TS walks `AllClasses` at startup and calls `getInfo` per target while drawing (`ts_event_handler.zs:799-808`, `:456-463`) | **Yes - which is why it is a separate file.** The inheritance and the `csh_Brain` reference both resolve at compile time, so that lump needs BOTH mods |
+| **Target Spy** | **Nothing. Deliberately.** It ships the one usable extension point in the stack - subclass `ts_ExternalActorInfoProvider` and it finds you via `AllClasses` - but ZScript inheritance resolves at COMPILE time, so any bridge is a hard dependency by construction. A bridge existed briefly and was removed; the enriched element pips show the same per-element stacks and damage with no dependency at all. Do not rebuild it | n/a |
 | **Project Brutality hit zones** | The damage type itself. No class reference | No. A non-PB weapon simply never produces one, and the geometric band covers it |
 
 Neither may be referenced by class name. A global identifier for another mod's
