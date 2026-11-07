@@ -8,6 +8,8 @@ OptionMenu "csh_Menu"
 	{
 	Title "Josh's Arcade Doom"
 
+	Submenu "How It Works", "csh_About"
+
 	// The handful of switches worth reaching without digging. Everything here
 	// is repeated inside its own submenu alongside the detail it belongs to.
 	StaticText "Quick toggles", "gold"
@@ -44,6 +46,32 @@ OptionMenu "csh_Menu"
 	Submenu "Aim & Hit Zones", "csh_Tuning"
 	Submenu "Records", "csh_Records"
 	Submenu "Diagnostics", "csh_Diagnostics"
+	}
+
+OptionMenu "csh_About"
+	{
+	Title "How It Works"
+
+	StaticText "GRADES", "gold"
+	StaticText "Par comes from the monsters this map actually spawned,"
+	StaticText "corrected for its size and for your skill. A grade means"
+	StaticText "the same thing on any map, at any difficulty."
+	StaticText " "
+	StaticText "COUNTERS", "gold"
+	StaticText "Hit a monster while it is winding up an attack. Early"
+	StaticText "enough is PERFECT."
+	StaticText " "
+	StaticText "BANKING", "gold"
+	StaticText "Crossing a multiplier tier banks a powerup, it does not"
+	StaticText "use it. Z spends the best one you are holding."
+	StaticText " "
+	StaticText "BULLET TIME", "gold"
+	StaticText "A perfect counter sets off Bullet Time X, if you run it."
+	StaticText "Counters earn the fuel; each trigger spends some."
+	StaticText " "
+	StaticText "STYLE", "gold"
+	StaticText "Damage from something you have not used this chain scores."
+	StaticText "Variety, not repetition."
 	}
 
 OptionMenu "csh_Controls"
