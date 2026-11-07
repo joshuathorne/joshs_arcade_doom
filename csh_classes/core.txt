@@ -128,9 +128,20 @@ class csh_Brain : inventory
 		if(e == CSH_EL_FIRE && elemActive[CSH_EL_ACID])
 			return CSH_CB_MELTDOWN;
 
+		// An explosion into something already burning. The reverse - fire onto
+		// a blast stack - is not a combo: setting a thing you just shot on
+		// fire is the ordinary order of events, and would fire on nearly every
+		// rocket followed by a flamethrower tick.
+		if(e == CSH_EL_BLAST && elemActive[CSH_EL_FIRE])
+			return CSH_CB_FIRESTORM;
+
 		if(e == CSH_EL_FIRE && was && elemStacks[e] >= thresh)
 			return CSH_CB_INFERNO;
 
+		// Still three, not four, with a fifth element in the table. PRISM is
+		// "you stacked several unrelated statuses on one monster", and three
+		// simultaneous is already the hard part; raising it with the element
+		// count would have quietly retired the combo.
 		if(ActiveElemCount() >= 3)
 			return CSH_CB_PRISM;
 
@@ -332,6 +343,20 @@ class csh_Brain : inventory
 			else if(ic.IndexOf("thrown") >= 0)	shotFlags |= CSH_THROWN;
 		}
 
+		// ---------------------------------------------------------- parries
+		// The parry mod leaves a Parry_Mark item on every projectile it throws
+		// back and sets that projectile's target to the player, so a returned
+		// shot lands here as a normal player hit with the item on the
+		// inflictor - it passes the `source is PlayerPawn` gate at the top of
+		// this function like any other. The class is resolved by name in
+		// CSH_ScoreHandler, so without that mod the test is null and this
+		// never fires.
+		//
+		// Gated on csh_parry_enabled as well, so that one cvar covers both
+		// halves of the feature: the catch (ParryAct) and the landed shot.
+		if(csh_parry_enabled && sc && sc.IsParried(inflictor))
+			shotFlags |= CSH_PARRY;
+
 		// How many different ways this chain has dealt damage. Counted on every
 		// hit rather than only the named ones, because the whole point is that
 		// it does not need to know what the weapon was.
@@ -346,8 +371,41 @@ class csh_Brain : inventory
 			if(si >= 0) srcIndex = si;
 		}
 
+		// ----------------------------------------------------------- hit zone
+		// Project Brutality's own locational verdict, which arrives as the
+		// damage type on any of its bullet weapons (see CSH_Zones). Counted
+		// per zone for the results screen, and - for the head - trusted over
+		// this mod's geometric band, because PB decided it from the monster's
+		// own authored hitbox rather than from a guessed fraction of Height.
+		// Gated on sc.PBRuled, NOT on the damage type alone. Brutal Doom
+		// Platinum deals 'Head', 'Leg' and 'Dick' too - from kicks, gore actors
+		// and one rocket - with no locational multiplier behind any of them.
+		// Without PB loaded this is false on every hit and nothing below runs,
+		// which is what leaves the vanilla path untouched.
+		bool pbRuled = csh_zone_enabled && sc &&
+					   sc.PBRuled(inflictor, damageType);
+
+		int zone = pbRuled ? CSH_Zones.Classify(damageType) : CSH_ZONE_NONE;
+
+		if(zone != CSH_ZONE_NONE && damage > 0 && sc && pnum >= 0)
+			sc.NoteZone(zone);
+
+		bool pbHead = (zone == CSH_ZONE_HEAD) && csh_zone_trusthead;
+
+		// PB ruled, and ruled something other than the head. Its verdict comes
+		// from the monster's own authored hitbox, so it outranks this mod's
+		// guess in both directions - otherwise a shot PB scored as an arm
+		// could still be announced as a headshot.
+		bool pbNotHead = pbRuled && zone != CSH_ZONE_HEAD && csh_zone_strict;
+
+		if(csh_debug_hitzones && pbRuled)
+			Console.Printf("csh zone: %s -> %s%s", damageType,
+						   CSH_Zones.GetName(zone),
+						   (pbHead != hit.isHead)
+						   ? "  \cj(geometry disagreed)\c-" : "");
+
 		// ------------------------------------------------------------ headshot
-		if(csh_headshot_enabled && hit.isHead)
+		if(csh_headshot_enabled && (hit.isHead || pbHead) && !pbNotHead)
 		{
 			// DMG_INFLICTOR_IS_PUFF is the direct test for a hitscan hit. The
 			// stock code used DMG_PLAYERATTACK, which happens to agree here
@@ -356,6 +414,22 @@ class csh_Brain : inventory
 			double factor = (flags & DMG_INFLICTOR_IS_PUFF)
 							? csh_headshot_factor_h : csh_headshot_factor_p;
 			factor *= hit.headScale;
+
+			// PB has already multiplied this hit by the monster's own
+			// dmgHeadMult - MonDMGMult defaults to 2.0 head against 1.5 torso
+			// (PBMonster.zsc:1925) - and GetLimbDamage applies it before
+			// DamageMobj is ever called (MathNMixins.zsc:486-490). Our factor
+			// on top multiplied the same headshot a second time.
+			//
+			// So where PB has ruled, PB owns the damage and this mod owns the
+			// score. csh_zone_headbonus REPLACES the factor rather than
+			// scaling it, and hit.headScale goes with it: that is a
+			// per-species guess at the per-monster number PB already applied,
+			// and keeping it would be the same mistake one layer down.
+			//
+			// The state, the callout, the chain and the points are awarded
+			// either way - only the multiply changes.
+			if(pbHead) factor = max(1.0, csh_zone_headbonus);
 
 			// Multi-pellet weapons land several hitscans in the same tic;
 			// without this a shotgun to the face multiplies once per pellet.
@@ -524,10 +598,24 @@ class csh_Brain : inventory
 
 		// The stock gib clamps, applied once to the composed figure instead of
 		// separately inside each branch.
+		//
+		// Mode 1 forces the kill past the gib threshold, which routes the
+		// monster into XDeath. Under PB that throws away the better animation:
+		// a hit PB scored as 'Head' has a Death.Head state - 158 of them
+		// across its monsters - and overriding it replaces a decapitation with
+		// a generic gib. So mode 1 stands down when PB has ruled. Mode 2 caps
+		// the damage at the monster's remaining health, which makes PB's own
+		// death states MORE likely to fire, so it is left alone.
+		//
+		// Both default to 0 (off), so this changes nothing unless the clamp
+		// was turned on.
 		if(shotFlags & (CSH_HEADSHOT | CSH_BACKSTAB))
 		{
 			int gibMode = (shotFlags & CSH_BACKSTAB) ? csh_backstab_gibs
 												  : csh_headshot_gibs;
+
+			if(gibMode == 1 && pbRuled && csh_zone_deathstates) gibMode = 0;
+
 			switch(gibMode)
 			{
 				case 1:
@@ -580,6 +668,14 @@ class csh_critController : inventory
 {
 	int stunTime;
 	int maxTime;
+
+	// Windup tell. cueOn says the cue is up; wasBright remembers whether the
+	// monster was already fullbright, because the flag has to go back exactly
+	// as it was - leaving a monster permanently lit is the same class of bug as
+	// leaving one permanently slow.
+	bool cueOn;
+	bool wasBright;
+	bool litByCue;	// did StartCue set bBRIGHT, or was it already on?
 	int windowOpened;	// owner age when the attack window opened
 	State lastState;	// for spotting the tic an attack begins
 	bool wasAttacking;	// previous tic's MF_JUSTATTACKED, for the same
@@ -605,14 +701,31 @@ class csh_critController : inventory
 	}
 
 
-	// True only for the first few tics of the windup. Hitting that slice is a
-	// PERFECT counter rather than an ordinary one.
+	// The windup split into telegraph, perfect band, and the rest.
+	//
+	// Clamped against each other here rather than at each reader, so a config
+	// with a short window cannot put the band past the end of it - which would
+	// make PERFECT unreachable instead of merely tight.
+	clearscope static int, int, int WindupSplit()
+	{
+		int window = max(2, csh_critical_window);
+		int lead = clamp(csh_perfect_lead, 0, window - 1);
+		int band = clamp(csh_perfect_window, 1, window - lead);
+
+		return window, lead, band;
+	}
+
+	// True inside the perfect band, which opens `lead` tics into the windup
+	// rather than on its first tic. Before the band is an ordinary counter.
 	bool IsPerfectWindow()
 	{
 		if(!owner || !inAction) return false;
 
+		int window, lead, band;
+		[window, lead, band] = WindupSplit();
+
 		int into = owner.GetAge() - windowOpened;
-		bool perfect = (into <= csh_perfect_window);
+		bool perfect = (into >= lead && into <= lead + band);
 
 		if(csh_debug_crits)
 			Console.Printf("csh crit: counter %d tics into the windup -> %s",
@@ -641,8 +754,74 @@ class csh_critController : inventory
 		return st;
 	}
 
+	// The cue goes up on the first tic of the windup, which is the whole point:
+	// the player needs something to react to before the band opens.
+	void StartCue()
+	{
+		if(cueOn || !owner || !csh_windup_cue) return;
+
+		cueOn = true;
+
+		// param is the pulse period in seconds for PulseLight - the engine
+		// multiplies it by TICRATE (a_dynlight.cpp:911). Fast, so it reads as
+		// an alarm rather than as ambience.
+		if(csh_windup_light)
+		{
+			int r = clamp(csh_windup_lightsize, 16, 512);
+
+			owner.A_AttachLight('csh_windup', DynamicLight.PulseLight,
+								Color(255, 255, 255), r / 2, r, 0,
+								(0, 0, owner.height * 0.6), 0.18);
+		}
+
+		// Remembered, not assumed: plenty of actors are fullbright already.
+		if(csh_windup_bright)
+		{
+			wasBright = owner.bBRIGHT;
+			owner.bBRIGHT = true;
+			litByCue = true;
+		}
+
+		if(csh_windup_ring) CSH_Feedback.WindupTell(owner);
+	}
+
+	// Every path out of a windup comes through here: the window closing, the
+	// counter landing, and death. A_RemoveLight checks the light exists before
+	// deleting it (a_dynlight.cpp:951-956), so it is safe either way.
+	void EndCue()
+	{
+		if(!cueOn) return;
+
+		cueOn = false;
+
+		if(owner)
+		{
+			owner.A_RemoveLight('csh_windup');
+
+			// Only undo what StartCue actually did. wasBright is written there
+			// ONLY when csh_windup_bright is on, so with that cue off this used
+			// to clear bBRIGHT on monsters that were natively fullbright -
+			// turning one cue off quietly dimmed lost souls for the rest of the
+			// map.
+			if(litByCue)
+			{
+				litByCue = false;
+				if(!wasBright) owner.bBRIGHT = false;
+			}
+		}
+	}
+
+	override void OwnerDied()
+	{
+		EndCue();
+		super.OwnerDied();
+	}
+
 	void initStun(bool perfect = false)
 	{
+		// The counter landed, so the windup tell gives way to the stagger glow.
+		EndCue();
+
 		isStunned = true;
 		stunTime = max(1, csh_critical_stuntime);
 		owner.tics = -1;
@@ -707,6 +886,7 @@ class csh_critController : inventory
 			// reach here stunned with nothing left to count - and the counter
 			// light would sit on the corpse for the rest of the map.
 			if(stunTime || isStunned) endStun();
+			EndCue();
 			return;
 		}
 		if(stunTime)
@@ -764,6 +944,8 @@ class csh_critController : inventory
 			windowOpened = owner.GetAge();
 			maxTime = owner.GetAge() + max(1, csh_critical_window);
 
+			StartCue();
+
 			if(csh_debug_crits)
 				Console.Printf("csh crit: %s began an attack (age %d, via %s)",
 							   owner.GetClassName(), owner.GetAge(),
@@ -774,6 +956,7 @@ class csh_critController : inventory
 		{
 			canStun = false;
 			inAction = false;
+			EndCue();
 		}
 	}
 }

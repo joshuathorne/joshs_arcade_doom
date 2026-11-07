@@ -118,12 +118,32 @@ CALLOUTS = {
     "csh_shocked":    ("SHOCKED!!!",    (255, 232, 40)),
     "csh_corroded":   ("CORRODED!!!",   (140, 255, 40)),
 
+    # Blast is the fifth element: PB's explosive family, which the status
+    # layer used to ignore entirely. Salmon, matching the pip and the
+    # DamBrick damage number, and deliberately not another orange.
+    "csh_concussed":  ("CONCUSSED!!",   (255, 120, 95)),
+
     # Stylish moves, matched on damage type and inflictor class name rather
     # than on any class reference. Kick is its own damage type
     # (MELEE.dec:1477); KnifeSwing and PB_Thrown* are matched on their names.
+    # Parries. Steel blue rather than another hot colour: a deflection is the
+    # one callout that is about the incoming shot, not about the damage dealt.
+    # Fires off the Parryable Projectiles mod, which is optional.
+    "csh_parry":      ("PARRY!!!",      (120, 190, 255)),
+
     "csh_kick":       ("KICK!!!",       (255, 214, 0)),
     "csh_knife":      ("KNIFE!!!",      (215, 235, 255)),
     "csh_thrown":     ("THROWN!!!",     (0, 220, 190)),
+
+    # A projectile parried back into whatever fired it. Sapphire, matching
+    # CSH_ShotStates.GetColor (Font.CR_SAPPHIRE) and the starburst tint the
+    # state already declares, Color(85, 150, 215, 255).
+    "csh_parry":      ("PARRY!!!",      (150, 215, 255)),
+
+    # Mikk-'s Champions. One graphic for all 17 affixes times 5 mutations -
+    # the affix itself is tagged above it as text, the same way the chain
+    # multiplier is, because no finite set of PNGs covers that many.
+    "csh_champion":   ("CHAMPION!!",    (255, 190, 40)),
 
     # Variety itself: a damage source this chain has not used yet.
     "csh_style":      ("STYLE!!!",      (255, 120, 255)),
@@ -136,6 +156,7 @@ CALLOUTS = {
     "csh_inferno":    ("INFERNO!!!",    (255, 70, 0)),
     "csh_overload":   ("OVERLOAD!!!",   (255, 255, 120)),
     "csh_meltdown":   ("MELTDOWN!!!",   (190, 255, 0)),
+    "csh_firestorm":  ("FIRESTORM!!",   (255, 170, 60)),
     "csh_prism":      ("PRISM!!!",      (235, 120, 255)),
 }
 

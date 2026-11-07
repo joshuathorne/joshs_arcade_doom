@@ -105,8 +105,61 @@ class CSH_Diagnostics
 			int(effPar * csh_rank_sss), int(effPar * csh_rank_slayer),
 			int(effPar * csh_rank_demigod), int(effPar * csh_rank_omega));
 
+		// The cross-mod surfaces added in 1.4, each of which fails silently when
+		// the mod it reads is absent - which is the whole reason this file exists.
+		//
+		// zones: PB's locational damage comes from PB_Projectile mixing in
+		// PB_LocationalDamage and reading PB_Monster's hitbox properties
+		// (BulletProjectile.zsc:37, :48). Both present means the damage types
+		// this mod now reads are being produced.
+		//
+		// dmgcol is a real test, not a presence check: it asks the string table
+		// for the colour our language.txt claims to set on PB's most common
+		// damage type. Localize hands back the key itself when there is no
+		// entry, so "DamBrick" means the table is live and winning the load
+		// order, and anything else means it is not.
+		String dmgcol = StringTable.Localize("$DAMNUM_TYPECOLOR_EXPLOSIVEIMPACT");
+
+		// pbproj is the gate on every "PB already decided this" behaviour, so it
+		// is the one to check when the hit-zone features look inert. Brutal Doom
+		// deals the same Head/Leg/Dick damage types with no multiplier behind
+		// them, which is exactly why the class is tested and not the type.
+		String defer = sc.pbProjectile
+			? String.Format("headbonus=%.2f strict=%d deaths=%d",
+				  csh_zone_headbonus, csh_zone_strict, csh_zone_deathstates)
+			: "inactive (vanilla path)";
+
+		// Champions resolves two token bases. Reporting the live count of
+		// champions actually on this map is the only way to tell "Champions is
+		// not loaded" from "it is loaded and spawned none here".
+		String champ = "off";
+		if(sc.champToken)
+		{
+			int n = 0, el = 0;
+			ThinkerIterator ci = ThinkerIterator.Create("Actor");
+			Actor cm;
+			while(cm = Actor(ci.Next()))
+			{
+				if(!cm.bISMONSTER) continue;
+				let tk = sc.ChampTokenOf(cm);
+				if(!tk) continue;
+				n++;
+				if(CSH_Champions.IsElite(tk.GetClassName())) el++;
+			}
+			champ = String.Format("%d here (%d elite)", n, el);
+		}
+
+		String out5 = String.Format(
+			"zones pbmon=%s pbproj=%s %s | champ=%s | tspy=%s bridge=%s | damnum=%s dmgcol=%s",
+			Present("PB_Monster") ? "y" : "n",
+			sc.pbProjectile ? "y" : "n", defer,
+			champ,
+			Present("ts_EventHandler") ? "y" : "n",
+			Present("csh_TargetSpyInfo") ? "y" : "n",
+			Present("DamNum") ? "y" : "n", dmgcol);
+
 		String all = keyLine .. " // " .. out1 .. " // " .. out2 .. " // "
-					 .. out3 .. " // " .. out4;
+					 .. out3 .. " // " .. out4 .. " // " .. out5;
 
 		let r = CVar.FindCVar('csh_selftest_result');
 		if(r)
@@ -121,6 +174,7 @@ class CSH_Diagnostics
 		Console.Printf("  %s", out2);
 		Console.Printf("  %s", out3);
 		Console.Printf("  %s", out4);
+		Console.Printf("  %s", out5);
 		Console.Printf("  written to csh_selftest_result");
 	}
 

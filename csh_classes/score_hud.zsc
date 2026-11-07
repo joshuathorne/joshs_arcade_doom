@@ -443,8 +443,11 @@ class CSH_ScoreHUD : EventHandler
 		// -------------------------------------------------- cooldown ring
 		if(csh_combo_ring > 0 && ps.combo > 0 && csh_combo_window > 0)
 		{
-			double rfrac = clamp(ps.comboTimer / double(csh_combo_window),
-								 0.0, 1.0);
+			// The same window AdvanceChain used, or the ring would sit pinned
+			// at full whenever the grace made the real window longer.
+			double rwin = CSH_ScoreHandler.ComboWindow(
+							  CSH_ScoreHandler.ComboMult(ps.combo));
+			double rfrac = clamp(ps.comboTimer / rwin, 0.0, 1.0);
 
 			int rm = CSH_ScoreHandler.ComboMult(ps.combo);
 			Color ringc = (rfrac < 0.3) ? Color(255, 255, 60, 40)
@@ -504,7 +507,9 @@ class CSH_ScoreHUD : EventHandler
 			// part the player actually watches.
 			double frac = 0.0;
 			if(live && csh_combo_window > 0)
-				frac = clamp(ps.comboTimer / double(csh_combo_window), 0.0, 1.0);
+				frac = clamp(ps.comboTimer / CSH_ScoreHandler.ComboWindow(
+								 CSH_ScoreHandler.ComboMult(ps.combo)),
+							 0.0, 1.0);
 
 			double barW = blockW;
 			double barH = hMeter * 0.7;

@@ -222,11 +222,35 @@ def s_kick():
     return mix(gain(body, 1.0), snap)
 
 
+def s_parry():
+    """
+    A deflection: ring then rebound. A bright struck-metal transient, then a
+    two-note kick *upward* - the shot went back out, so the gesture rises
+    where the blunt stings fall.
+    """
+    ring = gain(decay(lowpass(noise(0.03), 0.6), 4.5), 0.7)
+    chime = mix(gain(decay(osc(1245, 0.2, "sine"), 2.4), 0.8),
+                gain(decay(osc(2093, 0.2, "sine"), 3.2), 0.35))
+    rebound = arp([1047, 1568], 0.05, kind="square", duty=0.3)
+    return mix(ring, chime, gain(rebound, 0.55))
+
+
 def s_knife():
     """Short metallic slice: a fast bright sweep with a thin noise edge."""
     slice_ = env(sweep(2300, 900, 0.09, "saw"), a=0.001, d=0.03, s=0.35, r=0.05)
     edge = gain(decay(noise(0.05), 4.0), 0.3)
     return mix(gain(slice_, 0.85), edge)
+
+
+def s_parry():
+    """Metallic deflect - a bright ping with a hard transient and a short
+    upward tail, so it reads as something bouncing OFF rather than landing."""
+    ping = env(osc(2093, 0.11, "square", 0.2), a=0.001, d=0.03, s=0.25, r=0.06)
+    ring = env(osc(3136, 0.09, "sine", detune=0.15), a=0.001, d=0.02, s=0.2, r=0.05)
+    clank = gain(decay(lowpass(noise(0.05), 0.65), 5.0), 0.55)
+    tail = gain(sweep(1568, 2637, 0.09, "square", 0.25), 0.35)
+    return echo(mix(ping, gain(ring, 0.6), clank, tail),
+                delay=0.045, feedback=0.25, taps=2)
 
 
 def s_thrown():
@@ -274,8 +298,10 @@ PATCHES = [
     ("arcade_longshot",   s_longshot),
     ("arcade_revenge",    s_revenge),
     ("arcade_kick",       s_kick),
+    ("arcade_parry",      s_parry),
     ("arcade_knife",      s_knife),
     ("arcade_thrown",     s_thrown),
+    ("arcade_parry",      s_parry),
     ("arcade_style",      s_style),
     ("arcade_combobreak", s_combobreak),
     ("arcade_rank",       s_rank),

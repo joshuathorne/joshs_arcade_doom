@@ -37,14 +37,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "graphics", "cshicon")
 
 
-def glyph_mask(ch):
+def glyph_mask(cp):
     """Render one Font Awesome glyph centred on the canvas as an alpha mask."""
     px = SIZE * SS
     font = ImageFont.truetype(FA, int(px * GLYPH))
 
     m = Image.new("L", (px, px), 0)
     d = ImageDraw.Draw(m)
-    d.text((px // 2, px // 2), ch, font=font, fill=255, anchor="mm")
+    d.text((px // 2, px // 2), chr(cp), font=font, fill=255, anchor="mm")
 
     # Re-centre on the inked pixels; Font Awesome glyphs are not all centred
     # on their own em box.
@@ -78,11 +78,24 @@ def _finish(mask, fill, hot=False):
 
 
 # name -> (Font Awesome codepoint, fill colour)
+#
+# Codepoints, not literal characters: these all live in the private use area,
+# where they render as blanks or tofu in most editors and are one careless
+# save away from being mangled.
 ICONS = [
-    ("csh_el_fire",  "", (255, 118, 10)),   # fire
-    ("csh_el_ice",   "", (90, 215, 255)),   # snowflake
-    ("csh_el_elec",  "", (255, 232, 40)),   # bolt
-    ("csh_el_acid",  "", (140, 255, 40)),   # biohazard
+    ("csh_el_fire",  0xF06D, (255, 118, 10)),   # fire
+    ("csh_el_ice",   0xF2DC, (90, 215, 255)),   # snowflake
+    ("csh_el_elec",  0xF0E7, (255, 232, 40)),   # bolt
+    ("csh_el_acid",  0xF780, (140, 255, 40)),   # biohazard
+
+    # Blast. "burst" rather than "bomb" or "explosion": bomb has a detached
+    # sparkle and explosion has thin rays, and the outline here is a dilate of
+    # the glyph's own mask, which fragments detached pieces and swallows thin
+    # geometry. The starburst is one solid shape and survives it.
+    #
+    # Salmon rather than another orange, so the pip agrees with the DamBrick
+    # damage number and still reads apart from the flame beside it.
+    ("csh_el_blast", 0xE4DC, (255, 120, 95)),   # burst
 ]
 
 
@@ -94,15 +107,15 @@ def main():
             "Font Awesome OTF not found at %s - "
             "pip install --target E:/tmp/pylibs fontawesomefree" % FA)
 
-    for name, ch, col in ICONS:
-        mask = glyph_mask(ch)
+    for name, cp, col in ICONS:
+        mask = glyph_mask(cp)
         if not mask.getbbox():
-            raise SystemExit("glyph U+%04X rendered empty" % ord(ch))
+            raise SystemExit("glyph U+%04X rendered empty" % cp)
 
         for hot, suffix in ((False, ""), (True, "H")):
             _finish(mask, col, hot).save(os.path.join(OUT, name + suffix + ".png"))
 
-        print("%-16s U+%04X  ok" % (name, ord(ch)))
+        print("%-16s U+%04X  ok" % (name, cp))
 
     print("%d icons written to %s" % (len(ICONS) * 2, os.path.normpath(OUT)))
 

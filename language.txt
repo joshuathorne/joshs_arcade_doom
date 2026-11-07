@@ -14,11 +14,24 @@
 // which of Project Brutality's damage type names belong to which element, so
 // every burn, acid pool and plasma arc came up in one default colour.
 //
+// Keys are FName, and FName folds case - it hashes through tolower
+// (superfasthash.cpp:75-76) and compares with stricmp (name.cpp:116) - so one
+// entry covers PB's "Fire" and "fire" alike. Stems do NOT work: the lookup is
+// one exact key, so every spelling PB deals needs its own line.
+//
+// Where this disagrees with DamNums' own defaults - ICE and PLASMA - the last
+// LANGUAGE lump loaded wins, because the parser Inserts into one map per
+// language in ascending lump order (stringtable.cpp:63, :457). This mod is
+// meant to load after DamNums, which is the normal ZDL order; loaded before
+// it, those two keep DamNums' DamLightBlue and DamCyan.
+//
 // Colours match CSH_Elements.GetColor, so a number agrees with the element pip
-// floating over the same monster: fire orange, ice cyan, shock yellow, acid
-// green. Names below are the ones PB actually uses, read out of its DECORATE
-// and ZScript rather than guessed - DamNums matches the type exactly, so a stem
-// like "flame" would never fire.
+// floating over the same monster. Names are read out of PB's DECORATE and
+// ZScript rather than guessed, and every type PB actually deals is covered -
+// measured at 118 distinct spellings, of which these are the ones that mean
+// something. The rest are ordinary gunfire, and are deliberately left at the
+// player's own dam_translation: a colour spent on "a bullet hit it" buys
+// nothing, and the baseline is what the others have to read against.
 
 [enu default]
 
@@ -27,21 +40,32 @@ DAMNUM_TYPECOLOR_FIRE            = "DamOrange";
 DAMNUM_TYPECOLOR_FLAMES          = "DamOrange";
 DAMNUM_TYPECOLOR_BURN            = "DamOrange";
 DAMNUM_TYPECOLOR_INCINERATE      = "DamOrange";
-DAMNUM_TYPECOLOR_GREENFIRE       = "DamGreen";
 DAMNUM_TYPECOLOR_FALLINLAVA      = "DamOrange";
 DAMNUM_TYPECOLOR_FIREEXPLOSION   = "DamOrange";
 
+// Was DamGreen, which contradicted the pip: CSH_Elements.Classify matches the
+// substring "fire" and calls this FIRE, so the number was green over an orange
+// icon. PB deals no GreenFire of its own - only Death.GreenFire states that
+// accept it - so this is for whatever does.
+DAMNUM_TYPECOLOR_GREENFIRE       = "DamOrange";
+
 // ----------------------------------------------------------------------- ice
 // Overrides DamNums' own default of DamLightBlue, so the number matches this
-// mod's cyan ice pip.
+// mod's cyan ice pip. Frost is accept-only in PB (Barrels.zsc:207 tests for
+// it, nothing deals it); it is here because Classify recognises it.
 DAMNUM_TYPECOLOR_ICE             = "DamCyan";
 DAMNUM_TYPECOLOR_FREEZE          = "DamCyan";
+DAMNUM_TYPECOLOR_FROST           = "DamCyan";
 DAMNUM_TYPECOLOR_ICEEXPLOSION    = "DamCyan";
 
 // --------------------------------------------------------------------- shock
+// Electric is live: PB deals it from BulletPuffs.txt:540 and
+// BaseWeapon_Functions.zsc:3171. Stated explicitly rather than left to
+// DamNums' matching default, so this mod's table is the one that answers.
 DAMNUM_TYPECOLOR_PLASMA          = "DamYellow";
 DAMNUM_TYPECOLOR_SUPERPLASMA     = "DamYellow";
 DAMNUM_TYPECOLOR_RAILGUN         = "DamYellow";
+DAMNUM_TYPECOLOR_ELECTRIC        = "DamYellow";
 DAMNUM_TYPECOLOR_STUN            = "DamYellow";
 
 // ---------------------------------------------------------------------- acid
@@ -49,6 +73,65 @@ DAMNUM_TYPECOLOR_STUN            = "DamYellow";
 // grenades, drums, pools and caustic plasma all deal this one.
 DAMNUM_TYPECOLOR_DISINTEGRATE    = "DamGreen";
 DAMNUM_TYPECOLOR_SLIME           = "DamGreen";
+
+// ----------------------------------------------------------------- explosive
+// The largest hole in the old table. ExplosiveImpact is PB's single most-used
+// damage type - 25 DamageType properties and 356 Death states, dealt by
+// rockets, thrown grenades, prox mines, the BFG and barrels - and it had no
+// colour at all, while DamNums' own default painted plain Explosive DamGold,
+// the colour this mod uses for executions. So explosives were mostly invisible
+// and, where visible, wearing the finisher's colour.
+//
+// DamBrick rather than DamRed: DamRed is the Doom font's own default
+// (doomclassic.txt:12), so an explosion in red would read as uncoloured.
+DAMNUM_TYPECOLOR_EXPLOSIVEIMPACT = "DamBrick";
+DAMNUM_TYPECOLOR_EXPLOSIVE       = "DamBrick";
+DAMNUM_TYPECOLOR_EXPLOSIVES      = "DamBrick";
+DAMNUM_TYPECOLOR_BLAST           = "DamBrick";
+DAMNUM_TYPECOLOR_QUADBLAST       = "DamBrick";
+DAMNUM_TYPECOLOR_SHRAPNEL        = "DamBrick";
+DAMNUM_TYPECOLOR_LANDMINE        = "DamBrick";
+DAMNUM_TYPECOLOR_KAMIKAZE        = "DamBrick";
+DAMNUM_TYPECOLOR_ROCKET          = "DamBrick";
+DAMNUM_TYPECOLOR_EXPLODE         = "DamBrick";
+DAMNUM_TYPECOLOR_EXPLOSION       = "DamBrick";
+
+// ---------------------------------------------------------------------- void
+// PB's BFG, and only its BFG (BFG.zs:946, :1011, :1067). Not an element - it
+// has no status to hold and nothing to combine with - so it gets a colour and
+// nothing more. Purple is the convention DamNums itself uses for gravity, and
+// what DmgIndicatorsv2 picked for the same type.
+DAMNUM_TYPECOLOR_BLACKHOLE       = "DamPurple";
+DAMNUM_TYPECOLOR_VOID            = "DamPurple";
+
+// ------------------------------------------------------------- locational
+// PB's own locational damage. GetLimbDamage (MathNMixins.zsc:432) picks the
+// damage type from where the bullet crossed the monster, using that monster's
+// authored hitbox fractions, and hands it to DamageMobj
+// (BulletProjectile.zsc:71). So these numbers are PB telling you where you
+// hit - the one case where the damage number carries placement information,
+// which is worth more than any colour spent on a weapon name.
+//
+// Head is white for maximum contrast against everything above; the other
+// limbs share a muted tan, because "you hit a limb" is one fact.
+DAMNUM_TYPECOLOR_HEAD            = "DamWhite";
+DAMNUM_TYPECOLOR_HEADEXPLODE     = "DamWhite";
+DAMNUM_TYPECOLOR_MINORHEAD       = "DamWhite";
+DAMNUM_TYPECOLOR_HEADMINOR       = "DamWhite";
+DAMNUM_TYPECOLOR_MINORHEADLONG   = "DamWhite";
+DAMNUM_TYPECOLOR_SSGHEAD         = "DamWhite";
+DAMNUM_TYPECOLOR_SHOTGUNONTHEFACE = "DamWhite";
+DAMNUM_TYPECOLOR_DECAPITATE      = "DamWhite";
+DAMNUM_TYPECOLOR_DECAPTATE       = "DamWhite";
+
+DAMNUM_TYPECOLOR_ARM             = "DamTan";
+DAMNUM_TYPECOLOR_LEG             = "DamTan";
+DAMNUM_TYPECOLOR_DICK            = "DamTan";
+DAMNUM_TYPECOLOR_MINORLEG        = "DamTan";
+DAMNUM_TYPECOLOR_LEGINTHEAIR     = "DamTan";
+DAMNUM_TYPECOLOR_LEGMASSACRE     = "DamTan";
+DAMNUM_TYPECOLOR_STOMACH         = "DamTan";
+DAMNUM_TYPECOLOR_SHOTGUNONTHEFACEARM = "DamTan";
 
 // ----------------------------------------------------------------- finishers
 // Executions and brutalities deal the victim's whole remaining health at once,
@@ -58,3 +141,5 @@ DAMNUM_TYPECOLOR_EXECUTION       = "DamGold";
 DAMNUM_TYPECOLOR_FATALITY        = "DamGold";
 DAMNUM_TYPECOLOR_CRUCIBLE        = "DamGold";
 DAMNUM_TYPECOLOR_BLOODPUNCH      = "DamGold";
+DAMNUM_TYPECOLOR_IMPFATALITYMARINE = "DamGold";
+DAMNUM_TYPECOLOR_HELPERMARINEFATALLITY = "DamGold";

@@ -49,8 +49,46 @@ server bool		csh_debug_crits			= false;
 // ---------------------------------------------------------- new shot states
 server bool		csh_perfect_enabled		= true;
 server float	csh_perfect_bonus		= 1.5;
-server int		csh_perfect_window		= 6;
-server int		csh_critical_window		= 10;
+// The perfect band opens PART WAY into the windup, not at the start of it.
+//
+// A counter used to be an accident. The windup and the perfect window began on
+// the same tic, and reaction to a visual cue is around 9 tics at 35Hz - so the
+// band was already gone before anyone could act on it, and PERFECT could only
+// be hit by luck or by predicting a monster you were not even looking at.
+//
+// csh_perfect_lead is the telegraph: tics of windup before the band opens.
+// csh_perfect_window is now the band's LENGTH, not its end. Hitting during the
+// telegraph still lands an ordinary counter - being early is not punished, it
+// just is not PERFECT.
+//
+// All three are clamped against each other when read, so the band always fits
+// inside the window however these are set.
+server int		csh_perfect_lead		= 9;
+server int		csh_perfect_window		= 8;
+server int		csh_critical_window		= 26;
+
+// ------------------------------------------------------------- windup tell
+// Three cues, all starting on the first tic of the windup so there is
+// something to react to. The timing bar is the one that teaches it: amber
+// while you wait out the telegraph, white the instant the PERFECT band opens,
+// grey once it has passed, with the band marked on the track so the rhythm is
+// learnable rather than guessed. It reads WindupSplit(), so re-timing the
+// counter above re-times the bar with it.
+//
+// This was a ring of three concentric arcs and it was bad UI: a dial needs
+// resolution in two dimensions, and over a monster at range it bottomed out
+// at a 10px dot. A bar needs one, and its colour still answers "counter now?"
+// at sizes where no geometry survives at all.
+//
+// The cvars keep their _ring names. They are archived, and renaming one
+// silently resets whatever the player had tuned.
+server bool		csh_windup_cue			= true;
+server bool		csh_windup_ring			= true;
+server bool		csh_windup_light		= true;
+server bool		csh_windup_bright		= true;
+server float	csh_windup_ringsize		= 1.0;
+server int		csh_windup_lightsize	= 72;
+server int		csh_windup_max			= 8;
 server int		csh_critical_stuntime	= 50;
 
 // What a counter pays out. 0 turns a payout off; each is inert without the
@@ -141,6 +179,29 @@ server int		csh_mark_glowsize		= 112;
 server bool		csh_style_enabled		= true;
 server int		csh_style_value			= 150;
 server int		csh_style_max			= 24;
+
+// The per-map damage-source breakdown on the results screen.
+//
+// The histogram behind it was always being gathered - styleMap / styleKills,
+// up to 256 sources with a kill count each - and only one row of it was ever
+// shown. This is the rest of it.
+// --------------------------------------------------------------- champions
+// Mikk-'s Champions supplies the one thing this mod cannot derive: a per-monster
+// class and rank. Killing one is scored as an explicit bonus rather than through
+// KillValue, because the champion token is attached in PostBeginPlay - after
+// WorldThingSpawned has already counted that monster into par.
+//
+// Inert without Champions: the token classes resolve to null and nothing fires.
+server bool		csh_champ_enabled		= true;
+server int		csh_champ_score			= 300;
+
+// Gold, Silver and Bronze spawn at weights 1, 2 and 3 against 10 for every
+// ordinary colour, so they are roughly ten times rarer and are paid as such.
+server int		csh_champ_elite			= 750;
+
+server bool		csh_sources_page		= true;
+server int		csh_sources_rows		= 8;
+server string	csh_last_sources		= "";
 server bool		csh_style_callouts		= true;
 
 // The three melee moves that are cleanly identifiable, named as shot states so
@@ -157,6 +218,7 @@ server bool		csh_style_moves			= true;
 // only used to pick the callout, so its value in the registry was unreachable.
 // Executions are priced by csh_gk_score.
 server int		csh_val_perfect			= 250;
+server int		csh_val_parry			= 220;
 server int		csh_val_backstab		= 200;
 server int		csh_val_overkill		= 150;
 server int		csh_val_thrown			= 140;
@@ -200,7 +262,21 @@ server int		csh_revenge_window		= 350;
 // --------------------------------------------------------------------- scoring
 server bool		csh_score_enabled		= true;
 server bool		csh_combo_enabled		= true;
+// How long the chain survives without a hit.
+//
+// The base is tuned for staying in a fight. The problem is the other case:
+// you build a chain clearing a mob and the instant the last one drops the
+// chain lapses before you reach the next group - you were not idle, there was
+// nothing left to shoot.
+//
+// So the window grows with the multiplier you have actually built, which also
+// means the big chain - the one that hurts to lose - gets the most grace.
+// Capped, so an empty room is not a parking space. csh_combo_window itself is
+// archived in any config that has been played, so the relaxation lives in the
+// new cvars where a default can still reach someone.
 server int		csh_combo_window		= 50;
+server int		csh_combo_grace			= 15;
+server int		csh_combo_window_max	= 210;
 server int		csh_combo_growth		= 4;
 server int		csh_combo_maxmult		= 999;
 server bool		csh_combo_breakondamage	= true;
@@ -215,6 +291,14 @@ server int		csh_callout_y			= 520;
 
 // ------------------------------------------------------------- presentation
 server float	csh_sting_vol			= 0.75;
+
+// --- Parries (needs the Parryable Projectiles mod; inert without it) -------
+// csh_val_parry above prices a parried projectile *landing*; these price the
+// catch itself, which is where the skill is.
+server bool		csh_parry_enabled		= true;
+server int		csh_parry_score			= 350;
+server float	csh_parry_perfectbonus	= 1.5;
+server int		csh_parry_chainsteps	= 1;
 server float	csh_callout_jitter		= 1.0;
 server bool		csh_tag_points			= true;
 server bool		csh_tag_mult			= false;
@@ -227,7 +311,13 @@ server bool		csh_tag_mult			= false;
 // several times over before anything gave way. The cap is applied in
 // PushEffect now, so every path is covered by construction.
 server int		csh_callout_max			= 3;
-server int		csh_elem_pipmax			= 6;
+// A GLOBAL ceiling on element pips, not a per-monster one, so it has to be
+// read against the number of elements: at 6 with four elements this was about
+// a monster and a half, and adding blast as a fifth cut it to barely one -
+// a single heavily-statused monster ate the whole budget and every other
+// monster in the fight showed nothing. 10 is two fully-statused monsters, or
+// five carrying two statuses each.
+server int		csh_elem_pipmax			= 10;
 server int		csh_hitmarker_max		= 3;
 
 // A ceiling on the total, under the per-kind ones. Skips the two effects that
@@ -253,6 +343,23 @@ server bool		csh_elem_enabled		= true;
 server bool		csh_elem_combos			= true;
 server bool		csh_elem_pips			= true;
 server float	csh_elem_pipscale		= 0.5;
+
+// The pip carries three facts, revealed by distance, because they are legible
+// at different ranges and a crowded fight should not be a wall of digits:
+//
+//   any range   WHICH element, by icon and colour
+//   mid         WHAT it has taken off this monster, as a number
+//   close       HOW MUCH is left of it, as a stack bar
+//
+// csh_elem_pipdist is the cutoff past which nothing is drawn at all; the two
+// detail tiers are thirds of it, so one dial moves the whole scheme and the
+// bands cannot cross over each other. A pip at 3000 units is a couple of
+// unreadable pixels, and a big open map speckles with them.
+//
+// A status that has stopped being refreshed is dimmed rather than dropped - it
+// is still doing damage, it just will not be for much longer.
+server bool		csh_elem_pipinfo		= true;
+server int		csh_elem_pipdist		= 1536;
 server int		csh_elem_threshold		= 3;
 server int		csh_elem_maxstacks		= 6;
 server int		csh_elem_decay			= 24;
@@ -261,6 +368,61 @@ server int		csh_elem_decay			= 24;
 // callout for the monster in front of you, and per type at the level end.
 server bool		csh_elem_damage			= true;
 server string	csh_last_elements		= "";
+
+// --------------------------------------------------------------- hit zones
+// Project Brutality decides where a bullet landed before the damage ever
+// reaches us: GetLimbDamage (MathNMixins.zsc:432) reads the monster's own
+// authored hitbox fractions and replaces the damage type with "Head", "Arm",
+// "Leg" or "Dick". This reads that verdict instead of guessing.
+//
+// Inert without PB, or with any weapon that is not one of its bullet
+// projectiles - the mod's own geometric head band still covers those.
+server bool		csh_zone_enabled		= true;
+
+// Treat PB's "Head" as a headshot even where this mod's own geometry would
+// not have called it one. PB knows better: it uses per-monster numbers and
+// per-monster ignoreHeadDamage flags, where this mod has a species table.
+server bool		csh_zone_trusthead		= true;
+
+// How much of a headshot bonus this mod adds ON TOP of Project Brutality's,
+// when PB itself ruled on the hit.
+//
+// PB has already multiplied a head hit by that monster's own dmgHeadMult
+// before the damage reaches us - MonDMGMult defaults to 2.0 head against 1.5
+// torso (PBMonster.zsc:1925) - so the mod's own csh_headshot_factor_* used to
+// land on top and multiply the same headshot a second time. Measured, that
+// made a head hit worth x2.67 of a torso hit instead of PB's intended x1.33.
+//
+//   1.0  defer entirely - PB owns the damage outright. A head hit is then
+//        worth x1.33 of a body hit, which is PB's own intended figure.
+//   1.5  THE DEFAULT. A deliberate arcade premium on top of PB's: x2.0 of a
+//        body hit. Headshots still read as special without the mod squaring
+//        a multiplier PB had already applied.
+//   2.0  reproduces the old accidental stacking exactly: x2.67.
+//
+// This replaces csh_headshot_factor_* on these hits rather than scaling it,
+// and the per-species csh_Profiles headScale stands down with it, because
+// that is a guess at the per-monster number PB has already applied.
+//
+// NONE of this applies unless PB itself ruled on the hit - the inflictor has
+// to descend from PB_Projectile. Vanilla, Brutal Doom and every non-PB weapon
+// keep csh_headshot_factor_* exactly as before.
+server float	csh_zone_headbonus		= 1.5;
+
+// PB's verdict outranks this mod's geometry in BOTH directions. Without this a
+// shot PB scored as an arm could still be announced as a headshot, because the
+// projectile happened to sit high on the hitbox.
+server bool		csh_zone_strict			= true;
+
+// Let PB route its own death. Its monsters carry authored Death.Head,
+// Death.Arm and Death.Leg states - 158 head states alone - and the headshot
+// gib clamp (csh_headshot_gibs 1) forces XDeath instead, trading a
+// decapitation for a generic gib. Only that force-gib mode is affected; the
+// cap-at-remaining-health mode makes those states MORE likely to fire and is
+// left alone.
+server bool		csh_zone_deathstates	= true;
+
+server string	csh_last_zones			= "";
 
 // ------------------------------------------------------------- glory kills
 // Hooked off the "Execution" damage type, which both Project Brutality's native

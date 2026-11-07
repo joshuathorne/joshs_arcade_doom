@@ -1,0 +1,128 @@
+// ============================================================================
+//  Champions integration
+// ============================================================================
+//
+// Mikk-'s Champions promotes a fraction of a map's monsters into champions: the
+// same Imp, given a colour, an aura and one modifier that changes how it
+// fights. It is the one mod in this stack that supplies what this mod has no
+// way to derive - a per-monster CLASS and RANK.
+//
+// Two independent axes, each a token in the monster's inventory:
+//
+//   champion_Token   the affix - 17 colours (tokens.txt:71-88)
+//   champion_Token2  a mutation - Titan, Undying, Ghost, Balloon, Hybrid
+//
+// Rank is spawn weight, not a stated tier: the ordinary colours sit at 10,
+// Bronze at 3, Silver at 2 and Gold at 1 (its cvarinfo.txt). So gold, silver
+// and bronze are genuinely rare and are treated here as elite.
+//
+// EVERYTHING is matched by class NAME at runtime. Naming a Champions class in
+// a cast or an `is` would resolve at compile time and stop this mod loading
+// without it, which is the rule the whole mod is built on.
+//
+// ---------------------------------------------------------------------------
+// WHY THE SCORE IS AWARDED AT THE KILL AND NOT THROUGH KillValue
+//
+// The obvious implementation - multiply KillValue for a champion - silently
+// inflates every grade on the map.
+//
+// mapPar is accumulated in WorldThingSpawned, and the champion token is
+// attached in champion_BaseController.PostBeginPlay (baseclass.txt:291), which
+// does not run until the thinker's first tic. So at the moment par is counted
+// the monster is not a champion yet, and KillValue would hand out points par
+// never budgeted for. The grade is score/par, so every map would drift upward.
+//
+// Instead this is an explicit bonus at the kill, the same shape as StyleKill
+// and ElementCombo. Par is deliberately kill-value-only and the grade ladder is
+// already calibrated knowing bonuses stack on top of it.
+
+class CSH_Champions
+{
+	// The affix name for a token class.
+	//
+	// These are the names Target Spy prints for the same tokens
+	// (ts_data.zs:54-70). Deliberately NOT the colour: if Target Spy is loaded
+	// it is already drawing "Reflective Hell Knight" over that monster, and a
+	// callout reading SILVER for the same kill would be two names for one
+	// thing. Champions itself ships no display names to borrow.
+	clearscope static String AffixName(Name tokenClass)
+	{
+		switch(tokenClass)
+		{
+			case 'champion_BlackToken':     return "BRUTAL";
+			case 'champion_BlueToken':      return "RETALIATING";
+			case 'champion_BronzeToken':    return "TOUGH";
+			case 'champion_CyanToken':      return "VORTEX";
+			case 'champion_DarkGreenToken': return "TOXIC";
+			case 'champion_DarkRedToken':   return "REANIMATING";
+			case 'champion_GoldToken':      return "GOLDEN";
+			case 'champion_GreenToken':     return "PHASING";
+			case 'champion_GreyToken':      return "NIMBLE";
+			case 'champion_IndigoToken':    return "FISSILE";
+			case 'champion_OrangeToken':    return "EXPLODING";
+			case 'champion_PinkToken':      return "HEALER";
+			case 'champion_RedToken':       return "STURDY";
+			case 'champion_SilverToken':    return "REFLECTIVE";
+			case 'champion_VioletToken':    return "RELENTLESS";
+			case 'champion_WhiteToken':     return "RESTRAINING";
+			case 'champion_YellowToken':    return "FAST";
+			case 'champion_MagentaToken':   return "MAGENTA";
+		}
+		return "CHAMPION";
+	}
+
+	// Mutations ride on top of an affix rather than replacing it.
+	//
+	// These four are the complete set of champion_Token2 subclasses
+	// (tokens.txt:91-94). Hybrid is the fifth entry in Champions' mutation
+	// WEIGHT list and deliberately absent here: it is not a token at all but a
+	// second affix grafted on (champion_DoHybrid, handler.txt:503), which is
+	// why champion_Token carries MaxAmount 2. Naming a champion_HybridToken
+	// would have been inventing a class from a cvar name.
+	clearscope static String MutationName(Name tokenClass)
+	{
+		switch(tokenClass)
+		{
+			case 'champion_TitanToken':   return "TITAN";
+			case 'champion_UndyingToken': return "UNDYING";
+			case 'champion_GhostToken':   return "GHOST";
+			case 'champion_BalloonToken': return "BALLOON";
+		}
+		return "";
+	}
+
+	// Gold, Silver and Bronze. Their spawn weights are 1, 2 and 3 against 10
+	// for every ordinary colour, so they are roughly an order of magnitude
+	// rarer and are worth announcing as such.
+	clearscope static bool IsElite(Name tokenClass)
+	{
+		return tokenClass == 'champion_GoldToken' ||
+			   tokenClass == 'champion_SilverToken' ||
+			   tokenClass == 'champion_BronzeToken';
+	}
+
+	clearscope static int AffixColor(Name tokenClass)
+	{
+		switch(tokenClass)
+		{
+			case 'champion_GoldToken':      return Font.CR_GOLD;
+			case 'champion_SilverToken':    return Font.CR_WHITE;
+			case 'champion_BronzeToken':    return Font.CR_BRICK;
+			case 'champion_DarkRedToken':
+			case 'champion_RedToken':       return Font.CR_RED;
+			case 'champion_OrangeToken':    return Font.CR_ORANGE;
+			case 'champion_YellowToken':    return Font.CR_YELLOW;
+			case 'champion_DarkGreenToken':
+			case 'champion_GreenToken':     return Font.CR_GREEN;
+			case 'champion_CyanToken':      return Font.CR_CYAN;
+			case 'champion_BlueToken':      return Font.CR_BLUE;
+			case 'champion_IndigoToken':
+			case 'champion_VioletToken':    return Font.CR_PURPLE;
+			case 'champion_PinkToken':      return Font.CR_BRICK;
+			case 'champion_GreyToken':      return Font.CR_GRAY;
+			case 'champion_BlackToken':     return Font.CR_DARKGRAY;
+			case 'champion_WhiteToken':     return Font.CR_WHITE;
+		}
+		return Font.CR_UNTRANSLATED;
+	}
+}

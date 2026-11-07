@@ -21,6 +21,12 @@
 //     LiquidAcid              DamageType "Disintegrate" + PoisonDamage 4, 6
 //     AcidSpot                DamageType "Disintegrate"
 //     CausticGreenPlasmaBall  DamageType "Disintegrate"
+//
+// Blast is PB's explosive family, added because it was the one large damage
+// family the layer ignored. ExplosiveImpact alone is PB's most-used damage
+// type - 25 DamageType properties and 356 Death states, from rockets, thrown
+// grenades, prox mines, the BFG and barrels - and it had no element, no pip
+// and no line on the results screen.
 
 enum CSH_ElemType
 {
@@ -28,6 +34,7 @@ enum CSH_ElemType
 	CSH_EL_ICE,
 	CSH_EL_ELEC,
 	CSH_EL_ACID,
+	CSH_EL_BLAST,
 
 	CSH_EL_COUNT
 }
@@ -40,6 +47,7 @@ enum CSH_ElemCombo
 	CSH_CB_INFERNO,		// fire piled onto fire
 	CSH_CB_OVERLOAD,	// electricity into a frozen target
 	CSH_CB_MELTDOWN,	// fire into a corroded target
+	CSH_CB_FIRESTORM,	// an explosion into a burning target
 	CSH_CB_PRISM		// three or more elements held at once
 }
 
@@ -56,21 +64,16 @@ enum CSH_FinisherKind
 
 class CSH_Finishers
 {
+	// Name comparison already folds case: FName hashes through tolower
+	// (superfasthash.cpp:75-76) and compares with stricmp (name.cpp:116), so
+	// 'Execution' matches a DECORATE "execution" on its own. The lowercased
+	// string pass this function used to carry was dead weight.
 	clearscope static int Classify(Name damageType)
 	{
 		if(damageType == 'Execution')  return CSH_FIN_EXECUTION;
 		if(damageType == 'Fatality')   return CSH_FIN_FATALITY;
 		if(damageType == 'Crucible')   return CSH_FIN_CRUCIBLE;
 		if(damageType == 'BloodPunch') return CSH_FIN_BLOODPUNCH;
-
-		// Case-insensitive fallback, since a mod on top may spell them freely.
-		String d = String.Format("%s", damageType);
-		d = d.MakeLower();
-
-		if(d == "execution")  return CSH_FIN_EXECUTION;
-		if(d == "fatality")   return CSH_FIN_FATALITY;
-		if(d == "crucible")   return CSH_FIN_CRUCIBLE;
-		if(d == "bloodpunch") return CSH_FIN_BLOODPUNCH;
 
 		return CSH_FIN_NONE;
 	}
@@ -94,12 +97,47 @@ class CSH_Elements
 {
 	// Damage type -> element.
 	//
-	// Compared as a lowercased string rather than as a Name because PB spells
-	// these inconsistently across DECORATE and ZScript ("Fire" / "fire",
-	// "Flames" / "flames"), and Name comparison is case sensitive.
+	// Two passes. Every type Project Brutality actually deals is matched as a
+	// Name, which is an integer compare; only an unrecognised type falls
+	// through to the substring scan, which exists for mods loaded on top that
+	// invent their own names.
+	//
+	// The Name pass is not a case-sensitivity hazard, which is what the string
+	// pass used to be here for: FName hashes through tolower
+	// (superfasthash.cpp:75-76) and compares with stricmp (name.cpp:116), so
+	// 'Fire' already matches PB's DECORATE "fire" and its ZScript 'Fire'
+	// alike. It matters because this runs once per pellet - a shotgun blast is
+	// eight to twelve calls in one tic - and the old path allocated a String
+	// and walked thirty-five substring searches every time.
 	clearscope static int Classify(Name damageType)
 	{
 		if(damageType == 'None') return -1;
+
+		switch(damageType)
+		{
+			case 'Fire': case 'Flames': case 'Burn': case 'Incinerate':
+			case 'GreenFire': case 'FallInLava': case 'FireExplosion':
+				return CSH_EL_FIRE;
+
+			case 'Ice': case 'Freeze': case 'Frost': case 'IceExplosion':
+				return CSH_EL_ICE;
+
+			case 'Plasma': case 'SuperPlasma': case 'Railgun':
+			case 'Electric': case 'Stun':
+				return CSH_EL_ELEC;
+
+			case 'Disintegrate': case 'Slime':
+				return CSH_EL_ACID;
+
+			// PB's explosive family. ExplosiveImpact is the common one;
+			// Explosive and Explosives are both spelled in its source
+			// (BulletDef.Explosives.zsc:8, SuperGL.zs:805), Landmine comes
+			// from ProxMine.zsc and QuadBlast from the quad-damage path.
+			case 'ExplosiveImpact': case 'Explosive': case 'Explosives':
+			case 'Blast': case 'QuadBlast': case 'Shrapnel':
+			case 'Landmine': case 'Kamikaze':
+				return CSH_EL_BLAST;
+		}
 
 		String d = String.Format("%s", damageType);
 		d = d.MakeLower();
@@ -107,11 +145,8 @@ class CSH_Elements
 		if(d.Length() == 0) return -1;
 
 		// Substrings for the distinctive stems, exact matches for the short
-		// ambiguous ones. Project Brutality names these inconsistently across
-		// DECORATE and ZScript, and a mod loaded on top can invent its own, so
-		// matching only an exact whitelist missed most of what actually lands.
-		// "ice" is checked exactly - as a substring it would catch slice,
-		// device, juice and police.
+		// ambiguous ones. "ice" is checked exactly - as a substring it would
+		// catch slice, device, juice and police.
 		if(d.IndexOf("fire") >= 0 || d.IndexOf("burn") >= 0 ||
 		   d.IndexOf("flame") >= 0 || d.IndexOf("incinerat") >= 0 ||
 		   d.IndexOf("ignit") >= 0 || d.IndexOf("scorch") >= 0 ||
@@ -138,10 +173,24 @@ class CSH_Elements
 		   d.IndexOf("slime") >= 0)
 			return CSH_EL_ACID;
 
+		// Last, so an "iceexplosion" or a "fireexplosion" from an unknown mod
+		// is caught by its element above rather than ending up as plain blast.
+		if(d.IndexOf("explos") >= 0 || d.IndexOf("blast") >= 0 ||
+		   d.IndexOf("shrapnel") >= 0 || d.IndexOf("rocket") >= 0 ||
+		   d.IndexOf("grenade") >= 0 || d.IndexOf("landmine") >= 0 ||
+		   d.IndexOf("detonat") >= 0 || d.IndexOf("concuss") >= 0)
+			return CSH_EL_BLAST;
+
 		return -1;
 	}
 
 	// Does this damage type count as a heavy blow for SHATTER purposes?
+	//
+	// Explosives match here as well as returning CSH_EL_BLAST from Classify,
+	// and that overlap is deliberate: an explosion into a frozen target is a
+	// shatter, and it also leaves a blast stack behind. The two are checked in
+	// separate branches in csh_Brain.ModifyDamage, SHATTER first, so one hit
+	// cannot be scored as both combos.
 	clearscope static bool IsConcussive(Name damageType)
 	{
 		String d = String.Format("%s", damageType);
@@ -163,6 +212,7 @@ class CSH_Elements
 			case CSH_EL_ICE:  return "ICE";
 			case CSH_EL_ELEC: return "SHOCK";
 			case CSH_EL_ACID: return "ACID";
+			case CSH_EL_BLAST: return "BLAST";
 		}
 		return "";
 	}
@@ -175,6 +225,7 @@ class CSH_Elements
 			case CSH_EL_ICE:  return "FROZEN";
 			case CSH_EL_ELEC: return "SHOCKED";
 			case CSH_EL_ACID: return "CORRODED";
+			case CSH_EL_BLAST: return "CONCUSSED";
 		}
 		return "";
 	}
@@ -191,6 +242,8 @@ class CSH_Elements
 										 : "Graphics/cshicon/csh_el_elec.png";
 			case CSH_EL_ACID: return hot ? "Graphics/cshicon/csh_el_acidH.png"
 										 : "Graphics/cshicon/csh_el_acid.png";
+			case CSH_EL_BLAST: return hot ? "Graphics/cshicon/csh_el_blastH.png"
+										  : "Graphics/cshicon/csh_el_blast.png";
 		}
 		return "";
 	}
@@ -203,6 +256,7 @@ class CSH_Elements
 			case CSH_EL_ICE:  return "Graphics/csh_frozen.png";
 			case CSH_EL_ELEC: return "Graphics/csh_shocked.png";
 			case CSH_EL_ACID: return "Graphics/csh_corroded.png";
+			case CSH_EL_BLAST: return "Graphics/csh_concussed.png";
 		}
 		return "";
 	}
@@ -215,8 +269,27 @@ class CSH_Elements
 			case CSH_EL_ICE:  return Font.CR_CYAN;
 			case CSH_EL_ELEC: return Font.CR_YELLOW;
 			case CSH_EL_ACID: return Font.CR_GREEN;
+			case CSH_EL_BLAST: return Font.CR_BRICK;
 		}
 		return Font.CR_UNTRANSLATED;
+	}
+
+	// The same colours as actual RGB, for anything drawn rather than printed -
+	// the stack bar under a pip, for one. These are the exact fill values the
+	// icons are generated from (tools/make_icons.py ICONS), so a bar is the
+	// colour of the icon above it by construction and not by a second eyeball
+	// match that drifts the next time the art is regenerated.
+	clearscope static Color GetRGB(int e)
+	{
+		switch(e)
+		{
+			case CSH_EL_FIRE:  return Color(255, 255, 118, 10);
+			case CSH_EL_ICE:   return Color(255, 90, 215, 255);
+			case CSH_EL_ELEC:  return Color(255, 255, 232, 40);
+			case CSH_EL_ACID:  return Color(255, 140, 255, 40);
+			case CSH_EL_BLAST: return Color(255, 255, 120, 95);
+		}
+		return Color(255, 255, 255, 255);
 	}
 
 	// ------------------------------------------------------------- combos
@@ -228,6 +301,7 @@ class CSH_Elements
 			case CSH_CB_INFERNO:  return "INFERNO";
 			case CSH_CB_OVERLOAD: return "OVERLOAD";
 			case CSH_CB_MELTDOWN: return "MELTDOWN";
+			case CSH_CB_FIRESTORM: return "FIRESTORM";
 			case CSH_CB_PRISM:    return "PRISM";
 		}
 		return "";
@@ -241,6 +315,7 @@ class CSH_Elements
 			case CSH_CB_INFERNO:  return "Graphics/csh_inferno.png";
 			case CSH_CB_OVERLOAD: return "Graphics/csh_overload.png";
 			case CSH_CB_MELTDOWN: return "Graphics/csh_meltdown.png";
+			case CSH_CB_FIRESTORM: return "Graphics/csh_firestorm.png";
 			case CSH_CB_PRISM:    return "Graphics/csh_prism.png";
 		}
 		return "";
@@ -252,6 +327,7 @@ class CSH_Elements
 		{
 			case CSH_CB_PRISM:    return 400;
 			case CSH_CB_MELTDOWN: return 260;
+			case CSH_CB_FIRESTORM: return 250;
 			case CSH_CB_OVERLOAD: return 240;
 			case CSH_CB_SHATTER:  return 220;
 			case CSH_CB_INFERNO:  return 180;
@@ -265,6 +341,7 @@ class CSH_Elements
 		{
 			case CSH_CB_PRISM:    return Font.CR_PURPLE;
 			case CSH_CB_MELTDOWN: return Font.CR_GREEN;
+			case CSH_CB_FIRESTORM: return Font.CR_FIRE;
 			case CSH_CB_OVERLOAD: return Font.CR_YELLOW;
 			case CSH_CB_SHATTER:  return Font.CR_CYAN;
 			case CSH_CB_INFERNO:  return Font.CR_FIRE;
@@ -278,6 +355,9 @@ class CSH_Elements
 		{
 			case CSH_CB_PRISM:    return "csh/perfect";
 			case CSH_CB_MELTDOWN: return "csh/overkill";
+			// Every combo reuses one of the shot-state stings rather than
+			// having its own - there is no "csh/inferno" lump and never was.
+			case CSH_CB_FIRESTORM: return "csh/overkill";
 			case CSH_CB_OVERLOAD: return "csh/airshot";
 			case CSH_CB_SHATTER:  return "csh/backstab";
 			case CSH_CB_INFERNO:  return "csh/overkill";

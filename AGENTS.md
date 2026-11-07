@@ -23,6 +23,16 @@ glory-kill integration.
 - **Companion mod:** `Addons/CUSTOM/map_titles/`, shipped as
   `Addons/GAMEPLAY/map_titles.pk3`. Its own README documents the API. This mod
   reads two of its cvars and works without it.
+- **Companion mod:** `Addons/CUSTOM/parry/`, shipped as
+  `Addons/GAMEPLAY/parry.pk3`. Parryable Projectiles - swat monster shots
+  out of the air and throw them back. This mod scores them; see §6o. It is
+  **not** a dependency in either direction: both hooks are matched by name.
+- **Companion mod:** `Addons/CUSTOM/csh_targetspy/`, shipped as
+  `Addons/GAMEPLAY/csh_targetspy.pk3`. Puts elemental status and the damage
+  each status has done on Target Spy's target readout. **Separate because it
+  is the one hard dependency in the tree** - it subclasses
+  `ts_ExternalActorInfoProvider` and names `csh_Brain`, so it needs both mods
+  present to load. See §6b.
 - **Pristine ancestor:** `Addons/CUSTOM/Axel_Arcade_Doom_1.2/` and
   `Addons/GAMEPLAY/AxeL_Arcade_DooM_1.2.pk3` — untouched, byte-identical to the
   original release. Use them to diff against the original behaviour.
@@ -106,26 +116,27 @@ event handlers.
 
 | File | Lines | Role |
 |---|---|---|
-| `csh_classes/score.txt` | 2593 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
-| `csh_classes/feedback.txt` | 1173 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
-| `csh_classes/core.txt` | 779 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
-| `menudef.txt` | 833 | Options menus |
-| `csh_classes/score_hud.zsc` | 528 | HUD block, cooldown ring, results card, slow-motion tint |
-| `csh_classes/hitlocation.txt` | 349 | Hit resolution + shot-state registry (13 states) |
-| `csh_classes/elements.txt` | 287 | Elemental classification, finisher classification |
-| `cvarinfo.txt` | 463 | 195 cvars |
+| `csh_classes/score.txt` | 2749 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
+| `csh_classes/feedback.txt` | 1303 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
+| `csh_classes/core.txt` | 901 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
+| `menudef.txt` | 890 | Options menus |
+| `csh_classes/score_hud.zsc` | 533 | HUD block, cooldown ring, results card, slow-motion tint |
+| `csh_classes/hitlocation.txt` | 433 | Hit resolution + shot-state registry (13 states) |
+| `csh_classes/elements.txt` | 347 | Elemental classification, finisher classification |
+| `cvarinfo.txt` | 540 | 195 cvars |
 | `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
 | `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
-| `csh_classes/statscreen.txt` | 606 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
-| `csh_classes/selftest.txt` | 163 | `CSH_Diagnostics` — the self-test |
+| `csh_classes/statscreen.txt` | 750 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
+| `csh_classes/selftest.txt` | 187 | `CSH_Diagnostics` — the self-test |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
-| `csh_classes/handler_HUDEffects.zsc` | 326 | Lewisk3's UI effects. `UIEffect` and `Effect_HitCombo` are his and untouched; `CSH_UIEffects` is ours and holds the push and the on-screen caps |
-| `csh_classes/visuals.txt` | 172 | World sprites for the hit effects |
-| `csh_classes/handler.txt` | 114 | Spawn hooks, attaches `csh_Brain`, per-mod compat |
+| `csh_classes/handler_HUDEffects.zsc` | 332 | Lewisk3's UI effects. `UIEffect` and `Effect_HitCombo` are his and untouched; `CSH_UIEffects` is ours and holds the push and the on-screen caps |
+| `csh_classes/visuals.txt` | 173 | World sprites for the hit effects |
+| `csh_classes/handler.txt` | 115 | Spawn hooks, attaches `csh_Brain`, per-mod compat |
 | `csh_classes/compat/` | 393 | Four inherited 1.2 puff replacements - Project MSX, Nightshift, Final Doomer, Extra Crispy. Live code: `handler.txt` dispatches them from `CheckReplacement`. None of those mods is in the target stack |
 | `csh_classes/delayer.txt` | 80 | Anti-stacking tokens |
-| `language.txt` | 60 | DamNums damage-type colours. No code; see §6b |
+| `language.txt` | 145 | DamNums damage-type colours, and nothing else. No code; see §6b |
+| `tools/audit_damagetypes.py` | 210 | Parses `Classify` and `language.txt` out of the real files and checks them against PB's whole damage-type vocabulary. See §2 |
 
 **Line endings are mixed, and the split tracks what has been rewritten.**
 CRLF: `delayer.txt`, `handler.txt`, `visuals.txt`, `SBS/`, all four `compat/`
@@ -158,9 +169,22 @@ appears broken, re-verify against source before re-tuning.
 | Ice | `ice`, `freeze`, `frost`, `iceexplosion` | ditto |
 | Electric | `plasma`, `railgun`, `stun` | ditto |
 | **Corrosion** | **`disintegrate`** | `PB_AcidGrenade`, `LiquidAcid`, `AcidSpot`, `CausticGreenPlasmaBall` all use it |
+| **Blast** | **`explosiveimpact`**, `explosive`, `explosives`, `blast`, `quadblast`, `shrapnel`, `landmine`, `kamikaze` | `ExplosiveImpact` is PB's most-used type: 25 `DamageType` properties, 356 `Death.` states. Rockets, thrown grenades, prox mines, BFG, barrels |
+| **Hit zone** | damage types `Head`, `Arm`, `Leg`, `Dick` | PB *replaces* the damage type with the zone it chose: `GetLimbDamage` (`MathNMixins.zsc:432-515`) -> `DamageMobj` (`BulletProjectile.zsc:48,:71`) |
 | Equipment use | `FlameBelchReady` / `IceBombReady` token taken | `BaseWeapon_Glorykill.zsc:420,438,455` |
+| **Parried projectile** | a `Parry_Mark` item on the **inflictor** | the parry mod's own `Parry_Mark`, resolved by `FindOptionalInv`. The parry sets the missile's `target` to the player, so a returned shot reaches `ModifyDamage` as an ordinary player hit (`p_map.cpp:1269-1273` is why it damages monsters at all) |
+| **The act of parrying** | a `Parry_Flash` actor spawning | matched on the class *name* in `WorldThingSpawned`. `args[0]` projectiles caught, `args[1]` last-instant, `args[2]` trigger (0 key, 1 kick, 2 punch, 3 quick melee), `target` the player |
 
 **Traps already hit here — do not repeat:**
+
+- **`BlockThingsIterator` can never return a projectile.** The `Projectile`
+  combo sets `MF_NOBLOCKMAP` (`thingdef_properties.cpp:1071`), so no missile is
+  ever linked into the blockmap. Three builds of the parry mod scanned the
+  blockmap for incoming fireballs, compiled clean, and caught nothing; its
+  self-test reported the test shot as "100 units away, missile 1, catchable 1
+  (ok)" and "missiles seen 0" in the same line. Collect missiles from
+  `WorldThingSpawned` instead - walking the thinker list every tic means
+  thousands of actors with PB's gore in the world.
 
 - `GloryKillPuff` carries `damageType "GloryKill"` and looks like the obvious
   hook. **It is dead code**; GK's own notes confirm nothing applies it.
@@ -172,6 +196,14 @@ appears broken, re-verify against source before re-tuning.
 - Casting a string literal to `class<Inventory>` is resolved at **compile time**,
   so naming another mod's class makes this mod fail to load without it.
   `FindOptionalInv()` in `score.txt` searches `AllClasses` at runtime instead.
+- **`Name` comparison is case-INsensitive.** `FName` hashes through `tolower`
+  (`superfasthash.cpp:75-76`) and compares with `stricmp` (`name.cpp:116`), so
+  `damageType == 'Fire'` already matches PB's DECORATE `"fire"`. Three files
+  used to justify a lowercased-String pass with the opposite claim. The String
+  pass is still needed for *substring* stems, nothing else.
+- **`out` is a reserved word** (the parameter modifier). Naming a local `out`
+  produces five parse errors that name every line using it and never the
+  declaration. Same family as `states`.
 
 ---
 
@@ -314,6 +346,12 @@ feature that reads.**
   you are standing on.
 - Whether chains in the hundreds are achievable at all.
 
+**Parries have never been played at all.** The detection is sound - the
+item arrives on the inflictor and the flash actor is matched by name, both
+verified to compile with and without the parry mod - but `csh_parry_score`,
+`csh_val_parry`, the chain step and the callout scale are all first guesses.
+`csh_debug_finishers` prints each catch as it lands. See §6o.
+
 **Numbers that are pure guesswork:** all point values, chain thresholds, grade
 curve, powerup durations, elemental stack thresholds and decay, glory-kill chain
 bonus, audio mix levels. Every one of them is now a cvar with a menu entry —
@@ -340,12 +378,65 @@ Two accumulators. `csh_Brain.elemDamage[]` per monster, written through
 combo callout. `CSH_ScoreHandler.elemTotal[]` per map, packed into
 `csh_last_elements` for the results card and the intermission.
 
+`CSH_EL_BLAST` is the fifth element. Adding it is why `CSH_Effect_ElemPip`
+no longer centres its column row on a literal `1.5` - that figure centres
+exactly four slots, and a fifth pushed the whole row half a column off.
+Anything indexed by element must derive from `CSH_EL_COUNT`.
+
+`SHATTER` still fires from `IsConcussive`, which also matches explosives, and
+that branch runs **before** `Classify` in `ModifyDamage` - so an explosion
+into a frozen target is a SHATTER and leaves a blast stack, never both
+combos. `PRISM` is deliberately still 3 active elements, not 4.
+
+## 6a2. The element pip, and why its tiers are measured not spaced
+
+`CSH_Effect_ElemPip` carries three facts, revealed by distance: WHICH element
+(icon + colour), WHAT it has taken off that monster (a number), and HOW MUCH
+is left (a stack bar). A status that has stopped being refreshed is dimmed
+rather than dropped - it is still dealing damage, which is the cue to re-apply.
+
+**The obvious implementation is wrong, and was tried first.** Cutting the
+tiers at thirds of `csh_elem_pipdist` puts unreadable marks on screen, because
+the icon scale floors at 0.25 (`clamp(300.0 / dist, 0.25, 1.0)`) and past that
+point distance and rendered size stop tracking each other. Measured at the
+default icon size: the number band reached 1014 units where it renders **4.8px
+tall**, and the bar band reached 512 where the bar is **1.7px**.
+
+So the tiers gate on **real pixels** - `PIP_NUM_MINPX` 9.0 and `PIP_BAR_MINPX`
+2.0, checked against `fnt.GetHeight()` and the icon's own drawn size. That
+holds at any resolution, aspect and icon size, and it makes
+`csh_elem_pipscale` extend the detail outward, which is what anyone turning it
+up expects. Below about 0.35 the bar is sub-pixel and correctly never drawn.
+`tools/audit_pip_legibility.py` prints the table and parses every constant out
+of `feedback.txt`, so a future edit to the scale curve breaks the audit rather
+than silently the display.
+
+Two other things in that class are load-bearing:
+
+- **State is sampled in `PlayUpdate`, not read in `Draw`.** `Draw` runs once a
+  frame and `PlayUpdate` once a tic, and play scope is the only scope that may
+  call `csh_Brain`'s accessors. `Draw` now does no `FindInventory` at all; it
+  used to do two.
+- **`csh_elem_pipmax` is a GLOBAL ceiling, not per-monster.** At 6 with four
+  elements that was about a monster and a half; the fifth element cut it to
+  barely one, so a single heavily-statused monster ate the whole budget and
+  every other monster showed nothing. Now 10. Anything bounding pips has to be
+  read against `CSH_EL_COUNT`.
+
+`CSH_Elements.GetRGB` exists beside `GetColor` so the bar is the colour of the
+icon above it by construction - the values are the exact fills
+`tools/make_icons.py` generates the art from.
+
+---
+
 ## 6b. Optional integrations — map_titles and DamNums
 
 | Mod | How | Breaks without it? |
 |---|---|---|
 | **map_titles** | `CVar.FindCVar('maptitles_setkey')` / `maptitles_mapcount`, read at `WorldLoaded`. Drives per-mapset record totals and the intermission's set line | No. FindCVar returns null and the set features switch off |
 | **DamNums** | `language.txt` only - DamNums looks up `DAMNUM_TYPECOLOR_<type>` in LANGUAGE (`damnum.txt:147`), which its author documents as the dependency-free hook. No ZScript at all | No. The strings are inert |
+| **Target Spy** | A separate pk3, `Addons/CUSTOM/csh_targetspy/`. Subclasses `ts_ExternalActorInfoProvider` (`ts_external_actor_info_provider.zs:25`); TS walks `AllClasses` at startup and calls `getInfo` per target while drawing (`ts_event_handler.zs:799-808`, `:456-463`) | **Yes - which is why it is a separate file.** The inheritance and the `csh_Brain` reference both resolve at compile time, so that lump needs BOTH mods |
+| **Project Brutality hit zones** | The damage type itself. No class reference | No. A non-PB weapon simply never produces one, and the geometric band covers it |
 
 Neither may be referenced by class name. A global identifier for another mod's
 cvar, or a literal cast to its class, resolves at compile time and would make
@@ -355,6 +446,23 @@ DamNums needs no help to show damage-over-time: its tracker polls
 `owner.health` every tic (`events.txt:90`) and reads `owner.DamageTypeReceived`,
 which the engine sets on every damage call (`p_interaction.cpp:1429`). Only the
 colour mapping was missing.
+
+**Neither DamNums nor DmgIndicatorsv2 is a source of data.** DamNums' entire
+public surface is that one LANGUAGE key; DmgIndicatorsv2 only draws arrows for
+damage taken *by the player* (`EventRender.txt:28`) and exposes nothing. Both
+are consumers of what this mod already sees first-hand in `ModifyDamage`.
+Monster names, rank and class come from **Target Spy**, and even there the
+name is `GetTag()`, which falls back to the class name (`p_mobj.cpp:7906`) -
+PB sets no monster tags, and the monster pack sets 59 across ~2097 classes.
+The "rank/class" display is the Champions mod's tokens (`ts_data.zs:54-70`),
+and Champions is not in this tree.
+
+Load-order caveat on the colours: the last LANGUAGE lump loaded wins, because
+the parser `Insert`s into one map per language in ascending lump order
+(`stringtable.cpp:63`, `:457`). `ICE` and `PLASMA` are the two keys where this
+mod and DamNums disagree. `tools/audit_damagetypes.py` checks the table
+against PB's real vocabulary; `csh_selftest` reports whether the key actually
+resolved at runtime.
 
 ## 6c. Slow motion — and why it is hard to see
 
@@ -1030,6 +1138,262 @@ exactly the documented set. Check line endings after any scripted edit to
 this file.
 
 Not seen in play.
+
+---
+
+## 6l. The windup tell, and why the perfect band moved
+
+**The ring is gone; it was bad UI.** It drew three concentric arcs over the
+monster: a track, the perfect band, and a sweeping marker. Two problems, both
+structural rather than tunable:
+
+- A dial needs resolution in TWO dimensions. The radius was
+  `clamp(2600.0 / dist, 10, 90)`, so past **260 units** it sat on its 10px
+  floor forever - three arcs inside a 10px circle is a dot, not a dial.
+- It read as the monster's attack animation. It never was: the window is a
+  fixed `csh_critical_window` tics from detection, unrelated to how long that
+  monster's swing actually takes.
+
+`CSH_Effect_WindupTell` replaces it with a bar, which needs one dimension and
+survives at 20x3px. The load-bearing part is that **colour carries the answer**
+- amber during the telegraph, white the instant the band opens, grey once it
+  has passed - so below the size where any geometry reads, the colour is drawn
+alone and still says "counter now?". Thresholds are `TELL_BAR_MINPX` and
+`TELL_BAND_MINPX`, in real pixels, same rule as the element pips.
+
+It takes every number from `csh_critController.WindupSplit()`. There is not a
+single timing literal in the effect, so re-timing the counter re-times the bar.
+Keep it that way.
+
+The cvars are still `csh_windup_ring` / `csh_windup_ringsize` on purpose: they
+are archived, and renaming one silently resets a tuned value.
+
+**Also fixed here:** `EndCue` used to run `if(!wasBright) owner.bBRIGHT = false;`
+unconditionally, but `wasBright` is only written when `csh_windup_bright` is on.
+With that one cue turned off, every windup ending stripped `bBRIGHT` from
+monsters that were natively fullbright. Now gated on a `litByCue` flag.
+
+PERFECT was an accident and the arithmetic says so. The cue and the band both
+started on the same tic of the windup, and reaction to a visual cue is roughly
+200-300ms - 7 to 11 tics at 35Hz. The band was tics **0 to 4** in the live
+config, which is 0-114ms. **It closed before a human could act on it.** The
+only ways to hit it were luck or predicting a monster you were not looking at.
+
+### The band is now a slice in the middle
+
+`csh_perfect_lead` is a telegraph - tics of windup before the band opens - and
+`csh_perfect_window` is the band's **length** rather than its end. Hitting
+during the telegraph still lands an ordinary counter: being early is not
+punished, it just is not PERFECT.
+
+| config | band | reachable by reaction? |
+|---|---|---|
+| old, live config (10/4) | 0-114ms | **no** |
+| old defaults (10/6) | 0-171ms | **no** |
+| new defaults (26/9/8) | 257-486ms | yes |
+| new, with their archived window of 10 | 257-286ms | yes, but 1 tic wide |
+
+`WindupSplit()` clamps window, lead and band against each other in one place,
+so a short window cannot push the band past the end of it - that would make
+PERFECT unreachable rather than merely tight. Verified against degenerate
+inputs (window 2 with lead 50, window 3 with band 99): the band always fits
+and is always at least one tic.
+
+**`csh_critical_window` is archived at 10.** The new default of 26 reaches
+nobody who has played, and at 10 the band is a single tic. This one genuinely
+needs raising by hand.
+
+### Three cues, all starting on tic 0
+
+- **Timing ring** (`CSH_Effect_WindupRing`). A dim track, a gold arc marking
+  the band, and a marker sweeping toward it. The only cue that teaches the
+  timing instead of just announcing it: at the new defaults the band sits at
+  35%-65% of the ring, so the player can see the slice coming.
+- **Fullbright flash** (`bBRIGHT`). The one cue that works in the software
+  renderer. `wasBright` remembers the original, because plenty of actors are
+  fullbright already and leaving one permanently lit is the same class of bug
+  as leaving one permanently slow.
+- **Warning light**, a fast white `PulseLight` at a 0.18s period.
+
+**Every path out of a windup goes through `EndCue()`**: the window closing,
+the counter landing (`initStun`), the monster dying, and `OwnerDied`. That is
+the restore discipline `csh_SlowMark` established - nothing outside the cue
+can leave an actor modified.
+
+The ring draws in real pixels with its own arc loop rather than through
+`CSH_Art.Ring`. That one works in the HUD's 1920x1080 virtual space and
+converts with a **non-uniform** scale (`ToReal` scales x by W/1920 and y by
+H/1080 independently), which is fine for a ring centred on the crosshair but
+would distort one anchored to a projected world position.
+
+Exempt from the global indicator cap via `IsPersistent`, like the pips and
+counter marks, with its own `csh_windup_max` ceiling - a crowd can wind up
+together, and a ring that vanished because an older one was still up would be
+worse than no ring.
+
+**14 of PB's 106 attack entries still give no tell at all.** They are melee
+windups opening on a zero-duration `A_Jump` and the engine sets no flag on the
+melee commit (§5). Nothing to hook, so nothing to draw.
+
+Not seen in play.
+
+---
+
+## 6m. The chain window scales with the chain
+
+Reported as: you build a chain clearing a mob, and the instant the last one
+drops the chain lapses before you reach the next group.
+
+A flat window punishes the wrong thing. 50 tics is 1.43 seconds, which is
+fine for staying in a fight and useless for crossing to the next one - and to
+the timer those two look identical. The player was not idle; there was nothing
+left to shoot.
+
+`ComboWindow(mult)` makes the window grow with the multiplier already built,
+capped by `csh_combo_window_max`. Two reasons that is the right axis: the
+chain that took work is the one that should wait for you, and it is the one
+that hurts to lose. The cap stops an empty room being a parking space.
+
+Measured against the archived base of 50:
+
+| chain | before | after |
+|---|---|---|
+| x1 | 1.43s | 1.43s |
+| x2 | 1.43s | 1.86s |
+| x4 | 1.43s | 2.71s |
+| **x6** | **1.43s** | **3.57s** |
+| x8 | 1.43s | 4.43s |
+| x12 and up | 1.43s | 6.00s (cap) |
+
+`csh_combo_window` is archived at 50, so the relaxation lives in
+`csh_combo_grace` and `csh_combo_window_max` - both new, so their defaults
+actually reach an existing config. The base is untouched, so x1 behaves
+exactly as before.
+
+**The HUD cooldown ring had to move with it.** It divided `comboTimer` by
+`csh_combo_window` in two places, which would have pinned the ring at full
+whenever the grace made the real window longer. Both now call
+`ComboWindow(ComboMult(combo))` - the same number `AdvanceChain` used.
+
+The refresh also moved below the multiplier calculation in `AdvanceChain`, so
+a chain that just climbed a tier gets the longer window on that hit rather
+than one hit later.
+
+Not seen in play.
+
+---
+
+## 6n. Hit zones, and the damage-source breakdown
+
+Two additions that read data the mod was already standing next to.
+
+**Hit zones.** Project Brutality resolves locational damage itself, and better
+than this mod can: `GetLimbDamage` (`MathNMixins.zsc:432-515`) picks the zone
+from where the bullet crossed the monster using *that monster's* authored
+hitbox - `posHeadHB` / `posTorsoHB` / `posDickHB` / `posLegHB` and the matching
+`dmgHeadMult` / `dmgArmMult` / `dmgLegMult` / `dmgDickMult`, declared as the
+`MonPosHB` and `MonDMGMult` properties on `PB_Monster` (`PBMonster.zsc:74-81`),
+plus per-monster `ignore*Damage` flags. It then **replaces the damage type**
+with the zone and passes that to `DamageMobj` (`BulletProjectile.zsc:48,:71`),
+gated on `!bNOCRITICALS`.
+
+So on any PB bullet weapon the damage type arriving at `ModifyDamage` *is* the
+hit zone. `CSH_Zones` (`hitlocation.txt`) classifies it; `csh_Brain` counts it
+and trusts `Head` over the mod's own geometric band.
+
+There is **no TORSO row** anywhere, and there cannot be: PB only renames the
+type for the head and the limbs, so a body shot keeps the weapon's own type and
+is indistinguishable from any other hit. Four zones is what PB actually names.
+
+**The double-dip, and how it is gated.** PB multiplies a head hit by
+`dmgHeadMult` *before* `DamageMobj` is called - `MonDMGMult` defaults to 2.0
+head against 1.5 torso (`PBMonster.zsc:1925`) - so this mod's headshot factor
+landed on top and multiplied the same shot twice. Measured: a head hit was
+worth x2.13-x2.67 of a body hit depending on which `headScale` entry the
+species table happened to match, against PB's intended x1.33.
+
+Resolved by `csh_zone_headbonus` (default **1.5**, a deliberate arcade premium
+giving a flat x2.00). It **replaces** `csh_headshot_factor_*` on these hits
+rather than scaling it, and `hit.headScale` goes with it - that is a
+per-species guess at the per-monster number PB already applied.
+`tools/audit_headshot_balance.py` prints the table from the real files.
+
+**The gate is a CLASS, never the damage type.** `CSH_ScoreHandler.PBRuled`
+requires the inflictor to descend from `PB_Projectile` - the only caller of
+`GetLimbDamage` (`BulletProjectile.zsc:48`) - AND the type to be one of PB's
+four zone names. `DescendsFrom` walks `GetParentClass` against a class
+resolved by name at runtime, the way `ammo.zs:73-75` does, so there is no
+compile-time dependency.
+
+This is not optional caution. **Brutal Doom Platinum deals `Head`, `Leg` and
+`Dick` too** - 17 `DamageType` declarations, 120 `Death.` states - from gore
+actors, kicks and one rocket, with *no* locational multiplier behind any of
+them. Matching on the type name would have stood our headshot bonus down on BD
+in deference to a multiplier that was never applied, and scored a BD rocket as
+a head hit. `PB_Projectile` is declared in exactly one file in this tree.
+
+A null `pbProjectile` makes every one of these behaviours false, which is what
+keeps the vanilla path byte-identical. Verified loading clean against Brutal
+Doom v21.14.0 and BD Platinum 3.0 as well as vanilla.
+
+**Damage sources.** `styleMap` / `styleKills` was already a per-map histogram
+of up to 256 `"<damagetype>/<inflictor class>"` keys with a kill count each,
+and `TopSource()` reduced the whole thing to the single DEADLIEST row.
+`CaptureSources()` now packs it into `csh_last_sources` and `DrawSources()`
+draws it as bars. No new collection; the data was always there.
+
+Two things to know before touching it:
+
+- Rows are merged **by display name** before sorting. `bullet/pb_shotgunpuff`
+  and `shotgun/pb_shotgunpuff` both tidy to `SHOTGUN`, and two rows of the
+  same weapon is the same figure stated twice. `SourceName()` was extracted
+  out of `TopSource()` so the chart and the DEADLIEST row cannot disagree.
+- Credit comes from `srcIndex`, the last thing the **player** hit the monster
+  with. A monster finished by a burn it was already carrying is credited to
+  whatever last shot it, because a status tick has no player source and
+  `ModifyDamage` returns early on it. That is a known limit, not a bug to
+  "fix" by crediting the element - the element already has its own total.
+
+---
+
+## 6o. Parries
+
+`Addons/CUSTOM/parry/` is a standalone mod: monster projectiles can be
+swatted out of the air with a kick, a punch or the quick melee - there is no
+parry key - and come back out aimed, faster, harder and homing. This mod
+scores them.
+
+Two hooks, both matched by **name**, so neither mod is a dependency of the
+other and either loads alone:
+
+| Signal | Means | Scored as |
+|---|---|---|
+| `Parry_Mark` on the inflictor | the player parried this shot back | the `CSH_PARRY` shot state, worth `csh_val_parry` |
+| a `Parry_Flash` actor spawning | a parry happened at all | `CSH_ScoreHandler.ParryAct`: `csh_parry_score` per projectile caught, `csh_parry_perfectbonus` for a last-instant catch, `csh_parry_chainsteps` into the chain |
+
+Both are needed, and they are not the same event. The catch is where the
+skill is and it is worth scoring even when the returned shot hits nothing;
+what that shot then does to a monster is an ordinary player hit that happens
+to carry the mark. Scoring only the hit would pay nothing for the parry that
+saved your life, and scoring only the catch would pay nothing for aiming it.
+
+`parryMark` is resolved once in `OnRegister` through `FindOptionalInv`, the
+same runtime lookup as the GloryKills tokens - null without the parry mod,
+which switches both paths off. `IsParried()` is the only place it is read.
+
+The reason a parried projectile reaches `ModifyDamage` as a player hit at
+all is that the parry assigns the missile's `target` to the player, and
+`CanAttackHurt` exempts anything a player owns from the infighting settings
+entirely (`p_map.cpp:1269-1273`). So the existing `source is PlayerPawn`
+gate at the top of `csh_Brain.ModifyDamage` passes without a change.
+
+PARRY sits directly under PERFECT in the callout order (`TierAt`): a shot
+returned to sender is the loudest thing that can happen to it short of an
+execution or a counter. Steel blue, not another hot colour - it is the one
+callout that is about the incoming shot rather than the damage dealt.
+
+**Unplayed.** Every number above is a first guess; `csh_debug_finishers`
+prints each catch as it lands.
 
 ---
 

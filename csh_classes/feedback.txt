@@ -419,11 +419,37 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 // asks the monster's csh_Brain each tick whether the status is still active and
 // retires itself when it is not. That keeps the pip honest - it cannot outlive
 // the thing it is reporting.
+//
+// It carries three facts, revealed by distance, because they are legible at
+// different ranges and a crowded fight should not be a wall of digits:
+//
+//   any range   WHICH element, by icon and colour
+//   mid         WHAT it has taken off this monster, as a number
+//   close       HOW MUCH is left of it, as a stack bar
+//
+// Beyond csh_elem_pipdist nothing is drawn at all. A pip at 3000 units is a
+// couple of unreadable pixels, and a big open map speckles with them.
 class CSH_Effect_ElemPip : UIEffect
 {
 	int		element;
 	int		slot;			// which column, so several pips sit side by side
 	double	bob;
+
+	// Sampled once a tic in PlayUpdate rather than read in Draw.
+	//
+	// Draw runs once a FRAME; PlayUpdate runs once a TIC, and play scope is
+	// the only scope that may call csh_Brain's own accessors. Caching here
+	// means Draw does no inventory lookup at all, which it used to do twice.
+	int		stacks;
+	int		dmg;
+	bool	decaying;
+
+	// Below these a number or a bar is noise rather than information. Real
+	// pixels, checked against the font's own height and the icon's own drawn
+	// size, so they survive a resolution or an art change.
+	const PIP_NUM_MINPX  = 9.0;
+	const PIP_BAR_MINPX  = 2.0;
+	const BAR_THICKNESS  = 0.08;	// of the icon's height
 
 	override void Init()
 	{
@@ -447,11 +473,26 @@ class CSH_Effect_ElemPip : UIEffect
 			Destroy();
 			return;
 		}
+
+		stacks = brain.elemStacks[element];
+		dmg = brain.elemDamage[element];
+
+		// csh_Brain.DoEffect drops a stack once nothing has refreshed this
+		// element for twice the decay interval. Past that point the status is
+		// bleeding out - which is the half of "how much is left" that a stack
+		// count on its own cannot say.
+		decaying = (level.maptime - brain.elemLast[element]) >=
+				   max(1, csh_elem_decay) * 2;
 	}
 
 	override void Draw(double deltaTime)
 	{
-		if(!viewActor || !onActor) return;
+		if(!viewActor || !onActor || !csh_elem_pips) return;
+
+		double dist = max(64.0, viewActor.Distance3D(onActor));
+
+		double far = max(256.0, double(csh_elem_pipdist));
+		if(dist > far) return;
 
 		let vp = CSHSBS.GetActorViewProj(viewActor);
 		if(!vp) return;
@@ -463,29 +504,93 @@ class CSH_Effect_ElemPip : UIEffect
 												viewOffs.z);
 		if(!infront) return;
 
-		let brain = csh_Brain(onActor.FindInventory("csh_Brain"));
-		if(!brain) return;
-
 		// Near the top of its stack range the icon switches to its bright
 		// core, so a heavily stacked target reads differently from a freshly
 		// lit one.
-		bool hot = brain.elemStacks[element] >=
-				   max(1, csh_elem_maxstacks) - 1;
+		bool hot = stacks >= max(1, csh_elem_maxstacks) - 1;
 
 		String icon = CSH_Elements.GetIcon(element, hot);
 		if(icon.Length() == 0) return;
 
-		double dist = max(64.0, viewActor.Distance3D(onActor));
 		double scl = clamp(300.0 / dist, 0.25, 1.0) * csh_elem_pipscale;
 
-		// Columns, so four statuses do not sit on top of each other.
+		// Columns, so several statuses do not sit on top of each other.
+		//
+		// Centred on the element count rather than on a literal. This was 1.5,
+		// which centres exactly four slots; adding a fifth element pushed the
+		// whole row off-centre by half a column until it was derived.
 		double res = Screen.GetWidth() / 1920.0;
 		double step = 46.0 * scl * res;
-		double x = spos.x + (slot - 1.5) * step;
+		double x = spos.x + (slot - (CSH_EL_COUNT - 1) * 0.5) * step;
 		double y = spos.y + sin(bob) * 2.0 * res;
 
-		CSHSBS.DrawImage(icon, (x, y), 0, prop.alpha, (scl, scl),
-						 absolute: true);
+		// A status bleeding out is dimmed, not dropped. It is still doing
+		// damage; it just will not be for much longer, and that is the cue to
+		// re-apply rather than to stop reading it.
+		double a = prop.alpha * (decaying ? 0.55 : 1.0);
+
+		CSHSBS.DrawImage(icon, (x, y), 0, a, (scl, scl), absolute: true);
+
+		if(!csh_elem_pipinfo) return;
+
+		// The icon's real drawn height, from the texture and the same ratio
+		// CSHSBS uses in absolute mode (sbs_base.zsc:150-153). Measured rather
+		// than assumed from the 72px source, so regenerating the art at a
+		// different size cannot silently detach the number from the icon.
+		TextureID tex = TexMan.CheckForTexture(icon, TexMan.Type_Any);
+		if(!tex.IsValid()) return;
+
+		vector2 tsz = TexMan.GetScaledSize(tex);
+		double iconH = tsz.y * scl * (Screen.GetHeight() / CSHSBS.GetBaseHeight());
+
+		int col = CSH_Elements.GetColor(element);
+
+		// Detail by LEGIBILITY, not by raw distance.
+		//
+		// Thirds of the cutoff were tried first and are wrong: the icon scale
+		// floors at 0.25, so distance and readable size stop tracking each
+		// other. Measured at the default icon size, the number band reached
+		// 1014 units where it renders 4.8px tall, and the bar band reached 512
+		// where the bar is 1.7px - a line. Both were drawing noise.
+		//
+		// These thresholds are in real pixels and read the font's own metric,
+		// so they hold at any resolution, aspect or icon size - and turning
+		// csh_elem_pipscale up extends the detail further out, which is what
+		// anyone turning it up would expect.
+		double textScl = scl * 0.6;
+
+		if(dmg > 0)
+		{
+			Font fnt = CSH_Art.Arcade();
+
+			if(fnt && fnt.GetHeight() * textScl >= PIP_NUM_MINPX)
+				CSH_TextDraw.Outlined(fnt, String.Format("%d", dmg),
+									  (x, y + iconH * 0.55),
+									  (Screen.GetWidth(), Screen.GetHeight()),
+									  col, a, textScl, 2);
+		}
+
+		if(iconH * BAR_THICKNESS >= PIP_BAR_MINPX)
+		{
+			int cap = max(1, csh_elem_maxstacks);
+			double frac = clamp(double(stacks) / cap, 0.0, 1.0);
+
+			double bw = iconH * 0.75;
+			double bh = max(1.0, iconH * BAR_THICKNESS);
+			double bx = x - bw * 0.5;
+			double by = y + iconH * 1.05;
+
+			// Screen.Dim directly rather than CSHSBS.Fill: that one rescales
+			// width and height by the base-resolution ratio even in absolute
+			// mode (sbs_base.zsc:230-237), and these are already real pixels.
+			Screen.Dim(Color(20, 20, 24), a * 0.6,
+					   int(bx), int(by), max(1, int(bw)), max(1, int(bh)));
+
+			if(frac > 0)
+				Screen.Dim(CSH_Elements.GetRGB(element), a,
+						   int(bx), int(by), max(1, int(bw * frac)),
+						   max(1, int(bh)));
+		}
 	}
 }
 
@@ -614,6 +719,140 @@ class CSH_Effect_CounterMark : UIEffect
 							  (cx, y0 - fnt.GetHeight() * scl - 4.0),
 							  (Screen.GetWidth(), Screen.GetHeight()),
 							  CSH_ShotStates.GetColor(bit), a, scl, 2);
+	}
+}
+
+// The windup tell: a ring over a monster that is winding up to attack.
+//
+// This is the one cue that teaches the timing rather than just announcing that
+// something is happening. A fixed bright arc marks the perfect band and a
+// sweeping marker runs toward it, so the player can see the slice they are
+// aiming at instead of discovering it by accident.
+//
+// Drawn in real pixels with its own arc loop rather than through CSH_Art.Ring.
+// That one works in the HUD's 1920x1080 virtual space and converts with a
+// non-uniform scale, which is fine for a ring centred on the crosshair but
+// would distort one anchored to a projected world position.
+class CSH_Effect_WindupTell : UIEffect
+{
+	// The counter timing, shown as a BAR rather than a dial.
+	//
+	// This replaced a ring of three concentric arcs. The ring failed for a
+	// reason worth writing down: a dial needs resolution in TWO dimensions to
+	// be read, and this thing is drawn over a monster at arbitrary range. Its
+	// radius bottomed out at 10px past 260 units, where three arcs inside a
+	// 10px circle is not a dial, it is a dot. It also read as the monster's
+	// attack animation, which it never was.
+	//
+	// A bar needs one dimension. At 10x2 pixels it is still visibly a bar with
+	// a fill level, and - the part that actually matters - its COLOUR answers
+	// the only question being asked in a firefight: counter now, or not yet?
+	// Below the size where any geometry survives, the colour is drawn alone
+	// and still carries that answer.
+	//
+	// Every number comes from csh_critController.WindupSplit(), so re-timing
+	// the counter re-times this with it. Nothing here is a literal.
+
+	// Below these a bar or its band segment is noise rather than information.
+	const TELL_BAR_MINPX  = 14.0;	// width, under which only colour is drawn
+	const TELL_BAND_MINPX = 3.0;	// band segment width, under which it is dropped
+
+	// Open-ended, like the element pip: it asks the monster's controller each
+	// tick whether the window is still open and retires itself when it is not,
+	// so it cannot outlive the thing it reports.
+	override void PlayUpdate()
+	{
+		if(!onActor || !viewActor || onActor.health <= 0)
+		{
+			Destroy();
+			return;
+		}
+
+		let ci = csh_critController(onActor.FindInventory("csh_critController"));
+
+		if(!ci || !ci.inAction || !ci.canStun || ci.isStunned || !csh_windup_ring)
+			Destroy();
+	}
+
+	override void Draw(double deltaTime)
+	{
+		if(!viewActor || !onActor || onActor.height <= 0) return;
+		if(!csh_windup_ring) return;
+
+		let ci = csh_critController(onActor.FindInventory("csh_critController"));
+		if(!ci || !ci.inAction) return;
+
+		let vp = CSHSBS.GetActorViewProj(viewActor);
+		if(!vp) return;
+
+		bool infront;
+		vector2 spos;
+		[infront, spos] = CSHSBS.GetActorHUDPos(vp, onActor, 0, 0,
+												onActor.height * 1.05);
+		if(!infront) return;
+
+		int window, lead, band;
+		[window, lead, band] = csh_critController.WindupSplit();
+
+		double into = clamp(onActor.GetAge() - ci.windowOpened, 0, window);
+
+		// The three phases the re-timed counter actually has: a telegraph you
+		// are meant to see and wait through, the band that scores PERFECT, and
+		// the tail where a counter still lands but no longer perfectly.
+		double b0 = double(lead) / window;
+		double b1 = double(min(lead + band, window)) / window;
+		double now = into / window;
+
+		bool inBand = (now >= b0 && now <= b1);
+		bool late = (now > b1);
+
+		// Amber while you wait, white the instant the band opens, grey once it
+		// has passed. One glance, no parsing.
+		Color col = inBand ? Color(255, 255, 255)
+				  : late   ? Color(150, 150, 160)
+						   : Color(255, 190, 40);
+
+		double dist = max(64.0, viewActor.Distance3D(onActor));
+		double scl = clamp(2600.0 / dist, 10.0, 90.0) / 48.0
+				   * clamp(csh_windup_ringsize, 0.25, 3.0);
+
+		double res = Screen.GetWidth() / 1920.0;
+		double w = 96.0 * scl * res;
+		double h = max(2.0, 13.0 * scl * res);
+		double x = spos.x - w * 0.5;
+		double y = spos.y;
+
+		// The band pulses rather than merely changing colour, because a colour
+		// swap alone is easy to miss mid-fight and this is the one moment the
+		// whole mechanic is about.
+		double a = prop.alpha * (inBand ? (0.75 + 0.25 * sin(onActor.GetAge() * 60.0))
+										: 0.85);
+
+		// Too small for any geometry to survive: draw the state as a solid
+		// block of colour. It still answers "now?" and it cannot mislead.
+		if(w < TELL_BAR_MINPX)
+		{
+			double d = max(2.0, h);
+			Screen.Dim(col, a, int(spos.x - d * 0.5), int(y), int(d), int(d));
+			return;
+		}
+
+		// Track.
+		Screen.Dim(Color(18, 18, 22), a * 0.75, int(x), int(y),
+				   max(1, int(w)), max(1, int(h)));
+
+		// Where the band sits, so the timing is learnable rather than guessed.
+		double bw = w * (b1 - b0);
+
+		if(bw >= TELL_BAND_MINPX)
+			Screen.Dim(late ? Color(90, 90, 100) : Color(255, 236, 120),
+					   a * 0.9, int(x + w * b0), int(y),
+					   max(1, int(bw)), max(1, int(h)));
+
+		// Elapsed, filling left to right.
+		if(now > 0)
+			Screen.Dim(col, a, int(x), int(y),
+					   max(1, int(w * clamp(now, 0.0, 1.0))), max(1, int(h)));
 	}
 }
 
@@ -913,6 +1152,45 @@ class CSH_Feedback
 		CSH_UIEffects.PushEffect(fx);
 	}
 
+	// A champion died. The affix is drawn as text rather than from art: there
+	// are 17 of them times 5 mutations, so no finite set of PNGs covers it -
+	// the same reason the chain multiplier is text (see CSH_Effect_MultPop).
+	//
+	// The word sits on the generic CHAMPION graphic, which carries the weight,
+	// with the affix tagged above it in that champion's own colour.
+	play static void ChampionKill(Actor source, Actor victim, String label,
+				  int col, int points, bool elite)
+	{
+		if(!source || !csh_score_callouts) return;
+
+		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
+		if(fx)
+		{
+			fx.graphic = "Graphics/csh_champion.png";
+			fx.baseScale = (elite ? 2.0 : 1.75) * frandom(0.94, 1.08);
+			fx.prop.pos = PopupPos();
+			fx.prop.alpha = 1.0;
+			fx.prop.frames = 1;
+
+			if(label.Length() > 0)
+			{
+				fx.tagMult = label;
+				fx.tagColor = col;
+			}
+
+			if(csh_tag_points && points > 0)
+				fx.tagScore = String.Format("+%d", points);
+
+			fx.Init();
+			CSH_UIEffects.PushEffect(fx);
+		}
+
+		// Elites are an order of magnitude rarer, so they get the loudest
+		// sting the mod has rather than the ordinary one.
+		source.A_StartSound(elite ? "csh/perfect" : "csh/overkill",
+							  111, 0, csh_sting_vol);
+	}
+
 	play static void ElementCombo(Actor source, Actor victim, int c, int points,
 								  int elemDamage = 0)
 	{
@@ -955,6 +1233,36 @@ class CSH_Feedback
 
 		Sound st = CSH_Elements.ComboSting(c);
 		if(st != "") source.A_StartSound(st, 110, 0, csh_sting_vol);
+	}
+
+	// ------------------------------------------------------------ windup tell
+	// Spawned by the monster's own controller the tic a windup is spotted, so
+	// there is no damage event to take a viewer from - the local player is the
+	// one who needs to see it.
+	// The cvars stay csh_windup_ring / _ringsize even though this is no
+	// longer a ring: they are archived, and renaming one silently resets
+	// whatever the player had tuned.
+	play static void WindupTell(Actor victim)
+	{
+		if(!victim || !csh_windup_ring) return;
+
+		int pnum = -1;
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(playeringame[i]) { pnum = i; break; }
+		}
+		if(pnum < 0 || !players[pnum].mo) return;
+
+		let fx = CSH_Effect_WindupTell(new("CSH_Effect_WindupTell"));
+		if(!fx) return;
+
+		fx.viewActor = players[pnum].mo;
+		fx.onActor = victim;
+		fx.prop.alpha = 1.0;
+		fx.prop.frames = 1;
+		fx.Init();
+
+		CSH_UIEffects.PushEffect(fx);
 	}
 
 	// ---------------------------------------------------------------- style
@@ -1030,6 +1338,26 @@ class CSH_Feedback
 
 		source.A_StartSound(kind == 1 ? "csh/airshot" : "csh/overkill",
 							111, 0, csh_sting_vol);
+	}
+
+	// --------------------------------------------------------------- parry
+	// Uses the shot state's own art and tint, so catching a shot and that shot
+	// killing something read as one move rather than two unrelated events.
+	play static void Parry(Actor source, int count, bool perfect, int points)
+	{
+		if(!source || !csh_score_callouts) return;
+
+		// Scale carries the size of the catch; mult is deliberately 1.0
+		// because that tag renders as a damage multiplier ("X2.0") and a
+		// count is not one.
+		double scale = CSH_ShotStates.GetScale(CSH_PARRY)
+					 + 0.1 * (count - 1) + (perfect ? 0.2 : 0.0);
+
+		CalloutGraphic(CSH_ShotStates.GetGraphic(CSH_PARRY), scale, 1.0,
+					   points, CSH_ShotStates.GetTint(CSH_PARRY));
+
+		source.A_StartSound(perfect ? "csh/perfect" : "csh/parry", 113, 0,
+							csh_sting_vol);
 	}
 
 	// ------------------------------------------------------------- records

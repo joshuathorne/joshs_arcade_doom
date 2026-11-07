@@ -44,9 +44,10 @@ headshot by default, because an explosion hits everything in the same spot.
 
 ### The chain
 
-Kills and named shots build a multiplier. The window is about a second and a
-half, so a high multiplier means you never stopped moving. Taking damage breaks
-it.
+Kills and named shots build a multiplier. The window starts at about a second
+and a half and grows with the multiplier you have built, so clearing a mob and
+walking to the next group does not cost you the chain. Taking damage still
+breaks it.
 
 | Hits | Multiplier |
 |---|---|
@@ -151,10 +152,56 @@ auto-spend option if you'd rather not manage them.
 
 ## Elemental status
 
-Fire, ice, shock and acid build up on monsters from damage other mods already
-deal, fade when you stop, and combine into SHATTER, OVERLOAD, MELTDOWN, INFERNO
-and PRISM. Icons float over affected monsters. Does nothing on its own. It
-needs a mod that deals those kinds of damage.
+Fire, ice, shock, acid and blast build up on monsters from damage other mods
+already deal, fade when you stop, and combine into SHATTER, OVERLOAD,
+MELTDOWN, FIRESTORM, INFERNO and PRISM. Icons float over affected monsters.
+Does nothing on its own. It needs a mod that deals those kinds of damage.
+
+Blast is Project Brutality's explosive family - rockets, thrown grenades, prox
+mines, the BFG, barrels. It was the one large kind of damage the status layer
+ignored, so none of it had an icon, a status or a line at the end of a map.
+
+The icon over a monster tells you three things, and reveals them as you get
+close enough to read them:
+
+| Range | Shows |
+|---|---|
+| any | **which** status, by icon and colour |
+| mid | **what it has taken off that monster**, as a number |
+| close | **how much is left**, as a stack bar under it |
+
+A status that has stopped being re-applied dims rather than disappearing — it's
+still burning, it just won't be for much longer. That's the cue to top it up.
+
+Those bands are set by what's actually legible on screen, not by raw distance,
+so turning the icon size up pushes the detail further out. All of it is under
+`Elemental Status`.
+
+## Hit zones
+
+Project Brutality works out where your bullet landed before the damage ever
+reaches this mod, using each monster's own hitbox, and names the zone in the
+damage type. This mod reads that instead of guessing: head hits count as
+headshots even where its own geometry would have missed them, and the end-of-map
+screen shows how your hits were distributed across head, arm, leg and groin.
+
+PB also **already** doubles a head hit before this mod ever sees it, so the
+headshot multiplier used to land on top and multiply the same shot twice —
+accidentally, and by a different amount per monster. That's fixed: PB owns the
+damage, this mod owns the score. A headshot is now a flat **×2.00 of a body
+shot** on every PB monster, instead of drifting between ×2.13 and ×2.67
+depending on which species table entry it happened to match.
+
+`Headshot Bonus On Top Of PB` under `Aim & Hit Zones` is the dial — 1.00 is
+PB's own value, 1.50 is the default, 2.00 restores the old stacking. The
+callout, the chain and the points are identical at every setting.
+
+**None of this touches anything but PB.** It's gated on the shot actually
+coming from one of PB's own bullet projectiles, not on the damage type's name —
+Brutal Doom uses the same `Head` and `Leg` names for kicks and gore without any
+multiplier behind them, so matching on the name would have broken it. Vanilla,
+Brutal Doom, and any non-PB weapon in a PB stack all keep the ordinary headshot
+settings, unchanged.
 
 ## Glory kills
 
@@ -192,14 +239,23 @@ and a count of how many of its maps you've scored on.
 - **Tier-ups** slam the new multiplier across the screen.
 - **Results screen** at the end of a map, before the normal level tally: the
   score big at the top, then grade, kills, headshots, best chain, style count,
-  which weapon finished the most monsters, and every monster that died drawn as
-  its own sprite with a count under it. FLAWLESS if nothing touched you. The
-  figures count up as they arrive; the first key finishes the count, the next
-  one moves on.
+  which weapon finished the most monsters, a bar chart of everything that
+  finished one, where your hits landed on them, the damage each element did,
+  and every monster that died drawn as its own sprite with a count under it.
+  FLAWLESS if nothing touched you. The figures count up as they arrive; the
+  first key finishes the count, the next one moves on.
 
 If you use **DamNums**, this mod colours Project Brutality's damage types to
-match its own: fire orange, ice cyan, shock yellow, acid green, gold for
-executions. Nothing to set up, and it does nothing if DamNums isn't loaded.
+match its own: fire orange, ice cyan, shock yellow, acid green, salmon for
+explosives, purple for the BFG, white for a head hit and tan for a limb, gold
+for executions. Ordinary gunfire is deliberately left in your own colour - that
+is the baseline the rest read against. Nothing to set up, and it does nothing if
+DamNums isn't loaded.
+
+If you use **Target Spy**, load `csh_targetspy.pk3` as well and the statuses a
+monster is carrying - and what each one has taken off it - appear under its
+health bar. That one is a separate file because it needs both mods present to
+load at all.
 
 ## Controls
 

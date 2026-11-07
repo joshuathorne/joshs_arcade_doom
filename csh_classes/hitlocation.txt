@@ -26,6 +26,95 @@ enum CSH_ShotState
 	CSH_KICK		= 1 << 10,
 	CSH_KNIFE		= 1 << 11,
 	CSH_THROWN		= 1 << 12,
+
+	// A projectile the player parried back into the monster it came from.
+	// Set from the Parry_Mark item the parry mod leaves on the projectile,
+	// found by name - that mod is optional and must stay so.
+	CSH_PARRY		= 1 << 13,
+}
+
+// ----------------------------------------------------------------- hit zones
+//
+// Project Brutality has a locational damage system of its own, and it is
+// better than anything this mod can derive from geometry: GetLimbDamage
+// (MathNMixins.zsc:432) picks the zone from where the bullet crossed the
+// monster, using *that monster's* authored hitbox fractions and multipliers -
+// posHeadHB / posTorsoHB / posDickHB / posLegHB and dmgHeadMult / dmgArmMult /
+// dmgLegMult / dmgDickMult, declared as the MonPosHB and MonDMGMult properties
+// on PB_Monster (PBMonster.zsc:74-81) - together with per-monster
+// ignoreHeadDamage / ignoreArmDamage / ignoreLegDamage / ignoreDickDamage
+// flags. It then replaces the damage type with the zone it chose and hands
+// that to DamageMobj (BulletProjectile.zsc:48, :71).
+//
+// So on any PB bullet weapon the damage type arriving at ModifyDamage *is* the
+// hit zone, decided by the monster's own author. This mod's geometric band is
+// a fallback for everything else - vanilla, hitscan with a puff, other mods.
+//
+// A torso hit keeps the weapon's own damage type, so there is no 'Torso' to
+// match: only the four zones PB actually names can be counted.
+enum CSH_HitZone
+{
+	CSH_ZONE_NONE = -1,
+	CSH_ZONE_HEAD,
+	CSH_ZONE_ARM,
+	CSH_ZONE_LEG,
+	CSH_ZONE_GROIN,
+
+	CSH_ZONE_COUNT
+}
+
+class CSH_Zones
+{
+	// The spellings are PB's own string literals (MathNMixins.zsc:488, :501,
+	// :506 and the "Head" / "Dick" branches above them). The longer anatomy
+	// names are the damage types its monsters route death states on -
+	// Death.MinorHead, Death.HeadExplode, Death.LegInTheAir and the rest - so
+	// a kill that lands in one of those is still attributed to its zone.
+	clearscope static int Classify(Name damageType)
+	{
+		switch(damageType)
+		{
+			case 'Head': case 'HeadExplode': case 'MinorHead':
+			case 'HeadMinor': case 'MinorHeadLong': case 'SSGHead':
+			case 'ShotgunOnTheFace': case 'Decapitate': case 'Decaptate':
+				return CSH_ZONE_HEAD;
+
+			case 'Arm': case 'ShotgunOnTheFaceArm':
+				return CSH_ZONE_ARM;
+
+			case 'Leg': case 'MinorLeg': case 'LegInTheAir':
+			case 'LegMassacre':
+				return CSH_ZONE_LEG;
+
+			case 'Dick':
+				return CSH_ZONE_GROIN;
+		}
+		return CSH_ZONE_NONE;
+	}
+
+	clearscope static String GetName(int z)
+	{
+		switch(z)
+		{
+			case CSH_ZONE_HEAD:  return "HEAD";
+			case CSH_ZONE_ARM:   return "ARM";
+			case CSH_ZONE_LEG:   return "LEG";
+			case CSH_ZONE_GROIN: return "GROIN";
+		}
+		return "";
+	}
+
+	clearscope static int GetColor(int z)
+	{
+		switch(z)
+		{
+			case CSH_ZONE_HEAD:  return Font.CR_GOLD;
+			case CSH_ZONE_ARM:   return Font.CR_TAN;
+			case CSH_ZONE_LEG:   return Font.CR_TAN;
+			case CSH_ZONE_GROIN: return Font.CR_BRICK;
+		}
+		return Font.CR_UNTRANSLATED;
+	}
 }
 
 struct CSH_HitInfo
@@ -137,7 +226,7 @@ class CSH_ShotStates
 	//
 	// This is a switch rather than a static const array because ZScript will
 	// not read a static const array from inside a static function.
-	const TIER_COUNT = 13;
+	const TIER_COUNT = 14;
 
 	// The three melee moves slot in above HEADSHOT, which keeps every existing
 	// tier in its existing relative order. A kick to the head announces KICK,
@@ -148,17 +237,18 @@ class CSH_ShotStates
 		{
 			case 0: return CSH_GLORYKILL;
 			case 1: return CSH_PERFECT;
-			case 2: return CSH_BACKSTAB;
-			case 3: return CSH_OVERKILL;
-			case 4: return CSH_THROWN;
-			case 5: return CSH_KNIFE;
-			case 6: return CSH_KICK;
-			case 7: return CSH_HEADSHOT;
-			case 8: return CSH_CRITICAL;
-			case 9: return CSH_REVENGE;
-			case 10: return CSH_AIRSHOT;
-			case 11: return CSH_LONGSHOT;
-			case 12: return CSH_POINTBLANK;
+			case 2: return CSH_PARRY;
+			case 3: return CSH_BACKSTAB;
+			case 4: return CSH_OVERKILL;
+			case 5: return CSH_THROWN;
+			case 6: return CSH_KNIFE;
+			case 7: return CSH_KICK;
+			case 8: return CSH_HEADSHOT;
+			case 9: return CSH_CRITICAL;
+			case 10: return CSH_REVENGE;
+			case 11: return CSH_AIRSHOT;
+			case 12: return CSH_LONGSHOT;
+			case 13: return CSH_POINTBLANK;
 		}
 		return CSH_NONE;
 	}
@@ -179,6 +269,7 @@ class CSH_ShotStates
 		{
 			case CSH_GLORYKILL:		return "GLORY KILL!";
 			case CSH_PERFECT:		return "PERFECT!";
+			case CSH_PARRY:			return "PARRY!";
 			case CSH_BACKSTAB:		return "BACKSTAB!";
 			case CSH_OVERKILL:		return "OVERKILL!";
 			case CSH_HEADSHOT:		return "HEADSHOT!";
@@ -200,6 +291,7 @@ class CSH_ShotStates
 		{
 			case CSH_GLORYKILL:		return Font.CR_ORANGE;
 			case CSH_PERFECT:		return Font.CR_FIRE;
+			case CSH_PARRY:			return Font.CR_SAPPHIRE;
 			case CSH_BACKSTAB:		return Font.CR_PURPLE;
 			case CSH_OVERKILL:		return Font.CR_RED;
 			case CSH_HEADSHOT:		return Font.CR_GOLD;
@@ -229,6 +321,7 @@ class CSH_ShotStates
 		switch(bit)
 		{
 			case CSH_PERFECT:		return max(0, csh_val_perfect);
+			case CSH_PARRY:			return max(0, csh_val_parry);
 			case CSH_BACKSTAB:		return max(0, csh_val_backstab);
 			case CSH_OVERKILL:		return max(0, csh_val_overkill);
 			case CSH_THROWN:		return max(0, csh_val_thrown);
@@ -256,6 +349,7 @@ class CSH_ShotStates
 			case CSH_CRITICAL:		return "Graphics/Critical.png";
 			case CSH_GLORYKILL:		return "Graphics/csh_glorykill.png";
 			case CSH_PERFECT:		return "Graphics/csh_perfect.png";
+			case CSH_PARRY:			return "Graphics/csh_parry.png";
 			case CSH_BACKSTAB:		return "Graphics/csh_backstab.png";
 			case CSH_OVERKILL:		return "Graphics/csh_overkill.png";
 			case CSH_AIRSHOT:		return "Graphics/csh_airshot.png";
@@ -277,6 +371,7 @@ class CSH_ShotStates
 		{
 			case CSH_GLORYKILL:		return "csh/overkill";
 			case CSH_PERFECT:		return "csh/perfect";
+			case CSH_PARRY:			return "csh/parry";
 			case CSH_BACKSTAB:		return "csh/backstab";
 			case CSH_OVERKILL:		return "csh/overkill";
 			case CSH_AIRSHOT:		return "csh/airshot";
@@ -299,6 +394,7 @@ class CSH_ShotStates
 		{
 			case CSH_GLORYKILL:		return Color(100, 255, 140, 0);
 			case CSH_PERFECT:		return Color(90, 255, 230, 90);
+			case CSH_PARRY:			return Color(85, 150, 215, 255);
 			case CSH_BACKSTAB:		return Color(80, 200, 90, 255);
 			case CSH_OVERKILL:		return Color(90, 255, 90, 20);
 			case CSH_HEADSHOT:		return Color(80, 255, 200, 40);
@@ -322,6 +418,7 @@ class CSH_ShotStates
 			case CSH_GLORYKILL:		return 2.1;
 			case CSH_PERFECT:		return 2.0;
 			case CSH_OVERKILL:		return 1.9;
+			case CSH_PARRY:			return 1.9;
 			case CSH_BACKSTAB:		return 1.8;
 			case CSH_HEADSHOT:		return 1.6;
 			case CSH_CRITICAL:		return 1.5;

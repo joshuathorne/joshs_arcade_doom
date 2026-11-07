@@ -180,6 +180,15 @@ class CSH_ScoreHandler : EventHandler
 	// Damage dealt by each element this map.
 	int		elemTotal[CSH_EL_COUNT];
 
+	// Hit zones Project Brutality named this map. One count per landed
+	// damaging hit, not per shot: ModifyDamage runs once per pellet, so a
+	// shotgun blast to the face is ten head hits, which is what it was.
+	int		zoneTotal[CSH_ZONE_COUNT];
+
+	// Champions killed this map, and how many of those were elite.
+	int		mapChampions;
+	int		mapChampElite;
+
 	String	resTitle;
 	String	resBody;		// one "LABEL	VALUE" per line, split by the HUD
 	int		resTimer;
@@ -251,6 +260,29 @@ class CSH_ScoreHandler : EventHandler
 	class<Inventory>	gkFlameCool;
 	class<Inventory>	gkIceCool;
 
+	// Project Brutality's bullet projectile base.
+	//
+	// This is the gate on every "PB already decided this" behaviour, and it has
+	// to be the class rather than the damage type. PB_Projectile is the ONLY
+	// caller of GetLimbDamage (BulletProjectile.zsc:48), which is the thing that
+	// pre-multiplies a hit and renames the damage type to the zone.
+	//
+	// Brutal Doom Platinum is why the type name is not enough: it also deals
+	// 'Head', 'Leg' and 'Dick' (17 DamageType declarations, 120 Death states),
+	// but from gore actors, kicks and explosives - with no locational multiplier
+	// behind them. Standing our own headshot bonus down on a BD 'Head' would be
+	// deferring to a multiplier that was never applied.
+	//
+	// Null without PB, which is what keeps the vanilla path exactly as it was.
+	class<Actor>		pbProjectile;
+
+	// Champions' two token bases, resolved by name so neither mod needs the
+	// other. champion_Token carries the affix, champion_Token2 a mutation;
+	// a monster can hold one of each. Null without Champions, which switches
+	// every champion behaviour off by itself.
+	class<Inventory>	champToken;
+	class<Inventory>	champToken2;
+
 	// Bullet Time X, while it is actually running rather than merely installed.
 	//
 	// It spawns a PostTickDummyController when bullet time starts and that actor
@@ -264,6 +296,10 @@ class CSH_ScoreHandler : EventHandler
 	// Bullet Time X's own charge item, so a counter can fund the window it is
 	// about to use instead of spending the player's bar.
 	class<Inventory>	btAdrenaline;
+
+	// The parry mod's mark, left on every projectile the player parries back.
+	// Null without it, which switches both parry behaviours off.
+	class<Inventory>	parryMark;
 
 	// Set when the bullet time currently running is one we started. Only then
 	// do we press the key again to end it, so a slowdown the player asked for
@@ -302,7 +338,18 @@ class CSH_ScoreHandler : EventHandler
 		gkIceCool = FindOptionalInv('CoolIceBomb');
 
 		btController = FindOptionalActor('PostTickDummyController');
+		pbProjectile = FindOptionalActor('PB_Projectile');
+		champToken = FindOptionalInv('champion_Token');
+		champToken2 = FindOptionalInv('champion_Token2');
 		btAdrenaline = FindOptionalInv('BtAdrenaline');
+		parryMark = FindOptionalInv('Parry_Mark');
+	}
+
+	// Was this projectile parried back by the player? Read off the inflictor
+	// of a damage event; see CSH_PARRY in hitlocation.txt.
+	bool IsParried(Actor inflictor) const
+	{
+		return parryMark && inflictor && inflictor.FindInventory(parryMark);
 	}
 
 	// Resolve a class another mod owns, without a compile-time dependency on it.
@@ -315,6 +362,49 @@ class CSH_ScoreHandler : EventHandler
 				return (class<Actor>)(AllClasses[i]);
 		}
 		return null;
+	}
+
+	// Runtime "is a" against a class resolved by name. The `is` operator needs a
+	// compile-time type on its right, which would be a hard dependency; walking
+	// GetParentClass is how the engine's own Ammo does the same thing
+	// (ammo.zs:73-75).
+	clearscope static bool DescendsFrom(class<Actor> c, class<Actor> want)
+	{
+		if(!c || !want) return false;
+
+		while(c)
+		{
+			if(c == want) return true;
+			c = (class<Actor>)(c.GetParentClass());
+		}
+
+		return false;
+	}
+
+	// The affix token a monster is carrying, or null. Searched with subclass:true
+	// because every colour is a subclass of champion_Token (tokens.txt:71-88).
+	clearscope Inventory ChampTokenOf(Actor mo) const
+	{
+		if(!champToken || !mo) return null;
+		return mo.FindInventory(champToken, true);
+	}
+
+	clearscope Inventory ChampMutationOf(Actor mo) const
+	{
+		if(!champToken2 || !mo) return null;
+		return mo.FindInventory(champToken2, true);
+	}
+
+	// True when Project Brutality's own locational damage has ALREADY scaled this
+	// hit and renamed its damage type to the zone. Both halves are required: a PB
+	// projectile with +NOCRITICALS skips GetLimbDamage and keeps the weapon's own
+	// type, and a non-PB inflictor never ran it at all.
+	clearscope bool PBRuled(Actor inflictor, Name damageType) const
+	{
+		if(!pbProjectile || !inflictor) return false;
+		if(CSH_Zones.Classify(damageType) == CSH_ZONE_NONE) return false;
+
+		return DescendsFrom(inflictor.GetClass(), pbProjectile);
 	}
 
 	private static class<Inventory> FindOptionalInv(Name want)
@@ -610,9 +700,65 @@ class CSH_ScoreHandler : EventHandler
 	}
 
 	// ------------------------------------------------------------------ events
+	// The act of parrying, scored in its own right: the skill is in the catch,
+	// and a swing that only saves your life is still the play of the fight.
+	// What the returned projectile then does to a monster is scored separately,
+	// as the CSH_PARRY shot state.
+	private void ParryAct(Actor flash)
+	{
+		if(!csh_score_enabled || !csh_parry_enabled) return;
+
+		let pawn = flash.target;
+		if(!pawn) return;
+
+		int pnum = pawn.PlayerNumber();
+		if(pnum < 0) return;
+
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		int count = max(1, flash.args[0]);
+		bool perfect = flash.args[1] != 0;
+
+		int base = max(0, csh_parry_score) * count;
+		if(perfect) base = int(round(base * max(1.0, csh_parry_perfectbonus)));
+		if(base <= 0) return;
+
+		AdvanceChain(pnum, max(0, csh_parry_chainsteps));
+
+		int gained = base * ComboMult(sc.combo);
+
+		sc.score += gained;
+		sc.specials++;
+		sc.scorePunch = max(sc.scorePunch, 0.9);
+		sc.lastGain = gained;
+		sc.lastGainTic = level.maptime;
+
+		CSH_Feedback.Parry(pawn, count, perfect, gained);
+
+		if(csh_debug_finishers)
+			Console.Printf("csh parry: %d caught%s, trigger %d -> +%d",
+						   count, perfect ? " (perfect)" : "",
+						   flash.args[2], gained);
+	}
+
 	override void WorldThingSpawned(WorldEvent e)
 	{
-		if(!e.Thing || !e.Thing.bISMONSTER) return;
+		if(!e.Thing) return;
+
+		// The parry mod spawns a Parry_Flash on the player once per parry and
+		// for nothing else. Matched on the class *name*, so neither mod needs
+		// the other to load: args[0] is how many projectiles that swing
+		// caught, args[1] marks a last-instant catch, args[2] the move that
+		// swung it (0 key, 1 kick, 2 punch, 3 quick melee), and target is the
+		// player who swung.
+		if(e.Thing.GetClassName() == 'Parry_Flash')
+		{
+			ParryAct(e.Thing);
+			return;
+		}
+
+		if(!e.Thing.bISMONSTER) return;
 		if(e.Thing.bFRIENDLY) return;
 
 		mapPar += KillValue(e.Thing);
@@ -768,6 +914,7 @@ class CSH_ScoreHandler : EventHandler
 							   e.Thing.GetClassName(), kind,
 							   level.maptime - brain.finisherTic);
 
+			ChampionKill(killer.PlayerNumber(), e.Thing);
 			GloryKill(killer.PlayerNumber(), e.Thing, kind);
 			return;
 		}
@@ -778,6 +925,7 @@ class CSH_ScoreHandler : EventHandler
 						   level.maptime - brain.finisherTic,
 						   max(1, csh_gk_stale));
 
+		ChampionKill(killer.PlayerNumber(), e.Thing);
 		StyleKill(killer.PlayerNumber(), e.Thing);
 
 		int gained = KillValue(e.Thing) * ComboMult(sc.combo);
@@ -1190,6 +1338,20 @@ class CSH_ScoreHandler : EventHandler
 		AdvanceChain(pnum, 1);
 	}
 
+	// How long a chain survives without a hit, given what it is worth.
+	//
+	// Flat windows punish the wrong thing: clearing a mob and walking to the
+	// next one looks identical to standing still. Grace scales with the
+	// multiplier so the chain you worked for is the one that waits for you, and
+	// the cap stops an empty room being a parking space.
+	clearscope static int ComboWindow(int mult)
+	{
+		int base = max(1, csh_combo_window);
+		int grace = max(0, csh_combo_grace) * max(0, mult - 1);
+
+		return clamp(base + grace, base, max(base, csh_combo_window_max));
+	}
+
 	// The single place the chain moves.
 	//
 	// Ordinary hits advance it by one; finishers and elemental combos advance
@@ -1206,10 +1368,13 @@ class CSH_ScoreHandler : EventHandler
 		int prevMult = ComboMult(sc.combo);
 
 		sc.combo += steps;
-		sc.comboTimer = csh_combo_window;
 		if(sc.combo > sc.bestCombo) sc.bestCombo = sc.combo;
 
 		int nowMult = ComboMult(sc.combo);
+
+		// Refreshed after the multiplier is known, so a chain that just climbed
+		// a tier gets the longer window immediately rather than one hit later.
+		sc.comboTimer = ComboWindow(nowMult);
 		if(nowMult > prevMult)
 		{
 			sc.multFlash = 14;
@@ -1340,21 +1505,25 @@ class CSH_ScoreHandler : EventHandler
 		if(idx >= 0 && idx < styleKills.Size()) styleKills[idx]++;
 	}
 
-	// The source with the most kills this map, as a display name and a count.
-	//
-	// The key is internal - "bullet/pb_shotgunpuff", "move/kick" - so it is
-	// tidied for display: the part after the slash, without a pb_ prefix or a
-	// puff/attack/swing suffix, uppercased. A name nobody has to decode.
-	clearscope String, int TopSource() const
+	// Called from csh_Brain.ModifyDamage, which only runs for a PlayerPawn
+	// source, so these are the player's own hits and nobody else's.
+	void NoteZone(int z)
 	{
-		int best = -1;
+		if(z >= 0 && z < CSH_ZONE_COUNT) zoneTotal[z]++;
+	}
 
-		for(int i = 0; i < styleKills.Size(); i++)
-			if(best < 0 || styleKills[i] > styleKills[best]) best = i;
-
-		if(best < 0 || styleKills[best] <= 0) return "", 0;
-
-		String k = styleMap[best];
+	// An internal style key tidied for display.
+	//
+	// The key is internal - "bullet/pb_shotgunpuff", "move/kick" - so this
+	// takes the part after the slash, drops a pb_ prefix and a
+	// puff/attack/swing suffix, and uppercases it. A name nobody has to
+	// decode.
+	//
+	// Shared by the DEADLIEST row and the full breakdown, so the two cannot
+	// name the same weapon differently.
+	clearscope static String SourceName(String k)
+	{
+		String orig = k;
 
 		int slash = k.IndexOf("/");
 		if(slash >= 0) k = k.Mid(slash + 1);
@@ -1370,9 +1539,22 @@ class CSH_ScoreHandler : EventHandler
 			break;
 		}
 
-		if(k.Length() == 0) k = styleMap[best];
+		if(k.Length() == 0) k = orig;
 
-		return k.MakeUpper(), styleKills[best];
+		return k.MakeUpper();
+	}
+
+	// The source with the most kills this map, as a display name and a count.
+	clearscope String, int TopSource() const
+	{
+		int best = -1;
+
+		for(int i = 0; i < styleKills.Size(); i++)
+			if(best < 0 || styleKills[i] > styleKills[best]) best = i;
+
+		if(best < 0 || styleKills[best] <= 0) return "", 0;
+
+		return SourceName(styleMap[best]), styleKills[best];
 	}
 
 	clearscope int StyleCount() const
@@ -1387,6 +1569,52 @@ class CSH_ScoreHandler : EventHandler
 	// Project Brutality already broadcasts (PBHandler.zc:47), the dash is the
 	// engine's own BT_USER3 bit, which PB happens to bind its dash to
 	// (KEYCONF.txt), and the slowdown is state this mod already tracks.
+	// A champion died. Scored as an explicit bonus rather than through
+	// KillValue - see champions.txt for why that distinction is load-bearing.
+	//
+	// Called from WorldThingDied on EVERY kill path, including the glory-kill
+	// one that returns early, so a champion finished with an execution is
+	// still credited.
+	private void ChampionKill(int pnum, Actor victim)
+	{
+		if(!csh_champ_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		let tok = ChampTokenOf(victim);
+		if(!tok) return;
+
+		let sc = GetScore(pnum);
+		if(!sc || !players[pnum].mo) return;
+
+		Name tn = tok.GetClassName();
+		bool elite = CSH_Champions.IsElite(tn);
+
+		mapChampions++;
+		if(elite) mapChampElite++;
+
+		int base = max(0, elite ? csh_champ_elite : csh_champ_score);
+		int gained = base * ComboMult(sc.combo);
+
+		sc.score += gained;
+		sc.specials++;
+		sc.scorePunch = max(sc.scorePunch, 0.85);
+		sc.lastGain = gained;
+		sc.lastGainTic = level.maptime;
+
+		// The mutation rides on top of the affix, so a Titan Reflective reads
+		// as both rather than losing one of them.
+		String label = CSH_Champions.AffixName(tn);
+
+		let mut = ChampMutationOf(victim);
+		if(mut)
+		{
+			String m = CSH_Champions.MutationName(mut.GetClassName());
+			if(m.Length() > 0) label = m .. " " .. label;
+		}
+
+		CSH_Feedback.ChampionKill(players[pnum].mo, victim, label,
+					 CSH_Champions.AffixColor(tn), gained, elite);
+	}
+
 	private void StyleKill(int pnum, Actor victim)
 	{
 		if(!csh_style_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;
@@ -1637,6 +1865,9 @@ class CSH_ScoreHandler : EventHandler
 		tallyCount.Clear();
 		tallySprite.Clear();
 		for(int i = 0; i < CSH_EL_COUNT; i++) elemTotal[i] = 0;
+		for(int i = 0; i < CSH_ZONE_COUNT; i++) zoneTotal[i] = 0;
+		mapChampions = 0;
+		mapChampElite = 0;
 		parMultSum = 0;
 
 		// Parsed once here rather than per frame in the HUD.
@@ -1800,8 +2031,12 @@ class CSH_ScoreHandler : EventHandler
 	// to the topmost ancestor that is still a monster. That collapses a family
 	// of variants onto one name for free, and it caches itself on the actor.
 	//
-	// Tags are not used. The monster pack sets Species on 16 of 644 classes and
-	// Tag on none of them, so a tag-first rule would have grouped nothing.
+	// Tags are not used - but not for the reason this comment used to give.
+	// Re-measured against the 10-02-25 monster pack: it declares ~2097 classes,
+	// sets Species on 142 and Tag on 59. So tags are not absent, they are 3%
+	// coverage, and a tag-first rule would still fall through for almost
+	// everything while splitting the few that have one away from their species.
+	// Species-first remains right; the old figures did not.
 	private static String TallyNameFor(Actor mo)
 	{
 		String n = String.Format("%s", mo.GetSpecies());
@@ -1932,6 +2167,112 @@ class CSH_ScoreHandler : EventHandler
 		c.SetString(packed);
 	}
 
+	// The full damage-source breakdown, packed "SHOTGUN;23|ROCKET;11" into an
+	// archived cvar.
+	//
+	// styleMap / styleKills is the richest table this mod gathers and the
+	// results screen only ever showed one row of it: TopSource, reduced to the
+	// single DEADLIEST line. It is already a per-map histogram of up to 256
+	// "<damagetype>/<inflictor class>" keys with a kill count each, so the
+	// breakdown costs nothing new to collect.
+	//
+	// Credited through srcIndex, which csh_Brain records as the last thing the
+	// player hit that monster with - so one finished by a burn it was already
+	// carrying is credited to whatever last shot it, because a status tick
+	// arrives with no player source for ModifyDamage to see.
+	//
+	// Merged by display name before sorting: "bullet/pb_shotgunpuff" and
+	// "shotgun/pb_shotgunpuff" both read SHOTGUN, and two rows of the same
+	// weapon is the same figure stated twice, which is what this screen exists
+	// not to do.
+	private void CaptureSources()
+	{
+		let c = CVar.FindCVar('csh_last_sources');
+		if(!c) return;
+
+		if(!csh_sources_page || styleMap.Size() == 0)
+		{
+			c.SetString("");
+			return;
+		}
+
+		Array<String> sname;
+		Array<int> skills;
+
+		for(int i = 0; i < styleMap.Size(); i++)
+		{
+			if(styleKills[i] <= 0) continue;
+
+			String nm = SourceName(styleMap[i]);
+			if(nm.Length() == 0) continue;
+			if(nm.Length() > 18) nm = nm.Left(18);
+
+			int at = -1;
+			for(int j = 0; j < sname.Size(); j++)
+				if(sname[j] == nm) { at = j; break; }
+
+			if(at >= 0) skills[at] = skills[at] + styleKills[i];
+			else { sname.Push(nm); skills.Push(styleKills[i]); }
+		}
+
+		if(sname.Size() == 0) { c.SetString(""); return; }
+
+		int rows = clamp(csh_sources_rows, 1, 12);
+
+		Array<bool> taken;
+		for(int i = 0; i < sname.Size(); i++) taken.Push(false);
+
+		String packed = "";
+
+		// Selection sort by count: a dozen picks from a few dozen, once a map.
+		for(int r = 0; r < rows; r++)
+		{
+			int best = -1;
+
+			for(int i = 0; i < sname.Size(); i++)
+			{
+				if(taken[i]) continue;
+				if(best < 0 || skills[i] > skills[best]) best = i;
+			}
+
+			if(best < 0) break;
+			taken[best] = true;
+
+			if(packed.Length() > 0) packed = packed .. "|";
+			packed = packed .. sname[best] .. ";" .. skills[best];
+		}
+
+		c.SetString(packed);
+	}
+
+	// Hit zones, packed "HEAD=41|ARM=12|LEG=28". Zones nothing landed in are
+	// left out rather than shown as zero, the same as the elements.
+	//
+	// There is no TORSO row because there is no torso damage type: PB only
+	// replaces the type when the hit lands on a limb or the head, so a body
+	// shot keeps the weapon's own type and is indistinguishable from any other
+	// hit. These four are what PB actually names.
+	private void CaptureZones()
+	{
+		let c = CVar.FindCVar('csh_last_zones');
+		if(!c) return;
+
+		String packed = "";
+
+		if(csh_zone_enabled)
+		{
+			for(int i = 0; i < CSH_ZONE_COUNT; i++)
+			{
+				if(zoneTotal[i] <= 0) continue;
+
+				if(packed.Length() > 0) packed = packed .. "|";
+				packed = packed .. CSH_Zones.GetName(i) .. "=" .. zoneTotal[i];
+			}
+		}
+
+		c.SetString(packed);
+	}
+
 	// Per-element damage, packed "FIRE=123|ACID=45" into an archived cvar.
 	// Elements that did nothing are left out rather than shown as zero.
 	private void CaptureElements()
@@ -2034,6 +2375,22 @@ class CSH_ScoreHandler : EventHandler
 								String.Format("%d", elemTotal[i]));
 		}
 
+		if(mapChampions > 0)
+		{
+			b = b .. ResultLine("CHAMPIONS",
+								mapChampElite > 0
+								? String.Format("%d  (%d ELITE)", mapChampions, mapChampElite)
+								: String.Format("%d", mapChampions));
+		}
+
+		for(int i = 0; i < CSH_ZONE_COUNT; i++)
+		{
+			if(zoneTotal[i] <= 0) continue;
+
+			b = b .. ResultLine(CSH_Zones.GetName(i) .. " HITS",
+								String.Format("%d", zoneTotal[i]));
+		}
+
 		if(setKey.Length() > 0 && setScored > 0)
 		{
 			b = b .. ResultLine("SET TOTAL", String.Format("%d", setTotal));
@@ -2082,6 +2439,8 @@ class CSH_ScoreHandler : EventHandler
 		CaptureResults(pnum);
 		CaptureTally();
 		CaptureElements();
+		CaptureSources();
+		CaptureZones();
 	}
 
 	// Write the current map's record out and flush it to the config.

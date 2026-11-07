@@ -397,12 +397,18 @@ class CSH_StatusScreen : DoomStatusScreen
 				}
 			}
 
+		// The breakdown behind the DEADLIEST row above. Placed at the foot of
+		// the figures because it answers the same question in more detail, and
+		// it returns its own y so it simply takes the room it needs.
+		ly = DrawSources(f, left, colSplit, ly + lh * 0.6, u);
+
 		// -------------------------------------------- right column: the dead
 		DrawKilled(f, cx + 40 * u, right, y, u, sum[4].ToInt());
 
 		// ----------------------------------------------------------- footer
 		double fy = H - 112 * u;
 
+		DrawZones(f, left, H - 186 * u, u);
 		DrawElements(f, left, fy, u);
 
 		String context = MapsetContext();
@@ -532,6 +538,144 @@ class CSH_StatusScreen : DoomStatusScreen
 
 			shown++;
 		}
+	}
+
+	// ------------------------------------------------------ damage sources
+	// What actually killed things this map, as bars.
+	//
+	// Horizontal bars because these are counts of one thing across several
+	// categories and their ORDER is the point - the longest bar is the answer,
+	// and the shape of the tail says whether you used one weapon or six. The
+	// DEADLIEST row in the figures says the first of those in a single line;
+	// this says the part a single line cannot.
+	//
+	// Returns the y it finished at, so the caller can carry on below it.
+	private double DrawSources(Font f, double lx, double rx, double y, double u)
+	{
+		if(csh_last_sources.Length() == 0) return y;
+
+		Array<String> rows;
+		csh_last_sources.Split(rows, "|");
+		if(rows.Size() == 0) return y;
+
+		// Scaled against the biggest bar, not against the total: the question
+		// is how the sources compare with each other, and against a total every
+		// bar on a map killed mostly one way would be a stub.
+		int top = 0;
+		for(int i = 0; i < rows.Size(); i++)
+		{
+			Array<String> kv;
+			rows[i].Split(kv, ";");
+			if(kv.Size() == 2) top = max(top, kv[1].ToInt());
+		}
+		if(top <= 0) return y;
+
+		double scl = 0.26 * u;
+		double lh = f.GetHeight() * scl + 9 * u;
+
+		// Never into the footer, which holds the zone and element strips.
+		double limit = Screen.GetHeight() - 200 * u;
+		if(y + lh * 2 > limit) return y;
+
+		double hp = Reveal(ROW_STEP);
+		PText(f, "DAMAGE SOURCES", lx, y, Font.CR_GRAY, 0.28 * u, false,
+				  LabelAlpha(hp));
+		y += f.GetHeight() * 0.28 * u + 12 * u;
+
+		double nameW = 150 * u;
+		double numW  = 60 * u;
+		double barMax = max(40 * u, (rx - lx) - nameW - numW);
+
+		for(int i = 0; i < rows.Size(); i++)
+		{
+			if(rows[i].Length() == 0) continue;
+			if(y + lh > limit) break;
+
+			Array<String> kv;
+			rows[i].Split(kv, ";");
+			if(kv.Size() != 2) continue;
+
+			int n = kv[1].ToInt();
+			if(n <= 0) continue;
+
+			double p = Reveal(CELL_STEP);
+			double a = LabelAlpha(p);
+
+			PText(f, kv[0], lx, y, Font.CR_WHITE, scl, false, a);
+
+			// The bar fills as the number counts, so the two arrive together
+			// rather than the chart appearing finished beside a rolling figure.
+			double w = barMax * (double(n) / top) * clamp(p, 0.0, 1.0);
+			double bh = max(2.0, f.GetHeight() * scl * 0.46);
+			double by = y + f.GetHeight() * scl * 0.28;
+
+			if(w >= 1.0 && a > 0.01)
+				Screen.Dim(Color(150, 195, 255), 0.6 * a, int(lx + nameW),
+						   int(by), max(1, int(w)), max(1, int(bh)));
+
+			PText(f, Count(n, p), lx + nameW + barMax + 10 * u, y, Font.CR_GOLD,
+					  scl, false, a);
+
+			y += lh;
+		}
+
+		return y;
+	}
+
+	// --------------------------------------------------------- hit zones
+	// Project Brutality's own verdict on where each shot landed, as a labelled
+	// strip.
+	//
+	// Four categories and no more, so a chart would weigh more than the data.
+	// There is deliberately no TORSO entry: PB only renames the damage type
+	// when a hit lands on the head or a limb, so a body shot is
+	// indistinguishable from any other hit and a bar for it would be invented.
+	private void DrawZones(Font f, double lx, double y, double u)
+	{
+		if(csh_last_zones.Length() == 0) return;
+
+		Array<String> zs;
+		csh_last_zones.Split(zs, "|");
+		if(zs.Size() == 0) return;
+
+		double hp = Reveal(ROW_STEP);
+		PText(f, "HIT ZONES", lx, y, Font.CR_GRAY, 0.24 * u, false,
+				  LabelAlpha(hp));
+
+		double scl = 0.28 * u;
+		double ty = y + f.GetHeight() * 0.24 * u + 6 * u;
+		double x = lx;
+
+		for(int i = 0; i < zs.Size(); i++)
+		{
+			if(zs[i].Length() == 0) continue;
+
+			Array<String> kv;
+			zs[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			// Resolved through CSH_Zones rather than a second table of names
+			// here, so the strip cannot drift from what the play side counted.
+			int z = ZoneIndex(kv[0]);
+			if(z < 0) continue;
+
+			double p = Reveal(CELL_STEP);
+
+			String lab = kv[0] .. " " .. Count(kv[1].ToInt(), p);
+			PText(f, lab, x, ty, CSH_Zones.GetColor(z), scl, false, LabelAlpha(p));
+
+			x += f.StringWidth(lab) * scl + 34 * u;
+		}
+	}
+
+	private static int ZoneIndex(String label)
+	{
+		for(int z = 0; z < CSH_ZONE_COUNT; z++)
+		{
+			if(CSH_Zones.GetName(z) == label) return z;
+		}
+
+		return -1;
 	}
 
 	// The elemental damage as a strip of the same icons that floated over the

@@ -213,7 +213,8 @@ class CSH_UIEffects : EventHandler
 	{
 		Name n = type.GetClassName();
 
-		return n == 'CSH_Effect_ElemPip' || n == 'CSH_Effect_CounterMark';
+		return n == 'CSH_Effect_ElemPip' || n == 'CSH_Effect_CounterMark' ||
+			   n == 'CSH_Effect_WindupTell';
 	}
 
 	// How many of one kind may be on screen.
@@ -230,6 +231,10 @@ class CSH_UIEffects : EventHandler
 		if(n == 'CSH_Effect_FloatText')		return max(1, csh_floater_max);
 		if(n == 'CSH_Effect_ElemPip')		return max(1, csh_elem_pipmax);
 		if(n == 'CSH_Effect_Hitmarker')		return max(1, csh_hitmarker_max);
+
+		// A crowd can wind up together, and a ring that vanished because an
+		// older one was still up would be worse than no ring at all.
+		if(n == 'CSH_Effect_WindupTell')	return max(1, csh_windup_max);
 
 		// Tier-ups, grades and counter marks. Singular by nature, so this is a
 		// backstop rather than a budget.
