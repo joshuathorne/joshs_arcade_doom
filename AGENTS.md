@@ -109,15 +109,15 @@ event handlers.
 | `csh_classes/score.txt` | 2511 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
 | `csh_classes/feedback.txt` | 1173 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
 | `csh_classes/core.txt` | 779 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
-| `menudef.txt` | 795 | Options menus |
+| `menudef.txt` | 801 | Options menus |
 | `csh_classes/score_hud.zsc` | 528 | HUD block, cooldown ring, results card, slow-motion tint |
 | `csh_classes/hitlocation.txt` | 349 | Hit resolution + shot-state registry (13 states) |
 | `csh_classes/elements.txt` | 287 | Elemental classification, finisher classification |
-| `cvarinfo.txt` | 426 | 195 cvars |
+| `cvarinfo.txt` | 435 | 195 cvars |
 | `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
 | `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
-| `csh_classes/statscreen.txt` | 444 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
+| `csh_classes/statscreen.txt` | 602 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
 | `csh_classes/selftest.txt` | 163 | `CSH_Diagnostics` — the self-test |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
 | `csh_classes/handler_HUDEffects.zsc` | 326 | Lewisk3's UI effects. `UIEffect` and `Effect_HitCombo` are his and untouched; `CSH_UIEffects` is ours and holds the push and the on-screen caps |
@@ -914,6 +914,49 @@ descends from `Actor`, and for those `GetSpecies()` returns the class name and
 groups nothing. An offline reconstruction of the inheritance graph was too
 crude to predict the real group count, so the in-game OTHERS figure is the
 honest measurement.
+
+Not seen in play.
+
+---
+
+## 6j. The results screen counts up
+
+The figures tick up from zero instead of appearing finished, element by
+element, the way the engine's own stat screen does - which is most of why that
+screen reads as a reward rather than a readout.
+
+`Reveal(step)` claims the next slot and reports how far along it is, 0 to 1.
+It is called **exactly once per element per frame, in draw order**, so the
+slot is simply the order things are drawn in - and an optional row that is
+absent pulls everything after it earlier, which is what you want. `revealAt`
+resets at the top of `DrawPage`; `pageSpan` is written at the bottom, because
+the total length depends on how many optional rows and grid cells this
+particular map has. `updateStats` reads it a tic later.
+
+**Two-stage keypress, and this is the part that matters.** The first press
+finishes the count; only the next one leaves. Without it the keystroke that
+skips the animation would skip the whole screen with it - and the screen is
+the thing the player wanted. The engine's own stat screen behaves the same
+way. `PRESS A KEY` is hidden until there is something to move on from.
+
+Grid cells reserve their slot before they are due (`shown++` then `continue`),
+so a cell appears in place rather than the layout reflowing as cells arrive.
+
+Honours three off-switches: `csh_tally_animate`, `csh_tally_animspeed`, and
+the engine's own `intermissioncounter` - which `DoomStatusScreen` already
+reads into an inherited field at `initStats`, so a player who turned the
+engine's count-up off gets the same here without configuring it twice.
+`autoSkip()` also snaps it, since nobody is watching.
+
+Measured. Retuned from 6/3/12 tics to 5/2/10 after the first pass ran 5.57s on
+a busy map:
+
+| Case | x0.5 | x1.0 | x2.0 |
+|---|---|---|---|
+| bare map, 3 types | 4.34s | 2.17s | 0.97s |
+| typical, 7 types | 5.31s | **2.66s** | 1.20s |
+| record + flawless + set, 8 types | 7.66s | 3.83s | 1.71s |
+| everything, 17 cells | 8.69s | **4.34s** | 1.97s |
 
 Not seen in play.
 

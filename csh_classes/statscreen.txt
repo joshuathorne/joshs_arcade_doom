@@ -45,18 +45,76 @@ class CSH_StatusScreen : DoomStatusScreen
 
 	int cshPage;
 
+	// Count-up animation. pageTic runs while the page is open; pageFull means
+	// everything has arrived, either because it finished or because the player
+	// asked for it. pageSpan is how long the whole reveal takes, worked out
+	// while drawing because it depends on how many optional rows this map has.
+	int		pageTic;
+	int		pageSpan;
+	bool	pageFull;
+
+	// Tics before the next element starts arriving, and how long a figure
+	// takes to count up. The grid uses a shorter step - seventeen cells at the
+	// row spacing would make the screen outstay its welcome.
+	const ROW_STEP  = 5;
+	const CELL_STEP = 2;
+	const COUNT_TICS = 10;
+
+	// Where the next element starts, accumulated across one frame's draw.
+	int revealAt;
+
 	// csh_tally_page: 0 off, 1 before the level tally, 2 after it.
 	override void initStats()
 	{
 		super.initStats();
 
 		cshPage = (csh_tally_page == 1 && HasRun()) ? PAGE_OPEN : PAGE_NONE;
+
+		pageTic = 0;
+		pageSpan = 0;
+		pageFull = false;
 	}
 
 	override void updateStats()
 	{
 		if(cshPage == PAGE_OPEN)
 		{
+			pageTic++;
+
+			// Nobody is watching an autoadvance session, so do not hold it up
+			// for an animation either.
+			if(autoSkip()) pageFull = true;
+
+			// gameinfo's intermissioncounter turns the engine's own count-up
+			// off; DoomStatusScreen reads it into this field at initStats, so
+			// honouring it here costs nothing and keeps the two consistent.
+			if(intermissioncounter == 0 || !csh_tally_animate) pageFull = true;
+
+			if(!pageFull)
+			{
+				if(pageSpan > 0 && pageTic >= pageSpan + COUNT_TICS)
+				{
+					pageFull = true;
+					PlaySound("intermission/nextstage");
+				}
+				else if(acceleratestage)
+				{
+					// The first press finishes the count; only the next one
+					// leaves. The engine's own screen works this way, and
+					// without it the keystroke that skips the animation would
+					// skip the whole screen with it.
+					acceleratestage = 0;
+					pageFull = true;
+					PlaySound("intermission/nextstage");
+				}
+				else if(!(pageTic & 3))
+				{
+					PlaySound("intermission/tick");
+				}
+
+				return;
+			}
+
 			// autoSkip as well as a keypress. DoomStatusScreen never calls it -
 			// single-player vanilla waits at sp_state 10 too - but a page this
 			// mod added should not be the thing that holds up a wi_autoadvance
@@ -84,6 +142,9 @@ class CSH_StatusScreen : DoomStatusScreen
 		{
 			acceleratestage = 0;
 			cshPage = PAGE_OPEN;
+			pageTic = 0;
+			pageSpan = 0;
+			pageFull = false;
 			PlaySound("intermission/paststats");
 			return;
 		}
@@ -122,13 +183,51 @@ class CSH_StatusScreen : DoomStatusScreen
 	}
 
 	private static void PText(Font f, String s, double x, double y, int col,
-							  double scl, bool center)
+							  double scl, bool center, double alpha = 1.0)
 	{
-		if(!f || s.Length() == 0) return;
+		if(!f || s.Length() == 0 || alpha <= 0.01) return;
 
 		CSH_TextDraw.Outlined(f, s, (x, y),
 							  (Screen.GetWidth(), Screen.GetHeight()),
-							  col, 1.0, scl, Ring(scl), center);
+							  col, clamp(alpha, 0.0, 1.0), scl, Ring(scl),
+							  center);
+	}
+
+	// Claim the next slot in the reveal and report how far along it is: 0 the
+	// moment before it starts, 1 once it has finished counting.
+	//
+	// Called exactly once per element per frame, in draw order, so the slot is
+	// simply the order things are drawn in. An optional row that is absent
+	// therefore pulls everything after it earlier, which is what you want.
+	private double Reveal(int step)
+	{
+		// Speed scales the gap between elements and the count itself together,
+		// so turning it up shortens the whole reveal rather than just spacing
+		// it differently.
+		double sp = clamp(csh_tally_animspeed, 0.25, 4.0);
+
+		int start = revealAt;
+		revealAt += max(1, int(round(step / sp)));
+
+		if(pageFull) return 1.0;
+
+		double len = max(1.0, COUNT_TICS / sp);
+
+		return clamp((pageTic - start) / len, 0.0, 1.0);
+	}
+
+	// A figure counting up from zero. This is most of why the engine's own
+	// stat screen reads as a reward rather than a readout.
+	private static String Count(int value, double p)
+	{
+		return String.Format("%d", int(round(value * clamp(p, 0.0, 1.0))));
+	}
+
+	// Labels snap in ahead of their number, so a row does not sit blank while
+	// it counts.
+	private static double LabelAlpha(double p)
+	{
+		return clamp(p * 5.0, 0.0, 1.0);
 	}
 
 	// ------------------------------------------------------------- the page
@@ -141,6 +240,9 @@ class CSH_StatusScreen : DoomStatusScreen
 		Font f = Font.FindFont("CSHARCADE");
 		if(!f) f = BigFont;
 		if(!f) return;
+
+		// Draw order is the reveal order, so this restarts every frame.
+		revealAt = 0;
 
 		double W = Screen.GetWidth();
 		double H = Screen.GetHeight();
@@ -162,21 +264,27 @@ class CSH_StatusScreen : DoomStatusScreen
 		// ---------------------------------------------------------- heading
 		double y = 58 * u;
 
-		PText(f, sum[0], cx, y, Font.CR_GRAY, 0.44 * u, true);
+		double p = Reveal(ROW_STEP);
+		PText(f, sum[0], cx, y, Font.CR_GRAY, 0.44 * u, true, LabelAlpha(p));
 		y += f.GetHeight() * 0.44 * u + 10 * u;
 
 		// The score is the point of the screen, so it is the biggest thing on
-		// it and nothing else repeats it.
-		PText(f, sum[1], cx, y, Font.CR_GOLD, 1.15 * u, true);
+		// it, nothing else repeats it, and it gets the longest count.
+		p = Reveal(ROW_STEP * 3);
+		PText(f, Count(sum[1].ToInt(), p), cx, y, Font.CR_GOLD, 1.15 * u, true,
+			  LabelAlpha(p));
 		y += f.GetHeight() * 1.15 * u + 6 * u;
 
+		p = Reveal(ROW_STEP);
 		String grade = "GRADE " .. sum[3] .. "   PAR " .. sum[2];
-		PText(f, grade, cx, y, Font.CR_WHITE, 0.40 * u, true);
+		PText(f, grade, cx, y, Font.CR_WHITE, 0.40 * u, true, LabelAlpha(p));
 		y += f.GetHeight() * 0.40 * u + 8 * u;
 
 		if(sum[9].ToInt() != 0)
 		{
-			PText(f, "NEW RECORD", cx, y, Font.CR_FIRE, 0.52 * u, true);
+			p = Reveal(ROW_STEP);
+			PText(f, "NEW RECORD", cx, y, Font.CR_FIRE, 0.52 * u, true,
+				  LabelAlpha(p));
 			y += f.GetHeight() * 0.52 * u;
 		}
 
@@ -191,36 +299,55 @@ class CSH_StatusScreen : DoomStatusScreen
 		double colSplit = cx - 40 * u;
 
 		double ly = y;
-		ly = Fig(f, left, colSplit, ly, lh, rowScl, "KILLS", sum[4],
-				 Font.CR_WHITE);
-		ly = Fig(f, left, colSplit, ly, lh, rowScl, "HEADSHOTS", sum[5],
-				 Font.CR_WHITE);
-		ly = Fig(f, left, colSplit, ly, lh, rowScl, "SPECIALS", sum[6],
-				 Font.CR_WHITE);
+		p = Reveal(ROW_STEP);
+		ly = Fig(f, left, colSplit, ly, lh, rowScl, "KILLS",
+				 Count(sum[4].ToInt(), p), Font.CR_WHITE, p);
+
+		p = Reveal(ROW_STEP);
+		ly = Fig(f, left, colSplit, ly, lh, rowScl, "HEADSHOTS",
+				 Count(sum[5].ToInt(), p), Font.CR_WHITE, p);
+
+		p = Reveal(ROW_STEP);
+		ly = Fig(f, left, colSplit, ly, lh, rowScl, "SPECIALS",
+				 Count(sum[6].ToInt(), p), Font.CR_WHITE, p);
+
+		p = Reveal(ROW_STEP);
 		ly = Fig(f, left, colSplit, ly, lh, rowScl, "BEST CHAIN",
-				 "X" .. sum[7], Font.CR_GOLD);
+				 "X" .. Count(sum[7].ToInt(), p), Font.CR_GOLD, p);
 
 		if(sum[8].ToInt() > 0)
-			ly = Fig(f, left, colSplit, ly, lh, rowScl, "GLORY CHAIN", sum[8],
-					 Font.CR_ORANGE);
+		{
+			p = Reveal(ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "GLORY CHAIN",
+					 Count(sum[8].ToInt(), p), Font.CR_ORANGE, p);
+		}
 
 		// Field 14, appended after the mapset block, so an older summary
 		// written before it existed simply has no style row.
 		if(sum.Size() >= 15 && sum[14].ToInt() > 0)
-			ly = Fig(f, left, colSplit, ly, lh, rowScl, "STYLE", sum[14],
-					 Font.CR_PURPLE);
+		{
+			p = Reveal(ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "STYLE",
+					 Count(sum[14].ToInt(), p), Font.CR_PURPLE, p);
+		}
 
 		// Field 16/17: the source that finished the most monsters here.
 		if(sum.Size() >= 18 && sum[16].Length() > 0 && sum[17].ToInt() > 0)
+		{
+			p = Reveal(ROW_STEP);
 			ly = Fig(f, left, colSplit, ly, lh, rowScl, "DEADLIEST",
-					 sum[16] .. " " .. sum[17], Font.CR_ICE);
+					 sum[16] .. " " .. Count(sum[17].ToInt(), p),
+					 Font.CR_ICE, p);
+		}
 
 		// Field 15. Only shown when earned - a FLAWLESS row reading "NO" on
 		// every other map would be noise, not information.
 		if(sum.Size() >= 16 && sum[15].ToInt() != 0)
 		{
 			ly += lh * 0.3;
-			PText(f, "FLAWLESS", left, ly, Font.CR_FIRE, rowScl * 1.15, false);
+			p = Reveal(ROW_STEP * 2);
+			PText(f, "FLAWLESS", left, ly, Font.CR_FIRE, rowScl * 1.15, false,
+				  LabelAlpha(p));
 			ly += lh;
 		}
 
@@ -228,16 +355,18 @@ class CSH_StatusScreen : DoomStatusScreen
 		if(sum.Size() >= 14 && sum[10] != "-" && sum[12].ToInt() > 0)
 		{
 			ly += lh * 0.4;
-			ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET TOTAL", sum[11],
-					 Font.CR_GOLD);
+			p = Reveal(ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET TOTAL",
+					 Count(sum[11].ToInt(), p), Font.CR_GOLD, p);
 
 			int done = sum[12].ToInt();
 			int all = sum[13].ToInt();
 
+			p = Reveal(ROW_STEP);
 			ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET MAPS",
 					 all > 0 ? String.Format("%d / %d", done, all)
 							 : String.Format("%d", done),
-					 Font.CR_WHITE);
+					 Font.CR_WHITE, p);
 		}
 
 			// Fields 18/19: the campaign grades, worked out from the per-map
@@ -248,12 +377,20 @@ class CSH_StatusScreen : DoomStatusScreen
 				int savg = sum[19].ToInt();
 
 				if(sbest > 0)
+				{
+					p = Reveal(ROW_STEP);
 					ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET BEST",
-							 CSH_ScoreHandler.RankName(sbest), Font.CR_GOLD);
+							 CSH_ScoreHandler.RankName(sbest), Font.CR_GOLD,
+							 p);
+				}
 
 				if(savg > 0)
+				{
+					p = Reveal(ROW_STEP);
 					ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET AVERAGE",
-							 CSH_ScoreHandler.RankName(savg), Font.CR_WHITE);
+							 CSH_ScoreHandler.RankName(savg), Font.CR_WHITE,
+							 p);
+				}
 			}
 
 		// -------------------------------------------- right column: the dead
@@ -269,19 +406,28 @@ class CSH_StatusScreen : DoomStatusScreen
 			PText(f, context, left, H - 54 * u, Font.CR_DARKGRAY, 0.26 * u,
 				  false);
 
-		PText(f, "PRESS A KEY", right, H - 54 * u, Font.CR_GRAY, 0.26 * u,
-			  false);
+		// The hint only appears once there is something to move on from.
+		PText(f, pageFull ? "PRESS A KEY" : "", right, H - 54 * u,
+			  Font.CR_GRAY, 0.26 * u, false);
+
+		// How long the whole reveal takes. Worked out here rather than up front
+		// because it depends on how many optional rows and cells this map
+		// actually has; updateStats reads it on the next tic.
+		pageSpan = revealAt;
 	}
 
 	// "LABEL            VALUE" across the left column.
 	private int Fig(Font f, double lx, double rx, double y, double lh,
-					double scl, String label, String value, int col)
+					double scl, String label, String value, int col,
+					double p = 1.0)
 	{
-		PText(f, label, lx, y, Font.CR_GRAY, scl, false);
+		double a = LabelAlpha(p);
+
+		PText(f, label, lx, y, Font.CR_GRAY, scl, false, a);
 
 		// Right-aligned, so the values form a column. StringWidth is in font
 		// units, so it scales with the text.
-		PText(f, value, rx - f.StringWidth(value) * scl, y, col, scl, false);
+		PText(f, value, rx - f.StringWidth(value) * scl, y, col, scl, false, a);
 
 		return int(y + lh);
 	}
@@ -304,10 +450,12 @@ class CSH_StatusScreen : DoomStatusScreen
 		// The total goes in the heading. The grid is the top few species plus an
 		// OTHERS cell, so without the number to measure against, six rows of
 		// single digits out of three hundred kills just looked wrong.
-		String head = "KILLED";
-		if(total > 0) head = head .. "  " .. total;
+		double hp = Reveal(ROW_STEP);
 
-		PText(f, head, lx, y, Font.CR_GRAY, 0.30 * u, false);
+		String head = "KILLED";
+		if(total > 0) head = head .. "  " .. Count(total, hp);
+
+		PText(f, head, lx, y, Font.CR_GRAY, 0.30 * u, false, LabelAlpha(hp));
 		y += f.GetHeight() * 0.30 * u + 14 * u;
 
 		double cellW = 142 * u;
@@ -335,6 +483,11 @@ class CSH_StatusScreen : DoomStatusScreen
 			// Never into the footer.
 			if(cellY + cellH > Screen.GetHeight() - 130 * u) break;
 
+			// One slot per cell, on the shorter step - seventeen of these at the
+			// row spacing would make the screen outstay its welcome.
+			double cp = Reveal(CELL_STEP);
+			if(cp <= 0.0) { shown++; continue; }
+
 			double midX = x + cellW * 0.5;
 			double baseY = cellY + artH;
 
@@ -358,7 +511,8 @@ class CSH_StatusScreen : DoomStatusScreen
 									   DTA_DestWidth, int(sz.x * s),
 									   DTA_DestHeight, int(sz.y * s),
 									   DTA_CenterBottomOffset, 1,
-									   DTA_KeepRatio, true);
+									   DTA_KeepRatio, true,
+									   DTA_Alpha, LabelAlpha(cp));
 				}
 			}
 			else
@@ -366,11 +520,11 @@ class CSH_StatusScreen : DoomStatusScreen
 				// No usable sprite - PB spawners and anything whose spawn
 				// frame is TNT1A0. The name is the fallback, not the plan.
 				PText(f, p[1], midX, baseY - artH * 0.5, Font.CR_DARKGRAY,
-					  0.22 * u, true);
+					  0.22 * u, true, LabelAlpha(cp));
 			}
 
-			PText(f, "X" .. p[2], midX, baseY + 8 * u, Font.CR_WHITE,
-				  0.28 * u, true);
+			PText(f, "X" .. Count(p[2].ToInt(), cp), midX, baseY + 8 * u,
+				  Font.CR_WHITE, 0.28 * u, true, LabelAlpha(cp));
 
 			shown++;
 		}
@@ -404,14 +558,18 @@ class CSH_StatusScreen : DoomStatusScreen
 			TextureID tex = TexMan.CheckForTexture(CSH_Elements.GetIcon(e, false),
 												   TexMan.Type_Any);
 
+			double ep = Reveal(CELL_STEP);
+
 			if(tex.IsValid())
 				Screen.DrawTexture(tex, false, x, y,
 								   DTA_DestWidth, int(icon),
 								   DTA_DestHeight, int(icon),
-								   DTA_KeepRatio, true);
+								   DTA_KeepRatio, true,
+								   DTA_Alpha, LabelAlpha(ep));
 
-			PText(f, kv[1], x + icon + 8 * u, y + icon * 0.28,
-				  Font.CR_WHITE, 0.28 * u, false);
+			PText(f, Count(kv[1].ToInt(), ep), x + icon + 8 * u,
+				  y + icon * 0.28, Font.CR_WHITE, 0.28 * u, false,
+				  LabelAlpha(ep));
 
 			x += icon + 20 * u + f.StringWidth(kv[1]) * 0.28 * u + 40 * u;
 		}

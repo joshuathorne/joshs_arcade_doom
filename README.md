@@ -193,7 +193,9 @@ and a count of how many of its maps you've scored on.
 - **Results screen** at the end of a map, before the normal level tally: the
   score big at the top, then grade, kills, headshots, best chain, style count,
   which weapon finished the most monsters, and every monster that died drawn as
-  its own sprite with a count under it. FLAWLESS if nothing touched you.
+  its own sprite with a count under it. FLAWLESS if nothing touched you. The
+  figures count up as they arrive; the first key finishes the count, the next
+  one moves on.
 
 If you use **DamNums**, this mod colours Project Brutality's damage types to
 match its own: fire orange, ice cyan, shock yellow, acid green, gold for

@@ -398,6 +398,15 @@ server bool		csh_set_records			= true;
 // twice, in the engine's font).
 server int		csh_tally_page			= 1;	// 0 off, 1 first, 2 after
 server int		csh_tally_rows			= 16;
+
+// The results screen counts its figures up rather than appearing complete,
+// which is most of why the engine's own stat screen reads as a reward. The
+// first keypress finishes the count, the next one leaves.
+//
+// gameinfo's intermissioncounter turns this off as well, so a mod or a
+// player who has already disabled the engine's count-up gets the same here.
+server bool		csh_tally_animate		= true;
+server float	csh_tally_animspeed		= 1.0;
 server string	csh_last_tally			= "";
 
 // ----------------------------------------------------------- results screen
