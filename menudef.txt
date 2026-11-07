@@ -592,18 +592,22 @@ OptionMenu "csh_Grades"
 	{
 	Title "Grades & Par"
 
-	StaticText "A map's par is the total point value of everything that spawned.", "gold"
-	StaticText "Your grade is score divided by par.", "gold"
+	StaticText "Your grade is how much you scored per monster killed, against", "gold"
+	StaticText "what a reference player scores per monster. 1.00 is exactly the", "gold"
+	StaticText "reference. Per-monster on both sides, so leaving a map half done", "gold"
+	StaticText "no longer halves the grade - completion is reported instead, and", "gold"
+	StaticText "gates the top ranks.", "gold"
 	StaticText " "
-
-	option "Correct Par For Map Size?",	"csh_rank_normalize",		"YesNo"
-	StaticText "Par grows in a straight line with monster count but score does", "gold"
-	StaticText "not, because the chain multiplier keeps climbing. Measured on an", "gold"
-	StaticText "unbroken chain, identical play scored 5.2x par at 50 monsters,", "gold"
-	StaticText "23x at 200 and 98x at 800 - so the grade was really reporting map", "gold"
-	StaticText "size. This divides that out. Off restores the raw ratio.", "gold"
+	Slider "Reference Chain Length",		"csh_rank_refchain",			3, 60, 1, 0
+	StaticText "How long a chain the reference player holds. Par used to assume", "gold"
+	StaticText "an unbroken chain across the whole map, which made the top of", "gold"
+	StaticText "the ladder a lottery - it needed the perfect map and the perfect", "gold"
+	StaticText "fight at once. Lower this to make every grade easier.", "gold"
 	StaticText " "
-	Slider "Reference Map Size",			"csh_rank_refmonsters",		25, 2000, 25, 0,	"csh_rank_normalize"
+	Slider "Clear This Much For Top Ranks",	"csh_rank_clearreq",		0.0, 1.0, 0.05, 2
+	Slider "Grade Allowed Without It",		"csh_rank_clearcap",		1, 14, 1, 0
+	StaticText "Performance alone could be farmed off three perfect kills and a", "gold"
+	StaticText "quit, so the ranks above this one need the map mostly cleared.", "gold"
 	StaticText " "
 	option "Correct Par For Difficulty?",	"csh_rank_skillscale",		"YesNo"
 	StaticText "Grades used to ignore the skill you picked - the same score on", "gold"

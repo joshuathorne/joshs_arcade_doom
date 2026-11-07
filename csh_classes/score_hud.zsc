@@ -345,7 +345,7 @@ class CSH_ScoreHUD : EventHandler
 		y += Adv(small, szGain);
 
 		// ----------------------------------------------------- live grade
-		String rank = CSH_ScoreHandler.RankFor(ps.score, sc.mapPar);
+		String rank = sc.GradeFor(pnum);
 		int rcol = CSH_ScoreHandler.RankColor(rank);
 		double rscale = szRank;
 

@@ -164,8 +164,6 @@ class CSH_ScoreHandler : EventHandler
 	int		mapPar;			// total point value of everything that spawned
 	int		mapMonsters;	// how many of them there were
 	double	parMultSum;		// running sum of ComboMult(n) over those spawns
-	double	refScale;		// mean multiplier over csh_rank_refmonsters
-	int		refScaleFor;	// the cvar value refScale was computed for
 
 	// Results card. Captured at the exit into an archived cvar, shown at the
 	// start of the next map and on the records key.
@@ -406,16 +404,19 @@ class CSH_ScoreHandler : EventHandler
 	// The top of the ladder is deliberately absurd: with an open-ended chain
 	// multiplier a long flawless run can reach many times par, and there should
 	// still be something left to climb towards when it does.
-	clearscope static String RankFor(int score, double par)
+	// Takes a performance ratio, where 1.0 is the reference player.
+	//
+	// F is the floor now. D used to be, and it was unreachable by bad play -
+	// it only ever meant an unfinished map.
+	clearscope static String RankFor(double r)
 	{
-		if(par <= 0) return "-";
-
-		double r = double(score) / par;
+		if(r <= 0) return "-";
 
 		// Built upward from the bottom rung so the ladder is strictly
 		// ascending whatever the cvars say. An out-of-order rung would
 		// otherwise grade a better run worse.
-		double tc = csh_rank_c;
+		double td = csh_rank_d;
+		double tc = max(td, csh_rank_c);
 		double tb = max(tc, csh_rank_b);
 		double ta = max(tb, csh_rank_a);
 		double ts = max(ta, csh_rank_s);
@@ -440,7 +441,8 @@ class CSH_ScoreHandler : EventHandler
 		if(r >= ta)   return "A";
 		if(r >= tb)   return "B";
 		if(r >= tc)   return "C";
-		return "D";
+		if(r >= td)   return "D";
+		return "F";
 	}
 
 	// Mean multiplier an unbroken chain would reach over this map's monster
@@ -489,49 +491,93 @@ class CSH_ScoreHandler : EventHandler
 		return clamp(f, 0.25, 4.0);
 	}
 
+	// What a reference player scores clearing this whole map: every monster's
+	// value times the multiplier a reference chain would be on for it.
+	//
+	// Shown as PAR, and still the denominator for the record table, but no
+	// longer what the grade divides by - see Performance().
 	clearscope double EffectivePar() const
 	{
 		double p = double(mapPar);
 		if(p <= 0) return p;
 
-		if(csh_rank_normalize && refScale > 0)
-			p *= ParScale() / refScale;
+		p *= ParScale();
 
 		// Divided, not multiplied: a harder skill should need less score for
 		// the same grade, because the same score is harder to get.
 		return p / SkillFactor();
 	}
 
-	// Depends only on a cvar, so it is maintained in play scope and merely
-	// read by the HUD - ui may read play, never write it.
-	void UpdateRefScale()
+	// How well the player scored per monster they actually killed, against what
+	// a reference player scores per monster. 1.0 is exactly the reference.
+	//
+	// Per-unit on both sides, so **completion cancels out**. That is the whole
+	// point: par used to count every monster that spawned, so leaving a map
+	// half-finished halved the grade and D meant "did not finish" rather than
+	// "played badly" - clearing a whole map while breaking the chain on every
+	// single kill still scored C, so the bottom of the ladder could not be
+	// earned at all.
+	//
+	// Completion is reported separately and gates the top ranks instead.
+	clearscope double Performance(int pnum) const
 	{
-		int want = clamp(csh_rank_refmonsters, 1, 20000);
-		if(want == refScaleFor && refScale > 0) return;
+		if(mapMonsters <= 0) return 0;
 
-		double sum = 0;
-		for(int i = 1; i <= want; i++) sum += ComboMult(i);
+		let sc = GetScore(pnum);
+		if(!sc || sc.kills <= 0) return 0;
 
-		refScale = max(1.0, sum / want);
-		refScaleFor = want;
+		double parPer = EffectivePar() / mapMonsters;
+		if(parPer <= 0) return 0;
+
+		return (double(sc.score) / sc.kills) / parPer;
 	}
 
+	// How much of the map is dead, 0 to 1.
+	clearscope double Cleared(int pnum) const
+	{
+		if(mapMonsters <= 0) return 0;
+
+		let sc = GetScore(pnum);
+		if(!sc) return 0;
+
+		return clamp(double(sc.kills) / mapMonsters, 0.0, 1.0);
+	}
+
+	// The grade for a player, with the completion gate applied.
+	clearscope String GradeFor(int pnum) const
+	{
+		String g = RankFor(Performance(pnum));
+
+		// Performance alone could be farmed off three perfect kills and a quit,
+		// so the top ranks need the map mostly dead as well.
+		if(Cleared(pnum) < clamp(csh_rank_clearreq, 0.0, 1.0))
+		{
+			int cap = clamp(csh_rank_clearcap, 1, 14);
+			if(RankIndex(g) > cap) g = RankName(cap);
+		}
+
+		return g;
+	}
+
+	// Depends only on a cvar, so it is maintained in play scope and merely
+	// read by the HUD - ui may read play, never write it.
 	// The ladder as an ordinal, so the HUD can tell when a grade improves.
 	clearscope static int RankIndex(String rank)
 	{
-		if(rank == "OMEGA")       return 13;
-		if(rank == "APOCALYPSE")  return 12;
-		if(rank == "ANNIHILATOR") return 11;
-		if(rank == "DEMIGOD")     return 10;
-		if(rank == "WARLORD")     return 9;
-		if(rank == "SLAYER")      return 8;
-		if(rank == "SSS")         return 7;
-		if(rank == "SS")          return 6;
-		if(rank == "S")           return 5;
-		if(rank == "A")           return 4;
-		if(rank == "B")           return 3;
-		if(rank == "C")           return 2;
-		if(rank == "D")           return 1;
+		if(rank == "OMEGA")       return 14;
+		if(rank == "APOCALYPSE")  return 13;
+		if(rank == "ANNIHILATOR") return 12;
+		if(rank == "DEMIGOD")     return 11;
+		if(rank == "WARLORD")     return 10;
+		if(rank == "SLAYER")      return 9;
+		if(rank == "SSS")         return 8;
+		if(rank == "SS")          return 7;
+		if(rank == "S")           return 6;
+		if(rank == "A")           return 5;
+		if(rank == "B")           return 4;
+		if(rank == "C")           return 3;
+		if(rank == "D")           return 2;
+		if(rank == "F")           return 1;
 		return 0;
 	}
 
@@ -539,15 +585,17 @@ class CSH_ScoreHandler : EventHandler
 	{
 		int i = RankIndex(rank);
 
-		if(i >= 12) return Font.CR_PURPLE;	// Apocalypse, Omega
-		if(i >= 10) return Font.CR_WHITE;	// Demigod, Annihilator
-		if(i >= 8)  return Font.CR_FIRE;	// Slayer, Warlord
-		if(i >= 6)  return Font.CR_GOLD;	// SS, SSS
-		if(i >= 5)  return Font.CR_ORANGE;	// S
-		if(i >= 4)  return Font.CR_GREEN;	// A
-		if(i >= 3)  return Font.CR_CYAN;	// B
-		if(i >= 2)  return Font.CR_UNTRANSLATED;
-		return Font.CR_DARKGRAY;
+		if(i >= 13) return Font.CR_PURPLE;	// Apocalypse, Omega
+		if(i >= 11) return Font.CR_WHITE;	// Demigod, Annihilator
+		if(i >= 9)  return Font.CR_FIRE;	// Slayer, Warlord
+		if(i >= 7)  return Font.CR_GOLD;	// SS, SSS
+		if(i >= 6)  return Font.CR_ORANGE;	// S
+		if(i >= 5)  return Font.CR_GREEN;	// A
+		if(i >= 4)  return Font.CR_CYAN;	// B
+		if(i >= 3)  return Font.CR_UNTRANSLATED;	// C
+		if(i >= 2)  return Font.CR_DARKGRAY;		// D
+
+		return Font.CR_BRICK;				// F
 	}
 
 	// What a monster is worth to kill, taken from its own toughness.
@@ -568,10 +616,14 @@ class CSH_ScoreHandler : EventHandler
 		if(e.Thing.bFRIENDLY) return;
 
 		mapPar += KillValue(e.Thing);
-
-		// Running mean of the chain curve over the map's size, for EffectivePar.
 		mapMonsters++;
-		parMultSum += ComboMult(mapMonsters);
+
+		// The multiplier a reference player would be on for this monster: a
+		// chain that resets every csh_rank_refchain kills. Cyclic, so the mean
+		// is a fixed quality bar rather than something that climbs with map
+		// size the way an unbroken chain does.
+		int ref = max(1, csh_rank_refchain);
+		parMultSum += ComboMult(1 + ((mapMonsters - 1) % ref));
 	}
 
 	override void WorldThingDamaged(WorldEvent e)
@@ -1411,7 +1463,6 @@ class CSH_ScoreHandler : EventHandler
 
 	override void WorldTick()
 	{
-		UpdateRefScale();
 		if(resTimer > 0) resTimer--;
 
 		// Sampled here rather than inside SlowMoAvailable, which the HUD calls:
@@ -1518,7 +1569,7 @@ class CSH_ScoreHandler : EventHandler
 					}
 
 					mapHighScore = sc.score;
-					mapHighRank = RankFor(sc.score, EffectivePar());
+					mapHighRank = GradeFor(i);
 					recordDirty = true;
 				}
 
@@ -1556,14 +1607,14 @@ class CSH_ScoreHandler : EventHandler
 
 			// Climbing a grade is announced as it happens. An end-of-level
 			// fanfare would mostly play into the intermission screen wipe.
-			int ri = RankIndex(RankFor(sc.score, EffectivePar()));
+			int ri = RankIndex(GradeFor(i));
 			if(ri > sc.rankIndex)
 			{
 				// Not on the very first grade of a map - that one is just the
 				// score leaving zero, not an achievement.
 				if(sc.rankIndex > 0)
 				{
-					String rk = RankFor(sc.score, EffectivePar());
+					String rk = GradeFor(i);
 					CSH_Feedback.RankPop(players[i].mo, rk, RankColor(rk));
 				}
 
@@ -1621,7 +1672,6 @@ class CSH_ScoreHandler : EventHandler
 			if(scores[i]) scores[i].ResetMap();
 		}
 
-		UpdateRefScale();
 
 		CSH_Diagnostics.MaybeRun(self);
 	}
@@ -1708,7 +1758,7 @@ class CSH_ScoreHandler : EventHandler
 
 			if(sc)
 			{
-				String rank = RankFor(sc.score, EffectivePar());
+				String rank = GradeFor(pnum);
 				Console.Printf("  --- this map (%s) ---", level.MapName);
 				Console.Printf("  Score %d / par %d  (rank %s)", sc.score, mapPar, rank);
 				Console.Printf("  Kills %d  specials %d  headshots %d  best chain %d",
@@ -1930,16 +1980,17 @@ class CSH_ScoreHandler : EventHandler
 		int topKills;
 		[top, topKills] = TopSource();
 
-		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d",
+		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d",
 								  level.MapName, sc.score, int(EffectivePar()),
-								  RankFor(sc.score, EffectivePar()),
+								  GradeFor(pnum),
 								  sc.kills, sc.headshots, sc.specials,
 								  sc.bestCombo, sc.gkBest, recordBeaten ? 1 : 0,
 								  setKey.Length() > 0 ? setKey : "-",
 								  setTotal, setScored, setMapCount,
 								  styleMap.Size(),
 								  mapFlawless ? 1 : 0, top, topKills,
-								  setBest, setScored > 0 ? setRankSum / setScored : 0));
+								  setBest, setScored > 0 ? setRankSum / setScored : 0,
+								  int(round(Cleared(pnum) * 100))));
 	}
 
 	// Lines are "LABEL	VALUE", joined by newlines; the HUD splits them. Built
@@ -1964,7 +2015,7 @@ class CSH_ScoreHandler : EventHandler
 
 		String b = "";
 		b = b .. ResultLine("SCORE", String.Format("%d", sc.score));
-		b = b .. ResultLine("GRADE", RankFor(sc.score, EffectivePar()));
+		b = b .. ResultLine("GRADE", GradeFor(pnum));
 		b = b .. ResultLine("PAR", String.Format("%d", int(EffectivePar())));
 		b = b .. ResultLine("KILLS", String.Format("%d", sc.kills));
 		b = b .. ResultLine("HEADSHOTS", String.Format("%d", sc.headshots));
@@ -2023,7 +2074,7 @@ class CSH_ScoreHandler : EventHandler
 		if(sc.score > mapHighScore)
 		{
 			mapHighScore = sc.score;
-			mapHighRank = RankFor(sc.score, EffectivePar());
+			mapHighRank = GradeFor(pnum);
 		}
 		recordDirty = true;
 		CommitRecord();
@@ -2226,19 +2277,20 @@ class CSH_ScoreHandler : EventHandler
 	{
 		switch(idx)
 		{
-			case 13: return "OMEGA";
-			case 12: return "APOCALYPSE";
-			case 11: return "ANNIHILATOR";
-			case 10: return "DEMIGOD";
-			case 9:  return "WARLORD";
-			case 8:  return "SLAYER";
-			case 7:  return "SSS";
-			case 6:  return "SS";
-			case 5:  return "S";
-			case 4:  return "A";
-			case 3:  return "B";
-			case 2:  return "C";
-			case 1:  return "D";
+			case 14: return "OMEGA";
+			case 13: return "APOCALYPSE";
+			case 12: return "ANNIHILATOR";
+			case 11: return "DEMIGOD";
+			case 10: return "WARLORD";
+			case 9:  return "SLAYER";
+			case 8:  return "SSS";
+			case 7:  return "SS";
+			case 6:  return "S";
+			case 5:  return "A";
+			case 4:  return "B";
+			case 3:  return "C";
+			case 2:  return "D";
+			case 1:  return "F";
 		}
 		return "-";
 	}

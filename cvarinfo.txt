@@ -311,26 +311,54 @@ server int		csh_record_autosave		= 20;
 // ------------------------------------------------------------- grade ladder
 // score/par ratio required for each rung. Read top down, so they only make
 // sense strictly descending.
-server float	csh_rank_omega			= 35.0;
-server float	csh_rank_apocalypse		= 25.0;
-server float	csh_rank_annihilator	= 18.0;
-server float	csh_rank_demigod		= 13.0;
-server float	csh_rank_warlord		= 9.0;
-server float	csh_rank_slayer			= 6.5;
-server float	csh_rank_sss			= 4.5;
-server float	csh_rank_ss				= 3.0;
-server float	csh_rank_s				= 2.0;
-server float	csh_rank_a				= 1.4;
-server float	csh_rank_b				= 0.9;
-server float	csh_rank_c				= 0.5;
+// Thresholds on performance, where 1.0 is exactly the reference player.
+//
+// Chosen from simulation so the whole ladder is reachable by real play rather
+// than by a perfect run: breaking the chain on every kill is F, holding
+// 15-kill chains is around B, 60-kill chains reach SSS, and 200-kill chains
+// with shot and style bonuses reach OMEGA. A flawless map is no longer the
+// entry fee for the top rung.
+server float	csh_rank_omega			= 14.0;
+server float	csh_rank_apocalypse		= 10.0;
+server float	csh_rank_annihilator	= 7.0;
+server float	csh_rank_demigod		= 5.0;
+server float	csh_rank_warlord		= 3.6;
+server float	csh_rank_slayer			= 2.7;
+server float	csh_rank_sss			= 2.1;
+server float	csh_rank_ss				= 1.7;
+server float	csh_rank_s				= 1.35;
+server float	csh_rank_a				= 1.10;
+server float	csh_rank_b				= 0.90;
+server float	csh_rank_c				= 0.70;
+server float	csh_rank_d				= 0.50;
 
 // Par is linear in monster count but score is not: the chain multiplier keeps
 // growing, so a 400-monster map paid roughly four times the ratio of a
 // 100-monster map for identical play. Normalising divides out the mean
 // multiplier the chain curve produces over this map's monster count, measured
 // against a reference map size, so the ladder means the same thing everywhere.
-server bool		csh_rank_normalize		= true;
-server int		csh_rank_refmonsters	= 200;
+// Par is what a REFERENCE player scores, not a flawless one.
+//
+// It used to be built from an unbroken chain across the whole map, which made
+// the top of the ladder a lottery: ANNIHILATOR needed a literally perfect
+// chain, so it wanted the perfect map, the perfect fight and the perfect
+// difficulty all at once. The reference chain resets every csh_rank_refchain
+// kills instead, which is a fixed quality bar and - unlike a flawless chain -
+// does not get better just because the map is bigger.
+server int		csh_rank_refchain		= 15;
+
+// Completion is reported, not graded.
+//
+// The grade compares score per kill against par per monster, so clearing half
+// a map no longer halves the grade. It used to: par counted every monster that
+// spawned, so the old D meant "did not finish" and could not be earned by
+// playing badly at all - clearing a whole map while breaking the chain on
+// every single kill still scored C.
+//
+// The top ranks are still gated on clearing the map, so performance cannot be
+// farmed off three perfect kills and a quit.
+server float	csh_rank_clearreq		= 0.75;
+server int		csh_rank_clearcap		= 7;	// grade index the gate allows
 
 // Grades ignored the skill you picked, so the same score on I'm Too Young To
 // Die graded the same as on Nightmare. Par is divided by a danger coefficient

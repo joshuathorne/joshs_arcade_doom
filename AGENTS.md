@@ -106,18 +106,18 @@ event handlers.
 
 | File | Lines | Role |
 |---|---|---|
-| `csh_classes/score.txt` | 2511 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
+| `csh_classes/score.txt` | 2593 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
 | `csh_classes/feedback.txt` | 1173 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
 | `csh_classes/core.txt` | 779 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
-| `menudef.txt` | 801 | Options menus |
+| `menudef.txt` | 833 | Options menus |
 | `csh_classes/score_hud.zsc` | 528 | HUD block, cooldown ring, results card, slow-motion tint |
 | `csh_classes/hitlocation.txt` | 349 | Hit resolution + shot-state registry (13 states) |
 | `csh_classes/elements.txt` | 287 | Elemental classification, finisher classification |
-| `cvarinfo.txt` | 435 | 195 cvars |
+| `cvarinfo.txt` | 463 | 195 cvars |
 | `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
 | `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
-| `csh_classes/statscreen.txt` | 602 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
+| `csh_classes/statscreen.txt` | 606 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
 | `csh_classes/selftest.txt` | 163 | `CSH_Diagnostics` — the self-test |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
 | `csh_classes/handler_HUDEffects.zsc` | 326 | Lewisk3's UI effects. `UIEffect` and `Effect_HitCombo` are his and untouched; `CSH_UIEffects` is ours and holds the push and the on-screen caps |
@@ -962,6 +962,77 @@ Not seen in play.
 
 ---
 
+## 6k. The grade, rebuilt
+
+The old grade could not be failed and could not be topped. Both ends were
+broken, in opposite directions.
+
+**The bottom was unreachable.** Par counted every monster that *spawned*, so
+ratio = score/par fell with completion. Clearing a whole map while breaking
+the chain on **every single kill** still scored C - the worst possible play
+could not reach the lowest grade. D only ever meant "did not finish", which
+is why two real 16k runs graded D: the user quits maps rather than exiting
+them.
+
+**The top was a lottery.** `parMultSum` accumulated `ComboMult(mapMonsters)`
+- an *unbroken* chain across the whole map - so ANNIHILATOR needed a literally
+flawless run, and OMEGA needed that plus every bonus. It wanted the perfect
+map, the perfect fight and the perfect difficulty at once.
+
+### What it is now
+
+Three changes, each separable:
+
+1. **Par is a reference player, not a perfect one.** `parMultSum` accumulates
+   `ComboMult(1 + (n-1) % csh_rank_refchain)` - a chain that resets every 15
+   kills. Cyclic, so it is a fixed quality bar that does not climb with map
+   size the way an unbroken chain does. That alone retired `refScale`,
+   `refScaleFor`, `UpdateRefScale`, `csh_rank_normalize` and
+   `csh_rank_refmonsters`, all now deleted.
+2. **The grade is performance, not ratio.** `Performance()` is score-per-kill
+   against par-per-monster. Per-unit on both sides, so **completion cancels**.
+   1.0 is exactly the reference player. `Cleared()` reports completion
+   separately and it shows on the results screen as CLEARED n%.
+3. **The top ranks are gated on clearing.** Above `csh_rank_clearcap` (SS)
+   needs `csh_rank_clearreq` (75%) of the map dead, so performance cannot be
+   farmed off a few perfect kills and a quit.
+
+F is the floor. Every rank index shifted up by one, so `RankIndex`,
+`RankName` and `RankColor` all moved - and the set-grade fields in the summary
+are indices, so old records read one rank high. Deliberately not migrated.
+
+### Measured
+
+Full clear, no bonuses, 300-monster map:
+
+| chain | perf | grade |
+|---|---|---|
+| breaks every kill | 0.41 | **F** |
+| every 8 | 0.76 | C |
+| every 15 (the reference) | 1.00 | B |
+| every 30 | 1.47 | S |
+| every 60 | 2.54 | SSS |
+| every 150 | 6.85 | DEMIGOD |
+| never breaks | 14.37 | OMEGA |
+
+With shot/style/finisher bonuses at +50%, breaking every 150 reaches
+APOCALYPSE - so the top is reachable without a flawless map, which was the
+point. And completion no longer moves the grade: 100% through 10% cleared all
+graded S on identical chaining, with the gate capping the partial ones.
+
+Gate verified separately: 74% cleared with 150-kill chains reads DEMIGOD
+ungated and SS after the gate.
+
+**A CRLF regression happened here and was caught.** `score.txt` came out of
+one of these edits as CRLF when it should be LF - exactly the hazard §3
+documents. Converted back and re-audited; the nine CRLF files are again
+exactly the documented set. Check line endings after any scripted edit to
+this file.
+
+Not seen in play.
+
+---
+
 ## 7. Asset pipeline
 
 All art and audio is **generated**, not hand-authored. `tools/` is source-side
@@ -1017,7 +1088,11 @@ dark brown.
   depends on.
 - **Difficulty is in par now** (§6h), which moves a 16k run up one or two
   rungs on the harder skills but does not fix the item below it.
-- **The grade ladder reads far too harsh at the bottom.** Two real runs of
+- **The grade is rebuilt** (§6k): performance not completion, F at the floor,
+  a reference-chain par instead of a flawless one, and the top ranks gated on
+  clearing. Replaces the item that used to be here.
+  <!-- superseded: -->
+  **The grade ladder reads far too harsh at the bottom.** Two real runs of
   16113 and 14306 points both graded **D**, which is the lowest rung. The par
   correction is working as designed - D means under 0.5x corrected par - but a
   16k run reading as the worst possible grade is not useful feedback. All

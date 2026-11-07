@@ -277,6 +277,10 @@ class CSH_StatusScreen : DoomStatusScreen
 
 		p = Reveal(ROW_STEP);
 		String grade = "GRADE " .. sum[3] .. "   PAR " .. sum[2];
+
+		// Completion is no longer inside the grade, so it has to be visible or
+		// a partial map would look identical to a cleared one.
+		if(sum.Size() >= 21) grade = grade .. "   CLEARED " .. sum[20] .. "%";
 		PText(f, grade, cx, y, Font.CR_WHITE, 0.40 * u, true, LabelAlpha(p));
 		y += f.GetHeight() * 0.40 * u + 8 * u;
 
