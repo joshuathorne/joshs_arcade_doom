@@ -9,7 +9,9 @@ out = sys.argv[2]
 # part of it; README.md and credits.txt are, and credits.txt has to ship for
 # the Font Awesome attribution.
 SKIP_DIRS = {'.git', 'tools', '__pycache__'}
-SKIP_FILES = {'AGENTS.md', 'CLAUDE.md', '.gitignore', '.gitattributes'}
+SKIP_FILES = {'AGENTS.md', 'CLAUDE.md', 'HANDOFF.md', 'AUDIT-GAMEPLAY.md',
+              'AUDIT-SCALING.md', 'PLAN.md',
+              '.gitignore', '.gitattributes'}
 
 files = []
 for root, dirs, fs in os.walk(src):

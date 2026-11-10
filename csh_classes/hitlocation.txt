@@ -31,6 +31,13 @@ enum CSH_ShotState
 	// Set from the Parry_Mark item the parry mod leaves on the projectile,
 	// found by name - that mod is optional and must stay so.
 	CSH_PARRY		= 1 << 13,
+
+	// Fired while magnifying. Two tiers, because they are different shots:
+	// down the sights is a steadying nudge, a scope is a different weapon.
+	// Detected from the engine's own FOV state, not from anything PB owns -
+	// see CSH_ShotStates.Magnification.
+	CSH_SCOPED		= 1 << 14,
+	CSH_ADS			= 1 << 15,
 }
 
 // ----------------------------------------------------------------- hit zones
@@ -226,7 +233,7 @@ class CSH_ShotStates
 	//
 	// This is a switch rather than a static const array because ZScript will
 	// not read a static const array from inside a static function.
-	const TIER_COUNT = 14;
+	const TIER_COUNT = 16;
 
 	// The three melee moves slot in above HEADSHOT, which keeps every existing
 	// tier in its existing relative order. A kick to the head announces KICK,
@@ -249,7 +256,65 @@ class CSH_ShotStates
 			case 11: return CSH_AIRSHOT;
 			case 12: return CSH_LONGSHOT;
 			case 13: return CSH_POINTBLANK;
+
+			// Quietest, deliberately. A scoped headshot should announce HEADSHOT -
+			// the scope is how you did it, not what you did - so this only speaks
+			// when nothing louder matched. Appending also leaves every existing
+			// tier in its existing relative order.
+			case 14: return CSH_SCOPED;
+			case 15: return CSH_ADS;
 		}
+		return CSH_NONE;
+	}
+
+	// How much the view is magnified right now: 1.0 is no magnification.
+	//
+	// Read off the engine's own FOV state, so it needs nothing from PB and
+	// works on any weapon that magnifies. PlayerInfo.DesiredFOV is the base and
+	// .FOV is the current animated value (player.zs:994-1002, :2875-2876), so
+	// this is the magnification actually in effect at the instant of the shot
+	// rather than what some weapon intends. PB's own HUD uses the same ratio
+	// for its magnification readout (PB_Hud.zs:351).
+	//
+	// Why a ratio and not the weapon's FOVScale, or a keybind: A_ZoomFactor
+	// does `zoom = 1 / clamp(zoom, 0.1, 50)` (weapons.zs:469), so its argument
+	// IS the magnification, and PB uses it for both jobs - 1.05 to 4.0 to aim,
+	// and 0.80 to 0.995 to kick the view on recoil. Aiming and recoil therefore
+	// sit on OPPOSITE sides of 1.0 and cannot be confused, which a keybind
+	// could not tell us anyway: aiming is on alt-fire, which means something
+	// different on every weapon.
+	clearscope static double Magnification(Actor shooter)
+	{
+		if(!shooter || !shooter.player)
+			return 1.0;
+
+		let p = shooter.player;
+
+		// Never divide by a FOV the engine has not set yet.
+		if(p.FOV <= 1.0)
+			return 1.0;
+
+		return p.DesiredFOV / p.FOV;
+	}
+
+	// Which magnification tier a shot was taken in, or CSH_NONE.
+	//
+	// Two bands rather than one, because they are different shots. Measured
+	// over PB's 525 A_ZoomFactor calls: iron sights cluster at 1.1 to 1.5 and
+	// scopes at 3.0 to 4.0, so a boundary anywhere in between separates them.
+	clearscope static int MagTier(Actor shooter)
+	{
+		if(!csh_scoped_enabled)
+			return CSH_NONE;
+
+		double m = Magnification(shooter);
+
+		if(m >= max(1.05, csh_scoped_zoom))
+			return CSH_SCOPED;
+
+		if(m >= max(1.02, csh_ads_zoom))
+			return CSH_ADS;
+
 		return CSH_NONE;
 	}
 
@@ -278,6 +343,8 @@ class CSH_ShotStates
 			case CSH_AIRSHOT:		return "AIRSHOT!";
 			case CSH_LONGSHOT:		return "LONG SHOT!";
 			case CSH_POINTBLANK:	return "POINT BLANK!";
+			case CSH_SCOPED:		return "SCOPED!";
+			case CSH_ADS:			return "SIGHTED!";
 			case CSH_KICK:			return "KICK!";
 			case CSH_KNIFE:			return "KNIFE!";
 			case CSH_THROWN:		return "THROWN!";
@@ -298,6 +365,8 @@ class CSH_ShotStates
 			case CSH_CRITICAL:		return Font.CR_ORANGE;
 			case CSH_REVENGE:		return Font.CR_BRICK;
 			case CSH_AIRSHOT:		return Font.CR_CYAN;
+			case CSH_SCOPED:		return Font.CR_GREEN;
+			case CSH_ADS:			return Font.CR_TEAL;
 			case CSH_LONGSHOT:		return Font.CR_BLUE;
 			case CSH_POINTBLANK:	return Font.CR_GREEN;
 			case CSH_KICK:			return Font.CR_YELLOW;
@@ -333,6 +402,8 @@ class CSH_ShotStates
 			case CSH_REVENGE:		return max(0, csh_val_revenge);
 			case CSH_LONGSHOT:		return max(0, csh_val_longshot);
 			case CSH_POINTBLANK:	return max(0, csh_val_pointblank);
+			case CSH_SCOPED:		return max(0, csh_val_scoped);
+			case CSH_ADS:			return max(0, csh_val_ads);
 		}
 		return 0;
 	}
@@ -355,6 +426,8 @@ class CSH_ShotStates
 			case CSH_AIRSHOT:		return "Graphics/csh_airshot.png";
 			case CSH_POINTBLANK:	return "Graphics/csh_pointblank.png";
 			case CSH_LONGSHOT:		return "Graphics/csh_longshot.png";
+			case CSH_SCOPED:		return "Graphics/csh_scoped.png";
+			case CSH_ADS:			return "Graphics/csh_sighted.png";
 			case CSH_REVENGE:		return "Graphics/csh_revenge.png";
 			case CSH_KICK:			return "Graphics/csh_kick.png";
 			case CSH_KNIFE:			return "Graphics/csh_knife.png";
@@ -377,6 +450,8 @@ class CSH_ShotStates
 			case CSH_AIRSHOT:		return "csh/airshot";
 			case CSH_POINTBLANK:	return "csh/pointblank";
 			case CSH_LONGSHOT:		return "csh/longshot";
+			case CSH_SCOPED:		return "csh/scoped";
+			case CSH_ADS:			return "csh/sighted";
 			case CSH_REVENGE:		return "csh/revenge";
 			case CSH_KICK:			return "csh/kick";
 			case CSH_KNIFE:			return "csh/knife";
@@ -403,6 +478,8 @@ class CSH_ShotStates
 			case CSH_AIRSHOT:		return Color(80, 60, 220, 255);
 			case CSH_LONGSHOT:		return Color(70, 90, 150, 255);
 			case CSH_POINTBLANK:	return Color(70, 60, 255, 150);
+			case CSH_SCOPED:		return Color(70, 80, 255, 140);
+			case CSH_ADS:			return Color(65, 110, 230, 190);
 			case CSH_KICK:			return Color(85, 255, 214, 0);
 			case CSH_KNIFE:			return Color(75, 215, 235, 255);
 			case CSH_THROWN:		return Color(80, 0, 220, 190);

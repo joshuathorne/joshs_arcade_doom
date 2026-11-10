@@ -35,15 +35,6 @@ class csh_Delayer : inventory
 		}
 	}
 	
-class csh_CriticalDelayer : csh_Delayer 
-	{
-	default
-		{
-		csh_Delayer.lifeSpan 15;
-		inventory.MaxAmount 3;
-		}
-	}
-	
 class csh_HeadshotDelayer : csh_Delayer 
 	{
 	default
@@ -53,8 +44,6 @@ class csh_HeadshotDelayer : csh_Delayer
 	}
 	
 class csh_JustAttacked : csh_HeadshotDelayer { }
-
-class csh_JustStunned : csh_JustAttacked { }	
 
 // The chain-advance guard.
 //

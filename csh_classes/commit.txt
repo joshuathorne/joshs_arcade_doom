@@ -1,0 +1,224 @@
+// The live commit layer.
+//
+// Everything about an attack EXCEPT its windup is observable as it happens,
+// with no stored data at all, so this derives it instead of looking it up:
+//
+//   projectile  WorldThingSpawned - the missile carries its class, Speed and
+//               target the instant it exists, so time to impact is
+//               distance/Speed, exactly, with nothing stored
+//   hitscan     WorldHitscanFired - AttackPos and DamagePosition, so a shot
+//               that has just been taken is visible (events.cpp:722)
+//   melee       WorldThingDamaged, which the rest of the mod already reads
+//
+// DAMAGE is the exception, and it was worth finding out the hard way: PB
+// declares `DamageFunction random(5,7)` rather than a literal, so
+// Actor.Damage reads 0 and the real figure is rolled at impact by a function
+// ZScript cannot see. So the cost of an incoming shot stays with the measured
+// table; everything else here needs no stored data and cannot go stale.
+//
+// OBSERVED and PREDICTED are published separately and never mixed. The intent
+// chain predicts - it says a hit is coming before anything has happened, which
+// is the whole point of a counter, and it can be wrong. This layer only ever
+// reports something that has already left the monster. A consumer that wants
+// certainty reads this one; a consumer that wants warning reads the chain.
+//
+// ---------------------------------------------------------------- the rule
+//
+// THIS LAYER NEVER ROLLS ANYTHING AND NEVER WRITES TO THE WORLD.
+//
+// No RNG call, no GetMissileDamage, no spawn, no SetState, no field written on
+// any actor it did not make. Damage is a plain read of `Damage` (the DamageVal
+// field) and nothing else.
+//
+// The reason is specific, not general caution. GetMissileDamage PERFORMS the
+// roll (p_mobj.cpp:3274-3305): with a literal and mask 0 it is a free
+// multiply, but with a DamageFunction it VMCalls the function, which consumes
+// the playsim RNG and so shifts every random outcome after it. Reading a
+// number must never change the game, so where the number is not already
+// sitting in a field, this layer reports 0 and the measured table supplies it.
+//
+// AUDIT-GAMEPLAY.md lists twelve things in this mod that write to the world.
+// This is not a thirteenth.
+
+class csh_CommitWatch : StaticEventHandler
+{
+	// Projectile classes measured to actually deal damage, read from
+	// csh_projectiles.txt.
+	//
+	// A monster throws out a crowd of MISSILE-flagged cosmetics alongside the
+	// real shot - casings, lens flares, smoke, floor craters - and measured on
+	// this stack three of every four launches are one of those. `Damage > 0`
+	// does not separate them either: ArachnoArtyPlasmaBall declares Damage 0
+	// and hurts from its Death state. So the filter is a measured set, for the
+	// same reason nothing else here keeps a hand-written list of another mod's
+	// internals.
+	private Map<Name, int> damaging;
+	private bool loaded;
+
+	// Shots currently IN FLIGHT, not a value latched when one spawned.
+	//
+	// The first version published at spawn and cleared every tic, so a reader
+	// sampling even once a second almost never landed on a spawn tic and read
+	// 0 - measured, it reported 0 for an entire session while the prediction
+	// channel beside it was working. What a consumer wants is "the soonest
+	// thing about to hit me", which is a property of the air, not of one tic.
+	//
+	// A kept list rather than a ThinkerIterator per tic: the parry mod
+	// measured 0 to 1 shots inside its window on 93% of tics even with 30
+	// monsters firing, so this array is tiny and walking all actors instead
+	// would cost far more than it found.
+	private Array<Actor> flight;
+	private int soonest, soonestDmg;
+
+	const FLIGHT_MAX = 128;
+
+	int watched, ignored, hitscans;	// instrumentation, as everything here reports
+
+	override void WorldLoaded(WorldEvent e)
+	{
+		LoadFilter();
+	}
+
+	private void LoadFilter()
+	{
+		if (loaded)
+			return;
+
+		loaded = true;
+
+		int lump = Wads.CheckNumForFullName("csh_projectiles.txt");
+
+		if (lump < 0)
+			return;
+
+		Array<String> lines;
+		Wads.ReadLump(lump).Split(lines, "\n", TOK_SKIPEMPTY);
+
+		for (int i = 0; i < lines.Size(); i++)
+		{
+			String n = lines[i];
+
+			if (n.Left(1) == "#" || n.Length() == 0)
+				continue;
+
+			damaging.Insert(Name(n), 1);
+		}
+	}
+
+	// A projectile has left a monster. Everything needed is on it already.
+	override void WorldThingSpawned(WorldEvent e)
+	{
+		if (!csh_commit_watch)
+			return;
+
+		let mo = e.Thing;
+
+		if (!mo || !mo.bMISSILE)
+			return;
+
+		// A monster's missile carries its shooter in `target`
+		// (P_SpawnMissile), which is also how a player's own shot is excluded.
+		let src = mo.target;
+
+		if (!src || !src.bISMONSTER)
+			return;
+
+		if (!damaging.CheckKey(mo.GetClassName()))
+		{
+			ignored++;
+			return;
+		}
+
+		watched++;
+
+		// A speed of zero never arrives; some spawners use it for effects.
+		if (mo.Speed <= 0)
+			return;
+
+		if (flight.Size() < FLIGHT_MAX)
+			flight.Push(mo);
+	}
+
+	// A hitscan shot has been taken. Nothing is in flight to report - it has
+	// already landed - so this is only counted, to show how much of a stack's
+	// incoming fire the flight list can never cover.
+	override void WorldHitscanFired(WorldEvent e)
+	{
+		if (!csh_commit_watch || !e.Thing || !e.Thing.bISMONSTER)
+			return;
+
+		hitscans++;
+	}
+
+	// Published as our own cvars, distinct from the chain's csh_intent_tics so
+	// a reader can tell "seen" from "expected" without having to trust us
+	// about which it got.
+	override void WorldTick()
+	{
+		if (!csh_commit_watch)
+			return;
+
+		soonest = 0;
+		soonestDmg = 0;
+
+		// Walk the kept list backwards so a removal does not skip an entry.
+		for (int n = flight.Size() - 1; n >= 0; n--)
+		{
+			let mo = flight[n];
+
+			if (!mo || mo.health <= 0 || !mo.bMISSILE)
+			{
+				flight.Delete(n);
+				continue;
+			}
+
+			for (int i = 0; i < MAXPLAYERS; i++)
+			{
+				if (!playeringame[i] || !players[i].mo)
+					continue;
+
+				let pawn = players[i].mo;
+
+				if (pawn.health <= 0)
+					continue;
+
+				// Speed is per tic, so distance over speed is tics: exact for
+				// a straight shot, an over-estimate for a seeker.
+				int tics = int(mo.Distance3D(pawn) / mo.Speed);
+
+				if (tics < 0 || tics > 350)
+					continue;
+
+				if (soonest == 0 || tics < soonest)
+				{
+					soonest = tics;
+
+					// The projectile's DECLARED damage, which is 0 for
+					// anything using a DamageFunction - most of PB. Not a
+					// fallback to the table on purpose: this channel reports
+					// only what was actually seen, and a measured median
+					// dressed up as an observation is the mixing the whole
+					// split exists to prevent.
+					soonestDmg = mo.Damage;
+				}
+			}
+		}
+
+		let a = CVar.FindCVar('csh_commit_tics');
+		if (a)
+			a.SetInt(soonest);
+
+		let d = CVar.FindCVar('csh_commit_dmg');
+		if (d)
+			d.SetInt(soonestDmg);
+
+		if (!csh_commit_debug || level.maptime % 350 != 0)
+			return;
+
+		Console.Printf("\cdcommit\c- t%d: %d shots watched, %d cosmetic "
+					   "ignored, %d hitscans (no flight to watch), %d in flight "
+					   "now, soonest %d tics for %d",
+					   level.maptime, watched, ignored, hitscans, flight.Size(),
+					   soonest, soonestDmg);
+	}
+}

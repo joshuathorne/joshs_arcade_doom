@@ -127,6 +127,18 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
 - **Never rename a cvar that users have configured.** CVARINFO cvars are
   archived; renaming silently resets every tuned setting. The `csh_` prefix
   survives from a mod three names ago for exactly this reason.
+- **Never reference this mod's own art by a bare name.** Always the full path
+  with extension: `"Graphics/cshicon/csh_el_fireH.png"`, never `"csh_el_fireH"`.
+  48 files here shorten to a lump name another file also shortens to
+  (`csh_overkill.png` and `csh_overload.png` are both `CSH_OVER`), because the
+  engine stores an 8-char shortName per entry and names textures from it
+  (`filesystem.cpp:114-172`, `texturemanager.cpp:456`). A name containing `/`
+  is resolved through `CheckNumForFullName` instead and bypasses truncation
+  entirely — *"we intentionally only look for textures in subdirectories"*,
+  `texturemanager.cpp:244-250`. So the path form is what makes the collisions
+  inert; a bare name silently resolves to the wrong file or to nothing.
+  `tools/audit_art_names.py` enforces it. The same applies to `sounds/`, where
+  SNDINFO already quotes full paths.
 - **Never edit generated assets.** PNGs and WAVs under `graphics/` and `sounds/`
   are build output. Edit `tools/make_*.py` and rerun. Both are deterministic.
 - **Never hand-draw what a real glyph library already draws.** Hand-plotted

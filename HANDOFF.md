@@ -1,0 +1,1065 @@
+# Session handoff — 2026-11-07, extended 2026-11-08 and 2026-11-09
+
+Read `CLAUDE.md` first (ways of working), then `AGENTS.md` (per-mod state).
+This file is **session state only**: what shipped today, what is broken, and the
+exact next diagnostic for each open problem. Delete entries as they are closed.
+
+---
+
+# 2026-11-09 — read this part first
+
+Companion docs, all current: `PLAN.md` (forward plan, dependency order),
+`AUDIT-SCALING.md` (damage scaling, the measurement and the principle),
+`AUDIT-GAMEPLAY.md` (what writes to the world),
+`../intent_sim/SCHEMA.md` (the attack-data contract),
+`../intent_sim/COUNTER-SPLIT.md` (the counter/parry split, designed),
+`../intent_sim/GROUND-TRUTH.md` (the reverse capture, designed).
+
+---
+
+## The principle everything now follows
+
+**This mod surfaces the data that is already there, not only what it adds.**
+
+Project Brutality already runs a locational damage system with authored
+per-monster zone multipliers, 118 distinct damage-type spellings, elemental
+statuses and gore states. Almost none of it was ever visible to a player as a
+number. This mod's job is to make that legible and then build on top - not to
+invent a parallel set of figures that talk about itself.
+
+The parts that already work this way are its best parts: `CSH_Zones` reads
+PB's own locational verdict instead of guessing from geometry, and
+`language.txt` colours all 118 of PB's damage-type spellings. Scaling was the
+place it had drifted into reporting only its own share, which is item 1 below.
+
+---
+
+## THE ATTACK DATA IS CAPTURED AND VERIFIED
+
+This was the session's main deliverable and it is done.
+
+```
+rows attempted              1449 of 1451   (2 crash the engine, see below)
+table rows                  1452 over 191 monster classes
+addressed by sprite         1450 of 1450   (100%)
+addressed by position       0
+load cost                   5ms, 1ms of it the one-off class index
+all six gates               PASS
+compile, real stack         clean (PB's own "translation" line only)
+compile, standalone         clean - still degrades to vanilla
+```
+
+Live, on the player's own stack:
+
+```
+intent t350: 1438 attacks known (all maps), 1450 of them pre-seeded from
+1452 table rows (0 unresolved, 0 inert, 0 not in this stack, 2 drifted;
+1450 by sprite, 0 by position) in 5ms | 0 hits
+```
+
+**1438 attacks known with 0 hits taken.** That is the whole point: the chain no
+longer has to be hit to know anything.
+
+`2 drifted` on a clean table is not corruption - those are rows whose sprite
+does not match what sits at that position, the identity-collision case
+`audit_attack_table.py` already reports (`DarkDiscipleGK BOS8E1I1` holds leads
+of both 1 and 7). The guard is correctly refusing to apply a row it cannot
+confirm.
+
+### Regenerating it
+
+```bash
+cd Addons/CUSTOM/intent_sim
+mapfile -t P < packs.txt
+python build_manifest.py "${P[@]}"          # 1451 rows from the packs' own tables
+MAP=SIMARENA GAPFILL=1 TRIALS=2 LOG=/e/tmp/sim_full.log ./run_sim.sh
+./finish_capture.sh                          # merge, gates, compiles, live tests
+```
+
+Budget about 45 minutes for the capture on this stack. `finish_capture.sh`
+**refuses** a trace containing more than one map - see the warning below.
+
+---
+
+## THE OBSERVATION FROM TODAY THAT MATTERS MOST
+
+> "the monster fires away from the player, it never hits the player"
+
+**That is the harness working as designed, and it is also the method's one real
+weakness.** `PrepareArena` lifts the player 320 units up with `bNOCLIP` and
+`bINVULNERABLE`, each monster is given `mon.target = dummy`, and `SIMHIT` only
+counts `e.Thing == dummy`. So shots go at the dummy and the player is a
+spectator on purpose - splash from the attacks under test would otherwise end
+the run.
+
+**The limitation it exposes:** every damage figure in `csh_attacks.txt` is
+monster-against-dummy, never monster-against-player. `IntentSim_Dummy` is
+`+SHOOTABLE` and not a `PlayerPawn`, so anything in PB that treats a player
+differently - and PB has plenty of player-specific code - is not represented.
+Also measured at **skill 3** only, and against a victim held at full health on
+even trials and 15% on odd ones (which exists precisely because
+`Commando.zc:101` picks a different attack under `target.health < 50`).
+
+**Closing it properly** is a spot-check, not a redesign: run a short capture
+with the dummy replaced by a real player pawn held invulnerable, and diff the
+damage per (class, label) against the table. If they agree, the caveat goes
+away. If they do not, the dummy's damage figures need a correction factor and
+that is worth knowing before anything is tuned against them.
+
+---
+
+## WHAT SHIPPED TODAY
+
+**Damage composition is bounded by design.** Bonuses were MULTIPLIED, which
+reached **911x** on all nine against a 12x clamp - so the clamp was the balance
+and the sliders mostly were not (62% of all 1-5 bonus combinations already
+exceeded it). They are summed now and composed by a curve:
+
+```
+mult = 1 + (csh_damage_maxmult - 1) * (1 - exp(-bonus / csh_damage_curve))
+```
+
+All nine bonuses now give 10.16x; a lone heavy headshot 4.12x against its old
+4.00x, so ordinary shots are unchanged and only pile-ons are reined in. The cap
+is an asymptote, never reached, so nothing added later can run off the chart
+and no slider is ever dead. New dial `csh_damage_curve` (9.0). **No legacy
+switch, deliberately** - preserving a model that reaches 911x as an option is
+preserving a bug.
+
+An additive rule (`1 + SUM(f-1)`) was tried first and rejected: it still
+reaches 17.1x and still needs the clamp.
+
+**`csh_damage_curve` is now measurable.** It was set by anchoring one point. The
+records command reports `Bonus/hit : mean X, worst Y over N hits (curve 9.0)`,
+taken before the curve flattens it, so it can be tuned against real play.
+**Nobody has read that number yet** - it is the first thing to look at after a
+map.
+
+**Scoped and sighted shots**, `CSH_SCOPED` (1 << 14) and `CSH_ADS` (1 << 15).
+Detected from `DesiredFOV / FOV`, so nothing from PB is needed and any
+magnifying weapon works. Thresholds measured over PB's 525 `A_ZoomFactor`
+calls: sights cluster 1.1x-1.5x, scopes 3x-4x, and recoil is on the OTHER side
+of 1.0 (0.80-0.995), so aiming and kick cannot be confused. Complete: callout
+art, stings, per-run counters, results rows, lifetime stats, cvars, menu.
+Placed quietest in the tier order on purpose - a scoped headshot should still
+announce HEADSHOT.
+
+No scoped damage factor, deliberately: that waits until the ground-truth work
+below, because a new multiplier is meaningless until the numbers are true.
+
+**The live commit layer** (`csh_classes/commit.txt`). Observes shots already in
+the air and publishes `csh_commit_tics` / `csh_commit_dmg`, kept separate from
+the chain's PREDICTION so a consumer can tell "seen" from "expected". Measured
+live: 155 shots watched against 706 cosmetic ignored, matching the 3-of-4 ratio
+in the trace. **It never rolls anything and never writes to the world** -
+`GetMissileDamage` performs the roll (`p_mobj.cpp:3274-3305`) and consumes the
+playsim RNG, so where a number is not already in a field this reports 0 and the
+table supplies it.
+
+**The published intent channel**, proven by a foreign reader mod that loads and
+runs both with and without this mod present.
+
+**Two new gates**, bringing the total to six:
+- `tools/audit_attack_table.py` - schema, bounds, duplicate addresses,
+  key-level identity collisions, coverage. Caught 6 lead-0 rows in the shipped
+  table on its first run.
+- `tools/audit_dials.py` - every setting must be reachable from the menu. Found
+  `csh_rank_d`, the grade FLOOR, with no slider while the other thirteen rungs
+  had one - and "a good run reads D" is the top complaint about the ladder.
+
+---
+
+## NEXT STEPS, IN DEPENDENCY ORDER
+
+### 1. Ground truth — the highest-value item open
+
+Designed in `../intent_sim/GROUND-TRUTH.md`, every mechanism verified in
+source. **Nothing is implemented.**
+
+The problem: `PB_LocationalDamage.GetLimbDamage` applies its per-monster zone
+multiplier and hands the SCALED damage to `DamageMobj`, so by the time
+`csh_Brain.ModifyDamage` sees a number PB has already moved it. A headshot is
+already ~2x on a PB monster before this mod adds anything, and
+`csh_zone_headbonus` (1.5) has been stacking on a figure never accounted for.
+So every multiplier displayed is this mod's own share, not what the player
+experienced - smaller than the truth and about the wrong thing.
+
+PB's multipliers are properties on `PB_Monster` and cannot be read without a
+compile-time cast to a foreign class, which is the one thing this mod refuses.
+**So measure them.** Verified mechanisms:
+
+| need | how | source |
+|---|---|---|
+| fire a weapon with no input | `player.SetPsprite(PSP_WEAPON, st)` | the engine does this itself, `player.zs:391` |
+| find the fire state | `weapon.FindState('Fire')` | `weapons.zs:166` |
+| aim at a chosen height | `A_Face(target, 0,270,0,0,0, z_ofs)` | `actor.zs:1138` |
+| confirm the aim | `BulletSlope` / `AimLineAttack` | `actor.zs:742`, `:789` |
+
+And the measurement is direct: **PB REPLACES the damage type with the zone it
+chose**, so every hit reports which zone it struck alongside the scaled damage.
+Hold the weapon constant and the ratio between two zones on one monster IS the
+ratio of its two authored multipliers.
+
+Then a callout can say what actually happened - PB's scaling and ours together,
+which is the whole "surface the data that is already there" principle applied
+to the one place it is currently violated.
+
+### 2. The counter/parry split
+
+Designed in `COUNTER-SPLIT.md`. The counter system owns detection, the window,
+PERFECT and its own damage scaling; arcade consumes a published verdict and
+scores it, keeping turbo knobs that AUGMENT rather than define.
+
+The contract is a **verdict, not inputs**: one int per monster - 0 not
+counterable, 1 counterable, 2 counterable and inside the perfect band. Arcade
+never sees a tic count or a band width, so it cannot drift from the producer,
+and the fallback path (13-20% of windows, measured) is covered for free. Do not
+let arcade derive it from the published countdown: that is arcade deciding what
+a counter is, and it is wrong on the fallback path where `Amount` is 0.
+
+**The hard constraint:** a cvar has exactly one owner. Every cvar in the move
+list leaves `cvarinfo.txt` in the same pass it arrives in the counter system's,
+and every arcade read becomes a runtime lookup at the same time. There is no
+intermediate state that loads, so it is one atomic change with
+`tools/audit_dependencies.py` as the gate.
+
+Standalone defaults should DROP so counters are mild outside the arcade amp;
+the archived values stay as they are, so nobody's tuned config changes under
+them.
+
+### 3. Playtest
+
+**Nothing in any of this has been played.** Every figure above is a compile
+result, a source citation, a measurement or a live readout. The table, the
+counter window, the commit layer, the scoped states, the bounded scaling, the
+two new stings - all arithmetic and instrumentation.
+
+Specific things only play can settle:
+- whether `csh_damage_curve` 9.0 feels right (read `Bonus/hit` first)
+- whether the two new stings sit correctly against LONG SHOT, which they were
+  pitched against by reasoning rather than by listening
+- whether the counter telegraph reads - `cues 74` fired in a live map, the
+  first time that has been observed outside a purpose-built range
+
+### 4. The pk3 build
+
+**No pk3 has been built this session.** `tools/pack.py` excludes `.git`,
+`tools`, `__pycache__` and the docs by name - `AGENTS.md`, `CLAUDE.md`,
+`HANDOFF.md`, `AUDIT-GAMEPLAY.md`, `AUDIT-SCALING.md`, `PLAN.md`. Always re-run
+the `-norun` check **on the pk3 you just wrote**, never on the source
+directory: under concurrent edits they are not the same content.
+
+---
+
+## WARNINGS THAT COST REAL TIME TODAY
+
+**Never ship a trace with more than one map in it.** A log that looked complete
+at 993/1451 rows was not usable: 16 of its 24 capture sessions ran on MAP01,
+before the arena existed, so those rows were measured under placement
+conditions since replaced. On the clean re-run, sprite-addressability went from
+683/1001 to **1450/1450**. `finish_capture.sh` now refuses such a trace. The
+bad log is at `/e/tmp/sim_heterogeneous.log` as a fallback only.
+
+**Two attacks crash the engine when forced**, with 0 trials and no script
+error: manifest rows **44 (`BehemothGK|missile`)** and **810**. Their classes
+are fine - `BehemothGK` produced 18 trials under its other labels - so it is
+those specific attacks. The runner gives up on a row asked for twice running
+and records it in `/e/tmp/sim_dead_rows.txt`, which `next_row.py --skip`
+honours. Costs 2 rows of 1451 rather than the run. If a capture stalls
+repeatedly with 0 trials, look for this shape first.
+
+**`i_pauseinbackground` defaults TRUE** (`s_sound.cpp:51`) - the playsim stops
+when the window loses focus. Five sweeps died at 2, 33, 69, 126 and 29 rows
+with no crash dump before this was found. Always `+i_pauseinbackground 0`.
+
+**`FindInventory("LiteralName")` is a HARD DEPENDENCY.** A string literal there
+converts to a class at COMPILE time, and the reader is refused outright when
+the owner is absent: `Unknown class name 'csh_IntentTracker' of type
+'Inventory'`. The previous handoff proposed exactly this as the cast-free
+channel; it is not one. Resolve by name at runtime first, the way
+`FindOptionalInv` does (`score.txt:487`).
+
+**Nothing touching sprites or textures can run at `OnRegister`.** Sprite data
+is not set up, so `State.ValidateSpriteFrame()` fails for every state and
+`CSH_TallyArt.FromState` returns `""`. The drift check sat there and reported
+352 of 352 rows unnameable - it compiled, loaded, and could never fire. Use
+`WorldLoaded`, with a lazy call in the accessor because handler registration
+order across mods is not guaranteed.
+
+**A debug-gated print cannot speak at `OnRegister` either** - command-line
+`+cvar value` has not been applied yet, so the cvar is still false. Use a
+counter printed later.
+
+**`A_ZoomFactor`'s argument IS the magnification** - `weapons.zs:469` does
+`zoom = 1 / clamp(zoom, 0.1, 50)`. Easy to read backwards.
+
+**A UDMF map needs no node builder** - GZDoom builds the nodes, so an arena is
+three lumps of generated text (`make_arena.py`, 972 bytes). Linedefs must wind
+**CLOCKWISE** or every front side faces outward and the player loads into the
+void.
+
+**Do not run a compile check while a capture is going** - the runner's
+between-segment `taskkill` takes out every `uzdoom.exe`, including yours.
+
+---
+
+## THE SHAPE OF MY OWN MISTAKES, WHICH IS THE MOST USEFUL THING HERE
+
+Five separate bugs this session were **one error**: inferring a state from a
+SINGLE observation, then doing something destructive about it.
+
+- the watchdog killed healthy runs because `tasklist` returned nothing once
+- the resume logic abandoned gaps because `next_row` pointed backwards once
+- the step-over inferred "already skipped" from the cursor position instead of
+  recording it, so the sweep oscillated between rows 44 and 45 for five
+  segments while the real work sat untouched
+- the drift guard was reported as working because it compiled
+- "the data is fine" was inferred from coverage while homogeneity was the
+  property that actually mattered
+
+Every one of them was written as robustness and every one destroyed work or
+hid a defect. **If a heuristic concludes "stuck" or "done" or "fine", make it
+require two observations, or make it non-destructive, or make it a gate that
+fails loudly.** Three of the six gates in `tools/` exist because of this.
+
+---
+
+## 1. THE TWO LIVE BUGS — both reported by the player, neither diagnosed in game
+
+> "I'm still not seeing any kind of parry state when a monster attacks, or a
+> colour state when a projectile is close."
+
+Both cues use `A_AttachLight`, so a shared cause was suspected and **ruled out**:
+the saved configs have `gl_lights=true`, `r_dynlights=true`, `vid_rendermode=4`.
+Lights are enabled. The causes are separate.
+
+### 1a. No visual change on an incoming shot — SOLVED, now an aura
+
+Four channels were tried. Three were dead ends and each was killed by a
+measurement, not an opinion. The range (`Addons/CUSTOM/parry_range`) is what
+made each one checkable.
+
+| channel | why it failed |
+|---|---|
+| dynamic light, 28/56 | invisible. A shot in mid-air has no surface near it to light; frames show the room unchanged. 57/115 lights a pool at your feet, 200/400 floods the corridor |
+| bigger light, 160 | same problem, and the sprite is `BRIGHT` + `RenderStyle "Add"` so it takes no light at all |
+| `SetShade` recolour | impossible without hijacking the shot's RenderStyle: the renderer reads `fillcolor` only for styles carrying `STYLEF_ColorIsFixed` (`hw_sprites.cpp:1263`) |
+| growing the sprite | worked (x1.80 measured) and still read as nothing, because keyed to time-to-contact it has no MOMENT: a mancubus shot was already x1.62 the first tic it was visible, and a cacodemon ball did not start until 337 units out |
+
+**Now:** `Parry_Aura`, a generated soft glow (`tools/make_aura.py` ->
+`graphics/PAURAG.png`, centred by `TEXTURES.txt`), respawned on the shot every
+other tic, `AddStencil` in the element's colour, and **strobing white and wide
+at ~9Hz for exactly as long as a swing started now would still be live**. The
+flash is a change rather than a state, which is the part that can be seen.
+
+Nothing is attached to the foreign actor and nothing has to be restored: the
+aura is a two-tic actor of our own that follows the shot.
+
+Measured in the player's stack on the range: auras spawn and ramp
+(`span 70 -> 84, alpha 0.34 -> 0.47` on approach) and hit `span 105.6,
+alpha 1.00` on a flash frame. Visible in captured frames as distinct halos.
+
+Cvars: `parry_glow_aura` (on), `parry_glow_flash` (on), `parry_glow_grow`
+(0.8, now the aura's growth - kept its name because it is archived in configs).
+The size cue is gone entirely, along with the `baseSX/baseSY` tracker arrays.
+
+**Unverified:** whether it is too busy with seven monsters firing. That is a
+play judgement.
+
+### 1a-b. A real attack the parry still drops
+
+`ArachnoArtyPlasmaBall`, speed 40, is a genuine attack that declares
+`Damage 0` and hurts from its Death state, so `parry_require_damage` throws it
+away. Measured on the range. The `Damage == 0` test needs replacing with
+something that separates real attacks from flame trails; until then
+`parry_require_damage false` admits it at the cost of tracking gore.
+
+### 1b. No cue when a monster attacks — KNOWN HOLE, NOT YET ADDRESSED
+
+The arcade windup light (`csh_critController.UpdateCue`, `core.txt`) only runs
+when a windup is **detected**, and detection has a documented hole:
+
+- `MF_JUSTATTACKED` is set on **missile commit only** (`p_enemy.cpp:2658`).
+- Melee gets a bare `SetState` — no flag (`p_enemy.cpp:2642`).
+- The state fallback aims at the first held frame, but **89 of PB's 106 attack
+  entries are zero-tic** `A_Jump` dispatch, which `SetState` consumes before any
+  tic boundary.
+
+So melee windups mostly open no window at all. Nothing is wrong with the cue;
+there is nothing for it to report.
+
+**Next step:** `csh_debug_crits 1` prints every detected windup and whether it
+came via the flag or the state test. If missile attacks print and melee does
+not, that confirms the hole and the fix is in detection, not presentation.
+`csh_selftest 1` writes a per-map bucket count (`window held=/zero=/none=`) to
+`csh_selftest_result` in the ini.
+
+---
+
+## 2. DO NOT REBUILD: the windup timing indicator
+
+> **REOPENED 2026-11-08 — read section 2d first.** This section's own stated
+> precondition ("fix the window so it tracks the monster, and close the melee
+> hole, before drawing anything else") is now met: the counter window comes
+> from the intent chain and tracks the monster's real swing. The objection
+> below — that the window shown was a fixed count from detection and therefore
+> "an honest picture of a number nobody cares about" — no longer applies.
+> The warning that survives is about the DRAWING, not the data: three attempts
+> failed, and the parry mod independently concluded that a *change* reads where
+> a *state* does not. A fourth static dial will fail for the old reason even
+> with good numbers behind it.
+
+Three attempts, two removed, and the third is deliberately *not* a timeline:
+
+| Attempt | Why it failed |
+|---|---|
+| Ring of arcs | Radius `clamp(2600/dist, 10, 90)` floored at 10px past 260 units. Three arcs in a 10px circle is a dot. A dial needs two dimensions. |
+| Bar | Fixed exactly that — legible at 20x3px, colour carried state. **Still no use in play.** |
+| Light (current) | Reports the mechanic, not a prediction. No geometry at all. |
+
+That the bar failed *despite* fixing the ring's measured defect is the signal:
+**the problem was never the drawing.** The window shown is a fixed
+`csh_critical_window` tics from detection, unrelated to how long the swing
+takes — an honest picture of a number nobody cares about.
+
+The parry mod reached the same conclusion independently; its notes record an
+early build that "ringed the shot with particles and it read as a circle
+hovering over whichever monster had just fired."
+
+**Fix the window so it tracks the monster, and close the melee hole, before
+drawing anything else.** Note the animation length cannot be derived statically
+on PB — the zero-tic `A_Jump` entries make the state chain unwalkable.
+
+---
+
+## 2b. The results grid — CLOSED, with numbers
+
+Reported as "we still need to pull more sprites" and "part of the screen runs
+off". Both were real and both are now measured rather than asserted.
+
+**The missing portraits were a stale build, not missing art.** The shipped pk3
+read exactly one state - `mo.SpawnState.GetSpriteTexture(0)` - with no chain
+walk and no `ValidateSpriteFrame`. The monster pack's MeleeZombie opens Spawn
+on `ZMFW S 0`, and frame S of ZMFW was renamed to `OLD_ZMFWS*` and no longer
+exists, so that read fell off the end of the sprite's frame table and the cell
+printed the word MELEE ZOMBIEMAN instead. Identical in the `06-Oct-26` pack the
+player runs and in the older `26-07-25` (`zscript/Monsters/MeleeZombie.zsc:55-62`,
+`Sprites/Monsters/MeleeZombieman/`).
+
+Measured with `csh_debug_tallyart 2`. On the repo checkout + `06-Oct-26` pack +
+GK `11-1-26`, 443 countkill classes (on the player's own stack it is 447, and
+the numbers below become 310 / 366 / 367 / 367, so **57** of 367 drew as a
+word):
+
+| search | resolves art |
+|---|---|
+| first Spawn frame only (what shipped) | 307 |
+| whole Spawn chain | 362 |
+| + See | 363 |
+| + Missile/Melee/Pain/Raise/Death | 363 |
+
+**56 of 363 monsters drew as a word.** Now 0, and `lookup-fails=0` - every
+name resolved also survives the `CheckForTexture` the grid draws it through,
+which is the half a resolver cannot see on its own. The 80 that resolve
+nothing are Heretic/Hexen/ID24 classes with no art loaded under Doom 2; they
+cannot spawn and do not matter.
+
+Resolution now has two sources, in `CSH_TallyArt` (`score.txt`): what the
+monster was really drawing while alive, captured once per monster by
+`csh_Brain`, and the chain walk as the fallback. A rendered frame is not an
+inference - the walk cannot follow `A_Jump`, so on a dispatch chain it is
+guessing which variant you fought.
+
+**The off-screen element was the PRESS A KEY hint**, drawn FROM the right
+margin instead of right-aligned ON it. Measured against the real glyph widths
+it overran at every resolution tested - 4px at 2560x1440, 45px at 1024x768 -
+because the margin is clamped to `40*u` from the edge and the string is wider
+than that gap at every scale. `tools/audit_statscreen_bounds.py` now models
+every text element at 7 resolutions and exits 1 on any overflow; it was
+confirmed to fail on the old geometry before being trusted on the new.
+
+Also: the text fallback is now shrunk to its cell. Names are capped at 18
+characters and 18 wide glyphs measure 1.11x a cell at every scale, so
+FRESH HORRORSPAWN ran through its neighbours. And the OTHERS cell carries a
+generated skull (`tools/make_icons.py`) rather than being the one cell that
+is always a word.
+
+**Verified by rendering, not by reasoning.** `E:/tmp/csh_probe` is a scratch
+mod that disarms `CSH_ScoreHandler`, injects a worst-case payload and exits
+MAP01 on a timer, so the page can be captured with `PrintWindow` without
+playing a map. Two traps it cost: `SaveProgress` runs at **both**
+`WorldUnloaded` and `OnUnregister`, so a probe that writes the cvars at
+WorldUnloaded gets overwritten; and a server cvar set from play scope does not
+take effect until the next tic, so the disarm cannot share a tic with the
+exit.
+
+**One thing to tell the player, not fix:** their config has
+`csh_tally_rows=6` (`Game_Config/christmas_doom.ini:2351`). The default is 16,
+but the cvar is archived, so an old value sticks - which is why 18 of their 37
+kills collapsed into OTHERS on a grid with room for four rows.
+
+**Do not reconstruct the player's stack from a `.zdl`.** `roms/Christmas
+Doom.zdl` is stale and describes a stack that cannot load - PB Staging
+`11-11-25` against GK `7-26-25` fails on `Unknown identifier
+'pb_ScaleXWeapons'`. The real stack, read off their launcher 2026-11-08, is PB
+Staging **`11-1-26`** + GK **`11-1-26`** + the `06-Oct-26` monster pack and its
+GK patch, and it compiles clean. Scripted at `E:/tmp/user_stack.ps1`. Its only
+script errors are PB's own `translation` line and 9 pre-existing
+`Replaced type 'blueblood' not found` from `droplets_1.3.1.pk3` - PB removes
+the vanilla blood actors that mod replaces. **No patch to PB is needed for any
+of this.** On that roster: 447 countkill classes, `frame=310 spawn=366 see=367
+all=367`, so 57 monsters drew as a word before this change and 0 do now.
+
+---
+
+## 2c. The results grid - scrolling, a cursor, and not being dismissed
+
+All three reported in play, all three now in.
+
+**It was being dismissed by anything at all**, "even touching the mouse".
+Not a figure of speech: `ScreenJobResponder` hands EVERY event to
+`StatusScreen.OnEvent` (`screenjob.cpp:200-230`), which sets `accelerateStage`
+on any `Type_KeyDown` (`statscreen.zs:798-805`) - and both mouse wheel
+directions and every mouse button arrive as KeyDown, NOT as `Type_Mouse`. So
+the keys meant to move the page were closing it.
+
+The page now claims input instead of filtering it. While it is open only
+Enter, Space, Escape, Mouse1/2 and the pad's A/Start dismiss it, and only
+after `csh_tally_holdtics` (25, ~0.7s) has passed since the figures finished -
+which is what stops the fire button still held from the last kill of the level
+from eating the card. Everything else is swallowed. Console and screenshot
+binds are unaffected; `ScreenJobResponder` handles those first
+(`screenjob.cpp:202-215`). The footer now says ENTER OR ESC, because "press a
+key" stopped being true.
+
+**Scrolling.** A stacked map kills more species than the grid holds. Rows are
+computed from the real available height, the cursor's row drags the view, and
+the wheel moves the view on its own. The gutter for the scrollbar is reserved
+whether or not a bar is drawn - taken only when scrollable, it could drop a
+column, which adds a row, which can make the grid scrollable: a layout that
+depends on its own outcome.
+
+**The affordance**, because nothing else on this screen has ever taken input
+and a player has no reason to try: a track with a thumb sized to the visible
+fraction, a caret at each end that dims when there is nothing that way,
+"n-m OF t", and the keys named. Carets are generated at 96px and drawn at ~20
+- `OUTLINE` in `make_icons.py` is in FINAL pixels, so at 32 the ring was a
+third of the icon and ate the triangle.
+
+**The cursor** is a red box on the selected cell, hidden until the first
+arrow press - before that the scrollbar is the affordance and a highlight on
+a cell nobody chose is just a thing to wonder about. Arrows move it, PgUp/PgDn
+by a screen, Home/End to the ends, and the view follows.
+
+Row cap: the menu slider offered 24, the cvar defaulted to 16, and
+`CaptureTally` clamped to 12 - so the setting silently did nothing above 12
+and the default was unreachable. All three are 40 now.
+
+**Unverified:** input cannot be injected into this engine (see
+[[doom-live-harness]]), so the scroll and cursor KEY HANDLING is proven only
+by compile plus the player's own testing - they confirmed scrolling and the
+dismissal fix in play. The rendering is verified from captured frames.
+
+### A hazard this session hit twice
+
+**Do not `pack.py` while another agent is editing the tree.** Two builds
+shipped broken from a torn snapshot: `intent.txt` was packed referencing
+`csh_counter_cue` / `csh_counter_window` / `csh_counter_reach` /
+`csh_IntentCue` in the window before they existed in `cvarinfo.txt`. The
+source compiled clean a minute either side. Always re-run the `-norun` check
+**on the pk3 you just wrote**, not on the source directory - they are not the
+same file and under concurrent edits they are not the same content.
+
+---
+
+## 2d. The counter window now comes from the intent chain
+
+This is the fix section 2 named as the precondition for everything else:
+*"Fix the window so it tracks the monster, and close the melee hole, before
+drawing anything else."* Both now hold, so **section 2 is formally reopened** -
+a timing indicator is legitimate for the first time, because the number it
+would draw is finally real.
+
+**What changed, all in `core.txt` - `intent.txt` was not touched:**
+
+- `csh_critController.IntentTics()` reads the tracker by name through
+  `FindInventory`. Null tracker, or `intentTics <= 0`, means "unknown".
+- When the chain knows the attack, **the countdown IS the window**. `canStun`
+  follows the monster's real swing instead of a fixed `csh_critical_window`
+  tics from whenever detection happened to fire.
+- **PERFECT is anchored to the hit**, not to detection: `csh_counter_perfect`
+  (4) tics before the blow lands.
+- The old `curState` test survives as a **fallback for attacks not yet
+  learned**, because "no counter at all until it has hit you once" is a worse
+  failure than an approximate window.
+- On the intent path the old cue is torn down (`EndCue()`), so **no `bBRIGHT`
+  or `A_AttachLight` is written to the monster**. P10 in `AUDIT-GAMEPLAY.md`
+  now fires only on unlearned attacks.
+
+**Two new cvars rather than redefining the old ones.** `csh_perfect_lead` and
+`csh_perfect_window` are archived in the player's config against the old
+meaning - tics measured *forward from detection* on a 26-tic fixed window, and
+the player has tuned one of them to 4. Silently changing what a number somebody
+tuned *means* is worse than renaming it, which `CLAUDE.md` already forbids. The
+old pair still governs the fallback path, and the menu labels them FALLBACK
+ONLY.
+
+**Receipt - measured, not asserted.** Live on PB + `06-Oct-26` monster pack +
+GK `11-1-26` + the parry range, melee partner, ~30s, `csh_debug_crits 1`:
+
+```
+csh crit: Crackodemon began an attack (age 34, via flag)    <- fallback
+csh crit: Crackodemon began an attack (age 70, via flag)
+csh crit: Crackodemon hits in 1 tic for 15 (intent)         <- chain takes over
+...
+26 fallback detections, 120 intent-driven windows
+intent t1050: 4 attacks learned (all maps) from 11 hits
+```
+
+The handoff between the two paths is exactly as designed, and `(all maps)`
+confirms the `StaticEventHandler` fix is holding.
+
+Harness: `E:/tmp/intent_test.ps1`. It uses the parry mod's own range
+(`+map PARRYRNG`, `parryrange_melee`), which sets BUDDHA - the right cheat,
+because GODMODE zeroes damage and `WorldThingDamaged` only fires on
+`realdamage > 0`, so the chain would learn nothing.
+
+---
+
+## 2e. DAMAGE DENIED - the first thing built on the chain's data
+
+Presentation only, at the player's explicit direction: *"maybe not do them, but
+use them to be presentational elements."* Nothing acts on this number.
+
+`csh_critController.IntentDamage()` returns what the attack a counter just
+cancelled would have landed for. **No consumer could produce this before** -
+PB decides attack damage inside action functions ZScript cannot read, so "how
+bad was the thing you just stopped" had no answer. The chain has one because it
+watched the attack land and recorded the real `e.Damage` from
+`WorldThingDamaged`.
+
+- Read **before** `initStun`, which clears the intent it just cancelled and can
+  destroy the owner outright.
+- Accumulated as `denied` / `deniedBest` on `CSH_PlayerScore`.
+- Summary cvar **fields 21 and 22**, appended - an older summary simply has no
+  row. Readers must keep checking `Size()`.
+- Results screen: **DAMAGE DENIED** and **BIGGEST SAVE**, shown only when
+  non-zero. The second exists because the total cannot distinguish one
+  cyberdemon rocket from thirty zombie punches.
+
+**Receipt.** Same live run, `csh_debug_crits` now prints the learned damage:
+
+```
+distinct values for ONE class (Crackodemon): 15, 19, 20, 107, 109
+```
+
+One monster, two clearly different attacks - a ~15-20 claw and a ~107-109
+heavy. That is `intentKey` separating attacks *within* a class, which is the
+post-`A_Jump` identity no static analysis can reach, and it proves `DamageFor`
+is populated rather than returning zeros.
+
+---
+
+## 2f. READ THIS BEFORE MOVING `intent.txt` TO THE PARRY MOD
+
+The note below records that the player has ruled counters belong to the parry
+mod and the chain is expected to move. **That move will break Arcade Doom's
+load unless the interface changes first.**
+
+`core.txt` reads the chain with two casts:
+
+```zscript
+csh_IntentTracker(owner.FindInventory("csh_IntentTracker"))
+csh_IntentChain(StaticEventHandler.Find("csh_IntentChain"))
+```
+
+A cast to a class name is a **compile-time** reference. While `intent.txt`
+lives in this mod that is fine. The moment it moves, those become references to
+a foreign class and this mod will not load without the parry mod - the exact
+hard-dependency trap `CLAUDE.md` forbids and `tools/audit_dependencies.py`
+exists to catch. **Run that audit immediately after any such move; it will
+fail, and that failure is the point.**
+
+The cast-free fix, agreed in principle and not yet built: have the tracker
+mirror its countdown into **`Inventory.Amount`**, which is readable off the
+base `Inventory` pointer that `FindInventory` already returns, with no
+reference to the concrete class at all:
+
+```zscript
+let t = owner.FindInventory("csh_IntentTracker");
+int tics = t ? t.Amount : 0;          // no cast, no dependency
+```
+
+That costs the producer one assignment per tic and makes the chain consumable
+by **any** mod, which is the pattern both repos already use for everything else
+that crosses the boundary (`csh_intent_tics`, `Parry_Mark`, `Parry_Impact`).
+`DamageFor` would need a second channel - a published cvar, or a second item
+whose `Amount` carries it - decide that before the move, not after.
+
+---
+
+## 2g. Everything else this session, briefly
+
+- **`AUDIT-GAMEPLAY.md` is new** - the full gameplay-logic audit the player
+  asked for. Verdict: the mod is **not** a consumer; twelve things write to the
+  world (P1-P12), most on by default. It names what to segregate and in what
+  order. Read it before adding anything that touches play.
+- **`tools/audit_stale_cvars.py` is new.** CVARINFO cvars are archived, so
+  raising a default never reaches anyone who has already launched - it had
+  bitten three times. The tool uses git history to tell a *stale default* from
+  a *deliberate setting*: a value equal to a default this mod once shipped was
+  never chosen; a value matching no default ever was. **24 stale values were
+  written back** in the player's `christmas_doom.ini` (backup
+  `.bak-20261108-190936`), including the whole grade ladder, which was 2.5-3.5x
+  harder than current defaults.
+  - **Consequence to remember:** per-map ranks in `csh_score_table` are stored
+    as TEXT and par is not stored beside them, so old maps cannot be re-graded.
+    SET BEST / SET AVERAGE mix the old and new ladders until those maps are
+    replayed.
+  - It is **game-aware** (`--game Doom`): a config holds one copy per game and
+    `[Heretic.*]` legitimately differs. Reading the wrong section misreads the
+    value.
+- **`tools/audit_statscreen_bounds.py` is new** - models every results-screen
+  text element against the real glyph widths at 7 resolutions, exits 1 on
+  overflow. It was confirmed to **fail** on the old geometry before being
+  trusted on the new.
+- **`csh_debug_tallyart`** now also reports the max FName index and the
+  headroom to the intent key's real ceiling. Current: **46898 of 65536, 28%
+  margin**. Note the ceiling is 65536, **not** 32767 - keys past 32767 go
+  negative, which is harmless, and two classes collide only if their indices
+  match modulo 65536.
+
+### Open, in the order I would take them
+
+1. **The mastery readout.** The chain knows what you *did*; a runtime sweep of
+   `AllActorClasses` knows what *exists*. Together: "countered 23 of the 140
+   attacks in this stack", "47 of 447 species". Purely presentational, and the
+   mod currently has no sense of what it has not shown you yet.
+   **Build the corpus from a runtime sweep, never a shipped table** - the
+   roster is per-stack, and a shipped list is the "hand-kept table of another
+   mod's internals" the Style system refuses on principle. `SweepArt` already
+   walks 443-447 countkill classes at map load with no measurable cost.
+2. **Rare-moment recognition.** Score the composite from concurrent
+   `shotFlags` plus the new intent facts and let the callout escalate - do NOT
+   enumerate named combos. The flags for "kick a parried missile into a
+   cyberdemon" already exist (`CSH_KICK`, `CSH_PARRY`, spawn health) and the
+   intent chain adds "while it was winding up" and "and it was a big one".
+   Bits 14+ of `CSH_ShotState` are free.
+3. **Section 2's timing indicator**, now that the data is honest. Heed the
+   parry mod's conclusion: a *change* reads where a *state* does not. A fourth
+   static dial will fail for the old reason even with good data.
+
+### Hazards this session hit
+
+- **Do not `pack.py` while another agent is editing the tree.** Two builds
+  shipped broken from a torn snapshot - `intent.txt` packed referencing cvars
+  that landed a minute later. **Always re-run `-norun` on the pk3 you just
+  wrote**, not on the source directory; under concurrent edits they are not the
+  same content.
+- **`intent.txt` line numbers drift.** Grep the symbol.
+- **Do not reconstruct the player's stack from `roms/*.zdl`** - they are stale
+  and describe stacks that cannot load. The real one is in
+  `doom-player-stack` memory: PB Staging `11-1-26` + GK `11-1-26` +
+  `06-Oct-26` pack. Scripted at `E:/tmp/user_stack.ps1`.
+- **`parry_range.pk3` was deleted** and folded into the parry mod as
+  `zscript/range.zs` + `maps/PARRYRNG.wad`. It is still in the player's
+  launcher list; GZDoom hard-fails on a missing `-file`.
+
+---
+
+## 3. What shipped today
+
+`Addons/GAMEPLAY/joshs_arcade_doom.pk3` — **251 entries, 1,635,333 bytes**
+as of 2026-11-08 21:06. The 2026-11-07 build was 246 entries / 1,602,324.
+Backups, oldest first: `E:/tmp/joshs_arcade_doom.prev.pk3` (pre-2026-11-08),
+`.prev2.pk3`, `.prev3.pk3`.
+
+Verified on the pk3 ITSELF, not the source directory: standalone 0 script
+errors, and on PB + `06-Oct-26` pack + GK `11-1-26` only PB's own
+`"translation" line 1`. `tools/audit_dependencies.py` clean — 23 files, 77
+classes, no compile-time reference to any foreign class.
+
+- **Damage-type colours** — `language.txt` rewritten. PB deals 118 distinct
+  spellings; 97 had no colour. Now 0 mismatches against the element pips.
+- **Blast** — fifth element (`CSH_EL_BLAST`), CONCUSSED status, FIRESTORM combo.
+- **PB hit zones** — `CSH_Zones` reads PB's own locational verdict instead of
+  guessing. Gated on the **inflictor descending from `PB_Projectile`**, never on
+  the damage-type name (Brutal Doom uses `Head`/`Leg`/`Dick` too, with no
+  multiplier behind them).
+- **Headshot rebalance** — was x2.13–x2.67 of a body shot by accident; now a
+  flat x2.00 via `csh_zone_headbonus` (default 1.5).
+- **Damage-source bar chart** on the results screen, from the `styleMap` /
+  `styleKills` histogram that was always collected and never shown.
+- **Enriched element pips** — damage number and stack bar, gated on measured
+  pixel size, dimming when a status stops being refreshed.
+- **Champion scoring** — affix + mutation callout, elite tier, results row.
+- **Windup light** — ramps amber → white → grey off `IsPerfectWindow()`.
+- **Removed:** the Target Spy bridge (only hard dependency in the tree), the
+  ring, the bar.
+
+### Third-party files modified
+
+**`Addons/GAMEPLAY/mk-champions[20210309].pk3`** — the only foreign file touched.
+Four `if(!e.Thing) return;` guards added to event hooks that dereferenced it
+unguarded; PB destroys NaN-position projectiles in its own spawn hook
+(`PBHandler.zc:366-372`) and Corruption Cards destroys projectiles it replaces
+(`projectileman.zscript:303`), either of which nulls `e.Thing` for the next
+handler. Backup: `E:/tmp/mk-champions[20210309].orig.pk3`.
+
+---
+
+## 4. Rules this session established
+
+- **No hard dependencies, enforced.** `tools/audit_dependencies.py` fails the
+  build on any compile-time reference to a foreign class. Its engine class list
+  is read from `Repos/VkDoom` — a hand-written whitelist produced 7 false
+  positives on first run.
+- **`Name` comparison is case-INsensitive** (`name.cpp:116` stricmp,
+  `superfasthash.cpp:75` tolower). Three files justified a lowercased-String
+  pass with the opposite claim.
+- **`out` is a reserved word** (parameter modifier), like `states`.
+- **Never gate PB-locational behaviour on a damage-type name** — Brutal Doom
+  uses the same names for unrelated things.
+- **Legibility gates belong in real pixels**, read from `fnt.GetHeight()` and
+  the texture's drawn size — not in distance bands. Distance and readable size
+  stop tracking wherever a scale clamps.
+
+### Audit tools (all parse their constants from the real files)
+
+```
+tools/audit_dependencies.py     hard-dependency check, exits 1 on violation
+tools/audit_damagetypes.py      PB vocabulary vs Classify + language.txt
+tools/audit_headshot_balance.py damage before/after deferring to PB
+tools/audit_pip_legibility.py   pip detail thresholds in real pixels
+tools/audit_statscreen_bounds.py results screen overflow, 7 resolutions, exits 1
+tools/audit_art_names.py        8-char lump collisions vs path-form art refs
+```
+
+---
+
+## 5. Other open items
+
+- ~~`PB Monster Pack 10-02-25` does not compile~~ **CLOSED 2026-11-08.** The
+  working pack is `Monster-Pack-LOAD-BEFORE-GK-06-Oct-26.pk3` + its
+  `-GK-Patch-LOAD-AFTER-GK-` companion, which is what the player runs, and it
+  compiles clean against both the repo checkout and their own PB Staging
+  `11-1-26` with GK `11-1-26`. The `26-07-25` pack is not an alternative. Root
+  cause is that GK and the monster pack each ship a FORKED copy of PB's
+  `zscript/weapons/baseweapon_functions.zsc`, so each build only works against
+  the PB it was forked from — match PB and GK by date. Nothing to patch in PB.
+- **`csh_windup_lightsize` default raised 72 → 160**, but it is archived, so an
+  existing config keeps 72. Set it in the console to see the intended scale.
+- **CLAUDE.md says "Never write to C: — the drive is full, 0 bytes free."** It
+  currently reports **185 GB free**. The rule may still be policy, but its stated
+  reason is stale.
+- **Nothing in this build has been playtested.** Every threshold, colour and
+  timing is arithmetic. Compile and audit prove it loads and that the tables
+  agree; they prove nothing about what appears on screen.
+
+---
+
+## The parry and counter work lives next door
+
+`../parry/HANDOFF.md` carries the full state of the parry mod as of
+2026-11-08, and most of this session went there. Read it before touching
+either mod. The parts that reach back into THIS repo:
+
+- **`csh_classes/intent.txt` is now a `StaticEventHandler`.** It was per-level,
+  so everything it learned died on unload and every map began blind. Statics
+  still receive the world events it needs (`events.cpp:686`, `:1842`), and the
+  lookup moved to `StaticEventHandler.Find`.
+- ~~**The counter MECHANIC is still unwired.**~~ **WIRED 2026-11-08, later the
+  same day — see section 2d below.** `csh_critController` now takes its window
+  from the chain and keeps the old `curState` test only as a fallback for
+  attacks not yet learned. Measured live: 26 fallback detections, 120
+  intent-driven windows.
+- **The player has ruled that counters belong to the PARRY mod**, so the chain
+  is expected to move there. Coordinate before moving it — two sessions have
+  had this file open today.
+- **Arcade Doom is a consumer.** The parry mod publishes `Parry_Flash` (the
+  catch) and `Parry_Impact` (the outcome - victim, trigger, element, and flags
+  for returned-to-sender / boss / kill / soul / perfect). Match them by NAME;
+  a literal cast to a class from the other mod makes this one fail to load
+  without it.
+- **`tools/__pycache__/*.pyc` is staged** and should not be committed.
+
+---
+
+## 6. The doom-engine audit, resolved (2026-11-08, late)
+
+The skill's five-pass audit over this mod, the parry mod and the intent chain.
+Every item below is closed, with the receipt.
+
+| Finding | Resolution |
+|---|---|
+| **P1** `players[consoleplayer]` in play scope, `intent.txt` TryCue | fixed in-session: loops `playeringame[]`, sight check last |
+| **P1** same in `parry.zs` GlowTell — it SPAWNS auras | loops players, plus a per-tic dedupe (`glowedThisTic`) because the aura is deliberately respawned every other tic and two players would have doubled the additive brightness on one shot |
+| **P2** intent key packed sprite into 11 bits | replaced with an FNV-1a hash over the full class/sprite/frame. Measured on PB + Oct-26 pack + GK: **18,431 attack states walked, 3,451 distinct positions, 0 hash collisions** |
+| **P2** `csh_intent_tics` was archived | `nosave noarchive`. `nosave` sets only `CVAR_CONFIG_ONLY` and leaves `CVAR_ARCHIVE` on (`c_cvars.h:75`), so a per-tic value was landing in the ini |
+| **P3** `csh_IntentCue` aged through a freeze | `isFrozen()` guard before `age++` — it still follows the monster, it just stops fading during slowmo and Bullet Time X |
+| **P3** duplicate `csh/parry` in `sndinfo.txt` | removed |
+| **P3** art referenced by bare name would break | `tools/audit_art_names.py` + a CLAUDE.md prohibition. 96 graphics, 7 colliding 8-char lump groups, 118 path-form references, 0 bare |
+
+**Not done, deliberately:** folding `csh_IntentTracker` into `csh_Brain` to halve
+per-monster `DoEffect` calls. It is only correct if the chain STAYS in this mod,
+and that is the open decision.
+
+**Verified clean, so the absence means something:** the `chain` field on every
+tracker is nulled across save/load (static handlers carry `OF_Transient` while
+registered, `events.cpp:337`) and both readers re-derive it, so it self-heals;
+`CheckSight` in TryCue is bounded to `csh_counter_window` tics per attack per
+nearby monster by the two tests in front of it; both mods load on their declared
+minimums (arcade on GZDoom 4.12.2, parry on 4.14.0, both exit 57).
+
+**pk3tool.py's 7 errors on the shipped pk3 are false positives** *given* the
+path-form rule above — real truncation, no reader. Do not rename 48 files over
+them; `audit_art_names.py` is the check that actually matters.
+
+**Also fixed:** `audit_statscreen_bounds.py` exited 1 on every run because it
+inserted `E:/tmp/pylibs` ahead of a working Pillow and got a half-installed one
+(`cannot import name _imaging`). It now prefers the interpreter's own Pillow. A
+build gate that always fails is a gate nobody reads.
+
+### The cvar constraint, measured
+
+Two facts that settle how `intent.txt` can move, both measured rather than
+reasoned:
+
+```
+foreign cvar read, standalone   exit 127  Unknown identifier 'pb_usemodernblood'
+same, with PB loaded            exit 57
+two mods declaring one cvar     exit 127  cvar 'csh_dup_test' already exists
+                                          "Execution could not continue."
+```
+
+So a bare cvar identifier is a hard dependency exactly like a class literal, and
+a cvar has exactly **one owner**. That — not the class cast in §2f — is the real
+blocker on moving the chain, and `tools/audit_dependencies.py` now checks it
+(237 cvars declared here, 833 engine cvars read from the port source; proven to
+fail on both an undeclared name and a foreign one).
+
+**The `Name`→`int` fear in the parry mod's §9 is disproven:** the exact `KeyFor`
+expression compiles clean at `version "4.12"`, `"4.14"` and `"5.0"` on UZDoom
+5.0.3, as does `Map<Name, int>`. The version header is not an obstacle to the
+move.
+
+---
+
+# 2026-11-09 — counters, the telegraph, and the move corpus
+
+**Nothing below has been compiled.** The engine was reserved all session for
+the attack-data sweep. `-norun` is step one, and run it from `E:\M.Doom` —
+relative paths fail silently elsewhere and exit 127, which looks exactly like
+a script error.
+
+Note this mod has **concurrent edits from the sim agent** (`csh_attacks.txt`,
+`commit.txt`, `hitlocation.txt`, `score.txt`, `csh_projectiles.txt`,
+`mapinfo.txt`, `sndinfo.txt`, `zscript.txt`). Compile this mod alone before
+the full stack so a failure can be attributed.
+
+## The counter telegraph was rebuilt
+
+**The defect:** `core.txt`'s intent branch was `if(cueOn) EndCue()` — the
+windup light was torn down the moment the chain learned an attack, leaving
+`csh_IntentCue` as the only tell. That flare is bounded by
+`csh_counter_reach` (160) and `CheckSight`, so anything shooting from across a
+room had an open counter window and **nothing on screen saying so**. Measured:
+a range session logged 433 countdowns and `cues 0`, because the range bands
+are at 128/256/384 units. Learning an attack removed its telegraph.
+
+`UpdateCue` now ramps off `IntentTics()` where there is a countdown and the
+old forward clock otherwise, and the intent branch *starts* the light. The
+flare and the light are different statements: the light is "a blow is coming,
+here is how close", the flare is "counter NOW, you are in range to".
+
+**`csh_counter_style`** — six styles, because the right one is taste:
+0 off · 1 light · 2 fullbright flash · 3 rhythm · 4 light+rhythm (default) ·
+5 pulse+rhythm.
+
+The rhythm is the part worth trying first. Three beats keyed to the countdown
+— window opening, midpoint, band — and because the countdown is linear the
+gaps close on their own, so it accelerates without anything timing it. A
+fourth sound fires **only** when the band opened, was announced, and was not
+taken, so a miss is audible as a miss. Three sounds synthesised by
+`tools/make_sounds.py` (stdlib, deterministic, verified byte-identical on
+regeneration) with `$limit` so a crowd cannot stack them.
+
+**`csh_counter_window` 8 → 14**, and the number is arithmetic: reaction to a
+visual cue is ~9 tics, `csh_counter_perfect` is a 4-tic band, so a cue must
+arrive ≥13 tics out to be actionable. At 8 you had to already be swinging.
+**An existing config keeps its archived 8 and does not get this.**
+
+## The move corpus
+
+`csh_attacks.txt` is now **1453 rows, 194 classes, 13 fields**. The loader
+(`LoadTable`, sim agent's work) already honours the three constraints: no
+keys in the file, `sprite` verified against `CSH_TallyArt.FromState` with a
+`tableDrift` counter, and `index` clamped before walking because `NextState`
+can cycle (`d_dehacked.cpp:585`).
+
+Added on top of it this session — **the move's name reaches other systems**:
+
+* `leadMove` map on `csh_IntentChain`, keyed like `leadTics`.
+* `MoveFor(key)` on the chain; `IntentMove()` on `csh_critController`.
+* `Offer()` carries the name with the countdown, so a reader gets both from
+  one tic's snapshot.
+* **`csh_intent_move`** published beside `csh_intent_tics` — any mod can read
+  the name of the soonest incoming attack with `CVar.FindCVar`, no dependency
+  either way.
+* The counter debug line names the move instead of printing `(intent)`.
+
+Empty means unnamed and callers **must** branch on it: a move learned by being
+hit has no name, because the chain sees a `State` and never the label it was
+reached through. A blank callout is worse than no callout.
+
+### What the corpus makes possible, not yet built
+
+* **Callouts** — `CSH_Feedback` already draws timed callouts. "COUNTERED —
+  IMP BALL" instead of "PERFECT".
+* **Scoring that means something.** A counter is flat today —
+  `csh_val_critical` 120, `csh_val_perfect` 250 — whether you beat a 4-tic jab
+  or a 40-tic wind-up. `lead` is the difficulty weight that fixes it.
+* **The heavy-attack tell.** Six telegraph styles all say "a blow is coming".
+  `dmg_max` is what lets one say *which* — the red-kanji moment.
+* **Telegraph colour** from `damagetype`, through `CSH_Elements.Classify`.
+* **`pfactor` `-` means the attack cannot hurt the player at all.** Those
+  probably should not open a counter window, or at least should not warn.
+  Unexamined.
+
+### Two cautions on the corpus
+
+* `lead` is **tics-to-next-hit, not authored windup**. For driving a window
+  that is correct and conservative. For *displaying* "this is a slow heavy
+  attack" it is the wrong number — the schema's own example has
+  `aracnorbqueengk missile` at 24 tics authored against 1 measured, because
+  the monster is still volleying. A difficulty weight built on `lead` would
+  mis-rank every volleying monster.
+* `dmg_med` is what the **player takes**, measured at skill 3 against a
+  4000 HP dummy. Fine for ranking moves against each other; not a number to
+  show someone as "this hits for 47".
+
+## Also this session
+
+* `intentTics` now clears on a transition to an unknown state — "the monster
+  changed its mind" existed in the comment but not the code, so a flinched
+  monster kept an open counter window for up to 45 tics.
+* `csh_IntentTracker.TryCue` loops `playeringame[]` instead of branching an
+  `Actor.Spawn` on `consoleplayer` — that is a playsim divergence, the defect
+  PB's own PR #1498 was opened for.
+* `KeyFor` is FNV-1a, not a bit-pack. The pack needed 16 bits of class index +
+  13 of sprite + 5 of frame = 34, so it masked the sprite to 11 and aliased
+  **275 of 443** countkill monsters. Measured after: 18431 attack states
+  walked, 3451 distinct positions, **0 hash collisions**.
+* `AUDIT-GAMEPLAY.md` no longer ships inside the pk3.
+
+## Unverified in play
+
+The telegraph styles and their sounds, `csh_counter_window 14`, the
+`intentTics` clear, the move names, the `playeringame[]` loop. Only the key
+hash is verified, because it is measurable without playing.
+
+**Test with `buddha`, never `god`.** `P_DamageMobj` returns at
+`p_interaction.cpp:1318-1326` for `CF_GODMODE` *before* `WorldThingDamaged` is
+raised, so under god the chain learns nothing and every window falls back to
+the state test — 41 of 41 openings read "via flag" across two sessions before
+this was noticed.

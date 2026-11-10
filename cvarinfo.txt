@@ -2,13 +2,9 @@
 //  Arcade Doom - console variables
 // ============================================================================
 
-// ---------------------------------------------------------------- shot states
-server bool  	csh_critical_enabled 	= true;
 server bool  	csh_headshot_enabled 	= true;
 server bool  	csh_backstab_enabled 	= false;
 
-server float 	csh_critical_factor 	= 2.0;
-server float 	csh_critical_factor_r	= 2.0;
 server float 	csh_headshot_factor_p 	= 2.0;
 server float 	csh_headshot_factor_h 	= 4.0;
 server float	csh_backstab_factor 	= 10.0;
@@ -28,9 +24,7 @@ server int  	csh_backstab_effect 	= 5;
 server int 		csh_headshot_gibs		= 0;
 server int 		csh_backstab_gibs		= 0;
 
-server bool 	csh_critical_anticheese = false;
 server float 	csh_headshot_stackfactor = 0.5;
-server bool 	csh_critical_dontmultiply = true;
 
 // ------------------------------------------------------------- hit resolution
 // csh_headshot_zbias shifts the head band up or down in fractions of the
@@ -41,55 +35,24 @@ server bool 	csh_critical_dontmultiply = true;
 server float	csh_headshot_radius		= 1.0;
 server float	csh_headshot_zbias		= 0.0;
 server bool		csh_headshot_nosplash	= true;
+// The CEILING damage can approach, and now an asymptote rather than a wall:
+// bonuses are summed and composed by a curve, so no stack can reach this.
 server float	csh_damage_maxmult		= 12.0;
+
+// How fast extra bonuses stop mattering. Lower is harsher.
+//
+// Bonuses used to MULTIPLY, which compounded off the chart - measured over the
+// nine of them at their defaults, two reached 40x and all nine reached 911x
+// against the 12x clamp, so the clamp was doing the balancing and the sliders
+// mostly were not. They are summed now and fed through
+//   mult = 1 + (maxmult - 1) * (1 - exp(-bonus / curve))
+// At 9.0 a lone heavy headshot lands on 4.12x against the 4.00x it used to
+// get, so ordinary shots are unchanged and only pile-ons are reined in.
+// See AUDIT-SCALING.md.
+server float	csh_damage_curve		= 9.0;
 server bool		csh_debug_hitzones		= false;
 server bool		csh_debug_elements		= false;
-server bool		csh_debug_crits			= false;
 
-// ---------------------------------------------------------- new shot states
-server bool		csh_perfect_enabled		= true;
-server float	csh_perfect_bonus		= 1.5;
-// The perfect band opens PART WAY into the windup, not at the start of it.
-//
-// A counter used to be an accident. The windup and the perfect window began on
-// the same tic, and reaction to a visual cue is around 9 tics at 35Hz - so the
-// band was already gone before anyone could act on it, and PERFECT could only
-// be hit by luck or by predicting a monster you were not even looking at.
-//
-// csh_perfect_lead is the telegraph: tics of windup before the band opens.
-// csh_perfect_window is now the band's LENGTH, not its end. Hitting during the
-// telegraph still lands an ordinary counter - being early is not punished, it
-// just is not PERFECT.
-//
-// All three are clamped against each other when read, so the band always fits
-// inside the window however these are set.
-server int		csh_perfect_lead		= 9;
-server int		csh_perfect_window		= 8;
-server int		csh_critical_window		= 26;
-
-// ------------------------------------------------------------- windup tell
-// Three cues, all starting on the first tic of the windup so there is
-// something to react to. The timing bar is the one that teaches it: amber
-// while you wait out the telegraph, white the instant the PERFECT band opens,
-// grey once it has passed, with the band marked on the track so the rhythm is
-// learnable rather than guessed. It reads WindupSplit(), so re-timing the
-// counter above re-times the bar with it.
-//
-// This was a ring of three concentric arcs and it was bad UI: a dial needs
-// resolution in two dimensions, and over a monster at range it bottomed out
-// at a 10px dot. A bar needs one, and its colour still answers "counter now?"
-// at sizes where no geometry survives at all.
-//
-// The cvars keep their _ring names. They are archived, and renaming one
-// silently resets whatever the player had tuned.
-server bool		csh_windup_cue			= true;
-server bool		csh_windup_ring			= true;
-server bool		csh_windup_light		= true;
-server bool		csh_windup_bright		= true;
-server float	csh_windup_ringsize		= 1.0;
-server int		csh_windup_lightsize	= 72;
-server int		csh_windup_max			= 8;
-server int		csh_critical_stuntime	= 50;
 
 // What a counter pays out. 0 turns a payout off; each is inert without the
 // mod it feeds.
@@ -160,8 +123,6 @@ server bool		csh_mark_enabled		= true;
 server float	csh_mark_time			= 2.0;
 server float	csh_mark_scale			= 1.0;
 server bool		csh_mark_label			= true;
-server bool		csh_mark_glow			= true;
-server int		csh_mark_glowsize		= 112;
 
 // ------------------------------------------------------------------- style
 // Variety, rather than a list of another mod's moves.
@@ -230,6 +191,8 @@ server int		csh_val_airshot			= 90;
 server int		csh_val_revenge			= 80;
 server int		csh_val_longshot		= 60;
 server int		csh_val_pointblank		= 40;
+server int		csh_val_scoped			= 50;
+server int		csh_val_ads				= 30;
 
 // Kills in a stylish context rather than stylish hits. The window is how long
 // a taunt or a dash stays live for the kill that follows it.
@@ -250,6 +213,21 @@ server float	csh_airshot_minheight	= 16.0;
 server bool		csh_range_enabled		= true;
 server float	csh_pointblank_range	= 96.0;
 server float	csh_pointblank_factor	= 1.25;
+
+// ----------------------------------------------------- magnified shots
+// Fired while magnifying, read from the engine's own FOV state so it needs
+// nothing from PB and works on any weapon that zooms.
+//
+// Two tiers because they are different shots. Measured over PB's 525
+// A_ZoomFactor calls: iron sights cluster at 1.1x to 1.5x and scopes at 3x to
+// 4x, so a boundary between them separates sights from a scope cleanly.
+//
+// Recoil cannot be mistaken for aiming: A_ZoomFactor's argument IS the
+// magnification (weapons.zs:469 inverts it), and PB uses 0.80-0.995 to kick
+// the view OUT on recoil against 1.05-4.0 to aim IN - opposite sides of 1.0.
+server bool		csh_scoped_enabled		= true;
+server float	csh_ads_zoom			= 1.10;
+server float	csh_scoped_zoom			= 2.00;
 server float	csh_longshot_range		= 768.0;
 server float	csh_longshot_factor		= 1.35;
 
@@ -299,6 +277,11 @@ server bool		csh_parry_enabled		= true;
 server int		csh_parry_score			= 350;
 server float	csh_parry_perfectbonus	= 1.5;
 server int		csh_parry_chainsteps	= 1;
+
+// How many caught projectiles ONE swing may be paid for. The parry mod itself
+// allows up to parry_proj_max (default 96) in a single catch; this is the
+// arcade side refusing to multiply its score by a number it does not own.
+server int		csh_parry_maxcount		= 16;
 server float	csh_callout_jitter		= 1.0;
 server bool		csh_tag_points			= true;
 server bool		csh_tag_mult			= false;
@@ -461,6 +444,8 @@ nosave int		csh_score_lifetime		= 0;
 nosave int		csh_stat_kills			= 0;
 nosave int		csh_stat_headshots		= 0;
 nosave int		csh_stat_bestcombo		= 0;
+nosave int		csh_stat_scoped			= 0;
+nosave int		csh_stat_sighted		= 0;
 nosave string	csh_score_table			= "";
 server int		csh_record_autosave		= 20;
 
@@ -587,6 +572,9 @@ server bool		csh_set_records			= true;
 // level had started) and a column in the engine's tally (every figure stated
 // twice, in the engine's font).
 server int		csh_tally_page			= 1;	// 0 off, 1 first, 2 after
+// Species shown on the results grid before the rest collapse into OTHERS.
+// Max 40, and the same 40 is in menudef.txt and CaptureTally - the grid
+// scrolls, so this is about how much is worth carrying in a cvar.
 server int		csh_tally_rows			= 16;
 
 // The results screen counts its figures up rather than appearing complete,
@@ -596,6 +584,15 @@ server int		csh_tally_rows			= 16;
 // gameinfo's intermissioncounter turns this off as well, so a mod or a
 // player who has already disabled the engine's count-up gets the same here.
 server bool		csh_tally_animate		= true;
+
+// Tics the results page ignores input for after it has finished counting.
+//
+// Reported as "any interaction dismisses the screen, even touching the
+// mouse". ScreenJobResponder hands every event to StatusScreen.OnEvent, which
+// treats ANY key-down as "advance" - and a mouse button and both wheel
+// directions are key-downs. The fire button still held from the last kill of
+// the level therefore ate the card. 25 tics is about 0.7s.
+server int		csh_tally_holdtics		= 25;
 server float	csh_tally_animspeed		= 1.0;
 server string	csh_last_tally			= "";
 
@@ -623,3 +620,52 @@ server bool		csh_debug_style			= false;
 //   0 off  1 on next map load  2 every map load
 server int		csh_selftest			= 0;
 nosave string	csh_selftest_result		= "";
+
+// Results-grid portrait coverage across every monster class in the stack.
+//   0 off  1 counts  2 counts and the classes that still resolve nothing
+server int		csh_debug_tallyart		= 0;
+
+
+// ------------------------------------------------------- the commit layer
+// Watch attacks that have ALREADY left the monster and report them exactly,
+// rather than predicting. A projectile carries its own class, Speed, Damage
+// and target the instant it spawns, so time to impact is arithmetic and the
+// cost is already known - none of it needs stored data, and none of it can be
+// stale. Separate from the chain on purpose: the chain WARNS and can be
+// wrong, this only ever reports something that has happened.
+server bool csh_commit_watch = true;
+
+// Published for anything that wants the observed figures. Distinct from
+// csh_intent_tics, which is the chain's PREDICTION, so a reader can tell the
+// two apart instead of having to trust which it got.
+nosave noarchive int csh_commit_tics = 0;
+// The incoming shot's DECLARED damage. 0 means the projectile uses a
+// DamageFunction - which most of PB's do, measured - so the number is rolled
+// at impact and cannot be read ahead. Cost comes from csh_attacks.txt; this
+// channel only reports what was seen.
+nosave noarchive int csh_commit_dmg = 0;
+
+
+
+// ---------------------------------------------------------- counter turbo
+// The counter system owns what a counter IS and applies its own damage
+// scaling; these AUGMENT it. Arcade is the layer that turbo-charges gameplay,
+// so the knobs still belong here - but on top of the counter default rather
+// than defining it.
+//
+// DEFAULT 1.0, and that is not a placeholder. An existing config already
+// holds csh_critical_factor = 2.0, which now lives in the counter system
+// under the same name; shipping an amp above 1.0 would multiply on top of a
+// value the player never expected to be multiplied, and their 2.0 would
+// quietly become 3.2.
+//
+// Label these in the menu as multipliers ON TOP of the counter default, or
+// two similar-looking knobs in two mods just reads as a duplicate.
+server float	csh_counter_amp			= 1.0;
+server float	csh_counter_amp_perfect	= 1.0;
+
+// The commit layer's readout used to ride on the intent chain's
+// csh_intent_debug, which has moved to the counter system. Its readout is its
+// own, so it gets its own switch rather than a runtime lookup of a foreign
+// cvar.
+server bool		csh_commit_debug		= false;

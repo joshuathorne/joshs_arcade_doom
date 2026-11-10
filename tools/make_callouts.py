@@ -93,6 +93,12 @@ CALLOUTS = {
     "csh_airshot":    ("AIRSHOT!!!",    (0, 222, 255)),
     "csh_pointblank": ("POINT BLANK!!", (0, 255, 142)),
     "csh_longshot":   ("LONG SHOT!!!",  (74, 146, 255)),
+
+    # Magnified shots, two tiers. Greens so they read as a pair and do not
+    # collide with LONG SHOT's blue, which is the state they most often land
+    # alongside. The HUD colours match: CR_GREEN and CR_TEAL.
+    "csh_scoped":     ("SCOPED!!!",     (60, 255, 120)),
+    "csh_sighted":    ("SIGHTED!!!",    (90, 230, 190)),
     "csh_revenge":    ("REVENGE!!!",    (255, 0, 122)),
 
     # Glory kills. Hooked off the "Execution" damage type, which both Project

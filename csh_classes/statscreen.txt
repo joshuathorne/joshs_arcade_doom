@@ -53,6 +53,19 @@ class CSH_StatusScreen : DoomStatusScreen
 	int		pageSpan;
 	bool	pageFull;
 
+	// The tic the page finished arriving on, so a dismiss can be ignored for
+	// a moment afterwards. -1 until then.
+	//
+	// This exists because the card was being dismissed by accident, reported
+	// as "any interaction dismisses the screen, even touching the mouse". It
+	// is not a figure of speech: ScreenJobResponder hands EVERY event to
+	// StatusScreen.OnEvent (screenjob.cpp:200-230), which sets accelerateStage
+	// on any Type_KeyDown at all (statscreen.zs:798-805) - and a mouse button
+	// and both mouse wheel directions arrive as KeyDown, not as Type_Mouse.
+	// So a wheel nudge, or the fire button still held from the last monster in
+	// the level, closes the results screen before it can be read.
+	int		fullTic;
+
 	// Tics before the next element starts arriving, and how long a figure
 	// takes to count up. The grid uses a shorter step - seventeen cells at the
 	// row spacing would make the screen outstay its welcome.
@@ -62,6 +75,30 @@ class CSH_StatusScreen : DoomStatusScreen
 
 	// Where the next element starts, accumulated across one frame's draw.
 	int revealAt;
+
+	// Enemy-grid scrolling. A stacked map can kill forty species and the grid
+	// holds about twenty, so the tail needs somewhere to go other than the
+	// OTHERS cell. Both are written by DrawKilled, which is the only place
+	// that knows how many cells fit on this particular screen, and read by
+	// OnEvent.
+	int gridScroll;
+	int gridMaxScroll;
+
+	// Keyboard cursor over the grid. gridCursor is a cell index, not a row -
+	// the arrows move a selection and the view follows it, which is what makes
+	// the scrolling discoverable: you move, and the page moves with you.
+	//
+	// gridCells and gridCols are the shape of the last frame's layout, since
+	// only DrawKilled knows how many cells fit on this particular screen.
+	//
+	// The border is hidden until the player actually navigates. Before that
+	// the scrollbar is the affordance, and a highlight on a cell nobody chose
+	// would just be a thing to wonder about.
+	int gridCursor;
+	int gridCells;
+	int gridCols;
+	int gridVisRows;
+	bool gridCursorShown;
 
 	// csh_tally_page: 0 off, 1 before the level tally, 2 after it.
 	override void initStats()
@@ -73,6 +110,34 @@ class CSH_StatusScreen : DoomStatusScreen
 		pageTic = 0;
 		pageSpan = 0;
 		pageFull = false;
+		fullTic = -1;
+
+		gridScroll = 0;
+		gridMaxScroll = 0;
+
+		gridCursor = 0;
+		gridCells = 0;
+		gridCols = 1;
+		gridVisRows = 1;
+		gridCursorShown = false;
+	}
+
+	// Every path that finishes the count goes through here, so the grace
+	// period cannot be skipped by one of them forgetting to set it.
+	private void MarkFull()
+	{
+		if(pageFull) return;
+
+		pageFull = true;
+		fullTic = pageTic;
+	}
+
+	// Is the page old enough to be dismissed on purpose?
+	private bool CanDismiss() const
+	{
+		if(!pageFull) return true;	// still counting: a press finishes it
+
+		return fullTic < 0 || pageTic - fullTic >= max(0, csh_tally_holdtics);
 	}
 
 	override void updateStats()
@@ -83,18 +148,18 @@ class CSH_StatusScreen : DoomStatusScreen
 
 			// Nobody is watching an autoadvance session, so do not hold it up
 			// for an animation either.
-			if(autoSkip()) pageFull = true;
+			if(autoSkip()) MarkFull();
 
 			// gameinfo's intermissioncounter turns the engine's own count-up
 			// off; DoomStatusScreen reads it into this field at initStats, so
 			// honouring it here costs nothing and keeps the two consistent.
-			if(intermissioncounter == 0 || !csh_tally_animate) pageFull = true;
+			if(intermissioncounter == 0 || !csh_tally_animate) MarkFull();
 
 			if(!pageFull)
 			{
 				if(pageSpan > 0 && pageTic >= pageSpan + COUNT_TICS)
 				{
-					pageFull = true;
+					MarkFull();
 					PlaySound("intermission/nextstage");
 				}
 				else if(acceleratestage)
@@ -104,7 +169,7 @@ class CSH_StatusScreen : DoomStatusScreen
 					// without it the keystroke that skips the animation would
 					// skip the whole screen with it.
 					acceleratestage = 0;
-					pageFull = true;
+					MarkFull();
 					PlaySound("intermission/nextstage");
 				}
 				else if(!(pageTic & 3))
@@ -119,6 +184,17 @@ class CSH_StatusScreen : DoomStatusScreen
 			// single-player vanilla waits at sp_state 10 too - but a page this
 			// mod added should not be the thing that holds up a wi_autoadvance
 			// session.
+			// acceleratestage can arrive without passing through OnEvent - the
+			// base sets it from nextStage(), and it can still be set from the
+			// keystroke that ended the level - so the grace period has to be
+			// enforced here as well, and a press that lands inside it is
+			// swallowed rather than banked for the moment it expires.
+			if(acceleratestage && !CanDismiss() && !autoSkip())
+			{
+				acceleratestage = 0;
+				return;
+			}
+
 			if(acceleratestage || autoSkip())
 			{
 				acceleratestage = 0;
@@ -344,6 +420,29 @@ class CSH_StatusScreen : DoomStatusScreen
 					 Font.CR_ICE, p);
 		}
 
+		// Fields 21/22: damage the counters prevented.
+		//
+		// Only shown when there is some. The intent chain has to have watched
+		// an attack land before it knows what that attack costs, so on a short
+		// map, or with the chain off, this is legitimately zero - and a row
+		// reading DENIED 0 says nothing except that a feature exists.
+		if(sum.Size() >= 23 && sum[21].ToInt() > 0)
+		{
+			p = Reveal(ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "DAMAGE DENIED",
+					 Count(sum[21].ToInt(), p), Font.CR_SAPPHIRE, p);
+
+			// The single biggest one, which is the story the total cannot
+			// tell: cancelling one cyberdemon rocket is not the same run as
+			// cancelling thirty zombie punches.
+			if(sum[22].ToInt() > 0)
+			{
+				p = Reveal(ROW_STEP);
+				ly = Fig(f, left, colSplit, ly, lh, rowScl, "BIGGEST SAVE",
+						 Count(sum[22].ToInt(), p), Font.CR_SAPPHIRE, p);
+			}
+		}
+
 		// Field 15. Only shown when earned - a FLAWLESS row reading "NO" on
 		// every other map would be noise, not information.
 		if(sum.Size() >= 16 && sum[15].ToInt() != 0)
@@ -417,8 +516,24 @@ class CSH_StatusScreen : DoomStatusScreen
 				  false);
 
 		// The hint only appears once there is something to move on from.
-		PText(f, pageFull ? "PRESS A KEY" : "", right, H - 54 * u,
-			  Font.CR_GRAY, 0.26 * u, false);
+		//
+		// Right-ALIGNED on the right margin, not drawn FROM it. Drawn from it
+		// the string ran off every aspect ratio there is - measured at
+		// 0.26*u scale against the real glyph widths, "PRESS A KEY" overran
+		// by 4px at 2560x1440 and by 45px at 1024x768, because the margin is
+		// clamped to 40*u from the screen edge and the string is wider than
+		// that gap at every size.
+		if(pageFull)
+		{
+			// Names the key, because "a key" stopped being true: the page now
+			// swallows everything except these so the arrows and the wheel can
+			// move it without closing it.
+			String hint = "ENTER OR ESC";
+			double hs = 0.26 * u;
+
+			PText(f, hint, right - f.StringWidth(hint) * hs, H - 54 * u,
+				  Font.CR_GRAY, hs, false);
+		}
 
 		// How long the whole reveal takes. Worked out here rather than up front
 		// because it depends on how many optional rows and cells this map
@@ -472,7 +587,56 @@ class CSH_StatusScreen : DoomStatusScreen
 		double cellH = 150 * u;
 		double artH  = 104 * u;
 
-		int cols = max(1, int((rx - lx) / cellW));
+		// The scrollbar gutter is reserved whether or not a bar is drawn. If
+		// it were taken only when scrollable, adding it could drop a column,
+		// which would add a row, which could make the grid scrollable - a
+		// layout that depends on its own outcome.
+		double barW = 22 * u;
+
+		int cols = max(1, int((rx - lx - barW) / cellW));
+
+		// How many rows of cells fit above the footer. Computed rather than
+		// discovered by drawing one off the bottom and breaking, so the count
+		// is known before anything is drawn and the scroll can be clamped
+		// against it.
+		double gridTop = y;
+		double limit = Screen.GetHeight() - 130 * u;
+		int visRows = max(1, int((limit - gridTop) / cellH));
+
+		// Cells with usable content, which is not rows.Size() - a malformed
+		// entry draws nothing and must not reserve a slot.
+		int cells = 0;
+		for(int i = 0; i < rows.Size(); i++)
+		{
+			if(rows[i].Length() == 0) continue;
+
+			Array<String> q;
+			rows[i].Split(q, ";");
+			if(q.Size() == 3) cells++;
+		}
+
+		int allRows = (cells + cols - 1) / cols;
+
+		// Published for OnEvent, which has no other way to know the shape of
+		// a grid that is laid out at draw time against the real screen.
+		gridMaxScroll = max(0, allRows - visRows);
+		gridScroll = clamp(gridScroll, 0, gridMaxScroll);
+
+		gridCells = cells;
+		gridCols = cols;
+		gridVisRows = visRows;
+		gridCursor = clamp(gridCursor, 0, max(0, cells - 1));
+
+		// The view follows the cursor rather than the other way round, so a
+		// move off the bottom row scrolls instead of stopping.
+		int curRow = gridCursor / cols;
+		if(curRow < gridScroll) gridScroll = curRow;
+		else if(curRow >= gridScroll + visRows) gridScroll = curRow - visRows + 1;
+
+		gridScroll = clamp(gridScroll, 0, gridMaxScroll);
+
+		int firstCell = gridScroll * cols;
+		int lastCell = firstCell + visRows * cols;
 
 		int shown = 0;
 
@@ -484,14 +648,15 @@ class CSH_StatusScreen : DoomStatusScreen
 			rows[i].Split(p, ";");
 			if(p.Size() != 3) continue;
 
-			int col = shown % cols;
-			int row = shown / cols;
+			// Scrolled past, or below the fold. The slot is still consumed so
+			// the grid keeps its shape.
+			if(shown < firstCell || shown >= lastCell) { shown++; continue; }
+
+			int col = (shown - firstCell) % cols;
+			int row = (shown - firstCell) / cols;
 
 			double x = lx + col * cellW;
 			double cellY = y + row * cellH;
-
-			// Never into the footer.
-			if(cellY + cellH > Screen.GetHeight() - 130 * u) break;
 
 			// One slot per cell, on the shorter step - seventeen of these at the
 			// row spacing would make the screen outstay its welcome.
@@ -500,6 +665,11 @@ class CSH_StatusScreen : DoomStatusScreen
 
 			double midX = x + cellW * 0.5;
 			double baseY = cellY + artH;
+
+			// The cursor, under the art so it frames rather than covers.
+			if(gridCursorShown && shown == gridCursor)
+				CursorBox(x + 3 * u, cellY - 2 * u,
+						  cellW - 6 * u, cellH - 8 * u, u, LabelAlpha(cp));
 
 			TextureID tex = p[0].Length() > 0
 						  ? TexMan.CheckForTexture(p[0], TexMan.Type_Any)
@@ -529,8 +699,19 @@ class CSH_StatusScreen : DoomStatusScreen
 			{
 				// No usable sprite - PB spawners and anything whose spawn
 				// frame is TNT1A0. The name is the fallback, not the plan.
+				//
+				// Shrunk to the cell, because a name is not bounded by one.
+				// CSH_ScoreHandler caps a tag at 18 characters, and 18 of the
+				// widest glyphs measure 1.11x the cell at every scale, so a
+				// fixed size put FRESH HORRORSPAWN through its neighbours.
+				double ns = 0.22 * u;
+				double fit = cellW * 0.92;
+				double nw = f.StringWidth(p[1]) * ns;
+
+				if(nw > fit && nw > 0) ns *= fit / nw;
+
 				PText(f, p[1], midX, baseY - artH * 0.5, Font.CR_DARKGRAY,
-					  0.22 * u, true, LabelAlpha(cp));
+					  ns, true, LabelAlpha(cp));
 			}
 
 			PText(f, "X" .. Count(p[2].ToInt(), cp), midX, baseY + 8 * u,
@@ -538,6 +719,213 @@ class CSH_StatusScreen : DoomStatusScreen
 
 			shown++;
 		}
+
+		// A grid that runs past the fold has to SAY so. A cut grid is
+		// otherwise indistinguishable from the end of the list - the same
+		// mistake the OTHERS cell exists to avoid.
+		if(gridMaxScroll > 0)
+			DrawScrollBar(f, rx - barW, gridTop, visRows * cellH, u,
+						  firstCell, min(lastCell, cells), cells);
+	}
+
+	// The affordance: a track with a thumb, a caret at each end that has
+	// somewhere to go, the range in words, and the keys that move it.
+	//
+	// The thumb is the part that says "scrollable" without being read - its
+	// length is the fraction visible and its position is where you are. The
+	// carets say which directions are live. The text says how, because
+	// nothing else on this screen has ever taken input and a player has no
+	// reason to try.
+	private void DrawScrollBar(Font f, double bx, double by, double h,
+							   double u, int first, int last, int cells)
+	{
+		double w = max(3.0, 5 * u);
+		double cx = bx + 11 * u;
+
+		// Carets sit outside the track, so the track length still maps
+		// linearly to the scroll range.
+		double caret = 20 * u;
+		double trackY = by + caret + 4 * u;
+		double trackH = max(caret, h - (caret + 4 * u) * 2);
+
+		Screen.Dim(Color(150, 150, 160), 0.22,
+				   int(cx - w * 0.5), int(trackY), max(1, int(w)),
+				   max(1, int(trackH)));
+
+		// Thumb length is the visible fraction, floored so it stays grabbable
+		// to the eye on a very long list.
+		int span = last - first;
+		double frac = cells > 0 ? double(span) / cells : 1.0;
+		double thumbH = clamp(trackH * frac, 14 * u, trackH);
+
+		double t = gridMaxScroll > 0 ? double(gridScroll) / gridMaxScroll : 0.0;
+		double thumbY = trackY + (trackH - thumbH) * t;
+
+		Screen.Dim(Color(230, 230, 240), 0.85,
+				   int(cx - w * 0.5), int(thumbY), max(1, int(w)),
+				   max(1, int(thumbH)));
+
+		Caret(cx, by + caret * 0.5, caret, "Graphics/cshicon/csh_caretup.png",
+			  gridScroll > 0);
+		Caret(cx, by + h - caret * 0.5, caret,
+			  "Graphics/cshicon/csh_caretdn.png", gridScroll < gridMaxScroll);
+
+		// Where you are, and how to move. Under the bar rather than beside it
+		// - there is no room beside it, and this is the one place on the page
+		// a player has to be told something rather than shown it.
+		String range = String.Format("%d-%d OF %d", first + 1, last, cells);
+
+		PText(f, range, cx - f.StringWidth(range) * 0.22 * u * 0.5,
+			  by + h + 2 * u, Font.CR_GRAY, 0.22 * u, false);
+
+		String keys = "WHEEL OR ARROWS";
+
+		PText(f, keys, cx - f.StringWidth(keys) * 0.20 * u,
+			  by + h + 2 * u + f.GetHeight() * 0.22 * u + 3 * u,
+			  Font.CR_DARKGRAY, 0.20 * u, false);
+	}
+
+	// The selected cell. Four edges rather than a filled panel, because the
+	// cell is a sprite on a dark page and a fill behind it would either hide
+	// the sprite or read as a second background.
+	//
+	// Screen.Dim takes rectangles only, so the box is four of them. It pulses
+	// so it reads as a cursor rather than as a property of that monster.
+	private void CursorBox(double x, double y, double w, double h, double u,
+						   double alpha)
+	{
+		if(alpha <= 0.01 || w <= 0 || h <= 0) return;
+
+		double t = 0.72 + 0.28 * sin(pageTic * 9.0);
+		double a = clamp(alpha, 0.0, 1.0) * t;
+
+		int th = max(2, int(3 * u));
+		Color c = Color(255, 54, 54);
+
+		int ix = int(x), iy = int(y), iw = max(1, int(w)), ih = max(1, int(h));
+
+		Screen.Dim(c, a, ix, iy, iw, th);					// top
+		Screen.Dim(c, a, ix, iy + ih - th, iw, th);			// bottom
+		Screen.Dim(c, a, ix, iy, th, ih);					// left
+		Screen.Dim(c, a, ix + iw - th, iy, th, ih);			// right
+	}
+
+	private static void Caret(double cx, double cy, double size, String tex,
+							  bool live)
+	{
+		TextureID t = TexMan.CheckForTexture(tex, TexMan.Type_Any);
+		if(!t.IsValid()) return;
+
+		Screen.DrawTexture(t, false, cx, cy,
+						   DTA_DestWidth, int(size),
+						   DTA_DestHeight, int(size),
+						   DTA_CenterOffset, 1,
+						   DTA_KeepRatio, true,
+						   DTA_Alpha, live ? 1.0 : 0.22);
+	}
+
+	// What the results page does with input.
+	//
+	// The base class turns EVERY Type_KeyDown into "advance the intermission"
+	// (statscreen.zs:798-805), and ScreenJobResponder feeds it everything
+	// (screenjob.cpp:200-230) - including both mouse wheel directions and
+	// every mouse button, which arrive as KeyDown and not as Type_Mouse. That
+	// is why the card was being dismissed by a nudge of the mouse, and why it
+	// could not be navigated: the keys meant to move it closed it instead.
+	//
+	// So the page claims input rather than filtering it. While it is open,
+	// ONLY the keys below dismiss it, and only after the grace period.
+	// Everything else is swallowed. The console and screenshot bindings are
+	// unaffected - ScreenJobResponder handles those before this is reached
+	// (screenjob.cpp:202-215).
+	override bool OnEvent(InputEvent evt)
+	{
+		if(cshPage != PAGE_OPEN) return super.OnEvent(evt);
+		if(evt.type != InputEvent.Type_KeyDown) return super.OnEvent(evt);
+
+		int dx = 0, dy = 0;
+		int jump = 0;			// -1 to the first cell, 1 to the last
+
+		switch(evt.KeyScan)
+		{
+			case InputEvent.Key_LeftArrow:  dx = -1; break;
+			case InputEvent.Key_RightArrow: dx =  1; break;
+
+			case InputEvent.Key_UpArrow:    dy = -1; break;
+			case InputEvent.Key_DownArrow:  dy =  1; break;
+
+			case InputEvent.Key_PgUp:       dy = -max(1, gridVisRows); break;
+			case InputEvent.Key_PgDn:       dy =  max(1, gridVisRows); break;
+
+			case InputEvent.Key_Home:       jump = -1; break;
+			case InputEvent.Key_End:        jump =  1; break;
+
+			// The wheel moves the VIEW, not the cursor - that is what a wheel
+			// does everywhere else, and it keeps working before the player
+			// has touched the keyboard at all.
+			case InputEvent.Key_MWheelUp:   return ScrollView(-1);
+			case InputEvent.Key_MWheelDown: return ScrollView(1);
+
+			// The only ways out.
+			case InputEvent.Key_Enter:
+			case InputEvent.Key_Space:
+			case InputEvent.Key_Escape:
+			case InputEvent.Key_Mouse1:
+			case InputEvent.Key_Mouse2:
+			case InputEvent.Key_Pad_A:
+			case InputEvent.Key_Pad_Start:
+				if(!CanDismiss()) return true;
+				return super.OnEvent(evt);
+		}
+
+		if(dx == 0 && dy == 0 && jump == 0)
+			return true;		// swallowed: not a dismissal, not a move
+
+		if(!pageFull || gridCells <= 0) return true;
+
+		int was = gridCursor;
+
+		if(jump != 0) gridCursor = jump < 0 ? 0 : gridCells - 1;
+		else if(dx != 0) gridCursor += dx;
+		else gridCursor += dy * max(1, gridCols);
+
+		gridCursor = clamp(gridCursor, 0, gridCells - 1);
+
+		// Shown from the first move, never before - see the field comment.
+		gridCursorShown = true;
+
+		if(gridCursor != was) PlaySound("intermission/tick");
+
+		return true;
+	}
+
+	// Move the view without moving the cursor, and drag the cursor along only
+	// if it would otherwise leave the screen - so the wheel never silently
+	// changes what is selected while it is still in sight.
+	private bool ScrollView(int step)
+	{
+		if(!pageFull || gridMaxScroll <= 0) return true;
+
+		int was = gridScroll;
+		gridScroll = clamp(gridScroll + step, 0, gridMaxScroll);
+
+		if(gridScroll == was) return true;
+
+		if(gridCursorShown && gridCols > 0)
+		{
+			int row = gridCursor / gridCols;
+
+			if(row < gridScroll)
+				gridCursor = gridScroll * gridCols + (gridCursor % gridCols);
+			else if(row >= gridScroll + gridVisRows)
+				gridCursor = (gridScroll + gridVisRows - 1) * gridCols
+						   + (gridCursor % gridCols);
+
+			gridCursor = clamp(gridCursor, 0, max(0, gridCells - 1));
+		}
+
+		PlaySound("intermission/tick");
+		return true;
 	}
 
 	// ------------------------------------------------------ damage sources

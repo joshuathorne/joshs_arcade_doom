@@ -36,6 +36,14 @@ class csh_Brain : inventory
 	int		finisherTic;
 	Actor	finisherBy;
 
+	// ------------------------------------------------------ results portrait
+	// The texture this monster was actually drawing while it was alive, for
+	// the results grid. Captured here because nothing else can be trusted to
+	// produce one: a state walk has to infer which branch of a dispatch chain
+	// a monster would have taken, and on this stack it is sometimes wrong.
+	// A rendered frame is not an inference. See CSH_TallyArt.
+	String	artSprite;
+
 	// Written from the event handler, so it goes through a method rather than
 	// reaching into the array from outside.
 	void AddElemDamage(int e, int amount)
@@ -69,6 +77,7 @@ class csh_Brain : inventory
 	override void AttachToOwner(Actor other)
 	{
 		super.AttachToOwner(other);
+		lastCounterTic = -1;
 		finisherKind = CSH_FIN_NONE;
 		srcIndex = -1;
 	}
@@ -79,7 +88,15 @@ class csh_Brain : inventory
 	{
 		super.DoEffect();
 
-		if(!owner || !csh_elem_enabled) return;
+		if(!owner) return;
+
+		// Once per monster, on whichever tic first finds it drawing a real
+		// frame. The first tics are usually a zero-tic TNT1 dispatch, so this
+		// keeps asking until one answers rather than giving up on tic one.
+		if(artSprite.Length() == 0 && csh_tally_page != 0)
+			artSprite = CSH_TallyArt.FromLive(owner);
+
+		if(!csh_elem_enabled) return;
 
 		if(++decayTick < max(1, csh_elem_decay)) return;
 		decayTick = 0;
@@ -234,7 +251,15 @@ class csh_Brain : inventory
 		// the others - a critical headshot was worth exactly a headshot.
 		// States are collected into a bitmask and the multipliers accumulate.
 		int shotFlags = 0;
-		double mult = 1.0;
+		// Bonuses are SUMMED, not multiplied, and composed by a curve at the
+		// bottom of this function. Multiplying them compounded: measured over the
+		// nine bonuses at their defaults, two of them reached 40x and all nine
+		// reached 911x against a 12x clamp, so the clamp was the balance and the
+		// sliders mostly were not. See AUDIT-SCALING.md.
+		//
+		// Each site adds `factor - 1`, so a factor of 1.0 contributes nothing and
+		// the numbers keep the meaning they are tuned with.
+		double bonus = 0.0;
 
 		let sc = CSH_ScoreHandler.Get();
 		int pnum = source.PlayerNumber();
@@ -262,53 +287,60 @@ class csh_Brain : inventory
 		}
 
 		// ------------------------------------------------- critical / counter
-		// Landing a hit inside a monster's attack windup staggers it. This is
-		// the stock "critical", which is really a counter mechanic.
-		if(csh_critical_enabled)
+		// The counter system owns detection, the window, PERFECT and the stun.
+		// This reads its published VERDICT and scores it. Nothing here decides
+		// what a counter IS, which is the entire point of the split - a copy of
+		// that decision living in two mods is a copy that drifts.
+		//
+		//   args[0]  0 not counterable, 1 counterable, 2 counterable + perfect
+		//   args[1]  what the attack it cancelled would have cost
+		//
+		// The damage multiplier is gone from here entirely. The counter system
+		// applies its own; csh_counter_amp AUGMENTS that and defaults to 1.0, so
+		// an existing config's csh_critical_factor is not multiplied twice.
+		int verdict, denied;
+		[verdict, denied] = CounterVerdict(monster);
+
+		// One counter per tic. A shotgun lands several hitscans in the same tic
+		// and the verdict does not change until the owner's next DoEffect, so
+		// without this every pellet scores the same counter. The old code got
+		// this for free from isStunned flipping inside the hit - that state now
+		// belongs to the counter system and is not ours to read.
+		if(verdict > 0 && lastCounterTic != level.maptime)
 		{
-			let info = csh_critController(monster.FindInventory("csh_critController"));
-			if(csh_critical_anticheese) monster.GiveInventory("csh_CriticalDelayer", 1);
+			lastCounterTic = level.maptime;
 
-			if(info && !info.isStunned && info.canStun &&
-			   monster.CountInv("csh_CriticalDelayer") <= 2)
+			bool perfect = (verdict == 2);
+
+			shotFlags |= CSH_CRITICAL;
+			bonus += csh_counter_amp - 1.0;
+
+			if(perfect)
 			{
-				bool perfect = csh_perfect_enabled && info.IsPerfectWindow();
-
-				info.initStun(perfect);
-
-				// initStun pushes the owner into a new state, which can destroy
-				// it outright - this guard is the 1.2 revenant crash fix and
-				// must stay.
-				if(!owner) return;
-
-				monster.GiveInventory("csh_JustStunned", 1);
-
-				shotFlags |= CSH_CRITICAL;
-				mult *= csh_critical_factor;
-
-				if(perfect)
-				{
-					shotFlags |= CSH_PERFECT;
-					mult *= csh_perfect_bonus;
-				}
-
-				// Here rather than at the callout: this is the branch that
-				// actually staggered the monster.
-				if(sc && pnum >= 0) sc.RewardCounter(pnum, perfect);
-
-				if(csh_critical_effect)
-				{
-					vector3 offs = (0, 0, monster.height * 0.5);
-					PlayVisualEffect(csh_critical_effect,
-									 level.vec3offset(monster.pos, offs));
-				}
-
-				// Brackets on the monster itself. The callout is deliberately
-				// scattered away from the crosshair, so without this nothing
-				// on screen says which monster the counter landed on.
-				if(csh_mark_enabled)
-					CSH_Feedback.CounterMark(source, monster, perfect);
+				shotFlags |= CSH_PERFECT;
+				bonus += csh_counter_amp_perfect - 1.0;
 			}
+
+			// Here rather than at the callout: this is the branch that actually
+			// staggered the monster.
+			if(sc && pnum >= 0)
+			{
+				sc.RewardCounter(pnum, perfect);
+				sc.NoteDenied(pnum, denied);
+			}
+
+			if(csh_critical_effect)
+			{
+				vector3 offs = (0, 0, monster.height * 0.5);
+				PlayVisualEffect(csh_critical_effect,
+								 level.vec3offset(monster.pos, offs));
+			}
+
+			// Brackets on the monster itself. The callout is deliberately
+			// scattered away from the crosshair, so without this nothing on
+			// screen says which monster the counter landed on.
+			if(csh_mark_enabled)
+				CSH_Feedback.CounterMark(source, monster, perfect);
 		}
 
 		// ------------------------------------------------------- stylish melee
@@ -440,7 +472,7 @@ class csh_Brain : inventory
 			monster.GiveInventory("csh_JustAttacked", 1);
 
 			shotFlags |= CSH_HEADSHOT;
-			mult *= factor;
+			bonus += factor - 1.0;
 
 			if(csh_headshot_effect)
 			{
@@ -481,7 +513,7 @@ class csh_Brain : inventory
 				if(melee && facing < backstab_threshold && behind > 90.0)
 				{
 					shotFlags |= CSH_BACKSTAB;
-					mult *= csh_backstab_factor;
+					bonus += csh_backstab_factor - 1.0;
 					monster.GiveInventory("csh_JustAttacked", 1);
 
 					if(csh_backstab_effect)
@@ -498,20 +530,25 @@ class csh_Brain : inventory
 		if(csh_airshot_enabled && hit.airborne)
 		{
 			shotFlags |= CSH_AIRSHOT;
-			mult *= csh_airshot_factor;
+			bonus += csh_airshot_factor - 1.0;
 		}
+
+		// Magnified: a scope, or down the sights. Independent of range, so a
+		// scoped point-blank shot is both - scoring awards every state a shot
+		// matched even though the callout announces only the loudest.
+		shotFlags |= CSH_ShotStates.MagTier(source);
 
 		if(csh_range_enabled)
 		{
 			if(hit.dist <= csh_pointblank_range)
 			{
 				shotFlags |= CSH_POINTBLANK;
-				mult *= csh_pointblank_factor;
+				bonus += csh_pointblank_factor - 1.0;
 			}
 			else if(hit.dist >= csh_longshot_range)
 			{
 				shotFlags |= CSH_LONGSHOT;
-				mult *= csh_longshot_factor;
+				bonus += csh_longshot_factor - 1.0;
 			}
 		}
 
@@ -585,7 +622,40 @@ class csh_Brain : inventory
 		// ------------------------------------------------------------- compose
 		if(!shotFlags) return;
 
-		double capped = min(mult, max(1.0, csh_damage_maxmult));
+		// The cap is an ASYMPTOTE, not a wall. mult approaches
+		// csh_damage_maxmult and never reaches it, so no stack of bonuses -
+		// present or added later - can run off the chart, and every bonus still
+		// moves the figure, so no slider is ever dead.
+		//
+		// csh_damage_curve is how fast bonuses stop mattering. Lower is harsher.
+		// At 9.0 a lone heavy headshot lands on 4.12x against the 4.00x the old
+		// model gave it, so ordinary shots are unchanged and only the pile-ons
+		// are reined in.
+		// Recorded before the curve flattens it, so the readout shows what the
+		// curve is being FED rather than what it produced.
+		if(sc) sc.NoteBonus(bonus);
+
+		// What PB had already done to this same hit, recorded next to our own
+		// share so a readout can show both.
+		//
+		// `damage` here is PB's OUTPUT, not the weapon's base - PB's
+		// locational pass ran before this and replaced the damage type with
+		// the zone it chose, which is how csh_PBScale knows where the hit
+		// landed. Nothing here changes the damage: this is measurement of a
+		// factor that was already applied, which is the whole point of the
+		// arcade layer surfacing data that is already there rather than
+		// adding more of its own.
+		if(sc)
+		{
+			let pbs = csh_PBScale.Get();
+
+			if(pbs)
+				sc.NotePBShare(pbs.PBShare(monster, damageType));
+		}
+
+		double cap = max(1.0, csh_damage_maxmult);
+		double capped = 1.0 + (cap - 1.0) *
+						(1.0 - exp(-max(0.0, bonus) / max(0.1, csh_damage_curve)));
 		int finalDmg = max(1, int(round(damage * capped)));
 
 		// Overkill is judged against the damage we are actually about to deal.
@@ -662,301 +732,33 @@ class csh_Brain : inventory
 		AnnounceSound(source, topState);
 		CSH_Feedback.Announce(source, monster, topState, capped, points);
 	}
+
+	// The counter system's published verdict, and what the cancelled attack
+	// would have cost. (0, 0) when that mod is not loaded.
+	//
+	// Resolved by NAME, never by a cast. Naming csh_critController as a type
+	// resolves it at COMPILE time and would refuse to load this mod without the
+	// counter system - the same trap FindInventory("LiteralName") sets. args[]
+	// is a plain native int array on Actor, so the Inventory pointer
+	// FindInventory returns reaches it with no cast at all.
+	private int, int CounterVerdict(Actor monster)
+	{
+		if(!monster) return 0, 0;
+
+		Name n = 'csh_critController';
+		let c = (class<Inventory>)(n);
+		if(!c) return 0, 0;
+
+		let inv = monster.FindInventory(c);
+		if(!inv) return 0, 0;
+
+		return inv.args[0], inv.args[1];
+	}
+
+	// Last tic a counter was scored on this monster. -1, not 0: maptime 0 is a
+	// real tic, and a field that defaults to a meaningful value is this tree's
+	// standing bug.
+	int lastCounterTic;
+
 }
 
-class csh_critController : inventory
-{
-	int stunTime;
-	int maxTime;
-
-	// Windup tell. cueOn says the cue is up; wasBright remembers whether the
-	// monster was already fullbright, because the flag has to go back exactly
-	// as it was - leaving a monster permanently lit is the same class of bug as
-	// leaving one permanently slow.
-	bool cueOn;
-	bool wasBright;
-	bool litByCue;	// did StartCue set bBRIGHT, or was it already on?
-	int windowOpened;	// owner age when the attack window opened
-	State lastState;	// for spotting the tic an attack begins
-	bool wasAttacking;	// previous tic's MF_JUSTATTACKED, for the same
-	State missileEntry;	// first frame under Missile: that holds for a tic
-	State meleeEntry;	// and the same under Melee:
-	bool entriesResolved;
-	bool inAction;
-	bool canStun;
-	bool isStunned;
-
-	override void ModifyDamage(int damage, Name damageType, out int newdamage, bool passive, Actor inflictor, Actor source, int flags)
-	{
-		if(passive && isStunned)
-		{
-			double a;
-			a = max(1, ApplyDamageFactors(GetClass(), damageType, damage, int(damage * csh_critical_factor_r)));
-
-			if((owner.CountInv("csh_JustStunned")) || (csh_critical_dontmultiply && owner.CountInv("csh_JustAttacked")))
-				a = damage;
-
-			newDamage = int(a);
-		}
-	}
-
-
-	// The windup split into telegraph, perfect band, and the rest.
-	//
-	// Clamped against each other here rather than at each reader, so a config
-	// with a short window cannot put the band past the end of it - which would
-	// make PERFECT unreachable instead of merely tight.
-	clearscope static int, int, int WindupSplit()
-	{
-		int window = max(2, csh_critical_window);
-		int lead = clamp(csh_perfect_lead, 0, window - 1);
-		int band = clamp(csh_perfect_window, 1, window - lead);
-
-		return window, lead, band;
-	}
-
-	// True inside the perfect band, which opens `lead` tics into the windup
-	// rather than on its first tic. Before the band is an ordinary counter.
-	bool IsPerfectWindow()
-	{
-		if(!owner || !inAction) return false;
-
-		int window, lead, band;
-		[window, lead, band] = WindupSplit();
-
-		int into = owner.GetAge() - windowOpened;
-		bool perfect = (into >= lead && into <= lead + band);
-
-		if(csh_debug_crits)
-			Console.Printf("csh crit: counter %d tics into the windup -> %s",
-						   into, perfect ? "PERFECT" : "normal");
-
-		return perfect;
-	}
-
-	// The first frame at or under a label that holds for a tic.
-	//
-	// Aiming at the label itself misses every attack opening on a zero-tic
-	// frame, which is 89 of PB's 106. State.Tics and State.NextState are
-	// readable (doombase.zs:584-586), so walk the fall-through once per monster
-	// and aim at that.
-	//
-	// Where the opening frame is an A_Jump this finds the branch not taken.
-	// MF_JUSTATTACKED covers the ones that are.
-	private State FirstHeldFrame(State st)
-	{
-		int guard = 0;
-		while(st && st.Tics == 0 && guard < 16)
-		{
-			st = st.NextState;
-			guard++;
-		}
-		return st;
-	}
-
-	// The cue goes up on the first tic of the windup, which is the whole point:
-	// the player needs something to react to before the band opens.
-	void StartCue()
-	{
-		if(cueOn || !owner || !csh_windup_cue) return;
-
-		cueOn = true;
-
-		// param is the pulse period in seconds for PulseLight - the engine
-		// multiplies it by TICRATE (a_dynlight.cpp:911). Fast, so it reads as
-		// an alarm rather than as ambience.
-		if(csh_windup_light)
-		{
-			int r = clamp(csh_windup_lightsize, 16, 512);
-
-			owner.A_AttachLight('csh_windup', DynamicLight.PulseLight,
-								Color(255, 255, 255), r / 2, r, 0,
-								(0, 0, owner.height * 0.6), 0.18);
-		}
-
-		// Remembered, not assumed: plenty of actors are fullbright already.
-		if(csh_windup_bright)
-		{
-			wasBright = owner.bBRIGHT;
-			owner.bBRIGHT = true;
-			litByCue = true;
-		}
-
-		if(csh_windup_ring) CSH_Feedback.WindupTell(owner);
-	}
-
-	// Every path out of a windup comes through here: the window closing, the
-	// counter landing, and death. A_RemoveLight checks the light exists before
-	// deleting it (a_dynlight.cpp:951-956), so it is safe either way.
-	void EndCue()
-	{
-		if(!cueOn) return;
-
-		cueOn = false;
-
-		if(owner)
-		{
-			owner.A_RemoveLight('csh_windup');
-
-			// Only undo what StartCue actually did. wasBright is written there
-			// ONLY when csh_windup_bright is on, so with that cue off this used
-			// to clear bBRIGHT on monsters that were natively fullbright -
-			// turning one cue off quietly dimmed lost souls for the rest of the
-			// map.
-			if(litByCue)
-			{
-				litByCue = false;
-				if(!wasBright) owner.bBRIGHT = false;
-			}
-		}
-	}
-
-	override void OwnerDied()
-	{
-		EndCue();
-		super.OwnerDied();
-	}
-
-	void initStun(bool perfect = false)
-	{
-		// The counter landed, so the windup tell gives way to the stagger glow.
-		EndCue();
-
-		isStunned = true;
-		stunTime = max(1, csh_critical_stuntime);
-		owner.tics = -1;
-		owner.bNOPAIN = true;
-
-		// A light on the staggered monster, because the stagger itself is
-		// invisible: tics = -1 holds it on one frame, so the monster you
-		// countered is the only thing on screen that does not move.
-		//
-		// Attached here rather than from the hit path so the glow and the stun
-		// are the same window by construction - endStun is the only way out of
-		// this state, including the death path in doEffect, so the light
-		// cannot outlive the stagger. Before the SetState below, which can
-		// destroy the owner outright.
-		//
-		// param is the pulse period in seconds: the engine multiplies it by
-		// TICRATE for PulseLight (a_dynlight.cpp:911).
-		if(csh_mark_glow)
-		{
-			int r = clamp(csh_mark_glowsize, 16, 512);
-
-			owner.A_AttachLight('csh_counter', DynamicLight.PulseLight,
-								perfect ? Color(255, 196, 64)
-										: Color(220, 232, 255),
-								r / 2, r, 0,
-								(0, 0, owner.height * 0.5), 0.4);
-		}
-
-		// Project Brutality defines a purpose-built Pain.Stun on its monsters;
-		// prefer it over the generic Pain state where it exists, so a stagger
-		// reads as a stagger instead of as an ordinary flinch.
-		State st = owner.FindState("Pain.Stun");
-		if(!st) st = owner.FindState("Pain");
-		if(!st) st = owner.FindState("Spawn");
-
-		if(st) owner.SetState(st);
-	}
-
-	void endStun()
-	{
-		isStunned = false;
-		stunTime = 0;
-		owner.tics = 1;
-		owner.bNOPAIN = owner.default.bNOPAIN;
-
-		// Unconditional: A_RemoveLight checks the light exists before it
-		// deletes it (a_dynlight.cpp:951-956), so this is safe whether one
-		// was ever attached or the cvar was turned off mid-stagger.
-		owner.A_RemoveLight('csh_counter');
-	}
-
-	override void doEffect()
-	{
-		super.doEffect();
-
-		if(!owner) return;
-
-		if(owner.health < 1)
-		{
-			// isStunned as well as stunTime. stunTime hits 0 on a tic that
-			// returns early, so a monster killed on the very next tic would
-			// reach here stunned with nothing left to count - and the counter
-			// light would sit on the corpse for the rest of the map.
-			if(stunTime || isStunned) endStun();
-			EndCue();
-			return;
-		}
-		if(stunTime)
-		{
-			owner.tics = -1;
-			stuntime--;
-			return;
-		}
-
-		if(!stunTime && isStunned) endStun();
-		if(inAction && canStun && owner.getAge() > maxTime) canStun = false;
-
-		// Spot the tic an attack begins. Two signals, because the state test
-		// alone barely works.
-		//
-		// SetState loops `while (tics == 0)` (p_mobj.cpp:533-616) and an A_Jump
-		// return sets `tics = 0; continue;` (p_mobj.cpp:609), so a zero-tic
-		// entry frame is gone before the next tic and polling curState cannot
-		// see it. 89 of PB's 106 attack entries are zero-tic, so this caught 17.
-		//
-		// MF_JUSTATTACKED is a flag, not a state, so neither problem applies.
-		// The engine sets it as it commits to a missile attack (p_enemy.cpp:2658)
-		// and clears it when the monster goes back to chasing (p_enemy.cpp:2533),
-		// so it holds for the whole windup.
-		//
-		// Melee gets no such flag - p_enemy.cpp:2642 is a bare SetState - hence
-		// keeping the state test too. A melee-only monster with a zero-tic Melee
-		// frame still opens no window. Nothing to hook.
-		if(!entriesResolved)
-		{
-			entriesResolved = true;
-			missileEntry = FirstHeldFrame(owner.MissileState);
-			meleeEntry = FirstHeldFrame(owner.MeleeState);
-		}
-
-		bool attacking = owner.bJustAttacked;
-		bool began = (attacking && !wasAttacking);
-		wasAttacking = attacking;
-
-		State cur = owner.curState;
-
-		if(cur != lastState)
-		{
-			lastState = cur;
-
-			if(cur && (cur == owner.MissileState || cur == owner.MeleeState ||
-					   cur == missileEntry || cur == meleeEntry))
-				began = true;
-		}
-
-		if(began)
-		{
-			inAction = true;
-			canStun = true;
-			windowOpened = owner.GetAge();
-			maxTime = owner.GetAge() + max(1, csh_critical_window);
-
-			StartCue();
-
-			if(csh_debug_crits)
-				Console.Printf("csh crit: %s began an attack (age %d, via %s)",
-							   owner.GetClassName(), owner.GetAge(),
-							   attacking ? "flag" : "state");
-		}
-
-		if(inAction && owner.GetAge() > maxTime)
-		{
-			canStun = false;
-			inAction = false;
-			EndCue();
-		}
-	}
-}

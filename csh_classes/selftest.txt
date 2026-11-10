@@ -50,6 +50,12 @@ class CSH_Diagnostics
 		int wZero = 0;	// zero-duration entry - needs the fall-through or flag
 		int wNone = 0;	// no Missile and no Melee label at all
 
+		// PB's share, per monster class, for a head hit.
+		let pbs = csh_PBScale.Get();
+		int pbScaled = 0;	// PB does scale a headshot on this class
+		int pbFlat = 0;		// PB applies 1.0 - or the table did not resolve
+		double pbSum = 0, pbWorst = 0;
+
 		ThinkerIterator it = ThinkerIterator.Create("Actor");
 		Actor mo;
 
@@ -72,6 +78,26 @@ class CSH_Diagnostics
 			if(bucket == 0) wNone++;
 			else if(bucket == 1) wHeld++;
 			else wZero++;
+
+			// PB's own head multiplier for this monster, composed from the
+			// tabled zone multiplier and the factor read live. Checked here
+			// because the damage path only runs when the player shoots, so a
+			// compile proves nothing about whether the lookup resolves.
+			if(pbs)
+			{
+				double share = pbs.PBShare(mo, 'Head');
+
+				if(share > 1.0)
+				{
+					pbScaled++;
+					pbSum += share;
+					pbWorst = max(pbWorst, share);
+				}
+				else
+				{
+					pbFlat++;
+				}
+			}
 		}
 
 		double parScale = sc.ParScale();
@@ -89,6 +115,15 @@ class CSH_Diagnostics
 		// Two mapsets should print different keys for the same map name. They
 		// used to print the same one and shared a record.
 		String keyLine = String.Format("key %s", CSH_ScoreHandler.MapKey());
+
+		// If this line reads scaled=0 on a map full of PB monsters, the
+		// corpus did not load or the zone lookup is not resolving, and every
+		// multiplier the mod shows is only its own share again.
+		String outPB = String.Format(
+			"pbscale head scaled=%d flat=%d mean=%.2f worst=%.2f %s",
+			pbScaled, pbFlat,
+			pbScaled > 0 ? pbSum / pbScaled : 1.0, pbWorst,
+			pbs ? "handler=y" : "handler=NO");
 
 		String out3 = String.Format(
 			"stack pb=%s gk=%s flame=%s ice=%s",
@@ -158,7 +193,8 @@ class CSH_Diagnostics
 			Present("DamNum") ? "y" : "n", dmgcol);
 
 		String all = keyLine .. " // " .. out1 .. " // " .. out2 .. " // "
-					 .. out3 .. " // " .. out4 .. " // " .. out5;
+					 .. out3 .. " // " .. out4 .. " // " .. out5
+					 .. " // " .. outPB;
 
 		// Set, not flushed: the engine writes the config on a normal exit, the
 		// same way War Trophies persists everything it stores.
@@ -172,7 +208,92 @@ class CSH_Diagnostics
 		Console.Printf("  %s", out3);
 		Console.Printf("  %s", out4);
 		Console.Printf("  %s", out5);
+		Console.Printf("  %s", outPB);
 		Console.Printf("  written to csh_selftest_result");
+	}
+
+	// ------------------------------------------------- results-grid coverage
+	// Every monster class in the loaded stack, against the portrait resolver.
+	//
+	// The grid falls back to the monster's NAME when no sprite resolves, and
+	// a name is three times the width of its cell - so coverage is a layout
+	// problem as much as an art one. This counts it instead of eyeballing a
+	// results screen and hoping the gaps show up again.
+	//
+	// Reports the narrow search (Spawn only, then + See - what the mod did
+	// before) beside the wide one, so the value of each extra chain is a
+	// number. csh_debug_tallyart 2 also lists what still fails.
+	play static void SweepArt()
+	{
+		if(csh_debug_tallyart <= 0) return;
+
+		int total = 0;
+		int s0 = 0, s1 = 0, s2 = 0, s4 = 0;
+		int lost = 0;
+
+		String missing = "";
+		int missingShown = 0;
+
+		String broken = "";
+		int brokenShown = 0;
+
+		for(int i = 0; i < AllActorClasses.Size(); i++)
+		{
+			class<Actor> c = AllActorClasses[i];
+			let def = GetDefaultByType(c);
+			if(!def || !def.bISMONSTER || !def.bCOUNTKILL) continue;
+
+			total++;
+
+			if(CSH_TallyArt.FromClass(c, 0).Length() > 0) s0++;
+			if(CSH_TallyArt.FromClass(c, 1).Length() > 0) s1++;
+			if(CSH_TallyArt.FromClass(c, 2).Length() > 0) s2++;
+
+			String art = CSH_TallyArt.FromClass(c, 4);
+
+			if(art.Length() == 0)
+			{
+				if(missingShown < 40)
+				{
+					if(missing.Length() > 0) missing = missing .. " ";
+					missing = missing .. c.GetClassName();
+					missingShown++;
+				}
+
+				continue;
+			}
+
+			s4++;
+
+			// The half the resolver cannot see. The grid does not draw a
+			// TextureID, it draws the NAME through a fresh lookup, and a name
+			// that TexMan.GetName produced is not guaranteed to come back
+			// through CheckForTexture. A class that fails here resolves art
+			// and still falls back to text on the results screen.
+			if(!TexMan.CheckForTexture(art, TexMan.Type_Any).IsValid())
+			{
+				lost++;
+
+				if(brokenShown < 24)
+				{
+					if(broken.Length() > 0) broken = broken .. " ";
+					broken = broken .. c.GetClassName() .. "=" .. art;
+					brokenShown++;
+				}
+			}
+		}
+
+		Console.Printf("\cjarcade tally art\c-");
+		Console.Printf("  countkill classes=%d", total);
+		Console.Printf("  resolved frame=%d spawn=%d see=%d all=%d",
+					   s0, s1, s2, s4);
+		Console.Printf("  unresolved=%d lookup-fails=%d", total - s4, lost);
+
+		if(csh_debug_tallyart >= 2 && missing.Length() > 0)
+			Console.Printf("  no art: %s", missing);
+
+		if(csh_debug_tallyart >= 2 && broken.Length() > 0)
+			Console.Printf("  art lost at lookup: %s", broken);
 	}
 
 	// 0 = no Missile or Melee label, 1 = entry frame holds for a tic,

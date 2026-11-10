@@ -1,0 +1,366 @@
+# PB scaling corpus - GENERATED, do not edit.
+#   Addons/CUSTOM/intent_sim/build_corpus.py
+#
+# Normalised: distinct tuples live in @zoneset / @posset and classes
+# reference them by id, so no value is written twice.
+#
+# DamageFactors are NOT here: read them live with
+#   victim.ApplyDamageFactor(type, 1000) / 1000.0
+# See @runtime. 17 of 17 live readings matched the parse.
+#
+# Read @name first: it maps each number to PB's own identifier and the
+# line that declares it. Read @quirk before calibrating anything.
+#
+# A class absent from @class is NOT a PB_Monster and uses the
+# fallback.* values in @const (MathNMixins.zsc:467-472).
+#
+# final = base * zoneMult(TABLED) * damageFactor(LIVE)
+#         * penDecay**n * pierce**(t-1)
+#
+@meta
+meta|packs|4
+meta|classes_parsed|8084
+meta|class_rows|193
+meta|pb_monsters|193
+meta|zonesets|4
+meta|possets|5
+meta|names|19
+meta|consts|14
+meta|quirks|10
+meta|stack|4
+meta|player_factors|37
+meta|sha256_16|f9608798fcb5e988
+meta|pack|project_brutality-PB_Staging-11-1-26.pk3
+meta|pack|Monster-Pack-LOAD-BEFORE-GK-06-Oct-26.pk3
+meta|pack|GK_PB_Staging-11-1-26.pk3
+meta|pack|Monster-Pack-GK-Patch-LOAD-AFTER-GK-06-Oct-26.pk3
+@name
+# id|pb_identifier|kind|applies_to|declared_at
+name|zone.head|dmgHeadMult|multiplier|damage to the head zone|PBMonster.zsc:67, property MonDMGMult
+name|zone.torso|dmgTorsoMult|multiplier|damage to the torso zone|PBMonster.zsc:68, property MonDMGMult
+name|zone.arm|dmgArmMult|multiplier|damage to an arm|PBMonster.zsc:69, property MonDMGMult
+name|zone.lowtorso|dmgLowTorsoMult|multiplier|damage to the low torso|PBMonster.zsc:70, property MonDMGMult
+name|zone.dick|dmgDickMult|multiplier|damage to the groin|PBMonster.zsc:71, property MonDMGMult
+name|zone.leg|dmgLegMult|multiplier|damage to a leg|PBMonster.zsc:72, property MonDMGMult
+name|pos.head|posHeadHB|fraction|height above which a hit is a head|PBMonster.zsc:76, property MonPosHB
+name|pos.torso|posTorsoHB|fraction|height above which a hit is upper body|PBMonster.zsc:77, property MonPosHB
+name|pos.dick|posDickHB|fraction|lower bound of the groin band|PBMonster.zsc:78, property MonPosHB
+name|pos.leg|posLegHB|fraction|height below which a hit is lower body|PBMonster.zsc:79, property MonPosHB
+name|ignore.head|ignoreHeadDamage|flag|head hits take NO multiplier and stay unlabelled|PBMonster.zsc:92
+name|ignore.arm|ignoreArmDamage|flag|arm hits are not recognised|PBMonster.zsc:91
+name|ignore.dick|ignoreDickDamage|flag|groin hits are not recognised|PBMonster.zsc:93
+name|ignore.leg|ignoreLegDamage|flag|leg hits are not recognised|PBMonster.zsc:94
+name|factor.zone|DamageFactor|multiplier|applied AFTER the zone multiplier, keyed on the zone NAME|MathNMixins.zsc:513, via GetModifiedDamage
+name|head.size|HeadSizeMultiplier|divisor|divides posHeadHB, so a larger value WIDENS the head band|BulletProjectile.zsc:523
+name|pen.decay|truedamage|multiplier|a penetrating bullet keeps this share of its damage per body passed|BulletProjectile.zsc:170
+name|pierce.bonus|dmg|multiplier|damage gained per additional enemy hit by one hitscan call|BulletPuffs.txt:448
+name|deal.mult|DamageMultiply|multiplier|scales damage an actor DEALS; stock GZDoom, unused by PB/MP/GK but set by mk-champions in this stack|uzdoom actor.zs:339,527
+@zoneset
+# id|head|torso|arm|lowtorso|dick|leg|declared_by
+zoneset|0|1.000|1.500|0.700|1.000|1.250|0.800|PB_Demon
+zoneset|1|2.000|1.500|0.700|1.000|1.250|0.800|PB_Monster
+zoneset|2|1.250|1.500|0.700|1.000|1.250|0.800|PB_HelmetZombieman
+zoneset|3|0.800|1.000|0.900|1.000|1.000|0.900|PB_ZSpecOps
+@posset
+# id|head|torso|dick|leg|declared_by
+posset|0|0.850|0.300|0.180|0.200|PB_Demon
+posset|1|0.750|0.650|0.380|0.400|PB_ShotgunGuy
+posset|2|0.800|0.650|0.380|0.400|PB_Monster
+posset|3|0.700|0.650|0.380|0.400|PB_DarkImpNami
+posset|4|0.700|0.500|0.380|0.400|PB_Cacodemon
+@runtime
+# what|how|verified
+# Values a consumer should READ LIVE instead of taking from a table.
+# Actor.ApplyDamageFactor (uzdoom actor.zs:886) is native, clearscope
+#   and takes a damage type, so any Actor's authored DamageFactor can
+#   be read at runtime with NO table and NO compile-time reference to
+#   a PB class. Probe with 1000 to get three decimals:
+#     double f = victim.ApplyDamageFactor('SSG', 1000) / 1000.0;
+# This is why no DamageFactor is tabled here. PB declares 5341 of them
+#   over 102 damage types; a shipped copy would be stale the first
+#   time PB changed, and it is simply unnecessary.
+runtime|monster DamageFactor|victim.ApplyDamageFactor(type, 1000)/1000|17 of 17 live readings matched the parse exactly
+runtime|player DamageFactor|players[n].mo.ApplyDamageFactor(type, 1000)/1000|the player is an Actor, so the same call works
+runtime|overall DamageFactor|actor.DamageFactor|a plain double on Actor (actor.zs:338)
+runtime|zone multiplier|NOT READABLE - see @zoneset|a PB_Monster property consumed inside PB's own GetLimbDamage; reading it needs a cast to a foreign class, which is why it IS tabled
+@player
+# damagetype|factor|declared_by
+# The PLAYER's own DamageFactors. Kept even though @runtime says to
+#   read factors live, because the thing that needs these is OFFLINE:
+#   make_table.py divides them out of measured damage to recover a
+#   monster's nominal figure, and offline Python cannot call
+#   ApplyDamageFactor. Removing this section silently set every
+#   pfactor in csh_attacks.txt to 1.000.
+# AT RUNTIME, read them live instead:
+#   players[n].mo.ApplyDamageFactor(type, 1000) / 1000.0
+# Parsed from the player class, so it tracks PB rather than being a
+#   hand-kept copy. A damage type absent here is 1.0.
+player|avoid|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|bfgshield|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|bhftonbarrel|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|blood|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|blueblood|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|burn|0.875|PB_PlayerPrawn ZSPlayer.zsc
+player|cancelteleportfog|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|causeobjectstosplash|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|causeobjectstosplashblood|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|causeobjectstosplashlava|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|causeobjectstosplashnukage|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|causeobjectstosplashslime|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|decaptate|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|disintegrate|1.000|PB_PlayerPrawn ZSPlayer.zsc
+player|fatality|5.000|PB_PlayerPrawn ZSPlayer.zsc
+player|fire|0.875|PB_PlayerPrawn ZSPlayer.zsc
+player|flames|0.875|PB_PlayerPrawn ZSPlayer.zsc
+player|friendbullet|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|gibremoving|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|greenblood|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|head|1.000|PB_PlayerPrawn ZSPlayer.zsc
+player|helpermarinefatallity|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|iceexplosion|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|kick|0.750|PB_PlayerPrawn ZSPlayer.zsc
+player|killme|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|killmebot|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|leg|1.000|PB_PlayerPrawn ZSPlayer.zsc
+player|minorhead|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|monsterknocked|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|shrapnel|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|spawnmarine|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|ssg|5.000|PB_PlayerPrawn ZSPlayer.zsc
+player|superkick|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|superpunch|5.000|PB_PlayerPrawn ZSPlayer.zsc
+player|taunt|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|teleportremover|0.000|PB_PlayerPrawn ZSPlayer.zsc
+player|trample|0.000|PB_PlayerPrawn ZSPlayer.zsc
+@class
+# class|zoneset|posset|ignores|kind
+# zoneset/posset '*' = not a PB_Monster, use @const fallback.*
+# kind 'pb' = a PB_Monster subclass, '-' = present only for its
+#   DamageFactors or ignore flags, which apply to any monster
+class|ArmlessDemon|0|0|ignoredickdamage|pb
+class|ASGGuy|1|1|-|pb
+class|ASGGuyGK|1|1|-|pb
+class|Behemoth|1|2|-|pb
+class|BehemothGK|1|2|-|pb
+class|BelphegorClone|1|2|-|pb
+class|BruiserDemon|1|2|-|pb
+class|ChainsawZombie|1|2|-|pb
+class|CyberFodder|1|2|-|pb
+class|CyberFodderGK|1|2|-|pb
+class|CyberSatyr|1|2|-|pb
+class|CyberSatyrGK|1|2|-|pb
+class|Cybruiser|1|2|-|pb
+class|D16Cyberdemon|1|2|-|pb
+class|D16CyberdemonGK|1|2|-|pb
+class|D3Seeker|1|2|-|pb
+class|D3SeekerGK|1|2|-|pb
+class|DarkImpDyingOfBloodLoss|1|3|-|pb
+class|DarkLord|1|2|-|pb
+class|DarkLordGK|1|2|-|pb
+class|DNImpVariant1|1|3|-|pb
+class|DNImpVariant1GK|1|3|-|pb
+class|DNImpVariant2|1|3|-|pb
+class|DNImpVariant2GK|1|3|-|pb
+class|DNImpVariant3|1|2|-|pb
+class|DNImpVariant3GK|1|2|-|pb
+class|DyingARZombieHeadshot|1|1|-|pb
+class|DyingChainsawZombieLostTeeth|1|2|-|pb
+class|DyingHelmetShotgunguyHitInEye|0|1|-|pb
+class|DyingHelmetShotgunguyHitInEye2|1|1|-|pb
+class|DyingHelmetZombiemanLostTeeth|2|1|-|pb
+class|DyingShotgunguyHitInEye|1|1|-|pb
+class|DyingShotgunguyHitInEye2|1|1|-|pb
+class|DyingZombiemanLostTeeth|1|1|-|pb
+class|DyingZombieScientistLostTeeth|1|2|-|pb
+class|Fatality6ZMan|1|1|-|pb
+class|FemaleScientist|1|2|-|pb
+class|FriendlyTerminator|1|2|-|pb
+class|FriendlyTerminatorGK|1|2|-|pb
+class|Hellduke|1|2|-|pb
+class|HelldukeGK|1|2|-|pb
+class|HellsFury|1|2|-|pb
+class|HelmetZombieMan|2|1|-|pb
+class|Hierophant|1|2|-|pb
+class|HierophantGK|1|2|-|pb
+class|IceDemon|1|2|-|pb
+class|IceDemonGK|1|2|-|pb
+class|ImpDyingOfBloodLoss|1|2|-|pb
+class|ImpVar1DyingOfBloodLoss|1|3|-|pb
+class|ImpVar2DyingOfBloodLoss|1|3|-|pb
+class|LordofHeresy|1|2|-|pb
+class|MarauderDamaged|1|2|-|pb
+class|MeleeSergeant|1|1|-|pb
+class|MeleeSergeant2|1|1|-|pb
+class|MeleeSergeantDamaged|1|1|-|pb
+class|MeleeSergeantGK|1|1|-|pb
+class|MeleeZombie|1|1|-|pb
+class|MeleeZombieDamaged|1|1|-|pb
+class|MeleeZombieGK|1|1|-|pb
+class|PB_Arachnotron|1|2|-|pb
+class|PB_ArachnotronGK|1|2|-|pb
+class|PB_ARZombieman|1|1|-|pb
+class|PB_ASGGuy|1|1|-|pb
+class|PB_Baron|1|2|-|pb
+class|PB_BaronGK|1|2|-|pb
+class|PB_Belphegor|1|2|-|pb
+class|PB_BelphegorGK|1|2|-|pb
+class|PB_Cacodemon|1|4|ignoredickdamage|pb
+class|PB_CacodemonGK|1|4|ignoredickdamage|pb
+class|PB_CarbineZombieman|1|1|-|pb
+class|PB_CarbineZombiemanGK|1|1|-|pb
+class|PB_Chaingunguy|1|2|-|pb
+class|PB_ChaingunguyGK|1|2|-|pb
+class|PB_ChainsawZombie|1|2|-|pb
+class|PB_ClassicCommando|1|2|-|pb
+class|PB_ClassicCommandoGK|1|2|-|pb
+class|PB_Commando|1|2|-|pb
+class|PB_CommandoGK|1|2|-|pb
+class|PB_CultistSergeant|1|1|-|pb
+class|PB_CyberBaron|1|2|-|pb
+class|PB_CyberBaronGK|1|2|-|pb
+class|PB_Cyberdemon|1|2|-|pb
+class|PB_CyberdemonGK|1|2|-|pb
+class|PB_DarkImpNami|1|3|-|pb
+class|PB_DarkImpNamiGK|1|3|-|pb
+class|PB_DarkImpNether|1|2|-|pb
+class|PB_DarkImpNetherGK|1|2|-|pb
+class|PB_DarkImpST|1|3|-|pb
+class|PB_DarkImpSTGK|1|3|-|pb
+class|PB_DarkImpVoid|1|3|-|pb
+class|PB_DarkImpVoidGK|1|3|-|pb
+class|PB_DecoZombie|1|2|-|pb
+class|PB_Demon|0|0|ignoredickdamage|pb
+class|PB_DemonGK|0|0|ignoredickdamage|pb
+class|PB_DemonTechZombie|1|1|-|pb
+class|PB_DemonTechZombieGK|1|1|-|pb
+class|PB_Elemental|1|2|-|pb
+class|PB_ElementalGK|1|2|-|pb
+class|PB_FleshWizard|1|2|-|pb
+class|PB_FleshWizardGK|1|2|-|pb
+class|PB_HelmetCommando|1|2|-|pb
+class|PB_HelmetCommandoGK|1|2|-|pb
+class|PB_HelmetPistolZombieman|2|1|-|pb
+class|PB_HelmetSergeant|0|1|-|pb
+class|PB_HelmetZombieman|2|1|-|pb
+class|PB_HelmetZombiemanGK|2|1|-|pb
+class|PB_IceImp|1|2|-|pb
+class|PB_IceImpGK|1|2|-|pb
+class|PB_Imp|1|3|-|pb
+class|PB_ImpGK|1|3|-|pb
+class|PB_InfectedImp|1|3|-|pb
+class|PB_InfectedImpGK|1|3|-|pb
+class|PB_Infernus|1|2|-|pb
+class|PB_InfernusGK|1|2|-|pb
+class|PB_Knight|1|2|-|pb
+class|PB_KnightGK|1|2|-|pb
+class|PB_LegacyBaron|1|2|-|pb
+class|PB_LegacyImp|1|2|-|pb
+class|PB_LostSoul|1|2|-|pb
+class|PB_LSoul|1|2|-|pb
+class|PB_Mancubus|1|2|-|pb
+class|PB_MancubusGK|1|2|-|pb
+class|PB_Marauder|1|2|-|pb
+class|PB_MarauderGK|1|2|-|pb
+class|PB_MinigunGuy|2|2|-|pb
+class|PB_MinigunGuyGK|2|2|-|pb
+class|PB_Monster|1|2|-|pb
+class|PB_NailgunMajor|1|2|-|pb
+class|PB_NailgunMajorGK|1|2|-|pb
+class|PB_Nazi|1|2|-|pb
+class|PB_NaziGK|1|2|-|pb
+class|PB_PainElemental|1|2|-|pb
+class|PB_PainElementalGK|1|2|-|pb
+class|PB_Phantasm|1|2|-|pb
+class|PB_PistolZombieman|1|1|-|pb
+class|PB_PistolZombieman1|1|1|-|pb
+class|PB_PistolZombieman1GK|1|1|-|pb
+class|PB_PistolZombieman2|2|1|-|pb
+class|PB_PistolZombieman2GK|2|1|-|pb
+class|PB_PlasmaTrooper|1|1|-|pb
+class|PB_PlasmaZombie|1|1|-|pb
+class|PB_PlasmaZombieGK|1|1|-|pb
+class|PB_PyroSergeant|0|1|-|pb
+class|PB_QSGDreadTrooper|1|2|-|pb
+class|PB_QSGDreadTrooperGK|1|2|-|pb
+class|PB_QSGZombie|0|1|-|pb
+class|PB_QSGZombieGK|0|1|-|pb
+class|PB_RifleCommando|1|2|-|pb
+class|PB_RifleCommandoGK|1|2|-|pb
+class|PB_RifleZombieman|1|1|-|pb
+class|PB_RiotShieldGuy|0|1|-|pb
+class|PB_RiotShieldGuyGK|0|1|-|pb
+class|PB_RocketZombie|1|1|-|pb
+class|PB_RocketZombieGK|1|1|-|pb
+class|PB_Sergeant|1|1|-|pb
+class|PB_ShotgunGuy|1|1|-|pb
+class|PB_ShotgunGuyGK|1|1|-|pb
+class|PB_ShotgunGuyHelmet|0|1|-|pb
+class|PB_ShotgunGuyHelmetGK|0|1|-|pb
+class|PB_Spectre|0|0|ignoredickdamage|pb
+class|PB_SpectreGK|0|0|ignoredickdamage|pb
+class|PB_SufferingElemental|1|2|-|pb
+class|PB_SufferingElementalGK|1|2|-|pb
+class|PB_SuicideBomber|1|2|-|pb
+class|PB_TauntAlertDummy|1|2|-|pb
+class|PB_VoidSpectre|0|0|ignoredickdamage|pb
+class|PB_VoidSpectreGK|0|0|ignoredickdamage|pb
+class|PB_ZombieFlyer|1|2|-|pb
+class|PB_ZombieFlyerGK|1|2|-|pb
+class|PB_ZombieLabguy|1|2|-|pb
+class|PB_ZombieMan|1|1|-|pb
+class|PB_ZombieManGK|1|1|-|pb
+class|PB_ZombieScientist|1|2|-|pb
+class|PB_ZombieScientistChainsaw|1|2|-|pb
+class|PB_ZombieScientistChainsawGK|1|2|-|pb
+class|PB_ZombieScientistGK|1|2|-|pb
+class|PB_ZSpecOps|3|2|-|pb
+class|PB_ZSpecOpsGK|3|2|-|pb
+class|RiotShieldGuy|0|1|-|pb
+class|RocketGuy|1|1|-|pb
+class|RocketGuy2|1|1|-|pb
+class|Satyr|1|2|-|pb
+class|SatyrGK|1|2|-|pb
+class|SavageImpDyingOfBloodLoss|1|3|-|pb
+class|SuicideBomber1|1|2|-|pb
+class|Terminator|1|2|-|pb
+class|TerminatorGK|1|2|-|pb
+class|UndeadMarine|2|1|-|pb
+class|Vanilla_QSGDreadTrooper|0|1|-|pb
+class|Zombie_Man_Friendly|1|1|-|pb
+class|ZombieFlyerFriendly|1|2|-|pb
+class|ZombieMarine|2|1|-|pb
+class|ZombieScientist|1|2|-|pb
+@stack
+# mod|identifier|value|confidence|effect|source
+stack|mk-champions|DamageMultiply|2.000|conditional|a champion monster deals 2x. Applied to the monster, so it multiplies every figure in the attack table for that monster only while it is a champion - it cannot be baked into a per-class row.|mk-champions[20210309].pk3 zscript/champions/baseclass.txt:182, champs/champ_black.txt:38
+stack|mk-champions|DamageMultiply|0.750|conditional|the indigo champion deals 0.75x.|mk-champions[20210309].pk3 zscript/champions/champs/champ_indigo.txt:66
+stack|Health System Updated|-|1.000|verified-none|reads APROP_HEALTH only, to drive a heartbeat sound and an injury overlay. It does not modify damage or health, so it does not enter the calibration.|Health System Updated.pk3 30Health.acs:19
+stack|CorruptionCards|-|1.000|scanned|31 text lumps searched for DamageFactor, DamageMultiply and `damage *=` patterns; none found. Cards are runtime-conditional by nature, so treat this as 'no static multiplier' rather than 'no effect'.|CorruptionCards-v6.3b.pk3
+@const
+# id|value|meaning|declared_at
+const|fallback.head|2.000|zone multiplier for a victim that is NOT a PB_Monster|MathNMixins.zsc:467
+const|fallback.torso|1.500|as above|MathNMixins.zsc:468
+const|fallback.arm|0.800|as above - NOTE PB_Monster itself uses 0.70|MathNMixins.zsc:470
+const|fallback.lowtorso|1.000|as above|MathNMixins.zsc:469
+const|fallback.dick|1.250|as above|MathNMixins.zsc:471
+const|fallback.leg|0.700|as above - NOTE PB_Monster itself uses 0.80|MathNMixins.zsc:472
+const|fallback.pos.head|0.800|head band for a non-PB_Monster|MathNMixins.zsc:462
+const|fallback.pos.torso|0.650|torso band for a non-PB_Monster|MathNMixins.zsc:463
+const|fallback.pos.dick|0.380|groin band for a non-PB_Monster|MathNMixins.zsc:464
+const|fallback.pos.leg|0.400|leg band for a non-PB_Monster|MathNMixins.zsc:465
+const|pen.decay|0.800|damage retained per body a bullet penetrates|BulletProjectile.zsc:170
+const|pierce.bonus|1.250|damage gained per extra enemy in one hitscan call|BulletPuffs.txt:448
+const|arm.angle.min|64.000|arm zone needs the hit angle in this range|MathNMixins.zsc:487
+const|arm.angle.max|128.000|as above|MathNMixins.zsc:487
+@quirk
+# id|what will go wrong if you do not know this|source
+quirk|torso.unlabelled|A torso or low-torso hit carries NO damage type: GetLimbDamage sets it for Head, Arm, Dick and Leg only. An unlabelled hit is therefore torso, low torso, or an IGNORED zone - three different multipliers.|MathNMixins.zsc:491,510
+quirk|ignored.silent|An ignored zone returns unscaled AND unlabelled, so it is indistinguishable from a low-torso hit by label alone.|MathNMixins.zsc:482,496,500
+quirk|factor.after|DamageFactor is applied AFTER the zone multiplier and keyed on the zone name, so a 'Head' factor scales headshots specifically. Measured: both Aracnorb Queens read 1.50x against an authored 2.00x because damagefactor "Head", 0.75 is declared.|MathNMixins.zsc:513
+quirk|arm.swap|The non-PB_Monster fallback and PB_Monster's own declaration DISAGREE on arm and leg: fallback is arm 0.80 / leg 0.70, PB_Monster is arm 0.70 / leg 0.80. Reproduced as authored, not reconciled.|MathNMixins.zsc:470-472 vs PBMonster.zsc:1925
+quirk|lsoul.zero|PB_LSoul does `damage *= 1/2` with integer literals, which is integer division and evaluates to 0 - an orbiting Lost Soul takes NO damage. Almost certainly a PB bug; do not calibrate a 0.5 from it.|PB_LSoul.zc:37
+quirk|hs_factor.dead|The cvar hs_factor (default 2.0) is declared and never read by any pack in this stack. It is not a headshot multiplier in effect.|PB/CVARINFO:166
+quirk|player.unscaled|PB's PlayerPawn.DamageMobj does not scale incoming damage - it only clamps damagecount for the red flash. Monster-to-player damage carries no PB multiplier, so measured attack damage is the real figure.|PlayerPawn.zc:155
+quirk|noskills|No pack in this stack defines its own skills, so only vanilla GZDoom skill scaling applies. A corpus value does not need a skill dimension.|no MAPINFO skill block in any of the four pk3s
+quirk|gib.headfactor|Dying and gib actors carry extreme head DamageFactors - 15.0 on the LimbBase heads and DyingFodder - so a severed head pops when shot. These are real values on real actors, but they are NOT the monster you were fighting, and averaging them into a per-monster calibration would wreck it.|DyingFodder.dec:1135
+quirk|nocriticals|A projectile with +NOCRITICALS skips GetLimbDamage entirely: no zone, no multiplier, no label. Vanilla weapons behave this way too - measured, the vanilla Shotgun reported a flat 'Hitscan' type and no zone on 298 hits.|BulletProjectile.zsc:48

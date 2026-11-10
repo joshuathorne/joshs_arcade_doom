@@ -4,7 +4,9 @@ class criticalShotsHandler : eventHandler
 		{
 		if(e.Thing && e.Thing.bISMONSTER)
 			{
-			e.Thing.giveInventory("csh_critController", 1);
+			// csh_critController is installed by the counter system's own
+			// handler now. Arcade cannot be the thing that installs it, or
+			// removing arcade removes counters.
 			e.Thing.giveInventory("csh_Brain", 1);
 			}
 		}

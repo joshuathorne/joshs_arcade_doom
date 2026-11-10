@@ -208,6 +208,23 @@ def s_longshot():
     return echo(ping, delay=0.11, feedback=0.5, taps=4)
 
 
+def s_scoped():
+    """Lens settling: a short rising glass tone, then one clean strike.
+
+    Deliberately quieter and tighter than LONG SHOT's ping, because the two
+    land together often and a scoped long shot should read as one event with a
+    sharper edge, not as two stings fighting."""
+    glass = env(sweep(880, 1760, 0.06, "sine"), a=0.004, d=0.02, s=0.4, r=0.03)
+    strike = env(osc(2349, 0.05, "sine"), a=0.001, d=0.02, s=0.3, r=0.03)
+    return cat(gain(glass, 0.7), gain(strike, 0.9))
+
+
+def s_sighted():
+    """The same idea one step down - sights are the quieter half of the pair."""
+    glass = env(sweep(659, 988, 0.05, "sine"), a=0.004, d=0.02, s=0.4, r=0.03)
+    return gain(glass, 0.6)
+
+
 def s_revenge():
     """Two hard low stabs."""
     one = env(osc(196, 0.09, "saw"), a=0.001, d=0.04, s=0.5, r=0.04)
@@ -288,6 +305,36 @@ def s_rank():
                 delay=0.09, feedback=0.35, taps=3)
 
 
+
+# ---------------------------------------------------------- counter telegraph
+# A counter is a RHYTHM, not an alarm: the intent chain knows how many tics
+# until the blow lands, so the cue can count it down instead of just shouting.
+# Three beats a fifth apart, the last one an octave up and twice as long, so
+# the ear learns "ti - ti - TA" and the hand goes on TA. Same trick a metronome
+# plays on a musician.
+#
+# Deliberately quiet and narrow-band: this can be playing on several monsters
+# at once, and PB's weapon audio is already loud.
+
+def s_ctrtick():
+    """The counting beat. Plays at the telegraph and again halfway."""
+    return gain(env(osc(988, 0.030, "tri"), a=0.001, d=0.008, s=0.25, r=0.018),
+                0.45)
+
+
+def s_ctrnow():
+    """The downbeat - the band is open, swing. An octave up and a tail."""
+    return gain(echo(env(osc(1976, 0.055, "square", 0.3),
+                         a=0.001, d=0.012, s=0.45, r=0.03),
+                     delay=0.045, feedback=0.25, taps=2), 0.6)
+
+
+def s_ctrlate():
+    """It passed. A flat minor third down, so a miss is audible as a miss."""
+    return gain(env(osc(523, 0.070, "tri"), a=0.002, d=0.03, s=0.3, r=0.04),
+                0.35)
+
+
 PATCHES = [
     ("arcade_hit",        s_hit),
     ("arcade_perfect",    s_perfect),
@@ -296,6 +343,8 @@ PATCHES = [
     ("arcade_airshot",    s_airshot),
     ("arcade_pointblank", s_pointblank),
     ("arcade_longshot",   s_longshot),
+    ("arcade_scoped",     s_scoped),
+    ("arcade_sighted",    s_sighted),
     ("arcade_revenge",    s_revenge),
     ("arcade_kick",       s_kick),
     ("arcade_parry",      s_parry),
@@ -305,6 +354,9 @@ PATCHES = [
     ("arcade_style",      s_style),
     ("arcade_combobreak", s_combobreak),
     ("arcade_rank",       s_rank),
+    ("arcade_ctrtick",    s_ctrtick),
+    ("arcade_ctrnow",     s_ctrnow),
+    ("arcade_ctrlate",    s_ctrlate),
 ]
 
 

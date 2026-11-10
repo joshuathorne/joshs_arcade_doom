@@ -112,7 +112,8 @@ event handlers.
 |---|---|---|
 | `csh_classes/score.txt` | 2749 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
 | `csh_classes/feedback.txt` | 1303 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
-| `csh_classes/core.txt` | 901 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
+| `csh_classes/core.txt` | 1170 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
+| `csh_classes/intent.txt` | 438 | **The monster intent chain.** `csh_IntentTracker` (one per monster), `csh_IntentCue` (the counter flare) and `csh_IntentChain` (a `StaticEventHandler`, so what it learns survives a map change). Learns how many tics each attack takes by watching hits land, and drives the counter window off that countdown |
 | `menudef.txt` | 890 | Options menus |
 | `csh_classes/score_hud.zsc` | 533 | HUD block, cooldown ring, results card, slow-motion tint |
 | `csh_classes/hitlocation.txt` | 433 | Hit resolution + shot-state registry (13 states) |
@@ -121,8 +122,8 @@ event handlers.
 | `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
 | `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
-| `csh_classes/statscreen.txt` | 750 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
-| `csh_classes/selftest.txt` | 187 | `CSH_Diagnostics` — the self-test |
+| `csh_classes/statscreen.txt` | 773 | The arcade results screen, subclassing `DoomStatusScreen`. Own font, enemy sprite grid |
+| `csh_classes/selftest.txt` | 298 | `CSH_Diagnostics` — the self-test and the results-grid art sweep |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
 | `csh_classes/handler_HUDEffects.zsc` | 332 | Lewisk3's UI effects. `UIEffect` and `Effect_HitCombo` are his and untouched; `CSH_UIEffects` is ours and holds the push and the on-screen caps |
 | `csh_classes/visuals.txt` | 173 | World sprites for the hit effects |
@@ -209,7 +210,7 @@ it, so none of this has to be re-derived.
 
 | Defect | Was | Now |
 |---|---|---|
-| Counter windows | The `curState == MissileState` test could only ever see 17 of PB's 106 attack entries (16%) - a zero-duration frame is consumed inside one `SetState` call (`p_mobj.cpp:533-616`, and `tics = 0; continue;` at 609 for A_Jump) so a per-tic poll cannot observe it | 92 of 106. `MF_JUSTATTACKED`, set by the engine at the missile commit (`p_enemy.cpp:2658`) and cleared on resuming chase (`2533`), covers all 71 missile entries; `State.Tics`/`State.NextState` (`doombase.zs:584-586`) walk the zero-duration run to the first held frame, covering 21 of 35 melee. The 14 that remain are melee-only windups that open with a zero-duration A_Jump, and the engine sets no flag on the melee commit (`p_enemy.cpp:2642` is a bare `SetState`) - there is nothing left to hook |
+| Counter windows | Detection was the whole problem. `curState == MissileState` sees 17 of PB's 106 attack entries - a zero-duration frame is consumed inside one `SetState` call (`p_mobj.cpp:533-616`, `tics = 0; continue;` at 609 for A_Jump) - and adding `MF_JUSTATTACKED` (`p_enemy.cpp:2658`, cleared at `2533`) took it to 92 of 106, with the last 14 being melee windups the engine flags nothing for (`p_enemy.cpp:2647` is a bare `SetState`). But the window was still a fixed `csh_critical_window` tics from **detection**, which has no relationship to the swing | `csh_classes/intent.txt`. The window IS a countdown to the hit, learned by watching. Measured in game (range, 7 partners, ~1000 tics, `buddha`): 25 attacks learned from 16 hits driving 433 countdowns, against 65 fallback openings (32 flag, 33 state). Melee is covered because it watches hits, not labels. The old detection is kept as the fallback for an attack not yet seen, under `csh_counter_intent` |
 | Burst collapse | `burstTic` was refreshed by every hit, making it a sliding window that never expired under sustained fire. The chaingun fires every 4 tics (`weaponchaingun.zs:31`) against a 6-tic window, so 3 seconds of accurate fire scored **once** | Anchored to the burst start. The same fire scores 13 times; shotgun pellets in one tic still collapse to one |
 | Grade curve | Par is linear in monster count, score is not, so perfect play scored 3.2x par at 25 monsters and 398x at 3200 - the grade reported map size, not play | `EffectivePar()` divides out the mean multiplier for the map's size against `csh_rank_refmonsters`. Perfect play now grades the same on every size. All 12 rungs are cvars |
 | Banked powerups | `ForTier` returned `CSH_PWR_NONE` (= 0) for a tier set to "Nothing", which passed every `t < 0` guard and banked a dud the HUD displayed and the key spent for nothing. Reachable from the options menu (`menudef.txt`, `cshPowerList` offers `0, "Nothing"`) | Returns `-1`. `BestBanked`/`TotalBanked` skip slot 0 so an old config's duds are ignored too |
@@ -242,9 +243,38 @@ Still open, ranked by how likely they are to be wrong.
    tics, so the per-tic cost is three comparisons; the rest is the engine's
    own inventory iteration, which the design cannot avoid. Not profiled, but
    no longer the obvious suspect.
-5. **Melee counter windows on 14 PB entries.** See the table above. Needs an
-   engine-side signal that does not exist; revisit only if the engine gains
-   one.
+5. **The counter telegraph, reworked 2026-11-09 and unverified.** The light
+   used to be torn down the moment the chain learned an attack
+   (`core.txt`, the intent branch was `if(cueOn) EndCue()`), leaving
+   `csh_IntentCue` as the only tell - and that flare is bounded by
+   `csh_counter_reach` 160 and by `CheckSight`, so anything shooting from
+   across a room had an open counter window and nothing on screen saying so.
+   Measured: a range session logged 433 countdowns and `cues 0`, because the
+   range bands are at 128/256/384 units. Learning an attack removed its
+   telegraph.
+
+   Now `UpdateCue` ramps off `IntentTics()` where there is a countdown and off
+   the old forward clock otherwise, and the intent branch starts the light
+   instead of ending it. The flare and the light are different statements: the
+   light is "a blow is coming, here is how close", the flare is "counter NOW,
+   you are in range to".
+
+   `csh_counter_window` went 8 -> 14, and the number is arithmetic: reaction
+   to a visual cue is ~9 tics and `csh_counter_perfect` is a 4-tic band, so a
+   cue must arrive at least 13 tics out for a player who starts moving when
+   they see it to still be inside the band. **An existing config keeps its
+   archived 8 and does not get this.**
+
+5. **The intent chain is unverified in play.** It learns and drives windows -
+   measured - but `csh_counter_cue` has never been seen to fire: the range
+   partners sit beyond `csh_counter_reach`, so a session reported `cues 0`.
+   The melee hole the old detection could not close is closed in principle,
+   because the chain watches hits rather than state labels.
+
+   **`god` makes it unteachable.** `P_DamageMobj` returns at
+   `p_interaction.cpp:1318-1326` before `WorldThingDamaged` is raised, so no
+   hit is ever seen. Test with `buddha`. Two sessions were wasted on this -
+   41 of 41 counter windows read "via flag" before it was noticed.
 
 ---
 
@@ -676,22 +706,57 @@ when the font changed.
 
 Content half-width is `min(HALF_W * u, W * 0.5 - 40 * u)`. **The clamp is not
 decoration:** at 1024x768 the design half-width is 611px against a 512px
-half-screen, and the left column started at x = -99. Measured at 1080p, 1440p,
-2160p, 1280x720, 1920x800 and 3440x1440 ultrawide, and 800x600/1024x768/
-1280x960 4:3 - nothing off-screen, 4 to 5 sprite columns throughout, and the
-figures column never reaches the footer.
+half-screen, and the left column started at x = -99.
+
+**The margin is where content stops, not where it starts.** The PRESS A KEY
+hint was drawn *from* `right` rather than right-aligned *on* it, and because
+the margin is only `40*u` from the screen edge while the string is wider than
+that gap at every scale, it ran off **every** aspect ratio - 4px at 2560x1440,
+45px at 1024x768. It shipped that way and was spotted in a screenshot, not in
+code.
+
+`tools/audit_statscreen_bounds.py` now models every text element against the
+real CSHARCADE glyph widths at 7 resolutions and exits 1 on any overflow,
+reading `DESIGN_H` and `HALF_W` out of `statscreen.txt` so it cannot drift
+from the file it audits. It was confirmed to **fail** on the old geometry
+before being trusted on the new one.
 
 ### The enemy history
 
 A grid of the monsters that died, each as its own front-facing sprite with a
 count under it, rather than a list of names and numbers.
 
-**The sprite name is captured at the kill, not resolved at the intermission.**
+**The sprite name is captured during play, not resolved at the intermission.**
 `CSH_ScoreHandler` is destroyed before this screen is built, so there are no
 actors left to ask, and resolving a class name to a sprite here would mean
-reaching into play scope from a UI class. `TallySpriteFor` reads
-`mo.SpawnState.GetSpriteTexture(0)` while the actor still exists and stores
-`TexMan.GetName` of it.
+reaching into play scope from a UI class. `CSH_TallyArt` (in `score.txt`) owns
+the resolution, in two tiers:
+
+1. **What the monster was really drawing while alive.** `csh_Brain` ticks on
+   every monster already, so it records the first frame the engine actually
+   rendered (`CSH_TallyArt.FromLive`, once per monster). A rendered frame is
+   not an inference.
+2. **A walk of the class's state chains**, for anything killed before a brain
+   tick saw it: Spawn, then See, Missile, Melee, Pain, Raise, Death, each as
+   its own bounded walk.
+
+**A single frame is not enough, and the failure is not where you would look.**
+The first version read only `mo.SpawnState.GetSpriteTexture(0)`. The monster
+pack's MeleeZombie opens Spawn on `ZMFW S 0`, and frame S of ZMFW was renamed
+to `OLD_ZMFWS*` and no longer exists, so that read ran off the end of the
+sprite's frame table. Measured across 443 countkill classes on PB + monster
+pack + GK: one frame resolves **307**, the Spawn chain **362**, adding See
+**363** - so 56 monsters drew as a word. `ValidateSpriteFrame` is what catches
+a frame letter whose lump was deleted under it; it is a pure bounds check,
+`Frame < sprites[sprite].numframes` (`p_states.cpp:1166`).
+
+A walk cannot follow `A_Jump`, which is why tier 1 exists: on a dispatch chain
+the walk is guessing which variant you actually fought.
+
+`csh_debug_tallyart 2` prints the coverage table and the classes that still
+resolve nothing. It also checks the half a resolver cannot see on its own -
+that each resolved name survives the `CheckForTexture` the grid draws it
+through. A name `TexMan.GetName` produced is not guaranteed to come back.
 
 - Rotation **0** is the front view: the native call indexes the rotation array
   directly (`p_states.cpp:87`), and `alt_hud.zs:339` reads its key icons the
@@ -701,7 +766,13 @@ reaching into play scope from a UI class. `TallySpriteFor` reads
   one of the two-rotation `*A2A8` mirrors. So `GetName` -> `CheckForTexture`
   round-trips.
 - A missing sprite resolves to `TNT1A0`; that is filtered, and the display
-  name is drawn instead. PB spawners are the expected case.
+  name is drawn instead, **shrunk to fit its cell**. Names are capped at 18
+  characters and 18 wide glyphs measure 1.11x a cell at every scale, so a
+  fixed size put FRESH HORRORSPAWN through both its neighbours.
+- The OTHERS cell is not a fallback. It carries its own generated skull
+  (`graphics/cshicon/csh_others.png`, from `tools/make_icons.py`) packed into
+  the sprite field like any other cell, because it is the one row with no
+  species behind it - the icon is what it *is*.
 - Cells anchor at centre-bottom via `DTA_CenterBottomOffset`, which overrides
   each sprite's own world offsets (`alt_hud.zs:105-108` does the same), so
   every monster stands on one line whatever its offsets are.
@@ -1137,99 +1208,35 @@ Not seen in play.
 
 ## 6l. The windup tell, and why the perfect band moved
 
-**The ring is gone; it was bad UI.** It drew three concentric arcs over the
-monster: a track, the perfect band, and a sweeping marker. Two problems, both
-structural rather than tunable:
+**There is no timing indicator over the monster, and this is the third
+attempt. Do not build a fourth without fixing the detection first.**
 
-- A dial needs resolution in TWO dimensions. The radius was
-  `clamp(2600.0 / dist, 10, 90)`, so past **260 units** it sat on its 10px
-  floor forever - three arcs inside a 10px circle is a dot, not a dial.
-- It read as the monster's attack animation. It never was: the window is a
-  fixed `csh_critical_window` tics from detection, unrelated to how long that
-  monster's swing actually takes.
+Two were built and both removed:
 
-`CSH_Effect_WindupTell` replaces it with a bar, which needs one dimension and
-survives at 20x3px. The load-bearing part is that **colour carries the answer**
-- amber during the telegraph, white the instant the band opens, grey once it
-  has passed - so below the size where any geometry reads, the colour is drawn
-alone and still says "counter now?". Thresholds are `TELL_BAR_MINPX` and
-`TELL_BAND_MINPX`, in real pixels, same rule as the element pips.
+- A **ring** of three concentric arcs. Radius was `clamp(2600/dist, 10, 90)`,
+  so past 260 units it sat on a 10px floor - three arcs in a 10px circle is a
+  dot. A dial needs resolution in two dimensions.
+- A **bar**, which fixed exactly that: one dimension, legible at 20x3px, with
+  colour carrying the state so it still read when too small for geometry.
+  Measured fine. Still no use in play.
 
-It takes every number from `csh_critController.WindupSplit()`. There is not a
-single timing literal in the effect, so re-timing the counter re-times the bar.
-Keep it that way.
+That the second one failed despite fixing the first one's measured defect is
+the useful signal: **the problem was never the drawing.** The window being
+shown is a fixed `csh_critical_window` tics from the moment of DETECTION. It
+has no relationship to how long that monster's swing actually takes, so the
+sweep is honest about a number nobody cares about. And the detection itself
+has a hole - `MF_JUSTATTACKED` is missile-only (`p_enemy.cpp:2658`), melee
+gets a bare `SetState`, and 89 of PB's 106 attack entries are zero-tic, so a
+great many attacks open no window and draw nothing at all.
 
-The cvars are still `csh_windup_ring` / `csh_windup_ringsize` on purpose: they
-are archived, and renaming one silently resets a tuned value.
+Fix the window so it tracks the monster, and close the melee hole, before
+drawing anything. The two surviving cues - fullbright and the pulse light -
+are binary "something is coming" tells and do not have this problem.
 
 **Also fixed here:** `EndCue` used to run `if(!wasBright) owner.bBRIGHT = false;`
 unconditionally, but `wasBright` is only written when `csh_windup_bright` is on.
 With that one cue turned off, every windup ending stripped `bBRIGHT` from
 monsters that were natively fullbright. Now gated on a `litByCue` flag.
-
-PERFECT was an accident and the arithmetic says so. The cue and the band both
-started on the same tic of the windup, and reaction to a visual cue is roughly
-200-300ms - 7 to 11 tics at 35Hz. The band was tics **0 to 4** in the live
-config, which is 0-114ms. **It closed before a human could act on it.** The
-only ways to hit it were luck or predicting a monster you were not looking at.
-
-### The band is now a slice in the middle
-
-`csh_perfect_lead` is a telegraph - tics of windup before the band opens - and
-`csh_perfect_window` is the band's **length** rather than its end. Hitting
-during the telegraph still lands an ordinary counter: being early is not
-punished, it just is not PERFECT.
-
-| config | band | reachable by reaction? |
-|---|---|---|
-| old, live config (10/4) | 0-114ms | **no** |
-| old defaults (10/6) | 0-171ms | **no** |
-| new defaults (26/9/8) | 257-486ms | yes |
-| new, with their archived window of 10 | 257-286ms | yes, but 1 tic wide |
-
-`WindupSplit()` clamps window, lead and band against each other in one place,
-so a short window cannot push the band past the end of it - that would make
-PERFECT unreachable rather than merely tight. Verified against degenerate
-inputs (window 2 with lead 50, window 3 with band 99): the band always fits
-and is always at least one tic.
-
-**`csh_critical_window` is archived at 10.** The new default of 26 reaches
-nobody who has played, and at 10 the band is a single tic. This one genuinely
-needs raising by hand.
-
-### Three cues, all starting on tic 0
-
-- **Timing ring** (`CSH_Effect_WindupRing`). A dim track, a gold arc marking
-  the band, and a marker sweeping toward it. The only cue that teaches the
-  timing instead of just announcing it: at the new defaults the band sits at
-  35%-65% of the ring, so the player can see the slice coming.
-- **Fullbright flash** (`bBRIGHT`). The one cue that works in the software
-  renderer. `wasBright` remembers the original, because plenty of actors are
-  fullbright already and leaving one permanently lit is the same class of bug
-  as leaving one permanently slow.
-- **Warning light**, a fast white `PulseLight` at a 0.18s period.
-
-**Every path out of a windup goes through `EndCue()`**: the window closing,
-the counter landing (`initStun`), the monster dying, and `OwnerDied`. That is
-the restore discipline `csh_SlowMark` established - nothing outside the cue
-can leave an actor modified.
-
-The ring draws in real pixels with its own arc loop rather than through
-`CSH_Art.Ring`. That one works in the HUD's 1920x1080 virtual space and
-converts with a **non-uniform** scale (`ToReal` scales x by W/1920 and y by
-H/1080 independently), which is fine for a ring centred on the crosshair but
-would distort one anchored to a projected world position.
-
-Exempt from the global indicator cap via `IsPersistent`, like the pips and
-counter marks, with its own `csh_windup_max` ceiling - a crowd can wind up
-together, and a ring that vanished because an older one was still up would be
-worse than no ring.
-
-**14 of PB's 106 attack entries still give no tell at all.** They are melee
-windups opening on a zero-duration `A_Jump` and the engine sets no flag on the
-melee commit (§5). Nothing to hook, so nothing to draw.
-
-Not seen in play.
 
 ---
 
@@ -1391,6 +1398,151 @@ prints each catch as it lands.
 
 ---
 
+## 6p. The measured attack table — the chain no longer has to learn
+
+Added 2026-11-09. The chain learned attacks by being hit, which can never be
+complete: it only knows what has already landed on you, an attack you reliably
+dodge stays unknown forever, and everything is forgotten when the game closes.
+It also could not name anything.
+
+`csh_attacks.txt` is now loaded at startup by `csh_IntentChain.LoadTable()`,
+and it feeds `Learn()` through the existing entry point — so the counter
+window, PERFECT, the windup light and DAMAGE DENIED are all untouched. The map
+starts full instead of empty. Behind `csh_intent_table` (on), menu entry
+"Know Attacks In Advance?".
+
+**Where the data comes from.** `Addons/CUSTOM/intent_sim` — a build-only mod
+that forces every monster in the loaded stack through every attack label its
+own tables declare, against an instrumented dummy, and prints what happens.
+Its README carries the full pipeline. It is **not** inside this mod's `tools/`
+even though `pack.py` excludes that: `d_main.cpp:1639` loops
+`FindLump("CVARINFO")` over every lump in the filesystem, so a nested
+`cvarinfo.txt` would be parsed whenever this mod loads, and two archives
+declaring one cvar is a hard failure.
+
+**Why a simulation and not static parsing.** `tools/extract_intent.py`
+recognises a damaging call by NAME from a hand-written list, and PB has its
+own vocabulary — `PB_LostSoul`'s Missile ends in `PB_SkullAttack` — so it
+resolves no attack at all for **132 of 333 real monsters** on this stack,
+including Lost Soul, Pain Elemental, Sergeant and Plasma Trooper. Extending
+the list still cannot reach damage (decided inside those functions) or which
+branch an `A_Jump` took (chosen at runtime). It is kept as the source of
+LABELS, which it knows for 334 of 417 classes even where the damage call
+defeats it.
+
+**Rows address a state as `class|label|index`, never by key.** `KeyForClass`
+hashes the class-name FName index, which the engine assigns at load: the same
+monster's same sprite and frame keyed `895463825` in one trace and
+`-652130959` in the next. A label survives a restart, because
+`FindStateByString` (`actor.zs:824`) plus `NextState` resolves it back and the
+key is recomputed from the real `State`. Nothing at runtime can go the other
+way — `FState` exposes sprite, frame, tics and `NextState` and nothing else
+(`p_states.cpp:1136-1143`), no label and no action function — which is why the
+manifest has to be generated offline.
+
+**Receipts.** Live on PB + Oct-26 pack + GK `11-1-26`, a 12-monster table:
+
+```
+intent t350: 65 attacks known (all maps), 65 of them pre-seeded from
+             71 table rows (0 unresolved, 6 inert, 0 not in this stack) | 0 hits
+csh crit: PB_PlasmaTrooper hits in 1 tic for 58 (intent)
+csh crit: ZombieMarine hits in 1 tic for 10 (intent)
+```
+
+65 attacks known with **0 hits** is the whole point. The 58 and 10 are the
+table's own medians for those rows, so the countdown and the DAMAGE DENIED
+figure are both coming from the table. The `via state` fallback still detects
+the attack first and the chain takes the window over, exactly as before.
+
+Four things the loader refuses, each counted in the readout rather than
+dropped silently:
+
+- an index beyond `TABLE_MAXINDEX` — `NextState` can CYCLE (`loop` points it
+  back; DEHACKED writes `state->NextState = state`, `d_dehacked.cpp:585`), so
+  an index read from a file is an unbounded walk waiting to happen
+- `lead <= 0` or `> MAX_LEAD` — 0 is the tic the blow lands on, real but
+  unrepresentable since `DoEffect` only counts down above 0, and an oversized
+  lead would hold a counter window open for as long as it claimed
+- a class this stack does not have (`tableForeign`)
+- a label or chain that has moved since generation (`tableMissed`)
+
+**Open.** Damage is measured at skill 3, point blank, against a non-player
+dummy held at full health, so low-health attack branches are never exercised
+(`Commando.zc:101` picks a different attack under `target.health < 50`) and
+nothing is yet spot-checked against a live player. The full 1451-row sweep is
+in progress; the shipped table is still the 12-monster one.
+
+---
+
+## 6q. The live commit layer, and the arena
+
+Added 2026-11-09, after a design review. Two things came out of it.
+
+**Observation and prediction are now separate channels.** The chain PREDICTS -
+it says a hit is coming before anything has happened, which is the point of a
+counter, and it can be wrong. `csh_classes/commit.txt` only ever reports what
+has already left the monster, derived with no stored data at all:
+
+| | from | published |
+|---|---|---|
+| projectile in flight | `WorldThingSpawned`, then `distance/Speed` per tic | `csh_commit_tics` |
+| its declared damage | the missile's own `Damage` field | `csh_commit_dmg` |
+| hitscan | `WorldHitscanFired` (`events.cpp:722`) | counted only - nothing is in flight |
+
+Behind `csh_commit_watch`. It writes nothing to the world, so it is a consumer,
+not a thirteenth entry on `AUDIT-GAMEPLAY.md`'s list.
+
+**It never rolls anything.** `GetMissileDamage` PERFORMS the roll
+(`p_mobj.cpp:3274-3305`) - free for a literal, but a VMCall into the damage
+function otherwise, which consumes the playsim RNG. Reading a number must not
+change the game, so where the number is not already in a field this reports 0
+and the table supplies it. Surveyed over the 62 measured damaging projectile
+classes: **30 declare a literal** (free and exact), **6 use DamageFunction**
+(rolled at impact, unreadable ahead), and 24 carry none of their own because
+the damage is passed into the firing call.
+
+**The cosmetic filter is measured, not a name list.** `csh_projectiles.txt`
+holds the classes actually seen to deal damage. `Damage > 0` does not separate
+them - `ArachnoArtyPlasmaBall` declares `Damage 0` and hurts from its Death
+state. Measured live: **155 shots watched against 706 cosmetic ignored**, which
+is the 3-of-4 ratio the trace showed.
+
+**Addressing is now sprite-first.** A table row's `index` is a POSITION, so an
+inserted state shifts every row after it. Where a row carries a sprite name the
+loader SEARCHES the label's chain for the state drawing it - which is exactly
+what `KeyForClass` hashes, so it cannot be shifted. Measured on a 1001-row
+table: **683 rows by sprite, 318 by position** (those being invisible dispatch
+frames with no art to match). `index` stays in the file as the fallback, so no
+field moved and no reader broke.
+
+**The harness has its own arena.** `Addons/CUSTOM/intent_sim/maps/SIMARENA.wad`,
+generated by `make_arena.py` - one empty sector, 8192 x 8192, ceiling 1024.
+Stock maps have no open square big enough for the biggest monsters, and
+`TestMobjLocation` checks headroom as well as floor: `PB_Juggernaut`,
+`PB_Demolisher` and `PB_Mastermind` are radius 96 by height 100 and
+`D3Maledict` stands 120 tall. Widening the search to 2944 units did not help on
+MAP01 or MAP07, because searching wide only works if there is somewhere to
+find. UDMF needs no node builder - GZDoom builds the nodes - so the map is 972
+bytes of generated text. Linedefs must wind CLOCKWISE or the front sides face
+outward and the player loads into the void.
+
+**Two lifecycle traps worth not rediscovering:**
+
+- Nothing touching sprites or textures can run at `OnRegister` - sprite data is
+  not set up, so `ValidateSpriteFrame()` fails for every state and
+  `CSH_TallyArt.FromState` returns `""`. Measured: the drift check had 352 rows
+  to verify and reported 352 unnameable, so it could never fire, and nothing
+  else about the load was affected, which is why it went unnoticed. The table
+  load now runs at `WorldLoaded`, with a lazy call in `Lead()`.
+- A debug-gated print cannot speak at `OnRegister` either: command-line
+  `+cvar value` has not been applied yet.
+
+**Gate:** `tools/audit_attack_table.py` - schema, bounds, duplicate addresses,
+key-level identity collisions, coverage against the manifest. Exits 1. It
+caught 6 lead-0 rows in the shipped table on its first run.
+
+---
+
 ## 7. Asset pipeline
 
 All art and audio is **generated**, not hand-authored. `tools/` is source-side
@@ -1401,7 +1553,7 @@ and rerun.
 |---|---|---|
 | `make_callouts.py` | 34 callout graphics | Pillow, `C:/Windows/Fonts/impact.ttf` |
 | `make_font.py` | `CSHARCADE` — 45 glyphs + `fontdefs.txt` | Pillow, Impact |
-| `make_icons.py` | 8 element icons | Pillow + `fontawesomefree` |
+| `make_icons.py` | 10 element icons + the results-grid OTHERS skull | Pillow + `fontawesomefree` |
 | `make_sounds.py` | 21 WAVs | stdlib only |
 
 Pillow and Font Awesome live at `E:/tmp/pylibs` — **a temp directory that may be

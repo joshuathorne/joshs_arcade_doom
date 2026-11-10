@@ -1,0 +1,335 @@
+// What PROJECT BRUTALITY already did to a damage figure, before this mod
+// touched it.
+//
+// Every multiplier this mod displays was its own share. `damage` arriving at
+// csh_Brain.ModifyDamage has ALREADY been through PB's locational scaling, so
+// a headshot the mod calls 1.5x was really 3.0x to the player and the number
+// on screen was wrong by PB's factor. This supplies the missing half, so a
+// callout can say what actually happened.
+//
+// ------------------------------------------------------ two halves, two ways
+//
+// PB's contribution is
+//
+//     zoneMult(monster, zone) * damageFactor(monster, zone)
+//
+// and those two come from different places ON PURPOSE:
+//
+//   damageFactor is READ LIVE. Actor.ApplyDamageFactor (uzdoom actor.zs:886)
+//     is native and clearscope, so the engine hands over any actor's authored
+//     factor with no table and no compile-time reference to a PB class.
+//     Verified against the parse: 17 of 17 live readings matched exactly. PB
+//     declares 5341 factors over 102 damage types - a shipped copy would be
+//     stale the first time PB changed, and is simply unnecessary.
+//
+//   zoneMult is TABLED, in csh_pbscale.txt. It has to be: dmgHeadMult and its
+//     siblings are PB_Monster properties consumed inside PB's own
+//     GetLimbDamage, there is no engine accessor, and reading one needs a cast
+//     to a foreign class - the dependency tools/audit_dependencies.py exists
+//     to reject. The table is tiny because PB's whole locational scheme is 8
+//     declarations resolving to FOUR distinct multiplier sets over 193
+//     monsters, plus one hardcoded fallback for everything that is not a
+//     PB_Monster.
+//
+// ------------------------------------------------------------ which zone
+//
+// PB tells us, by REPLACING the damage type with the zone name before passing
+// it down (MathNMixins.zsc:483-511). So `damageType` is the zone, and nothing
+// has to be inferred from geometry.
+//
+// Except when it is not, and this is the trap: PB labels Head, Arm, Dick and
+// Leg but NOT torso and NOT low torso, and a zone the monster IGNORES also
+// comes back unlabelled AND unscaled. An unlabelled hit is therefore one of
+// three different multipliers - 1.50, 1.00, or 1.00 - and cannot be resolved
+// from the label alone. ZoneOf() returns 'none' for those and PBShare()
+// reports 1.0, which under-states PB rather than inventing a number.
+//
+// ------------------------------------------------------------------- cost
+//
+// One Map lookup per resolved hit, on the damage path only - not per tic. The
+// table is 193 rows and loads in a few ms at WorldLoaded.
+//
+// WorldLoaded, NOT OnRegister. Actor defaults are not initialised at
+// OnRegister and the intent chain learned that the hard way: a drift guard
+// placed there reported 352 of 352 states unnameable.
+
+class csh_PBScale : StaticEventHandler
+{
+	// The six zones PB scales, in the order csh_pbscale.txt writes them.
+	enum EZone
+	{
+		PBZ_HEAD, PBZ_TORSO, PBZ_ARM, PBZ_LOWTORSO, PBZ_DICK, PBZ_LEG,
+		PBZ_COUNT
+	}
+
+	// class name -> index into `sets`, and the flat multiplier array. Stored
+	// flat rather than as an array of arrays because ZScript has no nested
+	// dynamic arrays and a flat index is one multiply.
+	private Map<Name, int> setOf;
+	private Array<double> sets;
+
+	// The non-PB_Monster fallback, from @const fallback.* - which most of the
+	// roster uses, including every Aracnorb (its parent is commented out in
+	// the monster pack, so it is not a PB_Monster at all).
+	private double fallback[PBZ_COUNT];
+
+	private bool loaded;
+	private int rows, nsets, lookups, resolved, unlabelled;
+	private int loadMS;
+
+	static csh_PBScale Get()
+	{
+		return csh_PBScale(StaticEventHandler.Find("csh_PBScale"));
+	}
+
+	override void OnRegister()
+	{
+		// Defaults that stand even if the lump is missing, so a consumer
+		// always gets a usable 1.0 rather than a zero that would erase damage.
+		for (int i = 0; i < PBZ_COUNT; i++)
+			fallback[i] = 1.0;
+	}
+
+	override void WorldLoaded(WorldEvent e)
+	{
+		if (loaded)
+			return;
+
+		loaded = true;
+		int t0 = MSTime();
+
+		int lump = Wads.CheckNumForFullName("csh_pbscale.txt");
+
+		if (lump < 0)
+		{
+			// Not fatal. Without the table PB's zone share reads 1.0, which
+			// means the mod displays its own share exactly as it did before -
+			// understated, never wrong in the other direction.
+			Console.Printf("\cicsh\c-: csh_pbscale.txt not found - PB's zone "
+			               "share will read 1.0. Regenerate with "
+			               "intent_sim/build_corpus.py");
+			return;
+		}
+
+		String text = Wads.ReadLump(lump);
+		Array<String> lines;
+		text.Split(lines, "\n", TOK_SKIPEMPTY);
+
+		// Section marker, because the corpus is sectioned and the row kinds
+		// repeat across sections.
+		String sec = "";
+		Map<int, int> setIndexOf;   // corpus zoneset id -> our flat base
+
+		for (int i = 0; i < lines.Size(); i++)
+		{
+			String l = lines[i];
+			l.Replace("\r", "");
+
+			if (l.Length() == 0 || l.Left(1) == "#")
+				continue;
+
+			if (l.Left(1) == "@")
+			{
+				sec = l.Mid(1);
+				continue;
+			}
+
+			Array<String> f;
+			l.Split(f, "|");
+
+			if (f.Size() < 2)
+				continue;
+
+			if (f[0] == "zoneset" && f.Size() >= 8)
+			{
+				int base = sets.Size();
+				setIndexOf.Insert(f[1].ToInt(), base);
+
+				for (int z = 0; z < PBZ_COUNT; z++)
+					sets.Push(f[2 + z].ToDouble());
+
+				nsets++;
+			}
+			else if (f[0] == "const" && f.Size() >= 3)
+			{
+				// fallback.head, fallback.torso, ...
+				int z = ZoneIndexOf(StripPrefix(f[1], "fallback."));
+
+				if (z >= 0 && f[1].IndexOf("pos") < 0)
+					fallback[z] = f[2].ToDouble();
+			}
+			else if (f[0] == "class" && f.Size() >= 4)
+			{
+				// class|zoneset|posset|ignores|kind, with '*' meaning "not a
+				// PB_Monster, use the fallback" - which is left unmapped on
+				// purpose so ZoneMult falls through to it.
+				if (f[2] == "*")
+					continue;
+
+				int id = f[2].ToInt();
+
+				if (setIndexOf.CheckKey(id))
+				{
+					setOf.Insert(Name(f[1]), setIndexOf.Get(id));
+					rows++;
+				}
+			}
+		}
+
+		loadMS = MSTime() - t0;
+
+		// Loud once, like the intent chain's readout: a table that loaded
+		// zero rows and a table that is absent must not look the same.
+		CVar dbg = CVar.FindCVar("csh_intent_debug");
+
+		if (dbg && dbg.GetInt())
+		{
+			Report();
+			SelfCheck();
+		}
+
+		if (rows == 0)
+			Console.Printf("\cicsh\c-: csh_pbscale.txt parsed but resolved "
+			               "NO classes - PB's zone share will read 1.0");
+	}
+
+	private static String StripPrefix(String s, String p)
+	{
+		return s.IndexOf(p) == 0 ? s.Mid(p.Length()) : s;
+	}
+
+	// Zone name -> index. PB's own spelling, lowercased by the corpus.
+	static int ZoneIndexOf(String z)
+	{
+		if (z == "head") return PBZ_HEAD;
+		if (z == "torso") return PBZ_TORSO;
+		if (z == "arm") return PBZ_ARM;
+		if (z == "lowtorso") return PBZ_LOWTORSO;
+		if (z == "dick") return PBZ_DICK;
+		if (z == "leg") return PBZ_LEG;
+		return -1;
+	}
+
+	// The zone PB chose, from the damage type it substituted in. 'none' when
+	// the hit is unlabelled - torso, low torso, or an ignored zone, which are
+	// three different multipliers and indistinguishable here.
+	static Name ZoneOf(Name damageType)
+	{
+		// Name -> String by ASSIGNMENT. There is no String() conversion
+		// function and reaching for one is a compile error,
+		//   Call to unknown function 'String'
+		String d = damageType;
+		d = d.MakeLower();
+
+		if (d == "head" || d == "arm" || d == "dick" || d == "leg")
+			return Name(d);
+
+		return 'none';
+	}
+
+	// PB's zone multiplier for this monster and zone. 1.0 when unknown, so an
+	// absent table or an unlabelled hit under-states PB instead of inventing
+	// a figure.
+	double ZoneMult(class<Actor> cls, Name zone)
+	{
+		lookups++;
+
+		String zs = zone;
+		int z = ZoneIndexOf(zs.MakeLower());
+
+		if (z < 0 || !cls)
+			return 1.0;
+
+		Name cn = cls.GetClassName();
+
+		if (setOf.CheckKey(cn))
+		{
+			resolved++;
+			return sets[setOf.Get(cn) + z];
+		}
+
+		// Not a PB_Monster: the hardcoded fallback is the right answer, not a
+		// miss. Most of this stack's roster lands here.
+		resolved++;
+		return fallback[z];
+	}
+
+	// PB's WHOLE contribution to a hit: the zone multiplier times the
+	// monster's own DamageFactor for that zone, read live.
+	//
+	// Returns 1.0 for an unlabelled hit rather than guessing between torso
+	// (1.50) and low torso (1.00).
+	double PBShare(Actor victim, Name damageType)
+	{
+		if (!victim)
+			return 1.0;
+
+		Name zone = ZoneOf(damageType);
+
+		if (zone == 'none')
+		{
+			unlabelled++;
+			return 1.0;
+		}
+
+		double zm = ZoneMult(victim.GetClass(), zone);
+
+		// Live, from the engine. 1000 so the integer return carries three
+		// decimals; ApplyDamageFactor is clearscope so this is safe here.
+		double df = victim.ApplyDamageFactor(damageType, 1000) / 1000.0;
+
+		if (df <= 0)
+			return zm;      // a 0.0 factor means the hit did nothing; the
+			                // zone share is still what PB would have applied
+
+		return zm * df;
+	}
+
+	// A deterministic check that the Map lookup actually resolves, with
+	// expected values taken from the corpus. This exists because the damage
+	// path only runs when the player shoots, so neither a compile nor a
+	// no-monster map load proves that ZoneMult returns anything real.
+	//
+	// Three cases, one per route through ZoneMult:
+	//   PB_Demon       declares its own MonDMGMult      -> head 1.00
+	//   Behemoth       inherits PB_Monster's            -> head 2.00
+	//   AracnorbQueen  not a PB_Monster at all          -> fallback 2.00
+	void SelfCheck()
+	{
+		// NOT `out`: that is a reserved word in ZScript (out parameters) and
+		// using it as a variable fails with "Unexpected 'out'".
+		String line = "";
+		int bad = 0;
+
+		static const String NAMES[] = { "PB_Demon", "Behemoth", "AracnorbQueen" };
+		static const double WANT[] = { 1.00, 2.00, 2.00 };
+
+		for (int i = 0; i < NAMES.Size(); i++)
+		{
+			class<Actor> c = NAMES[i];
+			double got = c ? ZoneMult(c, 'head') : -1.0;
+
+			if (c && abs(got - WANT[i]) > 0.001)
+				bad++;
+
+			line = line .. String.Format("%s head=%.2f(want %.2f)%s ",
+			                             NAMES[i], got, WANT[i],
+			                             !c ? "[absent]" : "");
+		}
+
+		Console.Printf("\cdpbscale\c- selfcheck: %s| %s",
+		               line, bad == 0 ? "all agree"
+		                              : String.Format("%d DISAGREE", bad));
+	}
+
+	// For a readout: what the table knows and what it has been asked.
+	void Report()
+	{
+		Console.Printf("\cdpbscale\c-: %d classes over %d zonesets in %dms | "
+		               "lookups %d (%d resolved, %d unlabelled) | "
+		               "fallback head %.2f torso %.2f leg %.2f",
+		               rows, nsets, loadMS, lookups, resolved, unlabelled,
+		               fallback[PBZ_HEAD], fallback[PBZ_TORSO],
+		               fallback[PBZ_LEG]);
+	}
+}
