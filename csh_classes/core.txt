@@ -241,6 +241,28 @@ class csh_Brain : inventory
 		if(!inflictor || !monster || !source) return;
 		if(!(source is "PlayerPawn")) return;
 
+		// How many passive passes this monster got on this tic.
+		//
+		// Source says a PB bullet gets TWO: PB calls
+		// victim.GetModifiedDamage(..., passive: true) itself inside its
+		// locational scaling (MathNMixins.zsc:513), and the engine calls it
+		// again from DamageMobj (p_interaction.cpp:1179), guarded only by
+		// DMG_NO_PROTECT - which BulletProjectile.zsc:72 does not set. If that
+		// is right, every bonus this mod applies is applied TWICE on every PB
+		// bullet. Counted rather than argued about; a shotgun's pellets land
+		// in one tic too, so this counts those as well and the two have to be
+		// told apart by the number (2 per pellet, not 2 per tic).
+		if(level.maptime != passTic)
+		{
+			passTic = level.maptime;
+			passCount = 0;
+		}
+		passCount++;
+
+		if(csh_debug_passes && passCount > 1)
+			Console.Printf("\cgcsh passes\c- %s: pass %d this tic, type %s, dmg %d",
+						   monster.GetClassName(), passCount, damageType, damage);
+
 		// Our own synthesised damage types must never re-enter.
 		if(damageType == 'critical' || damageType == 'headshot' ||
 		   damageType == 'backstab') return;
@@ -759,6 +781,9 @@ class csh_Brain : inventory
 	// real tic, and a field that defaults to a meaningful value is this tree's
 	// standing bug.
 	int lastCounterTic;
+
+	// Diagnostic for the double-pass question above.
+	private int passTic, passCount;
 
 }
 

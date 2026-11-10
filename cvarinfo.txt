@@ -669,3 +669,9 @@ server float	csh_counter_amp_perfect	= 1.0;
 // own, so it gets its own switch rather than a runtime lookup of a foreign
 // cvar.
 server bool		csh_commit_debug		= false;
+
+// Counts how many PASSIVE ModifyDamage passes one monster gets in a tic.
+// Source says a PB bullet produces two (MathNMixins.zsc:513 and
+// p_interaction.cpp:1179) - if so every bonus here lands twice. Prints only
+// when the count exceeds 1.
+server bool		csh_debug_passes		= false;

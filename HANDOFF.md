@@ -173,8 +173,47 @@ runs both with and without this mod present.
 
 ### 1. Ground truth — the highest-value item open
 
-Designed in `../intent_sim/GROUND-TRUTH.md`, every mechanism verified in
-source. **Nothing is implemented.**
+Designed in `../intent_sim/GROUND-TRUTH.md`.
+
+**STATUS CORRECTED 2026-11-09 — the rig IS implemented and now works.**
+`intent_sim/groundtruth.zs` + `run_gt.sh` exist and, after two fixes, produce
+clean per-zone data validated against PB's own fallback multipliers (leg 0.68,
+low torso 1.00, torso 1.50, head 2.00 - see the table at the end of
+GROUND-TRUTH.md). The two fixes were:
+
+* `A_Face` never aimed it. `max_pitch` defaults to 270 and the engine skips its
+  whole pitch block above 180 (`p_enemy.cpp:2979`), so `z_ofs` was never read
+  and all 40 logged shots flew at pitch 0. The sweep sampled ONE height band
+  all run, which read as "these monsters have no leg zone".
+* The design's central claim was false: PB relabels only FOUR zones of six.
+  Torso (`MathNMixins.zsc:492`) and low torso (`:510`) multiply and pass the
+  incoming type through, so they arrive as `'None'`. An unlabelled row is not
+  a miss - it is torso-or-low-torso, and low torso is the x1.0 denominator the
+  whole design needed. It was in the data all along.
+
+**And the loop is now CLOSED.** A 40-class sweep (400 shots, 374 measured,
+38 classes, all six zones) was checked against the corpus with
+`intent_sim/verify_corpus.py`:
+
+```
+derived base dmg   21.43  <- the weapon's unscaled damage, FITTED
+fit                374 of 374 land on a corpus multiplier (100%)
+zone groups        144 agree, 0 differ
+```
+
+Not just the fallback table - the per-monster zonesets check out where they
+differ from it: `ArmlessDemon` head 1.03x vs corpus 1.00x (a head it ignores),
+`AracnorbQueen` head 1.54x vs 1.50x, `DarkDisciple` head 1.21x vs 1.20x.
+`csh_pbscale.txt` is independently confirmed by in-engine measurement.
+
+So what is still missing here is not the measurement - **it is the
+CONSUMPTION**: nothing on the damage path uses `csh_pbscale.txt` to correct a
+displayed multiplier. The number is sitting in the mod, proven right, unused.
+See "PB's scaling: measured, reported, STILL NOT APPLIED" below.
+
+Beware one interaction when wiring it: `csh_Brain.ModifyDamage` runs TWICE per
+PB bullet (confirmed, 30/30), so whatever correction is applied must not be
+applied twice either.
 
 The problem: `PB_LocationalDamage.GetLimbDamage` applies its per-monster zone
 multiplier and hands the SCALED damage to `DamageMobj`, so by the time
@@ -1063,3 +1102,90 @@ hash is verified, because it is measurable without playing.
 raised, so under god the chain learns nothing and every window falls back to
 the state test — 41 of 41 openings read "via flag" across two sessions before
 this was noticed.
+
+---
+
+# 2026-11-09, later — the counter system left, and PB's share is still not applied
+
+## What left this mod
+
+`csh_critController`, the whole intent chain, the two counter delayers,
+`csh_attacks.txt`, `csh_projectiles.txt`, 31 cvars and 111 menu lines are now in
+the PARRY mod. `core.txt` went 1353 -> 738 lines and `csh_Brain` no longer does
+anything during a hit except read one int.
+
+The contract is a VERDICT, never inputs: `csh_critController.args[0]` is
+0/1/2 and `args[1]` is the denied damage. `csh_Brain.CounterVerdict()` resolves
+the class by NAME and reads base-class ints off the `Inventory` pointer, so this
+mod loads with the counter system absent — proven by compiling it alone.
+
+New here: `csh_counter_amp` / `csh_counter_amp_perfect` (default **1.0**, and that
+is load-bearing: an existing config holds `csh_critical_factor = 2.0` which now
+lives in the counter system under the same name, so an amp above 1.0 would make
+it 3.2 silently) and `csh_commit_debug`, because the commit layer's readout used
+to ride on the chain's `csh_intent_debug`.
+
+**One counter per tic** is now enforced by `lastCounterTic` on `csh_Brain`. It
+used to come for free from `isStunned` flipping inside the hit; that state belongs
+to the counter system now and is not ours to read. Without it a shotgun would
+score the same counter once per pellet.
+
+## PB's scaling: measured, reported, STILL NOT APPLIED
+
+Traced end to end. `csh_PBScale` is registered and does run, but its complete
+consumer set is three call sites and **none of them change a number the player
+sees**:
+
+* `csh_Brain.ModifyDamage` -> `sc.NotePBShare(...)` (`core.txt:648-654`) — feeds
+  `pbHits`/`pbSum`/`pbMax` in `score.txt:1330-1337`, which are read in exactly
+  one place: the `csh_showstats` console readout (`score.txt:2226-2235`).
+* two diagnostic printouts (`selftest.txt:86-126`, `pbscale.txt:297/326`).
+
+The displayed multiplier is computed at **`core.txt:656-658`** from `bonus`
+alone, formatted at **`feedback.txt:865`** (`fx.tagMult = "X%.1f"`). **PB's share
+is not in it.** So the GROUND-TRUTH bug is still live: the figure on screen is
+this mod's own contribution, not what the player experienced.
+
+There IS a partial mitigation predating the corpus, at `core.txt:464`:
+`if(pbHead) factor = max(1.0, csh_zone_headbonus);` — where PB labelled the hit
+`Head`, this mod's species-guess `headScale` is REPLACED rather than multiplied.
+The double-dip is reduced, not removed: `csh_zone_headbonus` 1.5 still multiplies
+damage PB had already roughly doubled.
+
+### Two defects found while tracing, both still open
+
+1. **`PBShare` overstates by the damage factor.** It returns
+   `zoneMult * ApplyDamageFactor` (`pbscale.txt:275-285`), but PB pre-applies only
+   `GetModifiedDamage` (`MathNMixins.zsc:513`). The engine applies
+   `ApplyDamageFactor` later, inside `DamageMobj` at
+   `p_interaction.cpp:1183` — i.e. AFTER `csh_Brain.ModifyDamage` has run. The
+   `df` term is not yet in the figure being annotated.
+2. **This mod's `ModifyDamage` probably runs TWICE per PB bullet hit.**
+   `csh_Brain` is an `Inventory`, so `GetModifiedDamage` reaches it; PB calls that
+   itself at `MathNMixins.zsc:513` and `DamageMobj` calls it again at
+   `p_interaction.cpp:1179`, with flags `0` at `BulletProjectile.zsc:72` so
+   neither `DMG_NO_ENHANCE` nor `DMG_NO_PROTECT` suppresses it. The
+   `csh_HeadshotDelayer` damping at `core.txt:468-469` softens but does not
+   prevent a second application of the bonus.
+   **CONFIRMED IN PLAY, 2026-11-09.** `csh_debug_passes 1` counts passive
+   passes per monster per tic and prints only when the count exceeds 1. Live on
+   the real stack: **30 occurrences, every one "pass 2 this tic", never 3.**
+   Samples: `PB_ZombieManGK: pass 2, type None, dmg 27`,
+   `PB_FreshHorrorspawnGK: pass 2, type None, dmg 43`. (`type None` is itself
+   the torso/low-torso case - PB relabels only four zones of six.)
+
+   Because `newdamage` is an ALIAS for the running damage - GetModifiedDamage
+   passes `&damage` (`p_mobj.cpp:7657`) - the second pass sees the figure the
+   first pass already multiplied, and multiplies it AGAIN. Every bonus this mod
+   computes lands squared on a PB bullet.
+
+   **NOT FIXED, deliberately.** The hard part is telling "the engine's second
+   call for the same hit" apart from "the next pellet of a shotgun" - both
+   share inflictor and tic - and any fix moves every damage number in the mod,
+   so it wants the player at the keyboard. The diagnostic ships off by default
+   so the next session reproduces it in one run. It is
+   the single highest-value thing to check next, because if it is true every
+   bonus this mod applies is being applied twice on every PB bullet, and that
+   would also explain a chunk of the scaling confusion above.
+   The cheap test is a counter in `ModifyDamage` keyed on
+   `(monster, level.maptime)` printed under a debug cvar.
