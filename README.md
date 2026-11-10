@@ -37,6 +37,15 @@ and the bonuses add up rather than replacing each other.
 | Kick | Project Brutality's kick, in any of its forms |
 | Knife | Quick melee with the knife |
 | Thrown | A thrown axe or grenade |
+| Scoped | Fired down a scope |
+| Sighted | Fired down the sights |
+| Parry | Landing a shot you parried back |
+| Returned | A parried shot that hit the monster that fired it |
+| Parry Kill | A parried shot that killed what it hit |
+| Soul Punt | The thing you parried was a lost soul |
+
+The last four need the Parryable Projectiles mod loaded. Without it they
+simply never fire — nothing breaks.
 
 Head zones are set per monster rather than one height for everything, so a
 Mancubus and a Revenant have different heads. Splash damage can't score a
@@ -154,7 +163,11 @@ auto-spend option if you'd rather not manage them.
 
 Fire, ice, shock, acid and blast build up on monsters from damage other mods
 already deal, fade when you stop, and combine into SHATTER, OVERLOAD,
-MELTDOWN, FIRESTORM, INFERNO and PRISM. Icons float over affected monsters.
+MELTDOWN, FIRESTORM, INFERNO and PRISM. Any *other* two elements on one
+monster score as a pair — ICE+BLAST, FIRE+SHOCK — worth more when other things
+were true at the same time: the shot was a parry, the monster was winding up,
+the monster is a boss. Twenty of the twenty-five pairings used to score
+nothing at all. Icons float over affected monsters.
 Does nothing on its own. It needs a mod that deals those kinds of damage.
 
 Blast is Project Brutality's explosive family - rockets, thrown grenades, prox
@@ -267,27 +280,30 @@ most of the keyboard. Rebind it in the menu.
 
 ## Settings
 
-Everything is adjustable in the menu. No balance is locked in code.
+The menu holds the things you'd actually choose: whether a feature runs, where
+it sits on screen, how loud it is, and which reward each chain tier gives.
+About fifty, over six pages.
 
 ```
-Options → Josh's Arcade Doom
-  ├─ Critical Hits & Counters    windows, bonuses, slow motion, target marking
-  ├─ Headshots                   bonuses, gibbing, splash
-  ├─ Backstabs
-  ├─ Situational Shots           airshot, range, overkill, revenge
-  ├─ Scoring & Combo             chain window, break on damage
-  ├─ Chain Rewards               which reward per tier, bank size, auto-spend
-  ├─ Glory Kills
-  ├─ Elemental Status            build-up, fade, icons
-  ├─ Presentation                callout art, sounds, scatter
-  ├─ Score HUD                   position, scale, cooldown ring
-  ├─ Grades & Par                every grade threshold
-  ├─ Chain & Kill Values         what each shot and kill is worth
-  ├─ Controls
-  ├─ Aim & Hit Zones             head zone size and position
-  ├─ Records                     results screen, per-map keys, set totals
-  └─ Diagnostics                 self-test and console readouts
+Options -> Josh's Arcade Doom
+  |- Features              whole systems on or off
+  |- What Scores           which named shots are recognised
+  |- Screen & Sound        callouts, floaters, pips, volume
+  |- Score HUD             corner, scale, panel, telegraph
+  |- Results & Records     results screen, tally, saved records
+  |- Chain Rewards         which reward per tier, auto-spend
+  |- Controls
+  `- Diagnostics           self-test, console readouts, stack report
 ```
+
+**The balance numbers are deliberately not in there.** Grade thresholds, point
+values, damage factors, windows, decay rates - about a hundred and seventy of
+them - live together in `cvarinfo.txt` under a DESIGN CONSTANTS banner. They
+are the design rather than preferences, and a menu of a hundred and eighty
+sliders is not a settings screen, it is a design document with a cursor in it.
+
+Nothing is locked in code: every one of those numbers is still a cvar, still
+settable from the console, and the file is one place to change any of them.
 
 ### If headshots aren't registering
 

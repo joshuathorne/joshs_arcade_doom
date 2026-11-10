@@ -1,0 +1,249 @@
+// ============================================================================
+//  The stack report
+// ============================================================================
+//
+// `netevent csh_report`, or Diagnostics -> Stack Report.
+//
+// This mod reads four measured tables harvested OFFLINE from Project
+// Brutality and its add-ons: csh_pbscale.txt (zone multipliers),
+// csh_attacks.txt (1,463 attacks), csh_projectiles.txt and rangemon.txt.
+// Each is stamped with the pk3 it came from. **Nothing checked that stamp
+// against the pk3 actually loaded**, which is the failure this exists to
+// catch: update PB and every table silently describes the old one, while the
+// menu looks perfectly healthy and every downstream number is wrong.
+//
+// It answers three questions a config file cannot:
+//
+//   1. WHAT IS LOADED  - a fingerprint of the live stack, so two runs can be
+//      compared and a changed parent mod is visible.
+//   2. DO THE TABLES STILL DESCRIBE IT - coverage of each table against the
+//      classes the engine actually has now.
+//   3. IS MY NUMBER IN EFFECT - every cvar whose live value differs from the
+//      default cvarinfo.txt declares. An archived cvar in somebody's config
+//      silently outranks the file; this is how you see that.
+//
+// Measurement, not assertion: every figure is counted from the live engine at
+// the moment you ask.
+class CSH_Report
+{
+	// Fingerprint probes. A lump's LENGTH identifies the build it came from,
+	// which is the same trick CSH_Records.MapKey uses on maps and for the same
+	// reason - ZScript cannot ask which file a lump came from, because Wads
+	// has no container accessor (base.zs:877-888).
+	//
+	// Full names, not short ones: CheckNumForFullName bypasses the 8-char
+	// shortName the engine stores per entry (texturemanager.cpp:244-250).
+	private static int LumpLen(String fullName)
+	{
+		int l = Wads.CheckNumForFullName(fullName);
+		return l < 0 ? -1 : Wads.GetLumpLength(l);
+	}
+
+	private play static void Fingerprint()
+	{
+		Console.Printf("\cj--- what is loaded ---\c-");
+
+		static const String PROBES[] = {
+			"zscript/MathNMixins.zsc",
+			"zscript/Weapons/Projectiles/BulletProjectile.zsc",
+			"csh_pbscale.txt",
+			"csh_attacks.txt",
+			"rangemon.txt"
+		};
+
+		for (int i = 0; i < PROBES.Size(); i++)
+		{
+			int n = LumpLen(PROBES[i]);
+			Console.Printf("  %-46s %s", PROBES[i],
+						   n < 0 ? "\cgABSENT\c-" : String.Format("%d bytes", n));
+		}
+
+		// The roster as the ENGINE sees it, which is the number every table
+		// has to be judged against.
+		int monsters = 0, countkill = 0, bosses = 0;
+		for (int i = 0; i < AllActorClasses.Size(); i++)
+		{
+			let d = GetDefaultByType(AllActorClasses[i]);
+			if (!d || !d.bISMONSTER) continue;
+			monsters++;
+			if (d.bCOUNTKILL) countkill++;
+			if (d.bBOSS && d.health <= 100000) bosses++;
+		}
+
+		Console.Printf("  live roster: %d monster classes, %d countkill, %d bosses",
+					   monsters, countkill, bosses);
+	}
+
+	// How much of the live roster a table actually covers.
+	//
+	// Reported as BOTH directions, because they fail differently: rows naming
+	// a class that no longer exists means the table is stale, and live classes
+	// the table never heard of means it is thin. A single percentage would
+	// hide whichever one is happening.
+	private play static void Coverage(String lumpName, String label,
+									  int classField, bool monsterKeyed = true)
+	{
+		int lump = Wads.CheckNumForFullName(lumpName);
+		if (lump < 0)
+		{
+			Console.Printf("  %-22s \cgMISSING\c-", label);
+			return;
+		}
+
+		Array<String> lines;
+		Wads.ReadLump(lump).Split(lines, "\n");
+
+		String src = "";
+		Map<Name, int> listed;
+		int rows = 0, known = 0, gone = 0;
+
+		for (int i = 0; i < lines.Size(); i++)
+		{
+			String ln = lines[i];
+			ln.Replace("\r", "");
+			if (ln.Length() == 0) continue;
+
+			if (ln.Mid(0, 1) == "#")
+			{
+				// Provenance the generators stamp in: `# src|<pk3>`.
+				if (src.Length() == 0 && ln.IndexOf("src|") >= 0)
+					src = ln.Mid(ln.IndexOf("src|") + 4);
+				continue;
+			}
+
+			Array<String> bits;
+			ln.Split(bits, "|");
+			if (bits.Size() <= classField) continue;
+
+			rows++;
+			Name cn = bits[classField];
+			if (!listed.CheckKey(cn)) listed.Insert(cn, 1);
+
+			if ((class<Actor>)(bits[classField])) known++;
+			else gone++;
+		}
+
+		// Live countkill monsters the table never mentions.
+		int unseen = 0;
+		for (int i = 0; i < AllActorClasses.Size(); i++)
+		{
+			let c = AllActorClasses[i];
+			let d = GetDefaultByType(c);
+			if (!d || !d.bISMONSTER || !d.bCOUNTKILL) continue;
+			if (d.health > 100000) continue;
+			if (!listed.CheckKey(c.GetClassName())) unseen++;
+		}
+
+		String cover = monsterKeyed
+					 ? String.Format(", %d live monsters unlisted", unseen)
+					 : "";
+		Console.Printf("  %-22s %4d rows, %d resolve, %s%d stale\c-%s",
+					   label, rows, known,
+					   gone > 0 ? "\cg" : "", gone, cover);
+		if (src.Length() > 0)
+			Console.Printf("  %-22s harvested from %s", "", src);
+	}
+
+	private play static void Tables()
+	{
+		Console.Printf("\cj--- do the tables still describe it ---\c-");
+		Coverage("csh_attacks.txt",     "attacks",     0);
+		Coverage("rangemon.txt",        "parry roster", 0);
+		// Keyed on the PROJECTILE class, not a monster, so the
+		// monster-coverage figure would be meaningless here.
+		Coverage("csh_projectiles.txt", "projectiles", 0, false);
+
+		// pbscale verifies itself against live readings rather than by
+		// coverage - it already compares its parse to ApplyDamageFactor.
+		let pbs = csh_PBScale.Get();
+		Console.Printf("  %-22s %s", "pb zone scaling",
+					   pbs ? "loaded - run csh_selftest for its live check"
+						   : "\cgnot loaded\c-");
+	}
+
+	// Which numbers are not the ones the file declares.
+	//
+	// ZScript cannot read a cvar's default (CVar has getters and
+	// ResetToDefault and nothing else), so the defaults ship as data:
+	// csh_defaults.txt, generated from cvarinfo.txt by tools/make_defaults.py.
+	private play static void Constants()
+	{
+		Console.Printf("\cj--- is my number in effect ---\c-");
+
+		int lump = Wads.CheckNumForFullName("csh_defaults.txt");
+		if (lump < 0)
+		{
+			Console.Printf("  \cgcsh_defaults.txt missing - run tools/make_defaults.py\c-");
+			return;
+		}
+
+		Array<String> lines;
+		Wads.ReadLump(lump).Split(lines, "\n");
+
+		int checked = 0, differ = 0, missing = 0;
+		String shown = "";
+
+		for (int i = 0; i < lines.Size(); i++)
+		{
+			String ln = lines[i];
+			ln.Replace("\r", "");
+			if (ln.Length() == 0 || ln.Mid(0, 1) == "#") continue;
+
+			Array<String> bits;
+			ln.Split(bits, "|");
+			if (bits.Size() < 4) continue;
+			if (bits[2] == "runtime") continue;	 // data, not a setting
+
+			let cv = CVar.FindCVar(bits[0]);
+			if (!cv) { missing++; continue; }
+
+			checked++;
+
+			String live;
+			if (bits[1] == "bool")        live = cv.GetBool() ? "true" : "false";
+			else if (bits[1] == "int")    live = String.Format("%d", cv.GetInt());
+			else if (bits[1] == "float")  live = String.Format("%.4f", cv.GetFloat());
+			else                          live = cv.GetString();
+
+			String want = bits[3];
+
+			// Compare floats numerically: "1.5" and "1.5000" are the same
+			// number and a string compare would report a difference that is
+			// only formatting.
+			bool same;
+			if (bits[1] == "float")
+				same = abs(cv.GetFloat() - want.ToDouble()) < 0.0005;
+			else if (bits[1] == "bool")
+				same = (cv.GetBool() == (want == "true" || want == "1"));
+			else
+				same = (live == want);
+
+			if (same) continue;
+
+			differ++;
+			if (differ <= 12)
+				Console.Printf("  %-28s %s  \cjfile says %s\c-",
+							   bits[0], live, want);
+		}
+
+		if (differ == 0)
+			Console.Printf("  all %d values match cvarinfo.txt", checked);
+		else
+			Console.Printf("  \cj%d of %d differ from the file\c-%s",
+						   differ, checked,
+						   differ > 12 ? String.Format(" (first 12 shown)") : "");
+
+		if (missing > 0)
+			Console.Printf("  \cg%d declared cvars did not resolve\c-", missing);
+	}
+
+	play static void Run()
+	{
+		Console.Printf("\cj=== Arcade Doom - stack report ===\c-");
+		Fingerprint();
+		Tables();
+		Constants();
+		Console.Printf("\cj=== end ===\c-");
+	}
+}
+

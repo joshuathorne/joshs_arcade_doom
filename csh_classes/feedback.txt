@@ -135,6 +135,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 
 	String	tagMult;		// "X3.2" - what the shot actually multiplied for
 	String	tagScore;		// "+450"
+	String	tagName;		// the attack a counter cancelled, when known
 	int		tagColor;
 
 	override void Init()
@@ -199,6 +200,17 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 			CSH_TextDraw.Outlined(fnt, tagScore,
 								  (at.x, at.y + (56.0 * total)),
 								  canvas, Font.CR_GOLD, alpha, 0.70 * total, 2);
+		}
+
+		// Above the word, mirroring the score below it. A fixed offset like
+		// the other two, and allowed to be: these are positions on a 200x200
+		// graphic whose band is centred at y=100, not line spacing between
+		// stacked lines - nothing stacks here, so there is nothing to overlap.
+		if(tagName.Length() > 0)
+		{
+			CSH_TextDraw.Outlined(fnt, tagName,
+								  (at.x, at.y - (58.0 * total)),
+								  canvas, Font.CR_TAN, alpha, 0.52 * total, 2);
 		}
 	}
 }
@@ -420,15 +432,8 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 // retires itself when it is not. That keeps the pip honest - it cannot outlive
 // the thing it is reporting.
 //
-// It carries three facts, revealed by distance, because they are legible at
-// different ranges and a crowded fight should not be a wall of digits:
-//
-//   any range   WHICH element, by icon and colour
-//   mid         WHAT it has taken off this monster, as a number
-//   close       HOW MUCH is left of it, as a stack bar
-//
-// Beyond csh_elem_pipdist nothing is drawn at all. A pip at 3000 units is a
-// couple of unreadable pixels, and a big open map speckles with them.
+// What it reveals at which range, and why the bands are thirds of one dial,
+// is documented with csh_elem_pipdist in cvarinfo.txt.
 class CSH_Effect_ElemPip : UIEffect
 {
 	int		element;
@@ -846,7 +851,7 @@ class CSH_Feedback
 
 	// ------------------------------------------------------------- callouts
 	play static void CalloutGraphic(String graphic, double scale, double mult,
-									int points, Color tint)
+									int points, Color tint, String label = "")
 	{
 		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
 		if(!fx) return;
@@ -867,6 +872,7 @@ class CSH_Feedback
 		if(csh_tag_points && points > 0)
 			fx.tagScore = String.Format("+%d", points);
 
+		fx.tagName = label;
 		fx.tagColor = MultColor(mult);
 
 		fx.Init();
@@ -1112,6 +1118,34 @@ class CSH_Feedback
 		if(st != "") source.A_StartSound(st, 110, 0, csh_sting_vol);
 	}
 
+	// The composite's line. No art, no sting, no new word: the two element
+	// labels the pips already carry, in the incoming element's colour.
+	//
+	// Quieter than a named combo on purpose. The named six keep the big
+	// graphic and the sting; this is twenty-odd combinations that used to be
+	// silent, so it has to be legible without becoming the loudest thing on
+	// screen - and there is no csh/<pair> lump to play, which is the same
+	// reason every named combo borrows a shot-state sting.
+	play static void ElementPair(Actor source, Actor victim, int incoming,
+								 int other, int points, int facts)
+	{
+		if(!source || !csh_score_callouts) return;
+
+		String a = CSH_Elements.DamageLabel(incoming);
+		String b = CSH_Elements.DamageLabel(other);
+		if(a.Length() == 0 || b.Length() == 0) return;
+
+		String text = a .. "+" .. b;
+
+		if(csh_tag_points && points > 0)
+			text = text .. String.Format("  +%d", points);
+
+		// Scaled by how much was true at once, so four facts reads as bigger
+		// than one without a second word for it.
+		Callout(text, CSH_Elements.GetColor(incoming),
+				0.8 + 0.12 * clamp(facts - 1, 0, 3));
+	}
+
 	// ------------------------------------------------------------ windup tell
 	// Spawned by the monster's own controller the tic a windup is spotted, so
 	// there is no damage event to take a viewer from - the local player is the
@@ -1248,7 +1282,10 @@ class CSH_Feedback
 			if(chain > 1) fx.tagMult = String.Format("X%d GK", chain);
 			if(csh_tag_points && points > 0)
 				fx.tagScore = String.Format("+%d", points);
-			fx.tagColor = (chain >= 5) ? Font.CR_FIRE : Font.CR_ORANGE;
+			// Same threshold the art switches on, so the colour and the word
+			// change together rather than one of them lagging a rung behind.
+			fx.tagColor = (chain >= csh_gk_ripandtear) ? Font.CR_FIRE
+													   : Font.CR_ORANGE;
 
 			fx.Init();
 			CSH_UIEffects.PushEffect(fx);
@@ -1336,7 +1373,7 @@ class CSH_Feedback
 	// ------------------------------------------------------------ announce
 	// Announce the loudest state on a shot, tagged with what the shot earned.
 	play static void Announce(Actor source, Actor monster, int topState,
-							  double mult, int points)
+							  double mult, int points, String label = "")
 	{
 		if(topState == CSH_NONE) return;
 		if(!csh_score_callouts) return;
@@ -1346,7 +1383,8 @@ class CSH_Feedback
 		int col = CSH_ShotStates.GetColor(topState);
 
 		if(gfx.Length() > 0)
-			CalloutGraphic(gfx, s, mult, points, CSH_ShotStates.GetTint(topState));
+			CalloutGraphic(gfx, s, mult, points,
+						   CSH_ShotStates.GetTint(topState), label);
 		else
 			Callout(CSH_ShotStates.GetName(topState), col, 1.2);
 	}

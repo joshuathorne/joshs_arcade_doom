@@ -215,3 +215,104 @@ combinatorial space. That needs a counter on the real stack - the cheap version
 is to count hits where `mult > csh_damage_maxmult` and report it alongside the
 existing debug readouts. Worth doing before changing the rule, because 62% of
 combinations is not 62% of hits: backstab in particular may be rare.
+
+---
+
+# 2026-11-10 â€” re-derived, because the premise changed underneath it
+
+**Everything above was measured against behaviour that no longer exists**, in
+two ways. The multiplicative stacking it describes was replaced by the summed
+bonus and the asymptotic curve. And until 2026-11-10 the whole composition ran
+**twice** on every PB bullet, so what a player actually felt was `cappedÂ²` â€”
+the ceiling was effectively 144, not 12. No conclusion drawn from the old
+behaviour survives that, including this document's headline.
+
+Re-derived from the shipped defaults, single-applied
+(`E:\tmp\scaling_now.py`):
+
+## The headline inverted
+
+"The cap is the operative rule and the knobs mostly are not" is **no longer
+true, in both halves.**
+
+```
+reachable combinations              23
+within 5% of the 12x cap             0   (0%)
+worst case                        8.52x
+median                            7.95x
+```
+
+The cap never fires â€” and that is correct, not a fault: the curve makes it an
+**asymptote**, approached and never reached, so "nothing hits the cap" is the
+design working. The hard clamp this document was written about is gone.
+
+And the knobs now do move. A +0.15 nudge at the defaults:
+
+```
+pointblank  +13.6%     headshot  +10.8%
+longshot    +12.3%     airshot   +10.8%
+backstab     +0.8%  <- the one exception
+```
+
+Exactly inverted from the old finding: every slider is live except backstab,
+which sits out on the flat of the curve where its own slider does nothing.
+
+## The one real defect: backstab was 85% of the budget
+
+```
+site                 factor   adds    alone   % of cap
+headshot (PB ruled)    1.50   0.50    1.59x      5.4%
+backstab              10.00   9.00    7.95x     63.2%
+airshot                1.50   0.50    1.59x      5.4%
+pointblank             1.25   0.25    1.30x      2.7%
+longshot               1.35   0.35    1.42x      3.8%
+counter amp            1.00   0.00    1.00x      0.0%   <- off by default
+counter perfect        1.00   0.00    1.00x      0.0%   <- off by default
+```
+
+**Backstab contributed 9.00 of the 10.60 total available bonus â€” 85%, an 18:1
+ratio against the next largest.** Because bonuses are summed before the curve,
+a factor is a claim about this shot's share of the whole budget, and that
+claim was wrong by more than an order of magnitude.
+
+The result was bimodal rather than graded: every combination containing a
+backstab landed near 8x, every combination without one at 1.3-2.5x, and
+nothing in between. Only five of the seven damage sites move anything at all,
+since `csh_counter_amp` and `csh_counter_amp_perfect` both default to 1.0 (on
+purpose â€” an existing config holds `csh_critical_factor` 2.0 in the counter
+mod, and amping on top would silently make it 3.2).
+
+**`csh_backstab_factor` is now 3.0.** Every other factor is untouched, because
+every other factor was in band â€” the smallest change that fixes the thing that
+is provably wrong.
+
+| shot | was felt (x2 bug) | shipped defaults | now |
+|---|---|---|---|
+| body, point blank | 1.69x | 1.30x | 1.30x |
+| body, long range | 2.02x | 1.42x | 1.42x |
+| headshot | â€” | 1.59x | 1.59x |
+| headshot + long range | â€” | 1.99x | 1.99x |
+| headshot + airshot | 2.16x | 2.16x | 2.16x |
+| **backstab** | **63.26x** | **7.95x** | **3.19x** |
+| backstab + headshot | 66.78x | 8.17x | 3.67x |
+| everything at once | 72.54x | 8.52x | 4.42x |
+
+## What was considered and NOT done
+
+Recalibrating the curve as well â€” `cap` 9 with `curve` 3.5 and backstab 3.5 â€”
+produces a wider ladder (1.55x to 6.34x) and makes the cap meaningful again.
+It was rejected: it buffs the ORDINARY shot by about 20% (a point-blank body
+shot goes 1.30x to 1.55x), which is a feel change nobody asked for, and it
+moves sliders the player has already tuned. `E:\tmp\scaling_propose.py` prints
+four candidates side by side if that call is ever revisited.
+
+## The catch
+
+`csh_backstab_factor` is **archived**. An existing config keeps 10.0, so this
+default only applies to a fresh one â€” set it in the console or the Damage menu
+to feel it. Same trap as `csh_windup_lightsize`.
+
+**None of this is playtested.** It is arithmetic over the shipped defaults,
+and the ladder it produces is a prediction about feel, not a measurement of
+it.
+

@@ -4,27 +4,12 @@ class criticalShotsHandler : eventHandler
 		{
 		if(e.Thing && e.Thing.bISMONSTER)
 			{
-			// csh_critController is installed by the counter system's own
+			// Counter_Controller is installed by the counter system's own
 			// handler now. Arcade cannot be the thing that installs it, or
 			// removing arcade removes counters.
 			e.Thing.giveInventory("csh_Brain", 1);
 			}
 		}
-		
-/* 	override void RenderOverlay(renderEvent event)
-		{
-		int        playerNumber = event.camera.PlayerNumber();
-		PlayerInfo player       = players[playerNumber];
-		Actor      playerActor  = player.mo;
-		
-		int linepos = 24;
-		
-		let marker = csh_Hitmarker(playerActor.FindInventory("csh_Hitmarker"));
-		
-		
-		if(marker)
-			screen.DrawTexture("HITMARKR", false, 0, 0, DI_ITEM_CENTER | DI_SCREEN_CENTER);		
-		} */
 	}
 
 /*
@@ -75,43 +60,3 @@ class csh_compatHandler : eventHandler
 			e.Replacement  = 'csh_compat_Scythe_Puff';
 		}
 	}
-
-class csh_FightPuff : actor
-	{
-	default
-		{
-		+NOBLOCKMAP;
-		+NOGRAVITY;
-		+NOEXTREMEDEATH;
-		+PUFFONACTORS;
-		+STRIFEDAMAGE;
-		ActiveSound "weapons/wp0/move";
-		DamageType "Melee";
-		VSpeed 1;
-		}
-		
-	States
-	{
-	Spawn:
-	XDeath: //When it hits an enemy.
-		TNT1 A 0 A_StartSound("weapons/wp0/move",6);
-		TNT1 A 0 A_StartSound("weapons/wp0/miss",7);
-		TNT1 A 1 
-			{
-			name cls = 'wallShake';
-			A_SpawnItemEx(cls);
-			}
-		Stop;
-	Crash: //When it hits a wall.
-		TNT1 A 0 A_AlertMonsters();
-		TNT1 A 0 
-			{
-			name cls = 'wallShake';
-			A_SpawnItemEx(cls);
-			}
-		TNT1 A 0 A_StartSound("weapons/wp0/move",7);
-		TNT1 A 0 A_StartSound("weapons/wp0/miss",6);
-		BPUF A 1 BRIGHT;
-		Stop;
-	}
-}

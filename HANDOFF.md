@@ -171,6 +171,14 @@ runs both with and without this mod present.
 
 ## NEXT STEPS, IN DEPENDENCY ORDER
 
+> **SUPERSEDED 2026-11-10 — see `PLAN.md`, which was verified against the
+> code rather than carried forward.** Of the four items below, three are
+> done: ground truth (the rig works, §1 says so itself), the counter/parry
+> split (the counter system lives in `../parry` now) and the pk3 build
+> (rebuilt many times since). Only **Playtest** is still open, and it is
+> item 1 of `PLAN.md`. The detail below is kept for its reasoning, not as
+> a list of things to do.
+
 ### 1. Ground truth — the highest-value item open
 
 Designed in `../intent_sim/GROUND-TRUTH.md`.
@@ -313,7 +321,7 @@ with no crash dump before this was found. Always `+i_pauseinbackground 0`.
 
 **`FindInventory("LiteralName")` is a HARD DEPENDENCY.** A string literal there
 converts to a class at COMPILE time, and the reader is refused outright when
-the owner is absent: `Unknown class name 'csh_IntentTracker' of type
+the owner is absent: `Unknown class name 'Counter_IntentTracker' of type
 'Inventory'`. The previous handoff proposed exactly this as the cast-free
 channel; it is not one. Resolve by name at runtime first, the way
 `FindOptionalInv` does (`score.txt:487`).
@@ -415,7 +423,7 @@ something that separates real attacks from flame trails; until then
 
 ### 1b. No cue when a monster attacks — KNOWN HOLE, NOT YET ADDRESSED
 
-The arcade windup light (`csh_critController.UpdateCue`, `core.txt`) only runs
+The arcade windup light (`Counter_Controller.UpdateCue`, `core.txt`) only runs
 when a windup is **detected**, and detection has a documented hole:
 
 - `MF_JUSTATTACKED` is set on **missile commit only** (`p_enemy.cpp:2658`).
@@ -604,7 +612,7 @@ dismissal fix in play. The rendering is verified from captured frames.
 **Do not `pack.py` while another agent is editing the tree.** Two builds
 shipped broken from a torn snapshot: `intent.txt` was packed referencing
 `csh_counter_cue` / `csh_counter_window` / `csh_counter_reach` /
-`csh_IntentCue` in the window before they existed in `cvarinfo.txt`. The
+`Counter_IntentCue` in the window before they existed in `cvarinfo.txt`. The
 source compiled clean a minute either side. Always re-run the `-norun` check
 **on the pk3 you just wrote**, not on the source directory - they are not the
 same file and under concurrent edits they are not the same content.
@@ -621,7 +629,7 @@ would draw is finally real.
 
 **What changed, all in `core.txt` - `intent.txt` was not touched:**
 
-- `csh_critController.IntentTics()` reads the tracker by name through
+- `Counter_Controller.IntentTics()` reads the tracker by name through
   `FindInventory`. Null tracker, or `intentTics <= 0`, means "unknown".
 - When the chain knows the attack, **the countdown IS the window**. `canStun`
   follows the monster's real swing instead of a fixed `csh_critical_window`
@@ -670,7 +678,7 @@ because GODMODE zeroes damage and `WorldThingDamaged` only fires on
 Presentation only, at the player's explicit direction: *"maybe not do them, but
 use them to be presentational elements."* Nothing acts on this number.
 
-`csh_critController.IntentDamage()` returns what the attack a counter just
+`Counter_Controller.IntentDamage()` returns what the attack a counter just
 cancelled would have landed for. **No consumer could produce this before** -
 PB decides attack damage inside action functions ZScript cannot read, so "how
 bad was the thing you just stopped" had no answer. The chain has one because it
@@ -708,8 +716,8 @@ load unless the interface changes first.**
 `core.txt` reads the chain with two casts:
 
 ```zscript
-csh_IntentTracker(owner.FindInventory("csh_IntentTracker"))
-csh_IntentChain(StaticEventHandler.Find("csh_IntentChain"))
+Counter_IntentTracker(owner.FindInventory("Counter_IntentTracker"))
+Counter_IntentChain(StaticEventHandler.Find("Counter_IntentChain"))
 ```
 
 A cast to a class name is a **compile-time** reference. While `intent.txt`
@@ -725,7 +733,7 @@ base `Inventory` pointer that `FindInventory` already returns, with no
 reference to the concrete class at all:
 
 ```zscript
-let t = owner.FindInventory("csh_IntentTracker");
+let t = owner.FindInventory("Counter_IntentTracker");
 int tics = t ? t.Amount : 0;          // no cast, no dependency
 ```
 
@@ -770,23 +778,30 @@ whose `Amount` carries it - decide that before the move, not after.
 
 ### Open, in the order I would take them
 
-1. **The mastery readout.** The chain knows what you *did*; a runtime sweep of
-   `AllActorClasses` knows what *exists*. Together: "countered 23 of the 140
-   attacks in this stack", "47 of 447 species". Purely presentational, and the
-   mod currently has no sense of what it has not shown you yet.
-   **Build the corpus from a runtime sweep, never a shipped table** - the
-   roster is per-stack, and a shipped list is the "hand-kept table of another
-   mod's internals" the Style system refuses on principle. `SweepArt` already
-   walks 443-447 countkill classes at map load with no measurable cost.
-2. **Rare-moment recognition.** Score the composite from concurrent
-   `shotFlags` plus the new intent facts and let the callout escalate - do NOT
-   enumerate named combos. The flags for "kick a parried missile into a
-   cyberdemon" already exist (`CSH_KICK`, `CSH_PARRY`, spawn health) and the
-   intent chain adds "while it was winding up" and "and it was a big one".
-   Bits 14+ of `CSH_ShotState` are free.
+**Items 1 and 2 shipped on 2026-11-10. Item 3 is still deliberately undone.**
+
+1. ~~**The mastery readout.**~~ **DONE**, and in the PARRY mod rather than
+   here, because the chain moved there: `Counter_SelfTest.AttackMastery()`
+   sweeps `AllActorClasses` at every `WorldLoaded` and prints
+   `countered N of the M attacks this stack can offer`. Built from a runtime
+   sweep, never a shipped table, as this item insisted. Measured on the real
+   stack: **731 attacks offered, 0 countered** so far, because a counter has
+   never been landed in play. `BossCoverage()` is the same shape for bosses:
+   **44 bosses, 12 with an attack the chain can name.**
+2. ~~**Rare-moment recognition.**~~ **DONE** as the element-pair composite,
+   `CSH_ScoreHandler.ElementPair`. It escalates on how many facts were true at
+   once — the pair, a parried shot, the victim mid-windup, a boss victim — and
+   names no combination anywhere, exactly as this item required.
+   **CORRECTION: "bits 14+ of `CSH_ShotState` are free" was wrong.** Bit 14 is
+   `CSH_SCOPED` and bit 15 `CSH_ADS` (`hitlocation.txt:39-40`); the first free
+   bit was **16**, and 16-18 are now `CSH_RETURNED` / `CSH_PARRYKILL` /
+   `CSH_SOULPUNT`. See `../INTEGRATION-HANDOFF.md`.
 3. **Section 2's timing indicator**, now that the data is honest. Heed the
    parry mod's conclusion: a *change* reads where a *state* does not. A fourth
    static dial will fail for the old reason even with good data.
+   **Still open on purpose.** Edge C went the other way for this reason — it
+   makes a parry CHANGE what you can do next (it opens a counter window)
+   rather than drawing another number.
 
 ### Hazards this session hit
 
@@ -888,9 +903,16 @@ tools/audit_art_names.py        8-char lump collisions vs path-form art refs
   the PB it was forked from — match PB and GK by date. Nothing to patch in PB.
 - **`csh_windup_lightsize` default raised 72 → 160**, but it is archived, so an
   existing config keeps 72. Set it in the console to see the intended scale.
-- **CLAUDE.md says "Never write to C: — the drive is full, 0 bytes free."** It
-  currently reports **185 GB free**. The rule may still be policy, but its stated
-  reason is stale.
+  **That cvar moved to the PARRY mod** with the counter system; it is declared
+  in `../parry/CVARINFO` now, and this note is kept only because the advice
+  still applies to anyone reading it here.
+- **CLAUDE.md says "Never write to C: — the drive is full, 0 bytes free."**
+  Measured again 2026-11-10: **C: has 169 GB free and E: has 74 GB**, so the
+  drive the rule sends all scratch TO is the tighter of the two. The rule may
+  still be policy — it keeps scratch out of the user's profile — but its
+  stated reason is false, and a rules file with a false justification teaches
+  the next reader to discount the rest of it. Reworded in all three
+  `CLAUDE.md` copies on 2026-11-10 to give the real reason.
 - **Nothing in this build has been playtested.** Every threshold, colour and
   timing is arithmetic. Compile and audit prove it loads and that the tables
   agree; they prove nothing about what appears on screen.
@@ -908,7 +930,7 @@ either mod. The parts that reach back into THIS repo:
   still receive the world events it needs (`events.cpp:686`, `:1842`), and the
   lookup moved to `StaticEventHandler.Find`.
 - ~~**The counter MECHANIC is still unwired.**~~ **WIRED 2026-11-08, later the
-  same day — see section 2d below.** `csh_critController` now takes its window
+  same day — see section 2d below.** `Counter_Controller` now takes its window
   from the chain and keeps the old `curState` test only as a fallback for
   attacks not yet learned. Measured live: 26 fallback detections, 120
   intent-driven windows.
@@ -935,11 +957,11 @@ Every item below is closed, with the receipt.
 | **P1** same in `parry.zs` GlowTell — it SPAWNS auras | loops players, plus a per-tic dedupe (`glowedThisTic`) because the aura is deliberately respawned every other tic and two players would have doubled the additive brightness on one shot |
 | **P2** intent key packed sprite into 11 bits | replaced with an FNV-1a hash over the full class/sprite/frame. Measured on PB + Oct-26 pack + GK: **18,431 attack states walked, 3,451 distinct positions, 0 hash collisions** |
 | **P2** `csh_intent_tics` was archived | `nosave noarchive`. `nosave` sets only `CVAR_CONFIG_ONLY` and leaves `CVAR_ARCHIVE` on (`c_cvars.h:75`), so a per-tic value was landing in the ini |
-| **P3** `csh_IntentCue` aged through a freeze | `isFrozen()` guard before `age++` — it still follows the monster, it just stops fading during slowmo and Bullet Time X |
+| **P3** `Counter_IntentCue` aged through a freeze | `isFrozen()` guard before `age++` — it still follows the monster, it just stops fading during slowmo and Bullet Time X |
 | **P3** duplicate `csh/parry` in `sndinfo.txt` | removed |
 | **P3** art referenced by bare name would break | `tools/audit_art_names.py` + a CLAUDE.md prohibition. 96 graphics, 7 colliding 8-char lump groups, 118 path-form references, 0 bare |
 
-**Not done, deliberately:** folding `csh_IntentTracker` into `csh_Brain` to halve
+**Not done, deliberately:** folding `Counter_IntentTracker` into `csh_Brain` to halve
 per-monster `DoEffect` calls. It is only correct if the chain STAYS in this mod,
 and that is the open decision.
 
@@ -1000,7 +1022,7 @@ the full stack so a failure can be attributed.
 
 **The defect:** `core.txt`'s intent branch was `if(cueOn) EndCue()` — the
 windup light was torn down the moment the chain learned an attack, leaving
-`csh_IntentCue` as the only tell. That flare is bounded by
+`Counter_IntentCue` as the only tell. That flare is bounded by
 `csh_counter_reach` (160) and `CheckSight`, so anything shooting from across a
 room had an open counter window and **nothing on screen saying so**. Measured:
 a range session logged 433 countdowns and `cues 0`, because the range bands
@@ -1038,8 +1060,8 @@ can cycle (`d_dehacked.cpp:585`).
 
 Added on top of it this session — **the move's name reaches other systems**:
 
-* `leadMove` map on `csh_IntentChain`, keyed like `leadTics`.
-* `MoveFor(key)` on the chain; `IntentMove()` on `csh_critController`.
+* `leadMove` map on `Counter_IntentChain`, keyed like `leadTics`.
+* `MoveFor(key)` on the chain; `IntentMove()` on `Counter_Controller`.
 * `Offer()` carries the name with the countdown, so a reader gets both from
   one tic's snapshot.
 * **`csh_intent_move`** published beside `csh_intent_tics` — any mod can read
@@ -1082,7 +1104,7 @@ reached through. A blank callout is worse than no callout.
 * `intentTics` now clears on a transition to an unknown state — "the monster
   changed its mind" existed in the comment but not the code, so a flinched
   monster kept an open counter window for up to 45 tics.
-* `csh_IntentTracker.TryCue` loops `playeringame[]` instead of branching an
+* `Counter_IntentTracker.TryCue` loops `playeringame[]` instead of branching an
   `Actor.Spawn` on `consoleplayer` — that is a playsim divergence, the defect
   PB's own PR #1498 was opened for.
 * `KeyFor` is FNV-1a, not a bit-pack. The pack needed 16 bits of class index +
@@ -1109,12 +1131,12 @@ this was noticed.
 
 ## What left this mod
 
-`csh_critController`, the whole intent chain, the two counter delayers,
+`Counter_Controller`, the whole intent chain, the two counter delayers,
 `csh_attacks.txt`, `csh_projectiles.txt`, 31 cvars and 111 menu lines are now in
 the PARRY mod. `core.txt` went 1353 -> 738 lines and `csh_Brain` no longer does
 anything during a hit except read one int.
 
-The contract is a VERDICT, never inputs: `csh_critController.args[0]` is
+The contract is a VERDICT, never inputs: `Counter_Controller.args[0]` is
 0/1/2 and `args[1]` is the denied damage. `csh_Brain.CounterVerdict()` resolves
 the class by NAME and reads base-class ints off the `Inventory` pointer, so this
 mod loads with the counter system absent — proven by compiling it alone.
@@ -1152,7 +1174,35 @@ There IS a partial mitigation predating the corpus, at `core.txt:464`:
 The double-dip is reduced, not removed: `csh_zone_headbonus` 1.5 still multiplies
 damage PB had already roughly doubled.
 
-### Two defects found while tracing, both still open
+### Two defects found while tracing — BOTH CLOSED 2026-11-10
+
+> Heading was stale: #2 was fixed and #1 turns out not to be a defect. The
+> original text of each is kept below for its reasoning.
+
+**#1 is NOT a defect.** The claim is that `PBShare` "overstates by the damage
+factor" because `ApplyDamageFactor` runs at `p_interaction.cpp:1201`, after
+our `ModifyDamage` at `:1197`. The ordering is right; the conclusion is not.
+Check the arithmetic:
+
+```
+actual damage  = truedamage x zm (PB's zone) x capped (ours) x df (engine, after us)
+displayed mult = capped x pbShare
+               = capped x zm x df          <- the same product
+```
+
+The figure annotates the multiplier the player EXPERIENCES, not the damage as
+it stands at that instant, so including a factor the engine is about to apply
+is correct. `core.txt:919` passes `capped * pbShare` for exactly this reason.
+
+Worth noting it was only made correct by the double-pass fix: while the
+composition ran twice the actual damage carried `capped` squared, so the
+display *understated* by one factor of `capped` — the opposite of what this
+entry claimed.
+
+One real omission remains, and it is small: `source->DamageMultiply`
+(`p_interaction.cpp:1186`) is not in the displayed figure. It is 1.0 unless a
+powerup changes it, in which case the display understates.
+
 
 1. **`PBShare` overstates by the damage factor.** It returns
    `zoneMult * ApplyDamageFactor` (`pbscale.txt:275-285`), but PB pre-applies only
@@ -1177,15 +1227,98 @@ damage PB had already roughly doubled.
    Because `newdamage` is an ALIAS for the running damage - GetModifiedDamage
    passes `&damage` (`p_mobj.cpp:7657`) - the second pass sees the figure the
    first pass already multiplied, and multiplies it AGAIN. Every bonus this mod
-   computes lands squared on a PB bullet.
+   **FIXED 2026-11-10, and the premise this was parked on was wrong.**
 
-   **NOT FIXED, deliberately.** The hard part is telling "the engine's second
-   call for the same hit" apart from "the next pellet of a shotgun" - both
-   share inflictor and tic - and any fix moves every damage number in the mod,
-   so it wants the player at the keyboard. The diagnostic ships off by default
-   so the next session reproduces it in one run. It is
-   the single highest-value thing to check next, because if it is true every
-   bonus this mod applies is being applied twice on every PB bullet, and that
-   would also explain a chunk of the scaling confusion above.
-   The cheap test is a counter in `ModifyDamage` keyed on
-   `(monster, level.maptime)` printed under a debug cvar.
+   The reason given for not fixing it — "both share inflictor and tic" — is
+   true but not the obstacle it looks like. **PB's bullets are real actors**:
+   `PB_Projectile : FastProjectile`, one per pellet
+   (`BulletProjectile.zsc:1`). So the inflictor is unique PER PELLET, and the
+   same inflictor twice on one tic with one damage type is the engine's second
+   call and never the next pellet. That is the discriminator this entry says
+   does not exist.
+
+   The first call is load-bearing rather than a query, which is what makes it
+   a squaring and not a harmless duplicate: `GetLimbDamage` ends
+   `scaledDamage = victim.GetModifiedDamage(...)` and **returns that value**
+   (`MathNMixins.zsc:511-512`), which `Handle_MissileHit` hands straight to
+   `DamageMobj`; `P_DamageMobj` then calls `GetModifiedDamage` again at
+   `p_interaction.cpp:1197`, gated only on `DMG_NO_PROTECT`, which PB does not
+   set (it passes flags `0`).
+
+   `csh_Brain` now keys on `(inflictor, tic, damageType)` and returns on the
+   repeat without touching anything — no second multiply, no second element
+   stack. `damageType` is in the key so a projectile that damages on impact
+   AND explodes on the same tic keeps both, since PB relabels the impact to
+   the hit ZONE and the blast arrives as its own type.
+
+   **What it was costing, computed at the shipped defaults**
+   (`E:\tmp\double_pass_sim.py`): the multiplier was applied to its own
+   output, so the effective figure was `capped²`.
+
+   | shot | was | correct | inflation |
+   |---|---|---|---|
+   | body shot, point blank | x1.69 | x1.30 | 1.30x |
+   | airshot, point blank | x3.53 | x1.88 | 1.88x |
+   | headshot, long range, airborne | x5.04 | x2.53 | 1.99x |
+   | **backstab** | **x63.26** | **x7.95** | **7.95x** |
+
+   A backstab reached **x65 against the x12 cap the sliders are tuned
+   against** — the clamp was being squared too, so the real ceiling was 144.
+   That is the scaling confusion `AUDIT-SCALING.md` could not account for.
+   Headshots were already half-protected by `csh_headshot_stackfactor`, which
+   is why a headshot was the wrong thing to probe with.
+
+   **Measured live, A/B, on the real stack.** `E:\tmp\dblpass` fires real PB
+   bullets with the player as their source — a bullet is an ordinary actor and
+   `target` is what `DamageMobj` reports as `source`, so an unattended probe
+   CAN produce player hits, which this file assumed it could not.
+   `E:\tmp\dblpass_run.ps1 -Mode pk3|src`:
+
+   ```
+   MODE=pk3 (no fix)   hits=396  pass2_lines=406  suppressed=0    modal dmg 18
+   MODE=src (fixed)    hits=384  pass2_lines=386  suppressed=386  modal dmg 14
+   ```
+
+   **Every second call caught — 386 of 386 — none missed, none over-caught**,
+   and damage per hit fell 18 to 14, a ratio of 1.286 against the 1.3015 the
+   arithmetic predicts for one application at point blank. Prediction and
+   measurement agree to integer rounding.
+
+   **Scoring was NOT doubled** and never was: `burstFlags` already absorbs the
+   second pass (`core.txt:838-843`), so `freshFlags` is 0 on it and `AwardShot`
+   returns before awarding. Element STACKS were doubled, because `ApplyElement`
+   runs before that gate — `csh_elem_threshold 3` was reached in 2 hits.
+
+   **The balance consequence is yours, not fixed here.** Every bonus now lands
+   once, so every tuned slider does roughly what its number says for the first
+   time. Damage will feel lower, most of all on backstabs. The sliders were
+   tuned against the squared behaviour, so they may want rescaling — that is a
+   play decision, and the correctness fix should not pre-empt it.
+
+---
+
+---
+
+> **Cross-mod work is in `../INTEGRATION-HANDOFF.md`** (2026-11-10): what this
+> mod consumes from the parry/counter mod and a surveyed cleanup list covering
+> both trees. Read it before touching the verdict channel or anything else that
+> crosses the boundary.
+>
+> **Read its START HERE block first**: it carries the verified state, the two
+> decisions still waiting on you, and six places where that document predicted
+> something that turned out to be wrong. The performance/organisation audit is
+> in `AUDIT-PERF.md` beside this file.
+>
+> All three parry edges are consumed now. `Parry_Impact` arrives in
+> `CSH_ScoreHandler.ParryImpact` and scores `CSH_RETURNED` / `CSH_PARRYKILL` /
+> `CSH_SOULPUNT` — bits 16-18, because 14 and 15 are the magnification tiers.
+> The wire numbers are copied into `CSH_ParryOutcome`, deliberately: naming the
+> other mod's class would be a compile-time link to an optional dependency.
+>
+> The verdict channel is now `Counter_Controller`, read by name in
+> `csh_Brain.CounterVerdict()`. That literal is the whole contract and breaks
+> silently — the live probe's `verdict: channel up` is how you check it.
+>
+> Part 3 of that file is **what can now be ADDED** — including why the combo
+> grammar is the wrong shape post-integration, and one combo that may already
+> be firing unnamed.

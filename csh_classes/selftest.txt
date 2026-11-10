@@ -39,6 +39,11 @@ class CSH_Diagnostics
 
 	private play static void Run(CSH_ScoreHandler sc)
 	{
+		// The damage-type memos sit on the hot path and are never exercised by
+		// a compile or by a quiet map load, so they are checked here where
+		// everything else unprovable-without-shooting is checked.
+		sc.MemoSelfCheck();
+
 		Array<class<Actor> > seen;
 
 		int monsters = 0;
@@ -114,7 +119,7 @@ class CSH_Diagnostics
 
 		// Two mapsets should print different keys for the same map name. They
 		// used to print the same one and shared a record.
-		String keyLine = String.Format("key %s", CSH_ScoreHandler.MapKey());
+		String keyLine = String.Format("key %s", CSH_Records.MapKey());
 
 		// If this line reads scaled=0 on a map full of PB monsters, the
 		// corpus did not load or the zone lookup is not resolving, and every
@@ -301,7 +306,7 @@ class CSH_Diagnostics
 	//
 	// Bucket 2 is the trouble. SetState eats a zero-tic frame inside one call
 	// (p_mobj.cpp:616), so polling curState never sees it. Counting these is
-	// why csh_critController watches two signals instead of one.
+	// why Counter_Controller watches two signals instead of one.
 	private clearscope static int WindowBucket(Actor mo)
 	{
 		State ms = mo.MissileState;

@@ -161,6 +161,14 @@ class CSH_PlayerScore
 	Actor	lastAttacker;	// for REVENGE
 	int		lastAttackerTime;
 
+	// Burst latch for parried-shot outcomes. One swing can send a whole volley
+	// back, so several Parry_Impacts land within a few tics and each spawns its
+	// own event - the same shape as a shotgun's pellets, so it reuses
+	// csh_burst_window. Without it a three-fireball return says RETURNED three
+	// times and is paid for three times.
+	int		impactFlags;
+	int		impactTic;
+
 	// Smoothed value the HUD counts up to, so the number rolls rather than
 	// snapping.
 	double	displayScore;
@@ -249,6 +257,8 @@ class CSH_PlayerScore
 		deniedBest = 0;
 		lastAttacker = null;
 		lastAttackerTime = 0;
+		impactFlags = 0;
+		impactTic = 0;
 		displayScore = 0;
 		scorePunch = 0;
 		multFlash = 0;
@@ -296,10 +306,6 @@ class CSH_PlayerScore
 
 class CSH_ScoreHandler : EventHandler
 {
-	// Hard ceiling on the record table, in characters. A backstop on top of
-	// csh_records_max, which caps entries but not their size.
-	const CHAR_CEILING = 8000;
-
 	CSH_PlayerScore scores[MAXPLAYERS];
 
 	int		mapPar;			// total point value of everything that spawned
@@ -582,6 +588,149 @@ class CSH_ScoreHandler : EventHandler
 		}
 	}
 
+	// ------------------------------------------------- damage-type memos
+	// Both classifiers below answer the same question for the same Name on
+	// every hit for the whole session, and both answer it with STRINGS.
+	//
+	// CSH_Elements.Classify has a fast Name switch and then a fallback of 41
+	// IndexOf scans over a lowercased copy. That fallback is not the rare
+	// path: PB's bullet weapons replace the damage type with the ZONE it hit
+	// ('Head', 'Leg', 'Arm', 'Dick'), none of which are in the switch, so an
+	// ordinary PB bullet pays all 41 scans and gets -1 back. ModifyDamage then
+	// runs TWICE per PB bullet (measured, 30 of 30) and a shotgun is eight to
+	// twelve pellets - roughly 650 to 1000 discarded substring scans per
+	// trigger pull.
+	//
+	// A Name is an interned int, and the set of damage types a session ever
+	// sees is tens of entries, so one lookup replaces all of it after first
+	// sight. The classifiers themselves are untouched and still clearscope -
+	// this is a cache in front of them, not a second copy of their rules.
+	private Map<Name, int> elemMemo;
+
+	// Two move memos, not one keyed on the Name alone. A damage type and a
+	// class name are asked DIFFERENT questions - "is it kick" against "does it
+	// contain knife or thrown" - so one shared cache would answer the second
+	// with the first's result for any Name that is ever both. Nothing in this
+	// stack is, but that is an observation about today's content, not a
+	// property of the code, and two Maps cost nothing.
+	private Map<Name, int> moveDtMemo;
+	private Map<Name, int> moveClsMemo;
+
+	// -1 for "no element", like Classify itself. CheckKey first, always: Map
+	// returns 0 for a missing key and 0 is CSH_EL_FIRE.
+	int ElementOf(Name damageType)
+	{
+		if(elemMemo.CheckKey(damageType))
+			return elemMemo.Get(damageType);
+
+		int el = CSH_Elements.Classify(damageType);
+		elemMemo.Insert(damageType, el);
+		return el;
+	}
+
+	// The stylish-melee flags for one hit: CSH_KICK from the damage type, or
+	// CSH_KNIFE / CSH_THROWN from the inflictor's class name. Keyed on both
+	// Names, because they are independent questions with independent answers.
+	//
+	// Kick wins over the other two, exactly as the inline chain it replaces
+	// did - a kick that happens to come from a class with "knife" in it is a
+	// kick.
+	int StyleMoveFlags(Name damageType, Actor inflictor)
+	{
+		if(moveDtMemo.CheckKey(damageType))
+		{
+			int k = moveDtMemo.Get(damageType);
+			if(k != 0) return k;
+		}
+		else
+		{
+			String s = String.Format("%s", damageType);
+			int k = (s.MakeLower() == "kick") ? CSH_KICK : 0;
+
+			moveDtMemo.Insert(damageType, k);
+			if(k != 0) return k;
+		}
+
+		if(!inflictor) return 0;
+
+		Name cn = inflictor.GetClassName();
+		if(moveClsMemo.CheckKey(cn))
+			return moveClsMemo.Get(cn);
+
+		String c = String.Format("%s", cn);
+		c = c.MakeLower();
+
+		int f = 0;
+		if(c.IndexOf("knife") >= 0)       f = CSH_KNIFE;
+		else if(c.IndexOf("thrown") >= 0) f = CSH_THROWN;
+
+		moveClsMemo.Insert(cn, f);
+		return f;
+	}
+
+	// Proof that the memos answer what the classifiers answer.
+	//
+	// Exists for the same reason csh_PBScale.SelfCheck does, and it is the
+	// same shape: the damage path only runs when the player SHOOTS, so no
+	// compile and no unattended map load ever exercises either memo. Without
+	// this the cache is an untested claim.
+	//
+	// A non-static method, deliberately: a `static const` array cannot be read
+	// from inside a `static` function in ZScript, and this needs both the
+	// array and the instance memos.
+	//
+	// Each type is asked TWICE. A cache can only ever disagree on the second
+	// answer, so one pass would prove nothing.
+	void MemoSelfCheck()
+	{
+		static const Name TYPES[] =
+		{
+			// matched by the fast Name switch
+			'Fire', 'Ice', 'Plasma', 'Disintegrate', 'ExplosiveImpact',
+			// only the substring fallback finds these
+			'HellFire', 'CryoRifle', 'LightningBolt', 'AcidSpit',
+			// PB's locational zones: the COMMON case on a bullet, all -1
+			'Head', 'Leg', 'Arm', 'Dick',
+			// ordinary non-elements
+			'Normal', 'Rip', 'Bullet', 'Melee', 'None'
+		};
+
+		int bad = 0;
+		String first = "";
+
+		for(int i = 0; i < TYPES.Size(); i++)
+		{
+			int want = CSH_Elements.Classify(TYPES[i]);
+
+			for(int pass = 0; pass < 2; pass++)
+			{
+				int got = ElementOf(TYPES[i]);
+				if(got == want) continue;
+
+				bad++;
+				if(first.Length() == 0)
+					first = String.Format("%s pass %d got %d want %d",
+										  TYPES[i], pass + 1, got, want);
+			}
+		}
+
+		// The move memo's own rule, restated independently of the code under
+		// test: kick comes from the damage type, knife and thrown from the
+		// inflictor's class name, and kick wins.
+		int kick = StyleMoveFlags('Kick', null);
+		int kick2 = StyleMoveFlags('Kick', null);
+		int none = StyleMoveFlags('Normal', null);
+
+		if(kick != CSH_KICK || kick2 != CSH_KICK) bad++;
+		if(none != 0) bad++;
+
+		Console.Printf("\cdcsh\c- memo selfcheck: %d types x2, kick=%d none=%d | %s",
+					   TYPES.Size(), kick, none,
+					   bad == 0 ? "\cdall agree\c-"
+								: String.Format("\cg%d DISAGREE (%s)\c-",
+												bad, first));
+	}
+
 	clearscope CSH_PlayerScore GetScore(int pnum)
 	{
 		if(pnum < 0 || pnum >= MAXPLAYERS) return null;
@@ -785,7 +934,7 @@ class CSH_ScoreHandler : EventHandler
 		if(Cleared(pnum) < clamp(csh_rank_clearreq, 0.0, 1.0))
 		{
 			int cap = clamp(csh_rank_clearcap, 1, 14);
-			if(RankIndex(g) > cap) g = RankName(cap);
+			if(RankIndex(g) > cap) g = CSH_Records.RankName(cap);
 		}
 
 		return g;
@@ -860,11 +1009,11 @@ class CSH_ScoreHandler : EventHandler
 		if(!sc) return;
 
 		// The wire contract, and the whole of it. Parry_Flash is spawned once per
-		// parry with target = the player and three args (parry.zs:1322-1328):
+		// parry with target = the player and three args (parry.zs:2443-2450):
 		//
 		//     args[0]  projectiles that swing caught
 		//     args[1]  1 if it was a last-instant catch
-		//     args[2]  what swung it - key, kick, punch, quick melee
+		//     args[2]  what swung it - 1 kick, 2 punch, 3 quick melee
 		//
 		// Read positionally, so a renumbering on that side would be silent here.
 		// Hence the clamp: the parry mod lets one swing catch up to
@@ -897,6 +1046,92 @@ class CSH_ScoreHandler : EventHandler
 						   flash.args[2], gained);
 	}
 
+	// What a parried shot DID, which is a different moment from the catch and
+	// the one the dramatic cases live in. Parry_Impact is spawned on the victim
+	// once per landed return (parry.zs:2461-2492).
+	//
+	// Read by class name and positionally, exactly like Parry_Flash. The bits
+	// are translated by CSH_ParryOutcome, which is also where the numbers are
+	// documented and why they are copied rather than referenced.
+	private void ParryImpact(Actor ev)
+	{
+		if(!csh_score_enabled || !csh_parry_enabled || !csh_parry_impact)
+			return;
+
+		let pawn = ev.target;			// the player who parried it
+		let victim = ev.tracer;			// what it landed on
+		if(!pawn || !victim) return;
+
+		int pnum = pawn.PlayerNumber();
+		if(pnum < 0) return;
+
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		int bits = ev.args[3];
+		int flags = CSH_ParryOutcome.Flags(bits);
+
+		// Fires on EVERY impact, including the ones that score nothing, so
+		// "the channel is up" and "the channel paid out" can be told apart.
+		// This whole feature reads another mod's published data and nothing
+		// else, so without a readout there is no way to see it working.
+		if(csh_debug_finishers)
+			Console.Printf("csh impact: %s, bits 0x%x -> flags 0x%x, %d air tics",
+						   victim.GetClassName(), bits, flags, ev.args[4]);
+
+		if(!flags) return;
+
+		// One announcement per volley, anchored to the first impact rather than
+		// pushed along by each one - the same latch, and the same cvar, as the
+		// per-monster burst window in csh_Brain.
+		if(level.maptime - sc.impactTic > max(1, csh_burst_window))
+		{
+			sc.impactFlags = 0;
+			sc.impactTic = level.maptime;
+		}
+
+		int fresh = flags & ~sc.impactFlags;
+		sc.impactFlags |= flags;
+
+		if(!fresh) return;
+
+		// Scaled, not named: a boss victim and a last-instant catch are facts
+		// about the same moment rather than moments of their own. The perfect
+		// bonus is the cvar the catch already uses, so one dial means one thing
+		// in both halves of the feature.
+		double mult = 1.0;
+
+		if(CSH_ParryOutcome.IsBoss(bits))
+			mult *= max(1.0, csh_parry_boss_mult);
+
+		if(CSH_ParryOutcome.IsPerfect(bits))
+			mult *= max(1.0, csh_parry_perfectbonus);
+
+		// And by how many fired at once. This is the whole escalation rule:
+		// "returned it, into a boss, and killed it" is worth more than any one
+		// of those without a row anywhere naming that combination.
+		mult *= 1.0 + (max(0.0, csh_parry_impact_escalate) *
+					   (CSH_ShotStates.CountOf(fresh) - 1));
+
+		int points = AwardShot(pnum, victim, fresh, mult);
+
+		int top = CSH_ShotStates.Loudest(fresh);
+
+		// The sting the way AnnounceSound's fallback plays it. None of these
+		// states has a configurable sound of its own to lead with.
+		Sound sting = CSH_ShotStates.GetSting(top);
+		if(sting != "") pawn.A_StartSound(sting, 102, 0, csh_sting_vol);
+
+		// 1.0, not `mult`: that tag is the DAMAGE multiplier everywhere else,
+		// and putting a score multiplier in it would make one number mean two
+		// things. The magnitude is already on screen as the points.
+		CSH_Feedback.Announce(pawn, victim, top, 1.0, points);
+
+		if(csh_debug_finishers)
+			Console.Printf("csh impact: fresh 0x%x (%s), x%.2f -> +%d",
+						   fresh, CSH_ShotStates.GetName(top), mult, points);
+	}
+
 	override void WorldThingSpawned(WorldEvent e)
 	{
 		if(!e.Thing) return;
@@ -905,11 +1140,18 @@ class CSH_ScoreHandler : EventHandler
 		// for nothing else. Matched on the class *name*, so neither mod needs
 		// the other to load: args[0] is how many projectiles that swing
 		// caught, args[1] marks a last-instant catch, args[2] the move that
-		// swung it (0 key, 1 kick, 2 punch, 3 quick melee), and target is the
+		// swung it (1 kick, 2 punch, 3 quick melee), and target is the
 		// player who swung.
 		if(e.Thing.GetClassName() == 'Parry_Flash')
 		{
 			ParryAct(e.Thing);
+			return;
+		}
+
+		// And a Parry_Impact on the victim once per returned shot that landed.
+		if(e.Thing.GetClassName() == 'Parry_Impact')
+		{
+			ParryImpact(e.Thing);
 			return;
 		}
 
@@ -1095,9 +1337,19 @@ class CSH_ScoreHandler : EventHandler
 								   Font.CR_UNTRANSLATED, 0.55);
 	}
 
-	// Awarded by csh_Brain once per damaging shot that matched a shot state.
-	// Returns the points granted, so the callout can show what the shot earned.
-	int AwardShot(int pnum, Actor monster, int shotFlags, int dmg)
+	// Awarded by csh_Brain once per damaging shot that matched a shot state,
+	// and by ParryImpact for what a returned shot did. Returns the points
+	// granted, so the callout can show what the shot earned.
+	//
+	// `mult` scales the states' own total before the chain multiplier. It
+	// exists for the two parry-outcome facts that deliberately have no state of
+	// their own - a boss victim and a last-instant catch - and defaults to 1.0,
+	// so the damage path is unchanged.
+	//
+	// The damage figure both callers used to pass is gone: a shot state is
+	// priced by what it IS, never by how hard it hit, so nothing in here ever
+	// read it.
+	int AwardShot(int pnum, Actor monster, int shotFlags, double mult = 1.0)
 	{
 		if(!csh_score_enabled) return 0;
 
@@ -1105,6 +1357,7 @@ class CSH_ScoreHandler : EventHandler
 		if(!sc || !monster) return 0;
 
 		int base = CSH_ShotStates.ScoreOf(shotFlags);
+		if(mult != 1.0) base = int(round(base * max(0.0, mult)));
 		if(base <= 0) return 0;
 
 		sc.hits++;
@@ -1219,6 +1472,64 @@ class CSH_ScoreHandler : EventHandler
 
 		CSH_Feedback.ElementCombo(players[pnum].mo, victim, combo, gained,
 								  elemDmg);
+	}
+
+	// Two elements on one monster that no named combo covers.
+	//
+	// The sibling of ElementCombo above, deliberately quieter: a NAME says "a
+	// specific recognisable thing happened" and gets the art and the sting, a
+	// COMPOSITE says "several things were true at once" and gets the points
+	// and a line. Five of the 25 ordered pairs are named; this is the other
+	// twenty, which scored nothing at all.
+	//
+	// `facts` is already counted by the caller - it is the only place that can
+	// see the shot's flags, the counter verdict and the victim together.
+	//
+	// Enumerated rather than estimated (E:\tmp\elem_pair_sim.py, transcribed
+	// from ApplyElement): of the 25 ordered pairs, FOUR are named at the
+	// element level - INFERNO, MELTDOWN, OVERLOAD, FIRESTORM - and this adds
+	// 17, so 21 of 25 now score. SHATTER is not among the four: it keys off
+	// IsConcussive(damageType) and consumes the freeze, so it is a
+	// damage-type rule that happens to involve ice.
+	//
+	// The 4 left silent are the same-element repeats - ice onto frozen, shock
+	// onto shocked, acid onto corroded, blast onto concussed - and that is
+	// deliberate. A repeat is "you kept firing the same gun", which the
+	// shooting chain already pays for; INFERNO is the one exception because
+	// fire piled onto fire is worth a word of its own.
+	void ElementPair(int pnum, Actor victim, int incoming, int other, int facts)
+	{
+		if(!csh_score_enabled || !csh_elem_enabled || !csh_elem_combos) return;
+
+		let sc = GetScore(pnum);
+		if(!sc || !victim) return;
+
+		int base = csh_val_elempair;
+		if(base <= 0) return;
+
+		// An ASYMPTOTE is not wanted here the way it is on a shot's damage:
+		// facts top out at 4 by construction, so the straight line cannot run
+		// away. Monotonic in facts, which is the property that matters.
+		double mult = 1.0 + max(0.0, csh_elem_pair_escalate) * (facts - 1);
+
+		AdvanceChain(pnum, 1);
+
+		int gained = int(base * mult) * ComboMult(sc.combo);
+
+		sc.score += gained;
+		sc.specials++;
+		sc.scorePunch = max(sc.scorePunch, 0.6);
+		sc.lastGain = gained;
+		sc.lastGainTic = level.maptime;
+
+		if(csh_debug_elements)
+			Console.Printf("csh pair: %s+%s on %s, %d facts x%.2f -> +%d",
+						   CSH_Elements.DamageLabel(incoming),
+						   CSH_Elements.DamageLabel(other),
+						   victim.GetClassName(), facts, mult, gained);
+
+		CSH_Feedback.ElementPair(players[pnum].mo, victim, incoming, other,
+								 gained, facts);
 	}
 
 	// Crossing a tier banks that tier's reward.
@@ -2091,8 +2402,8 @@ class CSH_ScoreHandler : EventHandler
 		parMultSum = 0;
 
 		// Parsed once here rather than per frame in the HUD.
-		mapHighScore = GetHighScore(MapKey());
-		mapHighRank = GetHighRank(MapKey());
+		mapHighScore = CSH_Records.GetHighScore(CSH_Records.MapKey());
+		mapHighRank = CSH_Records.GetHighRank(CSH_Records.MapKey());
 		mapPrevBest = mapHighScore;
 		mapPrevRank = mapHighRank;
 
@@ -2112,9 +2423,9 @@ class CSH_ScoreHandler : EventHandler
 			dashTic[i] = 0;
 		}
 
-		setKey = SetKeyNow();
-		setMapCount = SetMapCountNow();
-		[setTotal, setScored, setBest, setRankSum] = SetTotals(setKey);
+		setKey = CSH_Records.SetKeyNow();
+		setMapCount = CSH_Records.SetMapCountNow();
+		[setTotal, setScored, setBest, setRankSum] = CSH_Records.SetTotals(setKey);
 		recordBeaten = false;
 		recordDirty = false;
 		lastCommitTic = 0;
@@ -2189,9 +2500,15 @@ class CSH_ScoreHandler : EventHandler
 			return;
 		}
 
+		if(e.Name == "csh_report")
+		{
+			CSH_Report.Run();
+			return;
+		}
+
 		if(e.Name == "csh_records")
 		{
-			PrintRecords();
+			CSH_Records.PrintRecords();
 			ShowLiveResults(e.Player);
 			return;
 		}
@@ -2731,14 +3048,14 @@ class CSH_ScoreHandler : EventHandler
 		let sc = GetScore(pnum);
 		if(!sc || sc.score <= 0) return;
 
-		AddToCVar('csh_score_lifetime', sc.score - bankedScore);
-		AddToCVar('csh_stat_kills', sc.kills - bankedKills);
-		AddToCVar('csh_stat_headshots', sc.headshots - bankedHeadshots);
+		CSH_Records.AddToCVar('csh_score_lifetime', sc.score - bankedScore);
+		CSH_Records.AddToCVar('csh_stat_kills', sc.kills - bankedKills);
+		CSH_Records.AddToCVar('csh_stat_headshots', sc.headshots - bankedHeadshots);
 		// Banked like every other lifetime figure: SaveProgress runs more than
 		// once per map, so it adds the DIFFERENCE or the totals inflate.
-		AddToCVar('csh_stat_scoped', sc.scoped - bankedScoped);
-		AddToCVar('csh_stat_sighted', sc.sighted - bankedSighted);
-		MaxIntoCVar('csh_stat_bestcombo', sc.bestCombo);
+		CSH_Records.AddToCVar('csh_stat_scoped', sc.scoped - bankedScoped);
+		CSH_Records.AddToCVar('csh_stat_sighted', sc.sighted - bankedSighted);
+		CSH_Records.MaxIntoCVar('csh_stat_bestcombo', sc.bestCombo);
 
 		bankedScore = sc.score;
 		bankedKills = sc.kills;
@@ -2766,12 +3083,12 @@ class CSH_ScoreHandler : EventHandler
 	{
 		if(!recordDirty || mapHighScore <= 0) return;
 
-		RecordHighScore(MapKey(), mapHighScore, mapHighRank, RecordTitle(),
+		CSH_Records.RecordHighScore(CSH_Records.MapKey(), mapHighScore, mapHighRank, CSH_Records.RecordTitle(),
 						setKey);
 
 		// Re-derived after the write, so the HUD and the results card agree with
 		// what is now on file rather than with what it was at load.
-		[setTotal, setScored, setBest, setRankSum] = SetTotals(setKey);
+		[setTotal, setScored, setBest, setRankSum] = CSH_Records.SetTotals(setKey);
 
 		recordDirty = false;
 		lastCommitTic = level.maptime;
@@ -2780,487 +3097,4 @@ class CSH_ScoreHandler : EventHandler
 		// persistence it needs - see the note above FlushConfig's old home.
 	}
 
-	// There is deliberately no config flush anywhere in this mod.
-	//
-	// CVar.SaveConfig() is not "write my cvars" -- it is M_SaveDefaults(), a
-	// rewrite of the WHOLE config file, which re-derives every registered key
-	// section and [Doom.Bindings] from the live binding table
-	// (gameconfigfile.cpp:861-873, keysections.cpp:79-88). The config writer is
-	// not atomic either: it opens the real file and rewrites it in place, with
-	// no temp file and no rename (configfile.cpp:790). An interrupted write
-	// therefore truncates the config, and the per-mod key sections are written
-	// last, so they are the first thing lost.
-	//
-	// War Trophies - which this mod already copies its save triggers from -
-	// contains no SaveConfig call at all. It writes its cvars and lets the
-	// engine write the config on a normal exit. We now do exactly the same.
-	//
-	// The trade: a hard crash costs this session's records instead of this
-	// map's. A normal quit, dying, quitting to the menu and changing level all
-	// still persist, because the values are in memory by then.
-
-	private static void AddToCVar(Name cv, int amount)
-	{
-		let c = CVar.FindCVar(cv);
-		if(c) c.SetInt(c.GetInt() + amount);
-	}
-
-	private static void MaxIntoCVar(Name cv, int value)
-	{
-		let c = CVar.FindCVar(cv);
-		if(c && value > c.GetInt()) c.SetInt(value);
-	}
-
-	// A map's identity, not just its slot.
-	//
-	// Every mapset ships a MAP01, so keying on the lump name alone shared one
-	// record between all of them and put a BEST on maps never played. ZScript
-	// cannot ask which file a lump came from - Wads has no container accessor
-	// (base.zs:877-888) - so identify the map by its own lump lengths, which
-	// differ between maps and hold steady for one.
-	clearscope static String MapKey()
-	{
-		String base = level.MapName.MakeUpper();
-		if(!csh_records_permapset) return base;
-
-		int h = 0;
-
-		// A map held as a nested wad inside a pk3 is one lump, and its length
-		// alone identifies it.
-		int nested = Wads.CheckNumForFullName("maps/" .. base .. ".wad");
-		if(nested >= 0)
-		{
-			h = Wads.GetLumpLength(nested);
-		}
-		else
-		{
-			// Otherwise it is a header lump followed by its own data lumps. Walk
-			// those and stop at the first lump that is not one, so this never
-			// reads into whatever happens to be loaded next and cannot change
-			// when the load order does.
-			int hdr = Wads.CheckNumForName(base, Wads.ns_global);
-			if(hdr < 0) return base;
-
-			int total = Wads.GetNumLumps();
-
-			for(int i = hdr + 1; i < hdr + 13 && i < total; i++)
-			{
-				if(!IsMapDataLump(Wads.GetLumpName(i))) break;
-
-				h = h * 31 + Wads.GetLumpLength(i);
-			}
-		}
-
-		if(h == 0) return base;
-
-		// Four hex digits: wide enough that two maps sharing a lump name are
-		// unlikely to collide, narrow enough to keep the table inside budget.
-		//
-		// Nudged off zero because a bare lump name is what this returns when the
-		// map cannot be identified - so a map that folded to zero would be
-		// filed under the unfenced key and share a record with every other
-		// mapset's copy of that slot, which is the bug the fingerprint exists
-		// to prevent.
-		h = (h ^ (h >> 16)) & 0xFFFF;
-		if(h == 0) h = 1;
-
-		return String.Format("%s#%04X", base, h);
-	}
-
-	private clearscope static bool IsMapDataLump(String n)
-	{
-		String u = n.MakeUpper();
-
-		return u == "TEXTMAP" || u == "THINGS" || u == "LINEDEFS" ||
-			   u == "SIDEDEFS" || u == "VERTEXES" || u == "SECTORS" ||
-			   u == "SEGS" || u == "SSECTORS" || u == "NODES" ||
-			   u == "REJECT" || u == "BLOCKMAP" || u == "BEHAVIOR" ||
-			   u == "DIALOGUE" || u == "ZNODES" || u == "LIGHTMAP" ||
-			   u == "ENDMAP";
-	}
-
-	// The loaded mapset's fingerprint, published by map_titles.
-	//
-	// Via FindCVar, never as a global. A global for another mod's cvar resolves
-	// at compile time and would stop this mod loading without it; FindCVar just
-	// returns null and the set features switch themselves off.
-	private static String SetKeyNow()
-	{
-		if(!csh_set_records) return "";
-
-		let c = CVar.FindCVar('maptitles_setkey');
-		if(!c || c.GetInt() == 0) return "";
-
-		return String.Format("%04X", c.GetInt());
-	}
-
-	private static int SetMapCountNow()
-	{
-		let c = CVar.FindCVar('maptitles_mapcount');
-		return c ? c.GetInt() : 0;
-	}
-
-	// Total of the best on every map tagged with this set, and how many have
-	// one. Untagged older entries are skipped, so a set fills in as you replay.
-	// Total, how many maps have a record, the best grade reached across the
-	// set and the sum of its grade indices - the last two being what makes a
-	// campaign grade possible from the per-map table alone, with no second
-	// table to drift.
-	private static int, int, int, int SetTotals(String want)
-	{
-		if(want.Length() == 0) return 0, 0, 0, 0;
-
-		let c = CVar.FindCVar('csh_score_table');
-		if(!c) return 0, 0, 0, 0;
-
-		Array<String> entries;
-		c.GetString().Split(entries, ";");
-
-		int total = 0;
-		int n = 0;
-		int best = 0;
-		int sum = 0;
-
-		for(int i = 0; i < entries.Size(); i++)
-		{
-			if(entries[i].Length() == 0) continue;
-
-			Array<String> kv;
-			entries[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-
-			Array<String> sr;
-			kv[1].Split(sr, ":");
-			if(sr.Size() < 4) continue;
-			if(sr[3].MakeUpper() != want) continue;
-
-			total += sr[0].ToInt();
-			n++;
-
-			int ri = RankIndex(sr[1]);
-			sum += ri;
-			if(ri > best) best = ri;
-		}
-
-		return total, n, best, sum;
-	}
-
-	// The inverse of RankIndex, for an averaged grade.
-	clearscope static String RankName(int idx)
-	{
-		switch(idx)
-		{
-			case 14: return "OMEGA";
-			case 13: return "APOCALYPSE";
-			case 12: return "ANNIHILATOR";
-			case 11: return "DEMIGOD";
-			case 10: return "WARLORD";
-			case 9:  return "SLAYER";
-			case 8:  return "SSS";
-			case 7:  return "SS";
-			case 6:  return "S";
-			case 5:  return "A";
-			case 4:  return "B";
-			case 3:  return "C";
-			case 2:  return "D";
-			case 1:  return "F";
-		}
-		return "-";
-	}
-
-	// The table is one string cvar holding "MAP01#1A2B=1234:S:Title:SET;".
-	//
-	// One cvar rather than one per map, so it survives in the ini like any
-	// other setting with no per-map declarations. The ":grade" suffix is
-	// optional when reading, so tables written before grades were stored still
-	// parse. This is the same approach War Trophies uses for its own stats.
-	private static String FieldFor(String mapname, out String rank,
-								   out String title)
-	{
-		rank = "";
-		title = "";
-
-		let c = CVar.FindCVar('csh_score_table');
-		if(!c) return "";
-
-		String key = mapname.MakeUpper();
-		Array<String> entries;
-		c.GetString().Split(entries, ";");
-
-		for(int i = 0; i < entries.Size(); i++)
-		{
-			Array<String> kv;
-			entries[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-			if(kv[0].MakeUpper() != key) continue;
-
-			Array<String> sr;
-			kv[1].Split(sr, ":");
-			if(sr.Size() > 1) rank = sr[1];
-			if(sr.Size() > 2) title = sr[2];
-
-			return sr.Size() > 0 ? sr[0] : kv[1];
-		}
-		return "";
-	}
-
-	static int GetHighScore(String mapname)
-	{
-		String rank, title;
-		String v = FieldFor(mapname, rank, title);
-		return v.Length() > 0 ? v.ToInt() : 0;
-	}
-
-	static String GetHighRank(String mapname)
-	{
-		String rank, title;
-		FieldFor(mapname, rank, title);
-		return rank;
-	}
-
-	// The map's name, cleaned for storage.
-	//
-	// "MAP01#1A2B" is a correct key and an unreadable one - it does not say
-	// which of 94 MAP01s it is. The title alongside it fixes that.
-	//
-	// ; = : are the table's own delimiters and a level name is free text, so
-	// they have to go or the next read is corrupt.
-	private static String RecordTitle()
-	{
-		String t = level.LevelName;
-		if(t.Length() == 0) return "";
-
-		String clean = "";
-		int n = int(t.Length());
-
-		for(int i = 0; i < n && int(clean.Length()) < 24; i++)
-		{
-			String ch = t.Mid(i, 1);
-			if(ch == ";" || ch == "=" || ch == ":" || ch == "|") continue;
-
-			clean = clean .. ch;
-		}
-
-		return clean;
-	}
-
-	private static void RecordHighScore(String mapname, int score, String rank,
-										String title, String setTag)
-	{
-		let c = CVar.FindCVar('csh_score_table');
-		if(!c) return;
-
-		String key = mapname.MakeUpper();
-		Array<String> entries;
-		c.GetString().Split(entries, ";");
-
-		String rebuilt = "";
-		bool found = false;
-
-		for(int i = 0; i < entries.Size(); i++)
-		{
-			if(entries[i].Length() == 0) continue;
-
-			Array<String> kv;
-			entries[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-
-			if(kv[0].MakeUpper() == key)
-			{
-				found = true;
-
-				Array<String> sr;
-				kv[1].Split(sr, ":");
-				int prev = sr.Size() > 0 ? sr[0].ToInt() : 0;
-
-				if(score >= prev)
-					rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank
-										  .. ":" .. title .. ":" .. setTag .. ";";
-				else
-					rebuilt = rebuilt .. kv[0] .. "=" .. kv[1] .. ";";
-			}
-			else
-			{
-				rebuilt = rebuilt .. kv[0] .. "=" .. kv[1] .. ";";
-			}
-		}
-
-		if(!found)
-			rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank
-								  .. ":" .. title .. ":" .. setTag .. ";";
-
-		c.SetString(EvictToFit(rebuilt, key));
-	}
-
-	// Keep the table small by dropping whole records, lowest score first, never
-	// the one just written.
-	//
-	// It used to be Mid(len - 3500), cutting at whatever character landed on
-	// the boundary. A cut inside a score left a readable entry under a
-	// truncated map name: a phantom record, there forever. At ~17 characters an
-	// entry that cap was about 200 maps, which a big library reaches.
-	private static String EvictToFit(String table, String keepKey)
-	{
-		int cap = clamp(csh_records_max, 1, 2000);
-
-		Array<String> entries;
-		table.Split(entries, ";");
-
-		// Parallel arrays rather than a struct array: ZScript will not sort an
-		// Array of structs in place, and this only ever runs on a record write.
-		Array<String> keys;
-		Array<String> vals;
-
-		for(int i = 0; i < entries.Size(); i++)
-		{
-			if(entries[i].Length() == 0) continue;
-
-			Array<String> kv;
-			entries[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-
-			keys.Push(kv[0]);
-			vals.Push(kv[1]);
-		}
-
-		Array<bool> dropped;
-		for(int i = 0; i < keys.Size(); i++) dropped.Push(false);
-
-		int toDrop = max(0, int(keys.Size()) - cap);
-
-		// A second ceiling, on characters rather than records. 2000 records at
-		// the top of the slider is about 62,000 characters in one ini value.
-		// The parser would cope (configfile.cpp:751) but every SaveConfig would
-		// rewrite it. Whole entries again, never a cut.
-		int overflow = max(0, int(TableLength(keys, vals, dropped)) - CHAR_CEILING);
-		if(overflow > 0)
-		{
-			// Average entry width, so this converges in one pass instead of
-			// re-measuring after every drop.
-			int avg = max(8, int(TableLength(keys, vals, dropped)) / max(1, int(keys.Size())));
-			toDrop = max(toDrop, (overflow + avg - 1) / avg);
-		}
-
-		if(toDrop <= 0)
-		{
-			String kept = "";
-			for(int i = 0; i < keys.Size(); i++)
-				kept = kept .. keys[i] .. "=" .. vals[i] .. ";";
-			return kept;
-		}
-
-		// Lowest score first, and never the map just written.
-		for(int n = 0; n < toDrop; n++)
-		{
-			int worst = -1;
-			int worstScore = 0;
-
-			for(int i = 0; i < keys.Size(); i++)
-			{
-				if(dropped[i]) continue;
-				if(keys[i].MakeUpper() == keepKey) continue;
-
-				Array<String> sr;
-				vals[i].Split(sr, ":");
-				int sc = sr.Size() > 0 ? sr[0].ToInt() : 0;
-
-				if(worst < 0 || sc < worstScore)
-				{
-					worst = i;
-					worstScore = sc;
-				}
-			}
-
-			if(worst < 0) break;
-			dropped[worst] = true;
-		}
-
-		String kept = "";
-		for(int i = 0; i < keys.Size(); i++)
-		{
-			if(dropped[i]) continue;
-			kept = kept .. keys[i] .. "=" .. vals[i] .. ";";
-		}
-		return kept;
-	}
-
-	// Characters the table would occupy with the surviving entries.
-	private static int TableLength(Array<String> keys, Array<String> vals,
-								   Array<bool> dropped)
-	{
-		int n = 0;
-		for(int i = 0; i < keys.Size(); i++)
-		{
-			if(dropped[i]) continue;
-			n += int(keys[i].Length()) + int(vals[i].Length()) + 2;
-		}
-		return n;
-	}
-
-	// Every stored map record, printed to the console.
-	private static void PrintRecords()
-	{
-		let c = CVar.FindCVar('csh_score_table');
-		if(!c || c.GetString().Length() == 0)
-		{
-			Console.Printf("\cjArcade Doom:\c- no map records yet.");
-			return;
-		}
-
-		Array<String> entries;
-		c.GetString().Split(entries, ";");
-
-		Console.Printf("\cjArcade Doom - map records\c-");
-
-		int shown = 0;
-		int total = 0;
-
-		for(int i = 0; i < entries.Size(); i++)
-		{
-			if(entries[i].Length() == 0) continue;
-
-			Array<String> kv;
-			entries[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-
-			Array<String> sr;
-			kv[1].Split(sr, ":");
-
-			int sc = sr.Size() > 0 ? sr[0].ToInt() : 0;
-			String rk = sr.Size() > 1 ? sr[1] : "-";
-
-			// Keys are "MAP01#1A2B" once records are fenced per mapset; split the
-			// tag off so the listing stays readable.
-			Array<String> kt;
-			kv[0].Split(kt, "#");
-
-			// The per-map fingerprint is internal and never shown: it is what
-			// makes the key unique, not something a player can act on. The set
-			// tag is, because it groups a megawad's maps together.
-			String mapName = kt.Size() > 0 ? kt[0] : kv[0];
-			String title = sr.Size() > 2 ? sr[2] : "";
-			String setTag = sr.Size() > 3 && sr[3].Length() > 0 ? sr[3] : "-";
-
-			Console.Printf("  %-8s %-4s %-26s %9d   %s",
-						   mapName, setTag, title, sc, rk);
-
-			shown++;
-			total += sc;
-		}
-
-		Console.Printf("  %d map%s, %d points total", shown,
-					   shown == 1 ? "" : "s", total);
-
-		// The set in play, if one is identified, so the figure the results card
-		// shows can be checked against the table it came from.
-		let h = Get();
-		if(h && h.setKey.Length() > 0 && h.setScored > 0)
-		{
-			Console.Printf("  this set (%s): %d points over %d map%s%s",
-						   h.setKey, h.setTotal, h.setScored,
-						   h.setScored == 1 ? "" : "s",
-						   h.setMapCount > 0
-						   ? String.Format(" of %d", h.setMapCount) : "");
-		}
-	}
 }

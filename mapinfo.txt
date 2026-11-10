@@ -1,6 +1,6 @@
 gameInfo
 {
-	// csh_IntentChain is gone from this list: the intent chain belongs to the
+	// Counter_IntentChain is gone from this list: the intent chain belongs to the
 	// counter system and registers itself there. Naming it here would be a
 	// dangling registration whenever that mod is absent.
 	addEventHandlers = "criticalShotsHandler", "csh_compatHandler", "CSH_UIEffects", "CSH_ScoreHandler", "CSH_ScoreHUD", "csh_CommitWatch", "csh_PBScale"

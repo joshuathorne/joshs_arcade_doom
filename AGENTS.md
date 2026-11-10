@@ -112,8 +112,8 @@ event handlers.
 |---|---|---|
 | `csh_classes/score.txt` | 2749 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
 | `csh_classes/feedback.txt` | 1303 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
-| `csh_classes/core.txt` | 1170 | `csh_Brain` (per-monster, sees every damage event) and `csh_critController` (counter windows) |
-| `csh_classes/intent.txt` | 438 | **The monster intent chain.** `csh_IntentTracker` (one per monster), `csh_IntentCue` (the counter flare) and `csh_IntentChain` (a `StaticEventHandler`, so what it learns survives a map change). Learns how many tics each attack takes by watching hits land, and drives the counter window off that countdown |
+| `csh_classes/core.txt` | 1170 | `csh_Brain` (per-monster, sees every damage event) and `Counter_Controller` (counter windows) |
+| `csh_classes/intent.txt` | 438 | **The monster intent chain.** `Counter_IntentTracker` (one per monster), `Counter_IntentCue` (the counter flare) and `Counter_IntentChain` (a `StaticEventHandler`, so what it learns survives a map change). Learns how many tics each attack takes by watching hits land, and drives the counter window off that countdown |
 | `menudef.txt` | 890 | Options menus |
 | `csh_classes/score_hud.zsc` | 533 | HUD block, cooldown ring, results card, slow-motion tint |
 | `csh_classes/hitlocation.txt` | 433 | Hit resolution + shot-state registry (13 states) |
@@ -149,6 +149,105 @@ already intercepts every damage event, which is why the hit-zone, element and
 burst logic all live there rather than in a separate system.
 
 ---
+
+## 3a. Where numbers live — the three layers
+
+Added 2026-11-10, after the settings menu reached **218 sliders** by following
+a rule that had been misread. "Harvest every hardcoded number into a config
+file" was about a single source of truth for the DEVELOPER. It was never about
+exposing every number to players. `audit_dials.py` had encoded the misreading
+and was failing the build unless every cvar was menu-reachable, which is how
+the menu got that way and why it could not shrink.
+
+**The separation is by PROVENANCE, not by feature, because the three kinds of
+number have different lifetimes.**
+
+| layer | example | where | expires when |
+|---|---|---|---|
+| **Measured facts** about PB/GK/the pack | zone multipliers, attack lead times, the parryable roster | generated tables: `csh_pbscale.txt`, `../parry/csh_attacks.txt`, `csh_projectiles.txt`, `rangemon.txt` | PB updates |
+| **Design constants** — ours, chosen | grade rungs, point values, `csh_damage_curve` | `cvarinfo.txt`, under the DESIGN CONSTANTS banner, all `noarchive` | you change your mind |
+| **Player settings** | HUD corner, volumes, which reward per tier | `cvarinfo.txt` PLAYER half, and the menu | never |
+
+**The rule worth keeping: a number you MEASURED and a number you CHOSE must
+never share a file.** One of them stops being true when a parent mod updates
+and the other does not, and a file that mixes them cannot be re-harvested.
+
+### What enforces it
+
+* `tools/audit_dials.py` checks the split **both ways** — a design constant
+  appearing in the menu fails, and a player setting missing from it fails.
+  Adding a slider for a tuning value therefore breaks the build until somebody
+  edits the `PLAYER` set on purpose. 53 settings, 177 constants.
+* `tools/split_cvars.py` re-sorts `cvarinfo.txt` into its two halves and
+  groups the constants by system. Idempotent; re-run it after adding cvars.
+* `tools/make_defaults.py` emits `csh_defaults.txt`, which is what makes the
+  file provably the source of truth — see below.
+
+### Why the constants are `noarchive`
+
+An archived cvar is written into whoever's config and then **silently
+overrides the default edited in the file**. This has already cost this tree
+two measurement runs: a stale `csh_counter_heavy = 250` sat in an ini after
+the source had moved to 100, and two sweeps measured a threshold that existed
+nowhere in the code. `noarchive` means the file wins. The console still takes
+a live value for an experiment; it just cannot persist and outrank the file.
+
+### Why it is ONE file and not two
+
+A second lump named `CVARINFO` in a subdirectory is **not picked up** from a
+directory-loaded mod. Tried 2026-11-10: `tuning/cvarinfo.txt`, 172
+declarations moved, 287 "unknown identifier" errors, and the file was never
+mentioned in the log. The engine does loop over every CVARINFO lump
+(`d_main.cpp:1639`), but only root is seen, and a directory has one root.
+Do not retry this; consolidate inside the one file instead.
+
+## 3b. The stack report — `netevent csh_report`
+
+Also Diagnostics -> Stack Report. `CSH_Report` in `csh_classes/report.txt`.
+
+The measured tables are each stamped with the pk3 they were harvested from,
+and **nothing checked that stamp against the pk3 actually loaded.** Update PB
+and every table silently describes the old one while the menu looks perfectly
+healthy and every downstream number is wrong. This tree has been bitten by
+that twice already — the monster-pack stack break, and thermal's catalogue
+counts coming in 1.7x to 3x off the live stack.
+
+The report answers three things a config file cannot, all counted from the
+live engine at the moment you ask:
+
+1. **What is loaded** — lump LENGTHS as a build fingerprint, the same trick
+   `CSH_Records.MapKey` uses on mapsets and for the same reason: ZScript
+   cannot ask which file a lump came from (`Wads` has no container accessor,
+   `base.zs:877-888`). Plus the roster as the engine sees it.
+2. **Do the tables still describe it** — coverage in BOTH directions, because
+   they fail differently. Rows naming a class that no longer exists means the
+   table is STALE; live classes the table never heard of means it is THIN. One
+   percentage would hide whichever is happening.
+3. **Is my number in effect** — every cvar whose live value differs from the
+   default the file declares. ZScript cannot read a cvar's default (`CVar` has
+   getters and `ResetToDefault`, nothing else), so `make_defaults.py` ships
+   them as data and the report diffs against that.
+
+Measured on the real stack, 2026-11-10:
+
+```
+  live roster: 638 monster classes, 443 countkill, 44 bosses
+  attacks           1463 rows, 1463 resolve, 0 stale, 274 live monsters unlisted
+  parry roster       145 rows,  145 resolve, 0 stale, 329 live monsters unlisted
+  projectiles         86 rows,   86 resolve, 0 stale
+  all 230 values match cvarinfo.txt
+```
+
+**0 stale everywhere** — the tables match the PB currently loaded. The gap
+they do show is coverage: the attack corpus knows 169 of 443 countkill
+monsters and the parry roster 114. That gap was always there; nothing could
+see it before.
+
+Two traps if you extend it. `csh_projectiles.txt` is keyed on the PROJECTILE
+class, so the monster-coverage figure is meaningless for it and is switched
+off per table (`monsterKeyed`). And use the single-letter colour codes
+(`\cj`, `\cg`) the rest of the mod uses — `\c[Gold]` printed literally.
+
 
 ## 4. Cross-mod hooks — verified against source, not guessed
 
@@ -246,7 +345,7 @@ Still open, ranked by how likely they are to be wrong.
 5. **The counter telegraph, reworked 2026-11-09 and unverified.** The light
    used to be torn down the moment the chain learned an attack
    (`core.txt`, the intent branch was `if(cueOn) EndCue()`), leaving
-   `csh_IntentCue` as the only tell - and that flare is bounded by
+   `Counter_IntentCue` as the only tell - and that flare is bounded by
    `csh_counter_reach` 160 and by `CheckSight`, so anything shooting from
    across a room had an open counter window and nothing on screen saying so.
    Measured: a range session logged 433 countdowns and `cues 0`, because the
@@ -1405,7 +1504,7 @@ complete: it only knows what has already landed on you, an attack you reliably
 dodge stays unknown forever, and everything is forgotten when the game closes.
 It also could not name anything.
 
-`csh_attacks.txt` is now loaded at startup by `csh_IntentChain.LoadTable()`,
+`csh_attacks.txt` is now loaded at startup by `Counter_IntentChain.LoadTable()`,
 and it feeds `Learn()` through the existing entry point — so the counter
 window, PERFECT, the windup light and DAMAGE DENIED are all untouched. The map
 starts full instead of empty. Behind `csh_intent_table` (on), menu entry
@@ -1601,13 +1700,23 @@ dark brown.
 - **The grade is rebuilt** (§6k): performance not completion, F at the floor,
   a reference-chain par instead of a flawless one, and the top ranks gated on
   clearing. Replaces the item that used to be here.
-  <!-- superseded: -->
-  **The grade ladder reads far too harsh at the bottom.** Two real runs of
-  16113 and 14306 points both graded **D**, which is the lowest rung. The par
-  correction is working as designed - D means under 0.5x corrected par - but a
-  16k run reading as the worst possible grade is not useful feedback. All
-  twelve rungs are sliders under Grades & Par. This wants play, not analysis,
-  and it is the most visible thing still wrong.
+  **CALIBRATED 2026-11-10.** The rebuild fixed the ladder's STRUCTURE - F
+  exists below D, and completion cancels out of `Performance` so D means
+  "played badly" rather than "did not finish" - but left the calibration
+  alone, and the calibration is one number: `csh_rank_refchain`, the reference
+  chain every rung is a ratio against.
+
+  At 15 that bar was a mean multiplier of x2.47, which demanded a **twelve**
+  kill average chain for a B and graded anything under eight a D. A player
+  fighting in ordinary rooms rather than one long slaughter sat at the bottom
+  permanently - which is what the old note was describing, correctly, without
+  knowing where it came from.
+
+  Now 10: breaking every two kills is still F and every three still D, while a
+  4-to-8-kill chain reaches C and 9+ reaches B. The cvar carries the full
+  table and the rejected alternatives; `E:/tmp/grade_cal.py` regenerates it.
+  Archived, so an existing config keeps 15. Still unplaytested - this is the
+  arithmetic of the bar, not a judgement about how a real map plays.
 - **Slow motion was too brief, and it was arithmetic, not perception.** The
   duration was capped by the fuel gain, not by the duration slider, so every
   slowdown ran 1.2s against a slider that said 2.5s (§6c). Decoupled: a

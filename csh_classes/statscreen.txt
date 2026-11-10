@@ -483,7 +483,7 @@ class CSH_StatusScreen : DoomStatusScreen
 				{
 					p = Reveal(ROW_STEP);
 					ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET BEST",
-							 CSH_ScoreHandler.RankName(sbest), Font.CR_GOLD,
+							 CSH_Records.RankName(sbest), Font.CR_GOLD,
 							 p);
 				}
 
@@ -491,7 +491,7 @@ class CSH_StatusScreen : DoomStatusScreen
 				{
 					p = Reveal(ROW_STEP);
 					ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET AVERAGE",
-							 CSH_ScoreHandler.RankName(savg), Font.CR_WHITE,
+							 CSH_Records.RankName(savg), Font.CR_WHITE,
 							 p);
 				}
 			}

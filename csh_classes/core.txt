@@ -115,6 +115,39 @@ class csh_Brain : inventory
 		}
 	}
 
+	// The strongest active element other than `skip`, or -1 for none.
+	//
+	// Strongest rather than first, so the pair a composite announces is the
+	// one actually burning hardest on the monster and not whichever element
+	// happens to come first in the enum.
+	int OtherActiveElem(int skip) const
+	{
+		int best = -1, bestN = 0;
+
+		for(int i = 0; i < CSH_EL_COUNT; i++)
+		{
+			if(i == skip || !elemActive[i]) continue;
+
+			if(elemStacks[i] > bestN)
+			{
+				bestN = elemStacks[i];
+				best = i;
+			}
+		}
+
+		return best;
+	}
+
+	// Start this monster's combo cooldown. Both payout paths call it, so
+	// neither can pay twice and they share one budget.
+	void GuardCombo(Actor monster)
+	{
+		monster.GiveInventory("csh_ComboGuard", 1);
+
+		let g = csh_Delayer(monster.FindInventory("csh_ComboGuard"));
+		if(g) g.age = max(1, csh_elem_comboguard);
+	}
+
 	// Returns the combo this hit completed, if any.
 	int ApplyElement(Actor monster, Actor source, int e, Name damageType)
 	{
@@ -263,6 +296,53 @@ class csh_Brain : inventory
 			Console.Printf("\cgcsh passes\c- %s: pass %d this tic, type %s, dmg %d",
 						   monster.GetClassName(), passCount, damageType, damage);
 
+		// ----------------------------------- the engine's duplicate call
+		// A PB bullet reaches this function TWICE for one hit, and the FIRST
+		// call is load-bearing rather than a query:
+		//
+		//   1. PB_Projectile.Handle_MissileHit calls GetLimbDamage, which ends
+		//      `scaledDamage = victim.GetModifiedDamage(dmgType, scaledDamage,
+		//      true, self, inflictor)` and returns that value
+		//      (MathNMixins.zsc:511-512).
+		//   2. It hands that figure to DamageMobj, and P_DamageMobj calls
+		//      GetModifiedDamage again (p_interaction.cpp:1197), gated only on
+		//      DMG_NO_PROTECT - which BulletProjectile.zsc:72 does not set,
+		//      because it passes flags 0.
+		//
+		// So the multiplier was applied to its own output. What it cost, and
+		// the A/B that proved the fix, are in AUDIT-SCALING.md.
+		//
+		// Both calls carry the same passive flag, inflictor, source and flags,
+		// so no argument tells them apart. What does: **PB's bullets are real
+		// actors** - `PB_Projectile : FastProjectile`, one per pellet - so the
+		// inflictor is unique per pellet, and the same inflictor twice on one
+		// tic with one damage type is the engine's second call, never the next
+		// pellet.
+		//
+		// damageType is in the key so a projectile that damages on impact AND
+		// explodes on the same tic keeps both: PB relabels the impact to the
+		// hit ZONE, and the blast arrives as its own type.
+		//
+		// Returning changes nothing: newdamage is an alias for the running
+		// value (`&damage`, p_mobj.cpp:7657), so not writing it leaves pass
+		// one's figure exactly as it stands.
+		if(inflictor == dupInflictor && level.maptime == dupTic
+		   && damageType == dupType)
+		{
+			dupSuppressed++;
+
+			if(csh_debug_passes)
+				Console.Printf("\cgcsh passes\c- %s: SUPPRESSED the engine's "
+							   "second call (%s, dmg %d, %d so far)",
+							   monster.GetClassName(), damageType, damage,
+							   dupSuppressed);
+			return;
+		}
+
+		dupInflictor = inflictor;
+		dupTic = level.maptime;
+		dupType = damageType;
+
 		// Our own synthesised damage types must never re-enter.
 		if(damageType == 'critical' || damageType == 'headshot' ||
 		   damageType == 'backstab') return;
@@ -320,6 +400,14 @@ class csh_Brain : inventory
 		// The damage multiplier is gone from here entirely. The counter system
 		// applies its own; csh_counter_amp AUGMENTS that and defaults to 1.0, so
 		// an existing config's csh_critical_factor is not multiplied twice.
+		// Carried from the counter branch down to the callout: the attack the
+		// counter cancelled is only readable on the tic it landed, and the
+		// callout is raised at the end of this function.
+		String counterMove = "";
+
+		// What the cancelled attack was going to cost, carried the same way.
+		int counterDenied = 0;
+
 		int verdict, denied;
 		[verdict, denied] = CounterVerdict(monster);
 
@@ -333,6 +421,11 @@ class csh_Brain : inventory
 			lastCounterTic = level.maptime;
 
 			bool perfect = (verdict == 2);
+
+			// Read here, not at the callout: the name is stamped with this tic
+			// and the counter system has already moved on by then.
+			counterMove = CounterMoveName();
+			counterDenied = denied;
 
 			shotFlags |= CSH_CRITICAL;
 			bonus += csh_counter_amp - 1.0;
@@ -381,21 +474,10 @@ class csh_Brain : inventory
 		//
 		// Lowercased first, because PB names damage types inconsistently
 		// across DECORATE and ZScript - the same reason CSH_Elements does it.
-		if(csh_style_moves)
-		{
-			String dt = String.Format("%s", damageType);
-			dt = dt.MakeLower();
-
-			// GetClassName returns a Name, so it has to be formatted rather
-			// than assigned - a ternary mixing the two does not compile.
-			String ic = "";
-			if(inflictor) ic = String.Format("%s", inflictor.GetClassName());
-			ic = ic.MakeLower();
-
-			if(dt == "kick")					shotFlags |= CSH_KICK;
-			else if(ic.IndexOf("knife") >= 0)	shotFlags |= CSH_KNIFE;
-			else if(ic.IndexOf("thrown") >= 0)	shotFlags |= CSH_THROWN;
-		}
+		// Memoised on the handler: this used to format and lowercase two
+		// strings on every damaging hit, twice per PB bullet, per pellet.
+		if(csh_style_moves && sc)
+			shotFlags |= sc.StyleMoveFlags(damageType, inflictor);
 
 		// ---------------------------------------------------------- parries
 		// The parry mod leaves a Parry_Mark item on every projectile it throws
@@ -587,16 +669,34 @@ class csh_Brain : inventory
 		{
 			// Ground truth for what the loaded mods actually deal. The element
 			// table is guesswork about naming until this says otherwise.
+			//
+			// Deliberately calls the UNCACHED classifier while the damage path
+			// below uses the memo, so the two are computed independently and
+			// any disagreement is visible. A cache that returns a different
+			// answer is worse than the scans it saves, and this is the only
+			// place both can be seen at once.
 			int dbg = CSH_Elements.Classify(damageType);
-			Console.Printf("csh elem: type='%s' -> %s", damageType,
-						   dbg >= 0 ? CSH_Elements.GetName(dbg) : "\cg(unmatched)\c-");
+			int memo = sc ? sc.ElementOf(damageType) : dbg;
+
+			Console.Printf("csh elem: type='%s' -> %s%s", damageType,
+						   dbg >= 0 ? CSH_Elements.GetName(dbg) : "\cg(unmatched)\c-",
+						   memo != dbg ? String.Format(
+							   "  \cgMEMO DISAGREES: %d vs %d\c-", memo, dbg)
+							 : "");
 		}
 
 		if(csh_elem_enabled && damage > 0)
 		{
 			int combo = CSH_CB_NONE;
 
-			if(elemActive[CSH_EL_ICE] && csh_elem_combos &&
+			// One payout per monster per csh_elem_comboguard tics. Tested
+			// HERE rather than at the award, because SHATTER consumes the
+			// freeze: deciding after the fact would spend the ice stacks and
+			// then throw the combo away.
+			bool mayCombo = csh_elem_combos &&
+							!monster.CountInv("csh_ComboGuard");
+
+			if(elemActive[CSH_EL_ICE] && mayCombo &&
 			   CSH_Elements.IsConcussive(damageType))
 			{
 				combo = CSH_CB_SHATTER;
@@ -604,15 +704,52 @@ class csh_Brain : inventory
 				elemActive[CSH_EL_ICE] = false;
 			}
 
-			int el = CSH_Elements.Classify(damageType);
+			// Memoised: the uncached classifier falls through to 41 substring
+			// scans for any type not in its switch, which on a PB bullet is
+			// every hit - the damage type arrives as the ZONE.
+			int el = sc ? sc.ElementOf(damageType)
+					   : CSH_Elements.Classify(damageType);
 			if(el >= 0)
 			{
+				// Called whatever the guard says: it is the stacks, the pips
+				// and the status procs, and only its RETURN is a combo.
 				int c2 = ApplyElement(monster, source, el, damageType);
-				if(combo == CSH_CB_NONE) combo = c2;
+				if(combo == CSH_CB_NONE && mayCombo) combo = c2;
 			}
 
 			if(combo != CSH_CB_NONE && sc && pnum >= 0)
+			{
+				GuardCombo(monster);
 				sc.ElementCombo(pnum, monster, combo);
+			}
+			else if(mayCombo && el >= 0 && sc && pnum >= 0)
+			{
+				// The composite, over the pairs no name covers. A named combo
+				// always wins the moment - this is the else - so the two
+				// cannot both pay for one hit.
+				int other = OtherActiveElem(el);
+
+				if(other >= 0)
+				{
+					// Facts true at the same time, counted the way
+					// CSH_ShotStates.CountOf counts a shot's states. The pair
+					// is the first; the rest are already known here.
+					//
+					// "Returned to sender" is deliberately NOT one of them,
+					// though it would be the best of them: this path cannot
+					// see it. Parry_Mark.origin is a field on another mod's
+					// class, so reading it means a compile-time link, and the
+					// only channel that carries it is Parry_Impact's args[3],
+					// which is scored on its own as CSH_RETURNED.
+					int facts = 1;
+					if(shotFlags & CSH_PARRY) facts++;
+					if(verdict > 0) facts++;
+					if(monster.bBOSS) facts++;
+
+					GuardCombo(monster);
+					sc.ElementPair(pnum, monster, el, other, facts);
+				}
+			}
 		}
 
 		// ------------------------------------------------- hitmarker and chain
@@ -649,10 +786,9 @@ class csh_Brain : inventory
 		// present or added later - can run off the chart, and every bonus still
 		// moves the figure, so no slider is ever dead.
 		//
-		// csh_damage_curve is how fast bonuses stop mattering. Lower is harsher.
-		// At 9.0 a lone heavy headshot lands on 4.12x against the 4.00x the old
-		// model gave it, so ordinary shots are unchanged and only the pile-ons
-		// are reined in.
+		// csh_damage_curve sets how fast bonuses stop mattering; its numbers and
+		// the measurement behind the default are with the cvar.
+		//
 		// Recorded before the curve flattens it, so the readout shows what the
 		// curve is being FED rather than what it produced.
 		if(sc) sc.NoteBonus(bonus);
@@ -667,12 +803,21 @@ class csh_Brain : inventory
 		// factor that was already applied, which is the whole point of the
 		// arcade layer surfacing data that is already there rather than
 		// adding more of its own.
+		// Kept, not just counted: the multiplier the player actually
+		// experienced is PB's share times ours, and until now the figure on
+		// screen was only ever our half of it. 1.0 when PB named no zone, so
+		// composing it is safe on every path.
+		double pbShare = 1.0;
+
 		if(sc)
 		{
 			let pbs = csh_PBScale.Get();
 
 			if(pbs)
-				sc.NotePBShare(pbs.PBShare(monster, damageType));
+			{
+				pbShare = pbs.PBShare(monster, damageType);
+				sc.NotePBShare(pbShare);
+			}
 		}
 
 		double cap = max(1.0, csh_damage_maxmult);
@@ -747,18 +892,95 @@ class csh_Brain : inventory
 
 		int topState = CSH_ShotStates.Loudest(freshFlags);
 
+		// A counter is worth what it DENIED. Applied only when the counter is
+		// the loudest state: on a counter that also headshot the award is one
+		// pooled figure, and scaling it by the cancelled attack would weight
+		// the headshot too.
+		double shotMult = 1.0;
+		if(topState == CSH_CRITICAL || topState == CSH_PERFECT)
+			shotMult = DeniedWeight(counterDenied);
+
 		// Score first, so the callout can be tagged with what the shot earned.
 		int points = (sc && pnum >= 0)
-					 ? sc.AwardShot(pnum, monster, freshFlags, finalDmg) : 0;
+					 ? sc.AwardShot(pnum, monster, freshFlags, shotMult) : 0;
 
 		AnnounceSound(source, topState);
-		CSH_Feedback.Announce(source, monster, topState, capped, points);
+		// The attack name rides the callout only when the loudest state IS the
+		// counter. On a counter that also headshot, HEADSHOT speaks and naming
+		// the cancelled attack under it would describe the wrong half.
+		String label = "";
+		if(topState == CSH_CRITICAL || topState == CSH_PERFECT)
+			label = counterMove;
+
+		// The TRUE multiplier, not arcade's share of it. PB's locational pass
+		// already ran on this hit and the player felt both factors; showing
+		// only ours understated a headshot on a monster PB had doubled by
+		// exactly half. Costs nothing when PB is absent - pbShare is 1.0.
+		CSH_Feedback.Announce(source, monster, topState, capped * pbShare,
+							  points, label);
+	}
+
+	// How much a counter is worth for what it DENIED.
+	//
+	// The counter system publishes what the cancelled attack was going to cost
+	// (args[1]); until now that produced a results-screen line and nothing
+	// else. It is the only honest difficulty weight available: cancelling a
+	// Cyberdemon rocket and cancelling a zombie's pistol are the same counter
+	// to every other measure this mod has.
+	//
+	// SQUARE ROOT, not linear, and the distribution is why. Measured over the
+	// 1453 attack rows that carry a figure (parry/csh_attacks.txt, dmg_med -
+	// the same column the chain seeds leadDamage from):
+	//
+	//     p50 30    p75 79    p90 206    p95 336    p99 1344    max 3485
+	//
+	// Linear against a p90 cap would put the MEDIAN counter at +7% and hand
+	// almost all the variation to the top tenth. The root spreads it across
+	// the bulk: a median counter lands near +19% of the full weight, the cap
+	// still pays the whole of it.
+	//
+	// Clamped, because this scales a score off another mod's number - the same
+	// rule ParryAct follows - and 0 means "the chain has not learned that
+	// attack", which must read as "no weight" rather than "no points".
+	clearscope static double DeniedWeight(int denied)
+	{
+		double w = max(0.0, csh_counter_denied_weight);
+		if(w <= 0 || denied <= 0) return 1.0;
+
+		int cap = max(1, csh_counter_denied_cap);
+		double frac = sqrt(double(clamp(denied, 0, cap)) / cap);
+
+		return 1.0 + (w * frac);
+	}
+
+	// The name of the attack a counter just cancelled, or "" for none.
+	//
+	// Two cvars on the counter system's side, and BOTH are required: the name
+	// is only true for the tic it was stamped with. Without the tic test this
+	// labels a counter with whatever attack was countered last - which, with
+	// 16-19 monsters counterable at once, is usually a different monster's.
+	//
+	// Resolved with CVar.FindCVar, so it is simply null without that mod and
+	// costs no dependency. Not to be confused with csh_intent_move, which is
+	// published every tic and names the GLOBAL soonest attack - that one is a
+	// telegraph, not a verdict, and is read by the HUD instead.
+	clearscope static String CounterMoveName()
+	{
+		if(!csh_counter_name) return "";
+
+		let ct = CVar.FindCVar('csh_counter_hitmove_tic');
+		if(!ct || ct.GetInt() != level.maptime) return "";
+
+		let cv = CVar.FindCVar('csh_counter_hitmove');
+		if(!cv) return "";
+
+		return cv.GetString();
 	}
 
 	// The counter system's published verdict, and what the cancelled attack
 	// would have cost. (0, 0) when that mod is not loaded.
 	//
-	// Resolved by NAME, never by a cast. Naming csh_critController as a type
+	// Resolved by NAME, never by a cast. Naming Counter_Controller as a type
 	// resolves it at COMPILE time and would refuse to load this mod without the
 	// counter system - the same trap FindInventory("LiteralName") sets. args[]
 	// is a plain native int array on Actor, so the Inventory pointer
@@ -767,7 +989,7 @@ class csh_Brain : inventory
 	{
 		if(!monster) return 0, 0;
 
-		Name n = 'csh_critController';
+		Name n = 'Counter_Controller';
 		let c = (class<Inventory>)(n);
 		if(!c) return 0, 0;
 
@@ -784,6 +1006,17 @@ class csh_Brain : inventory
 
 	// Diagnostic for the double-pass question above.
 	private int passTic, passCount;
+
+	// The engine's duplicate call for one hit, identified by the thing that
+	// dealt it. See the block at the top of ModifyDamage.
+	//
+	// dupTic defaulting to 0 is safe here, which is unusual in this tree: the
+	// match also requires dupInflictor, and a null inflictor never reaches the
+	// test because ModifyDamage returns on one.
+	private Actor dupInflictor;
+	private int dupTic;
+	private Name dupType;
+	private int dupSuppressed;
 
 }
 

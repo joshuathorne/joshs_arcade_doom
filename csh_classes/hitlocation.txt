@@ -38,6 +38,23 @@ enum CSH_ShotState
 	// see CSH_ShotStates.Magnification.
 	CSH_SCOPED		= 1 << 14,
 	CSH_ADS			= 1 << 15,
+
+	// What a parried shot DID, as opposed to the fact that it landed.
+	// CSH_PARRY above is set in ModifyDamage from the Parry_Mark on the
+	// inflictor; these come from the parry mod's Parry_Impact actor, because
+	// the outcome is not knowable where CSH_PARRY is set - "it hit the monster
+	// that fired it" and "it killed it" both need the victim, and the victim
+	// does not exist until the shot arrives (parry.zs:977-1000).
+	//
+	// 16, not 14: the two tiers above are the magnification bands.
+	//
+	// There is no bit for "the victim was a boss" or "the catch was
+	// last-instant". Both scale what the moment is worth instead of naming a
+	// moment of their own, which is what keeps this a composite rather than a
+	// table of combinations.
+	CSH_RETURNED	= 1 << 16,
+	CSH_PARRYKILL	= 1 << 17,
+	CSH_SOULPUNT	= 1 << 18,
 }
 
 // ----------------------------------------------------------------- hit zones
@@ -233,36 +250,44 @@ class CSH_ShotStates
 	//
 	// This is a switch rather than a static const array because ZScript will
 	// not read a static const array from inside a static function.
-	const TIER_COUNT = 16;
+	const TIER_COUNT = 19;
 
 	// The three melee moves slot in above HEADSHOT, which keeps every existing
 	// tier in its existing relative order. A kick to the head announces KICK,
 	// because the kick is the interesting half.
+	//
+	// The parry family sits together: the two outcomes that are rarer than the
+	// catch above it, the flourish below. Inserting rather than appending keeps
+	// the list honestly ordered and changes nothing, because the only thing
+	// that reads an index is this switch.
 	clearscope static int TierAt(int i)
 	{
 		switch(i)
 		{
 			case 0: return CSH_GLORYKILL;
 			case 1: return CSH_PERFECT;
-			case 2: return CSH_PARRY;
-			case 3: return CSH_BACKSTAB;
-			case 4: return CSH_OVERKILL;
-			case 5: return CSH_THROWN;
-			case 6: return CSH_KNIFE;
-			case 7: return CSH_KICK;
-			case 8: return CSH_HEADSHOT;
-			case 9: return CSH_CRITICAL;
-			case 10: return CSH_REVENGE;
-			case 11: return CSH_AIRSHOT;
-			case 12: return CSH_LONGSHOT;
-			case 13: return CSH_POINTBLANK;
+			case 2: return CSH_RETURNED;
+			case 3: return CSH_PARRYKILL;
+			case 4: return CSH_PARRY;
+			case 5: return CSH_SOULPUNT;
+			case 6: return CSH_BACKSTAB;
+			case 7: return CSH_OVERKILL;
+			case 8: return CSH_THROWN;
+			case 9: return CSH_KNIFE;
+			case 10: return CSH_KICK;
+			case 11: return CSH_HEADSHOT;
+			case 12: return CSH_CRITICAL;
+			case 13: return CSH_REVENGE;
+			case 14: return CSH_AIRSHOT;
+			case 15: return CSH_LONGSHOT;
+			case 16: return CSH_POINTBLANK;
 
 			// Quietest, deliberately. A scoped headshot should announce HEADSHOT -
 			// the scope is how you did it, not what you did - so this only speaks
 			// when nothing louder matched. Appending also leaves every existing
 			// tier in its existing relative order.
-			case 14: return CSH_SCOPED;
-			case 15: return CSH_ADS;
+			case 17: return CSH_SCOPED;
+			case 18: return CSH_ADS;
 		}
 		return CSH_NONE;
 	}
@@ -335,6 +360,9 @@ class CSH_ShotStates
 			case CSH_GLORYKILL:		return "GLORY KILL!";
 			case CSH_PERFECT:		return "PERFECT!";
 			case CSH_PARRY:			return "PARRY!";
+			case CSH_RETURNED:		return "RETURNED!";
+			case CSH_PARRYKILL:		return "PARRY KILL!";
+			case CSH_SOULPUNT:		return "SOUL PUNT!";
 			case CSH_BACKSTAB:		return "BACKSTAB!";
 			case CSH_OVERKILL:		return "OVERKILL!";
 			case CSH_HEADSHOT:		return "HEADSHOT!";
@@ -359,6 +387,9 @@ class CSH_ShotStates
 			case CSH_GLORYKILL:		return Font.CR_ORANGE;
 			case CSH_PERFECT:		return Font.CR_FIRE;
 			case CSH_PARRY:			return Font.CR_SAPPHIRE;
+			case CSH_RETURNED:		return Font.CR_SAPPHIRE;
+			case CSH_PARRYKILL:		return Font.CR_ICE;
+			case CSH_SOULPUNT:		return Font.CR_PURPLE;
 			case CSH_BACKSTAB:		return Font.CR_PURPLE;
 			case CSH_OVERKILL:		return Font.CR_RED;
 			case CSH_HEADSHOT:		return Font.CR_GOLD;
@@ -391,6 +422,9 @@ class CSH_ShotStates
 		{
 			case CSH_PERFECT:		return max(0, csh_val_perfect);
 			case CSH_PARRY:			return max(0, csh_val_parry);
+			case CSH_RETURNED:		return max(0, csh_val_returned);
+			case CSH_PARRYKILL:		return max(0, csh_val_parrykill);
+			case CSH_SOULPUNT:		return max(0, csh_val_soulpunt);
 			case CSH_BACKSTAB:		return max(0, csh_val_backstab);
 			case CSH_OVERKILL:		return max(0, csh_val_overkill);
 			case CSH_THROWN:		return max(0, csh_val_thrown);
@@ -421,6 +455,9 @@ class CSH_ShotStates
 			case CSH_GLORYKILL:		return "Graphics/csh_glorykill.png";
 			case CSH_PERFECT:		return "Graphics/csh_perfect.png";
 			case CSH_PARRY:			return "Graphics/csh_parry.png";
+			case CSH_RETURNED:		return "Graphics/csh_returned.png";
+			case CSH_PARRYKILL:		return "Graphics/csh_parrykill.png";
+			case CSH_SOULPUNT:		return "Graphics/csh_soulpunt.png";
 			case CSH_BACKSTAB:		return "Graphics/csh_backstab.png";
 			case CSH_OVERKILL:		return "Graphics/csh_overkill.png";
 			case CSH_AIRSHOT:		return "Graphics/csh_airshot.png";
@@ -445,6 +482,9 @@ class CSH_ShotStates
 			case CSH_GLORYKILL:		return "csh/overkill";
 			case CSH_PERFECT:		return "csh/perfect";
 			case CSH_PARRY:			return "csh/parry";
+			case CSH_RETURNED:		return "csh/returned";
+			case CSH_PARRYKILL:		return "csh/parrykill";
+			case CSH_SOULPUNT:		return "csh/soulpunt";
 			case CSH_BACKSTAB:		return "csh/backstab";
 			case CSH_OVERKILL:		return "csh/overkill";
 			case CSH_AIRSHOT:		return "csh/airshot";
@@ -470,6 +510,9 @@ class CSH_ShotStates
 			case CSH_GLORYKILL:		return Color(100, 255, 140, 0);
 			case CSH_PERFECT:		return Color(90, 255, 230, 90);
 			case CSH_PARRY:			return Color(85, 150, 215, 255);
+			case CSH_RETURNED:		return Color(90, 90, 170, 255);
+			case CSH_PARRYKILL:		return Color(85, 170, 200, 255);
+			case CSH_SOULPUNT:		return Color(80, 190, 160, 255);
 			case CSH_BACKSTAB:		return Color(80, 200, 90, 255);
 			case CSH_OVERKILL:		return Color(90, 255, 90, 20);
 			case CSH_HEADSHOT:		return Color(80, 255, 200, 40);
@@ -496,6 +539,9 @@ class CSH_ShotStates
 			case CSH_PERFECT:		return 2.0;
 			case CSH_OVERKILL:		return 1.9;
 			case CSH_PARRY:			return 1.9;
+			case CSH_RETURNED:		return 2.0;
+			case CSH_PARRYKILL:		return 1.9;
+			case CSH_SOULPUNT:		return 1.7;
 			case CSH_BACKSTAB:		return 1.8;
 			case CSH_HEADSHOT:		return 1.6;
 			case CSH_CRITICAL:		return 1.5;
@@ -520,4 +566,50 @@ class CSH_ShotStates
 		}
 		return total;
 	}
+
+	// How many states a shot matched. The parry outcome escalates on this
+	// count - more true at once is worth more - rather than on which
+	// combination it was, because that space cannot be enumerated.
+	clearscope static int CountOf(int shotFlags)
+	{
+		int n = 0;
+
+		for(int i = 0; i < TIER_COUNT; i++)
+			if(shotFlags & TierAt(i)) n++;
+
+		return n;
+	}
+}
+
+// The parry mod's outcome bits, read off Parry_Impact.args[3].
+//
+// The numbers are COPIED here, not referenced. Parry_Impact names them as
+// constants on itself (parry.zs:1004-1008), but naming that class from this
+// mod would be a compile-time link to an optional dependency - the same trap a
+// string-literal cast sets - so arcade has to carry its own copy. This is the
+// one place to follow if that wire format ever changes; the actor's own
+// documentation block is parry.zs:977-1000.
+class CSH_ParryOutcome
+{
+	const EV_SENDER  = 1;	// it hit the monster that fired it
+	const EV_BOSS    = 2;	// the victim is a boss
+	const EV_KILL    = 4;	// the victim died of it
+	const EV_SOUL    = 8;	// what came back was a lost soul, not a projectile
+	const EV_PERFECT = 16;	// the catch was a last-instant one
+
+	// Only three of the five become states. Boss and perfect scale the award
+	// instead - see the enum comment on CSH_RETURNED.
+	clearscope static int Flags(int bits)
+	{
+		int f = 0;
+
+		if(bits & EV_SENDER) f |= CSH_RETURNED;
+		if(bits & EV_KILL)   f |= CSH_PARRYKILL;
+		if(bits & EV_SOUL)   f |= CSH_SOULPUNT;
+
+		return f;
+	}
+
+	clearscope static bool IsBoss(int bits)    { return (bits & EV_BOSS) != 0; }
+	clearscope static bool IsPerfect(int bits) { return (bits & EV_PERFECT) != 0; }
 }

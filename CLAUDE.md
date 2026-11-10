@@ -6,6 +6,11 @@ This file binds Claude Code to the ways of working that keep Doom mod work in
 this tree correct, because the usual software instincts fail here in specific,
 repeatable ways.
 
+**`parry/CLAUDE.md` and `thermal/CLAUDE.md` carry the same two gates and the
+same working principles**, with their own pointer, substrate table and the
+prohibitions that apply to them. A lesson is only learned once, so a new one
+goes into all three.
+
 This is not an application codebase. It is a mod tree layered on an engine and
 two large parent mods, where almost nothing can be verified by running a test.
 
@@ -144,8 +149,14 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
 - **Never hand-draw what a real glyph library already draws.** Hand-plotted
   flame and snowflake polygons were abandoned after several rounds; Font
   Awesome's geometry, rasterised and recoloured, took one pass.
-- **Never write to `C:`.** The drive is full — 0 bytes free. Scratch goes to
-  `E:\tmp`. Tools live at `E:/tmp/pylibs` and may need reinstalling.
+- **Never write to `C:`.** Scratch goes to `E:\tmp`, where the harness, the
+  probes and the tooling already live; tools are at `E:/tmp/pylibs` and may
+  need reinstalling. **The reason this rule used to give was "the drive is
+  full — 0 bytes free", and that is no longer true**: measured 2026-11-10,
+  C: has 169 GB free and E: has 74 GB, so the drive the rule sends scratch
+  TO is the tighter of the two. The rule stands as a convention — it keeps
+  scratch out of the user's profile and next to the harness — but do not
+  repeat the old justification.
 - **Never modify `csh_classes/SBS/`.** That is Lewisk3's HUD projection library,
   vendored and unmodified. Extend around it.
 - **Never derive HUD line spacing from constants.** Use the font's own metrics
@@ -169,10 +180,24 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
 - **Broken is broken — fix it regardless of who caused it.** Pre-existing bugs
   in the forked mod are in scope.
 - **There is no MVP or temp fix.** Anything touched is finished.
-- **Tune in cvars, not in code.** Every number a player might want different is
-  a cvar with a menu entry. Hardcoded balance is a defect.
-- **Surface the dials.** A setting nobody can find does not exist. New features
-  get a menu entry in the same pass, grouped where a player would look.
+- **Tune in cvars, not in code.** Every tunable number lives in `cvarinfo.txt`,
+  so the mod can be changed from ONE file. Hardcoded balance is a defect, and
+  so is the same constant written in two places.
+- **The config file is not the menu.** This rule used to read "every number a
+  player might want different is a cvar with a menu entry", and that wording
+  built a menu of **218 sliders** before anyone noticed. Harvesting hardcoded
+  numbers was about a single source of truth for the DEVELOPER; it was never
+  about handing the player the design document.
+  A **player setting** is: whether a feature runs, where it sits on screen,
+  how loud it is, and which of a list of rewards they get. Everything else —
+  thresholds, factors, windows, decay rates, point values, grade rungs — is a
+  **design constant**, stays in `cvarinfo.txt`, and stays out of the menu.
+  Arcade's `tools/audit_dials.py` enforces the split both ways: a design
+  constant appearing in the menu fails, and a player setting missing from it
+  fails. 53 player settings, 177 constants hidden.
+- **A setting nobody can find does not exist** — which cuts the other way
+  too. A player setting added without a menu entry is invisible; a constant
+  added WITH one is noise in front of the thing somebody came for.
 - **The user plays this.** Presentation feedback is data, not preference. When
   they say something is unreadable or too noisy, the cause is usually structural
   — the same number stated three times, or randomness that clumps — not a value
@@ -201,7 +226,10 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
 | Add art | `tools/make_callouts.py` / `make_icons.py`, then rerun | `tools/` |
 | Add a sound | `tools/make_sounds.py` (stdlib synthesis) | `tools/` |
 | Add a glyph to the arcade font | `tools/make_font.py`, regenerates `fontdefs.txt` | `tools/` |
-| Add a setting | `cvarinfo.txt` **and** `menudef.txt`, same pass | both |
+| Add a PLAYER setting | `cvarinfo.txt` PLAYER half, `menudef.txt`, and the `PLAYER` set in `audit_dials.py` — same pass | three places, on purpose |
+| Add a TUNING number | `cvarinfo.txt` DESIGN CONSTANTS half, `noarchive`, **no menu entry** | then `tools/make_defaults.py` |
+| Re-sort the config file | `tools/split_cvars.py` — idempotent | `cvarinfo.txt` |
+| Ask what is actually loaded, or whether a number is in effect | `netevent csh_report` | `csh_classes/report.txt` |
 | Bind a key | `keyconf.txt` alias → netevent → `NetworkProcess` | `keyconf.txt`, `score.txt` |
 | Ship a build | Copy source minus `tools/`, zip, rename `.pk3` | `Addons/GAMEPLAY/` |
 

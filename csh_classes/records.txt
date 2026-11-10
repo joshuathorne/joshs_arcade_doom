@@ -1,0 +1,504 @@
+// Records and persistence.
+//
+// Split out of CSH_ScoreHandler on 2026-11-10, which was 3,581 lines and 90
+// methods - about a third of this mod's ZScript in one class. This cluster
+// was the safe cut: every method here is static and works on cvar-backed
+// string tables, so none of it touches live scoring state. The two places it
+// does reach back into the handler - RankIndex, and Get() for the set figures
+// PrintRecords reports - are spelled out rather than hidden.
+//
+// The handler keeps CommitRecord(), because that one IS live state: it reads
+// mapHighScore, setKey and the dirty flag off the running score.
+
+class CSH_Records
+{
+	// Hard ceiling on the record table, in characters. A backstop on top of
+	// csh_records_max, which caps entries but not their size. It lived on
+	// CSH_ScoreHandler and moved here with EvictToFit, its only reader -
+	// which is the kind of thing that says the cut was at a real seam.
+	const CHAR_CEILING = 8000;
+
+	// There is deliberately no config flush anywhere in this mod.
+	//
+	// CVar.SaveConfig() is not "write my cvars" -- it is M_SaveDefaults(), a
+	// rewrite of the WHOLE config file, which re-derives every registered key
+	// section and [Doom.Bindings] from the live binding table
+	// (gameconfigfile.cpp:861-873, keysections.cpp:79-88). The config writer is
+	// not atomic either: it opens the real file and rewrites it in place, with
+	// no temp file and no rename (configfile.cpp:790). An interrupted write
+	// therefore truncates the config, and the per-mod key sections are written
+	// last, so they are the first thing lost.
+	//
+	// War Trophies - which this mod already copies its save triggers from -
+	// contains no SaveConfig call at all. It writes its cvars and lets the
+	// engine write the config on a normal exit. We now do exactly the same.
+	//
+	// The trade: a hard crash costs this session's records instead of this
+	// map's. A normal quit, dying, quitting to the menu and changing level all
+	// still persist, because the values are in memory by then.
+
+	static void AddToCVar(Name cv, int amount)
+	{
+		let c = CVar.FindCVar(cv);
+		if(c) c.SetInt(c.GetInt() + amount);
+	}
+
+	static void MaxIntoCVar(Name cv, int value)
+	{
+		let c = CVar.FindCVar(cv);
+		if(c && value > c.GetInt()) c.SetInt(value);
+	}
+
+	// A map's identity, not just its slot.
+	//
+	// Every mapset ships a MAP01, so keying on the lump name alone shared one
+	// record between all of them and put a BEST on maps never played. ZScript
+	// cannot ask which file a lump came from - Wads has no container accessor
+	// (base.zs:877-888) - so identify the map by its own lump lengths, which
+	// differ between maps and hold steady for one.
+	clearscope static String MapKey()
+	{
+		String base = level.MapName.MakeUpper();
+		if(!csh_records_permapset) return base;
+
+		int h = 0;
+
+		// A map held as a nested wad inside a pk3 is one lump, and its length
+		// alone identifies it.
+		int nested = Wads.CheckNumForFullName("maps/" .. base .. ".wad");
+		if(nested >= 0)
+		{
+			h = Wads.GetLumpLength(nested);
+		}
+		else
+		{
+			// Otherwise it is a header lump followed by its own data lumps. Walk
+			// those and stop at the first lump that is not one, so this never
+			// reads into whatever happens to be loaded next and cannot change
+			// when the load order does.
+			int hdr = Wads.CheckNumForName(base, Wads.ns_global);
+			if(hdr < 0) return base;
+
+			int total = Wads.GetNumLumps();
+
+			for(int i = hdr + 1; i < hdr + 13 && i < total; i++)
+			{
+				if(!IsMapDataLump(Wads.GetLumpName(i))) break;
+
+				h = h * 31 + Wads.GetLumpLength(i);
+			}
+		}
+
+		if(h == 0) return base;
+
+		// Four hex digits: wide enough that two maps sharing a lump name are
+		// unlikely to collide, narrow enough to keep the table inside budget.
+		//
+		// Nudged off zero because a bare lump name is what this returns when the
+		// map cannot be identified - so a map that folded to zero would be
+		// filed under the unfenced key and share a record with every other
+		// mapset's copy of that slot, which is the bug the fingerprint exists
+		// to prevent.
+		h = (h ^ (h >> 16)) & 0xFFFF;
+		if(h == 0) h = 1;
+
+		return String.Format("%s#%04X", base, h);
+	}
+
+	private clearscope static bool IsMapDataLump(String n)
+	{
+		String u = n.MakeUpper();
+
+		return u == "TEXTMAP" || u == "THINGS" || u == "LINEDEFS" ||
+			   u == "SIDEDEFS" || u == "VERTEXES" || u == "SECTORS" ||
+			   u == "SEGS" || u == "SSECTORS" || u == "NODES" ||
+			   u == "REJECT" || u == "BLOCKMAP" || u == "BEHAVIOR" ||
+			   u == "DIALOGUE" || u == "ZNODES" || u == "LIGHTMAP" ||
+			   u == "ENDMAP";
+	}
+
+	// The loaded mapset's fingerprint, published by map_titles.
+	//
+	// Via FindCVar, never as a global. A global for another mod's cvar resolves
+	// at compile time and would stop this mod loading without it; FindCVar just
+	// returns null and the set features switch themselves off.
+	static String SetKeyNow()
+	{
+		if(!csh_set_records) return "";
+
+		let c = CVar.FindCVar('maptitles_setkey');
+		if(!c || c.GetInt() == 0) return "";
+
+		return String.Format("%04X", c.GetInt());
+	}
+
+	static int SetMapCountNow()
+	{
+		let c = CVar.FindCVar('maptitles_mapcount');
+		return c ? c.GetInt() : 0;
+	}
+
+	// Total of the best on every map tagged with this set, and how many have
+	// one. Untagged older entries are skipped, so a set fills in as you replay.
+	// Total, how many maps have a record, the best grade reached across the
+	// set and the sum of its grade indices - the last two being what makes a
+	// campaign grade possible from the per-map table alone, with no second
+	// table to drift.
+	static int, int, int, int SetTotals(String want)
+	{
+		if(want.Length() == 0) return 0, 0, 0, 0;
+
+		let c = CVar.FindCVar('csh_score_table');
+		if(!c) return 0, 0, 0, 0;
+
+		Array<String> entries;
+		c.GetString().Split(entries, ";");
+
+		int total = 0;
+		int n = 0;
+		int best = 0;
+		int sum = 0;
+
+		for(int i = 0; i < entries.Size(); i++)
+		{
+			if(entries[i].Length() == 0) continue;
+
+			Array<String> kv;
+			entries[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			Array<String> sr;
+			kv[1].Split(sr, ":");
+			if(sr.Size() < 4) continue;
+			if(sr[3].MakeUpper() != want) continue;
+
+			total += sr[0].ToInt();
+			n++;
+
+			int ri = CSH_ScoreHandler.RankIndex(sr[1]);
+			sum += ri;
+			if(ri > best) best = ri;
+		}
+
+		return total, n, best, sum;
+	}
+
+	// The inverse of RankIndex, for an averaged grade.
+	clearscope static String RankName(int idx)
+	{
+		switch(idx)
+		{
+			case 14: return "OMEGA";
+			case 13: return "APOCALYPSE";
+			case 12: return "ANNIHILATOR";
+			case 11: return "DEMIGOD";
+			case 10: return "WARLORD";
+			case 9:  return "SLAYER";
+			case 8:  return "SSS";
+			case 7:  return "SS";
+			case 6:  return "S";
+			case 5:  return "A";
+			case 4:  return "B";
+			case 3:  return "C";
+			case 2:  return "D";
+			case 1:  return "F";
+		}
+		return "-";
+	}
+
+	// The table is one string cvar holding "MAP01#1A2B=1234:S:Title:SET;".
+	//
+	// One cvar rather than one per map, so it survives in the ini like any
+	// other setting with no per-map declarations. The ":grade" suffix is
+	// optional when reading, so tables written before grades were stored still
+	// parse. This is the same approach War Trophies uses for its own stats.
+	private static String FieldFor(String mapname, out String rank,
+								   out String title)
+	{
+		rank = "";
+		title = "";
+
+		let c = CVar.FindCVar('csh_score_table');
+		if(!c) return "";
+
+		String key = mapname.MakeUpper();
+		Array<String> entries;
+		c.GetString().Split(entries, ";");
+
+		for(int i = 0; i < entries.Size(); i++)
+		{
+			Array<String> kv;
+			entries[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+			if(kv[0].MakeUpper() != key) continue;
+
+			Array<String> sr;
+			kv[1].Split(sr, ":");
+			if(sr.Size() > 1) rank = sr[1];
+			if(sr.Size() > 2) title = sr[2];
+
+			return sr.Size() > 0 ? sr[0] : kv[1];
+		}
+		return "";
+	}
+
+	static int GetHighScore(String mapname)
+	{
+		String rank, title;
+		String v = FieldFor(mapname, rank, title);
+		return v.Length() > 0 ? v.ToInt() : 0;
+	}
+
+	static String GetHighRank(String mapname)
+	{
+		String rank, title;
+		FieldFor(mapname, rank, title);
+		return rank;
+	}
+
+	// The map's name, cleaned for storage.
+	//
+	// "MAP01#1A2B" is a correct key and an unreadable one - it does not say
+	// which of 94 MAP01s it is. The title alongside it fixes that.
+	//
+	// ; = : are the table's own delimiters and a level name is free text, so
+	// they have to go or the next read is corrupt.
+	static String RecordTitle()
+	{
+		String t = level.LevelName;
+		if(t.Length() == 0) return "";
+
+		String clean = "";
+		int n = int(t.Length());
+
+		for(int i = 0; i < n && int(clean.Length()) < 24; i++)
+		{
+			String ch = t.Mid(i, 1);
+			if(ch == ";" || ch == "=" || ch == ":" || ch == "|") continue;
+
+			clean = clean .. ch;
+		}
+
+		return clean;
+	}
+
+	static void RecordHighScore(String mapname, int score, String rank,
+										String title, String setTag)
+	{
+		let c = CVar.FindCVar('csh_score_table');
+		if(!c) return;
+
+		String key = mapname.MakeUpper();
+		Array<String> entries;
+		c.GetString().Split(entries, ";");
+
+		String rebuilt = "";
+		bool found = false;
+
+		for(int i = 0; i < entries.Size(); i++)
+		{
+			if(entries[i].Length() == 0) continue;
+
+			Array<String> kv;
+			entries[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			if(kv[0].MakeUpper() == key)
+			{
+				found = true;
+
+				Array<String> sr;
+				kv[1].Split(sr, ":");
+				int prev = sr.Size() > 0 ? sr[0].ToInt() : 0;
+
+				if(score >= prev)
+					rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank
+										  .. ":" .. title .. ":" .. setTag .. ";";
+				else
+					rebuilt = rebuilt .. kv[0] .. "=" .. kv[1] .. ";";
+			}
+			else
+			{
+				rebuilt = rebuilt .. kv[0] .. "=" .. kv[1] .. ";";
+			}
+		}
+
+		if(!found)
+			rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank
+								  .. ":" .. title .. ":" .. setTag .. ";";
+
+		c.SetString(EvictToFit(rebuilt, key));
+	}
+
+	// Keep the table small by dropping whole records, lowest score first, never
+	// the one just written.
+	//
+	// It used to be Mid(len - 3500), cutting at whatever character landed on
+	// the boundary. A cut inside a score left a readable entry under a
+	// truncated map name: a phantom record, there forever. At ~17 characters an
+	// entry that cap was about 200 maps, which a big library reaches.
+	private static String EvictToFit(String table, String keepKey)
+	{
+		int cap = clamp(csh_records_max, 1, 2000);
+
+		Array<String> entries;
+		table.Split(entries, ";");
+
+		// Parallel arrays rather than a struct array: ZScript will not sort an
+		// Array of structs in place, and this only ever runs on a record write.
+		Array<String> keys;
+		Array<String> vals;
+
+		for(int i = 0; i < entries.Size(); i++)
+		{
+			if(entries[i].Length() == 0) continue;
+
+			Array<String> kv;
+			entries[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			keys.Push(kv[0]);
+			vals.Push(kv[1]);
+		}
+
+		Array<bool> dropped;
+		for(int i = 0; i < keys.Size(); i++) dropped.Push(false);
+
+		int toDrop = max(0, int(keys.Size()) - cap);
+
+		// A second ceiling, on characters rather than records. 2000 records at
+		// the top of the slider is about 62,000 characters in one ini value.
+		// The parser would cope (configfile.cpp:751) but every SaveConfig would
+		// rewrite it. Whole entries again, never a cut.
+		int overflow = max(0, int(TableLength(keys, vals, dropped)) - CHAR_CEILING);
+		if(overflow > 0)
+		{
+			// Average entry width, so this converges in one pass instead of
+			// re-measuring after every drop.
+			int avg = max(8, int(TableLength(keys, vals, dropped)) / max(1, int(keys.Size())));
+			toDrop = max(toDrop, (overflow + avg - 1) / avg);
+		}
+
+		if(toDrop <= 0)
+		{
+			String kept = "";
+			for(int i = 0; i < keys.Size(); i++)
+				kept = kept .. keys[i] .. "=" .. vals[i] .. ";";
+			return kept;
+		}
+
+		// Lowest score first, and never the map just written.
+		for(int n = 0; n < toDrop; n++)
+		{
+			int worst = -1;
+			int worstScore = 0;
+
+			for(int i = 0; i < keys.Size(); i++)
+			{
+				if(dropped[i]) continue;
+				if(keys[i].MakeUpper() == keepKey) continue;
+
+				Array<String> sr;
+				vals[i].Split(sr, ":");
+				int sc = sr.Size() > 0 ? sr[0].ToInt() : 0;
+
+				if(worst < 0 || sc < worstScore)
+				{
+					worst = i;
+					worstScore = sc;
+				}
+			}
+
+			if(worst < 0) break;
+			dropped[worst] = true;
+		}
+
+		String kept = "";
+		for(int i = 0; i < keys.Size(); i++)
+		{
+			if(dropped[i]) continue;
+			kept = kept .. keys[i] .. "=" .. vals[i] .. ";";
+		}
+		return kept;
+	}
+
+	// Characters the table would occupy with the surviving entries.
+	private static int TableLength(Array<String> keys, Array<String> vals,
+								   Array<bool> dropped)
+	{
+		int n = 0;
+		for(int i = 0; i < keys.Size(); i++)
+		{
+			if(dropped[i]) continue;
+			n += int(keys[i].Length()) + int(vals[i].Length()) + 2;
+		}
+		return n;
+	}
+
+	// Every stored map record, printed to the console.
+	static void PrintRecords()
+	{
+		let c = CVar.FindCVar('csh_score_table');
+		if(!c || c.GetString().Length() == 0)
+		{
+			Console.Printf("\cjArcade Doom:\c- no map records yet.");
+			return;
+		}
+
+		Array<String> entries;
+		c.GetString().Split(entries, ";");
+
+		Console.Printf("\cjArcade Doom - map records\c-");
+
+		int shown = 0;
+		int total = 0;
+
+		for(int i = 0; i < entries.Size(); i++)
+		{
+			if(entries[i].Length() == 0) continue;
+
+			Array<String> kv;
+			entries[i].Split(kv, "=");
+			if(kv.Size() != 2) continue;
+
+			Array<String> sr;
+			kv[1].Split(sr, ":");
+
+			int sc = sr.Size() > 0 ? sr[0].ToInt() : 0;
+			String rk = sr.Size() > 1 ? sr[1] : "-";
+
+			// Keys are "MAP01#1A2B" once records are fenced per mapset; split the
+			// tag off so the listing stays readable.
+			Array<String> kt;
+			kv[0].Split(kt, "#");
+
+			// The per-map fingerprint is internal and never shown: it is what
+			// makes the key unique, not something a player can act on. The set
+			// tag is, because it groups a megawad's maps together.
+			String mapName = kt.Size() > 0 ? kt[0] : kv[0];
+			String title = sr.Size() > 2 ? sr[2] : "";
+			String setTag = sr.Size() > 3 && sr[3].Length() > 0 ? sr[3] : "-";
+
+			Console.Printf("  %-8s %-4s %-26s %9d   %s",
+						   mapName, setTag, title, sc, rk);
+
+			shown++;
+			total += sc;
+		}
+
+		Console.Printf("  %d map%s, %d points total", shown,
+					   shown == 1 ? "" : "s", total);
+
+		// The set in play, if one is identified, so the figure the results card
+		// shows can be checked against the table it came from.
+		let h = CSH_ScoreHandler.Get();
+		if(h && h.setKey.Length() > 0 && h.setScored > 0)
+		{
+			Console.Printf("  this set (%s): %d points over %d map%s%s",
+						   h.setKey, h.setTotal, h.setScored,
+						   h.setScored == 1 ? "" : "s",
+						   h.setMapCount > 0
+						   ? String.Format(" of %d", h.setMapCount) : "");
+		}
+	}
+}

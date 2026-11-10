@@ -22,6 +22,79 @@ class CSH_ScoreHUD : EventHandler
 	const HUD_W = 1920.0;
 	const HUD_H = 1080.0;
 
+	// ---------------------------------------------------- incoming telegraph
+	// The counter system publishes the soonest attack any TRACKED monster
+	// expects to land, globally, and re-chooses it every tick
+	// (csh_intent_tics / csh_intent_move). That is a warning, not a verdict:
+	// it is the right data for "what is about to hit you" and the wrong data
+	// for labelling a counter, which is why the counter label comes from a
+	// separate per-event channel instead.
+	//
+	// LATCHED, because the raw channel is unreadable. Measured 16-19 monsters
+	// counterable at once over 153 probe samples, so the global minimum - and
+	// with it the name - changes several times a second. A name that flickers
+	// that fast is worse than no name. Once one is shown it holds until its
+	// own sighting goes stale, and only a strictly sooner attack takes over.
+	//
+	// Play scope, ticked once per tic. Latching inside RenderOverlay would
+	// make the hold frame-rate dependent, and UI may read play but never
+	// write it.
+	private String teleMove;
+	private int    teleTics;
+	private int    teleSeen;		// maptime teleMove was last published
+
+	// Resolved once, not every tic. A cvar is registered at load and never
+	// appears later, so a null here is permanent and worth caching too -
+	// otherwise the absent-counter-mod case pays two failed hash lookups a
+	// tic forever.
+	private CVar teleTicsCV, teleMoveCV;
+	private bool teleCVsResolved;
+
+	override void WorldTick()
+	{
+		if(!csh_telegraph)
+		{
+			teleMove = "";
+			return;
+		}
+
+		// Null without the counter system, so this costs no dependency and
+		// simply never shows anything.
+		if(!teleCVsResolved)
+		{
+			teleCVsResolved = true;
+			teleTicsCV = CVar.FindCVar('csh_intent_tics');
+			teleMoveCV = CVar.FindCVar('csh_intent_move');
+		}
+
+		if(!teleTicsCV || !teleMoveCV)
+		{
+			teleMove = "";
+			return;
+		}
+
+		// Drop the held one first, so an attack that landed or was interrupted
+		// stops being advertised. The publisher zeroes its own channel every
+		// tick, so "stale" is the only signal that the attack is gone.
+		if(teleMove.Length() > 0
+		   && level.maptime - teleSeen > max(1, csh_telegraph_hold))
+			teleMove = "";
+
+		int tics = teleTicsCV.GetInt();
+		String mv = teleMoveCV.GetString();
+
+		if(tics <= 0 || mv.Length() == 0)
+			return;
+
+		// Same attack refreshes; a different one has to be strictly sooner.
+		if(teleMove.Length() == 0 || mv == teleMove || tics < teleTics)
+		{
+			teleMove = mv;
+			teleTics = tics;
+			teleSeen = level.maptime;
+		}
+	}
+
 	// Virtual -> real pixels.
 	ui static vector2 ToReal(vector2 v)
 	{
@@ -269,6 +342,7 @@ class CSH_ScoreHUD : EventHandler
 		bool showGK    = (csh_gk_enabled && ps.gkChain > 0);
 		int  banked    = csh_powers_enabled ? ps.TotalBanked() : 0;
 		bool showSlow  = (sc.SlowMoAvailable() && ps.slowFuel > 0.05);
+		bool showTele  = (csh_telegraph && teleMove.Length() > 0);
 		int  bestPwr   = banked > 0 ? ps.BestBanked() : -1;
 		bool showPwr   = (bestPwr >= 0);
 
@@ -283,6 +357,7 @@ class CSH_ScoreHUD : EventHandler
 		double szPwr   = 0.55 * scl;
 		double szMult  = 1.05 * scl;
 		double szChain = 0.55 * scl;
+		double szTele  = 0.52 * scl;
 		double hMeter  = 16.0 * scl;
 
 		double blockW = 300.0 * scl;
@@ -291,6 +366,7 @@ class CSH_ScoreHUD : EventHandler
 					  + (showGK ? Adv(small, szGK) : 0)
 					  + (showPwr ? Adv(small, szPwr) : 0)
 					  + (showSlow ? Adv(small, szPwr) : 0)
+					  + (showTele ? Adv(small, szTele) : 0)
 					  + (showCombo ? (Adv(big, szMult) + Adv(small, szChain) + hMeter) : 0);
 
 		int corner = clamp(csh_score_hudpos, 0, 3);
@@ -394,6 +470,31 @@ class CSH_ScoreHUD : EventHandler
 				  1.0, szBest, right, 2);
 
 			y += Adv(small, szBest);
+		}
+
+		// ------------------------------------------------ incoming attack
+		// What is about to hit you, by name, from the counter system's
+		// per-tic channel - latched in WorldTick above, because the raw
+		// channel re-picks the global soonest attack every tick.
+		//
+		// Hotter as it gets closer. The countdown is deliberately NOT drawn
+		// as a number: the cue flare on the monster already says when, this
+		// line exists to say WHAT, and two countdowns for one attack is the
+		// same figure stated twice.
+		if(showTele)
+		{
+			// Arcade's own bands, deliberately NOT the counter system's
+			// csh_perfect_window: a bare cvar identifier is a compile-time
+			// link and naming one that lives in the other mod would refuse to
+			// load this one without it. Colour only, so being a few tics out
+			// from that mod's window costs nothing.
+			int tcol = (teleTics <= 8)  ? Font.CR_FIRE
+					 : (teleTics <= 18) ? Font.CR_ORANGE : Font.CR_GRAY;
+
+			Label(small, teleMove.MakeUpper(), (x, y), tcol, 1.0, szTele,
+				  right, 2);
+
+			y += Adv(small, szTele);
 		}
 
 		// ---------------------------------------------- glory kill chain

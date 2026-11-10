@@ -15,7 +15,11 @@ import os, math, struct, wave, random
 RATE = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sounds", "arcade")
 
-random.seed(0xA2CADE)   # deterministic noise, so rebuilds are identical
+# Deterministic noise, so rebuilds are identical - verified: the pre-edit
+# script reproduces every shipped WAV byte for byte. One stream for the whole
+# run, though, so the bytes of a patch depend on its POSITION in PATCHES below.
+# Append new patches; reordering rewrites every file after the change.
+random.seed(0xA2CADE)
 
 
 # ---------------------------------------------------------------- primitives
@@ -239,19 +243,6 @@ def s_kick():
     return mix(gain(body, 1.0), snap)
 
 
-def s_parry():
-    """
-    A deflection: ring then rebound. A bright struck-metal transient, then a
-    two-note kick *upward* - the shot went back out, so the gesture rises
-    where the blunt stings fall.
-    """
-    ring = gain(decay(lowpass(noise(0.03), 0.6), 4.5), 0.7)
-    chime = mix(gain(decay(osc(1245, 0.2, "sine"), 2.4), 0.8),
-                gain(decay(osc(2093, 0.2, "sine"), 3.2), 0.35))
-    rebound = arp([1047, 1568], 0.05, kind="square", duty=0.3)
-    return mix(ring, chime, gain(rebound, 0.55))
-
-
 def s_knife():
     """Short metallic slice: a fast bright sweep with a thin noise edge."""
     slice_ = env(sweep(2300, 900, 0.09, "saw"), a=0.001, d=0.03, s=0.35, r=0.05)
@@ -268,6 +259,41 @@ def s_parry():
     tail = gain(sweep(1568, 2637, 0.09, "square", 0.25), 0.35)
     return echo(mix(ping, gain(ring, 0.6), clank, tail),
                 delay=0.045, feedback=0.25, taps=2)
+
+
+def s_returned():
+    """
+    The shot went back out. Same struck-metal family as s_parry, but the
+    gesture RISES and keeps going - a two-note kick upward where the blunt
+    stings fall, so "it left again" is audible without a word.
+    """
+    ring = gain(decay(lowpass(noise(0.03), 0.6), 4.5), 0.7)
+    chime = mix(gain(decay(osc(1245, 0.2, "sine"), 2.4), 0.8),
+                gain(decay(osc(2093, 0.2, "sine"), 3.2), 0.35))
+    rebound = arp([1047, 1568, 2093], 0.05, kind="square", duty=0.3)
+    return echo(mix(ring, chime, gain(rebound, 0.6)),
+                delay=0.05, feedback=0.28, taps=2)
+
+
+def s_parrykill():
+    """
+    A parry that finished it. The rebound as above, then a low body under it
+    so it lands - the rising half says it went back, the floor says it stuck.
+    """
+    rise = arp([1047, 1568], 0.045, kind="square", duty=0.3)
+    body = env(sweep(260, 90, 0.18, "sine"), a=0.001, d=0.06, s=0.5, r=0.08)
+    ring = gain(decay(lowpass(noise(0.03), 0.6), 4.5), 0.5)
+    return mix(ring, gain(rise, 0.65), gain(body, 0.85))
+
+
+def s_soulpunt():
+    """
+    A lost soul kicked back. Not metal - it is a skull, so a hollow whoop:
+    a quick upward sine bend with no transient and a wide tail.
+    """
+    whoop = env(sweep(420, 1180, 0.16, "sine"), a=0.012, d=0.05, s=0.6, r=0.1)
+    air = gain(decay(lowpass(noise(0.1), 0.12), 1.6), 0.3)
+    return echo(mix(gain(whoop, 0.9), air), delay=0.08, feedback=0.4, taps=3)
 
 
 def s_thrown():
@@ -350,13 +376,22 @@ PATCHES = [
     ("arcade_parry",      s_parry),
     ("arcade_knife",      s_knife),
     ("arcade_thrown",     s_thrown),
-    ("arcade_parry",      s_parry),
     ("arcade_style",      s_style),
     ("arcade_combobreak", s_combobreak),
     ("arcade_rank",       s_rank),
     ("arcade_ctrtick",    s_ctrtick),
     ("arcade_ctrnow",     s_ctrnow),
     ("arcade_ctrlate",    s_ctrlate),
+
+    # Appended, not slotted in next to arcade_parry where they belong by
+    # subject. One RNG stream is shared by the whole run (see the seed above),
+    # so a patch's bytes depend on how many noise samples were drawn before it:
+    # inserting here would have rewritten every sound below the insertion point
+    # with an identical-sounding but byte-different file. Append, and nothing
+    # already shipped moves.
+    ("arcade_returned",   s_returned),
+    ("arcade_parrykill",  s_parrykill),
+    ("arcade_soulpunt",   s_soulpunt),
 ]
 
 

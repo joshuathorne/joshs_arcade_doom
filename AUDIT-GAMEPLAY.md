@@ -42,7 +42,7 @@ that makes the mod passive**, and the defaults are not passive.
 | P9 | **Replaces four other mods' puff actors** via `CheckReplacement` | `handler.txt:33-75` | none | **always** |
 | P10 | **Writes cosmetic state onto foreign actors** — `bBRIGHT`, `A_AttachLight` | `core.txt:806-807`, `:848`, `:911` | `csh_windup_light`, `csh_windup_bright` | **ON** |
 | P11 | **Spawns actors in the world** — blood, flashes, the intent cue | `core.txt:175-190`, `visuals.txt:15,33`, `intent.txt:170` | per-feature | mixed |
-| P12 | **Attaches inventory to every monster** — `csh_critController`, `csh_Brain`, `csh_IntentTracker` | `handler.txt:3-10`, `intent.txt:287-296` | **none** | **always** |
+| P12 | **Attaches inventory to every monster** — `Counter_Controller`, `csh_Brain`, `Counter_IntentTracker` | `handler.txt:3-10`, `intent.txt:287-296` | **none** | **always** |
 
 ### The defaults, stated plainly
 
@@ -108,7 +108,7 @@ The directory already groups almost cleanly along this line:
 | Module | Contents | Nature |
 |---|---|---|
 | **arcade-core** | `score.txt` (minus payouts), `statscreen.txt`, `score_hud.zsc`, `feedback.txt`, `handler_HUDEffects.zsc`, `elements.txt`, `hitlocation.txt`, `profiles.txt`, `champions.txt`, `selftest.txt` | pure consumer |
-| **arcade-combat** | `core.txt`'s `ModifyDamage` and `csh_critController`, `slowmo.txt`, `powerups.txt`, the payout half of `score.txt`, `intent.txt` | **producer** |
+| **arcade-combat** | `core.txt`'s `ModifyDamage` and `Counter_Controller`, `slowmo.txt`, `powerups.txt`, the payout half of `score.txt`, `intent.txt` | **producer** |
 | **arcade-compat** | `handler.txt`'s `CheckReplacement` block and `csh_classes/compat/*` | **producer, on foreign content** |
 
 The seam is already visible: `csh_Brain.ModifyDamage` both *observes* every hit
@@ -121,9 +121,9 @@ combat module is present.
 Three inventory items are given to **every monster, unconditionally**, with no
 cvar check anywhere:
 
-- `csh_critController` — only needed for counters and the windup cue
+- `Counter_Controller` — only needed for counters and the windup cue
 - `csh_Brain` — needed for scoring, so this one stays
-- `csh_IntentTracker` — only needed for the intent chain
+- `Counter_IntentTracker` — only needed for the intent chain
 
 On a slaughter map that is three thinkers per monster where one would do. Each
 should be attached only when its feature is enabled.

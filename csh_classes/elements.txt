@@ -84,11 +84,11 @@ class CSH_Finishers
 		{
 			case CSH_FIN_CRUCIBLE:   return "Graphics/csh_crucible.png";
 			case CSH_FIN_BLOODPUNCH: return "Graphics/csh_bloodpunch.png";
-			case CSH_FIN_FATALITY:   return chain >= 5
+			case CSH_FIN_FATALITY:   return chain >= csh_gk_ripandtear
 									  ? "Graphics/csh_ripandtear.png"
 									  : "Graphics/csh_brutality.png";
 		}
-		return chain >= 5 ? "Graphics/csh_ripandtear.png"
+		return chain >= csh_gk_ripandtear ? "Graphics/csh_ripandtear.png"
 						  : "Graphics/csh_glorykill.png";
 	}
 }

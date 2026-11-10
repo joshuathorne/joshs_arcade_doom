@@ -132,19 +132,23 @@ CALLOUTS = {
     # Stylish moves, matched on damage type and inflictor class name rather
     # than on any class reference. Kick is its own damage type
     # (MELEE.dec:1477); KnifeSwing and PB_Thrown* are matched on their names.
-    # Parries. Steel blue rather than another hot colour: a deflection is the
-    # one callout that is about the incoming shot, not about the damage dealt.
-    # Fires off the Parryable Projectiles mod, which is optional.
-    "csh_parry":      ("PARRY!!!",      (120, 190, 255)),
-
     "csh_kick":       ("KICK!!!",       (255, 214, 0)),
     "csh_knife":      ("KNIFE!!!",      (215, 235, 255)),
     "csh_thrown":     ("THROWN!!!",     (0, 220, 190)),
 
-    # A projectile parried back into whatever fired it. Sapphire, matching
-    # CSH_ShotStates.GetColor (Font.CR_SAPPHIRE) and the starburst tint the
-    # state already declares, Color(85, 150, 215, 255).
+    # Parries. Sapphire rather than another hot colour: a deflection is the one
+    # callout that is about the incoming shot, not about the damage dealt. The
+    # fill matches CSH_ShotStates.GetColor (Font.CR_SAPPHIRE) and the starburst
+    # tint the state declares, Color(85, 150, 215, 255).
+    # Fires off the Parryable Projectiles mod, which is optional.
     "csh_parry":      ("PARRY!!!",      (150, 215, 255)),
+
+    # What the returned shot then DID, off Parry_Impact. One family with PARRY,
+    # walked cooler and darker as the moment gets rarer, so they read as
+    # escalation rather than as three unrelated words.
+    "csh_returned":   ("RETURNED!!!",   (105, 180, 255)),
+    "csh_parrykill":  ("PARRY KILL!",   (170, 225, 255)),
+    "csh_soulpunt":   ("SOUL PUNT!!",   (140, 235, 205)),
 
     # Mikk-'s Champions. One graphic for all 17 affixes times 5 mutations -
     # the affix itself is tagged above it as text, the same way the chain

@@ -1,153 +1,157 @@
-# Plan — everything currently open, in dependency order
+# TODO — verified 2026-11-10
 
-Written 2026-11-09. Five threads are in flight at once and some of them block
-each other, so this is the order they have to happen in and why. Each item says
-what is already done, because several are half-built.
+Every item below was checked against the CODE on this date, not carried
+forward from an older note. That matters here: a sweep on 2026-11-10 found
+**five** items listed as open across these repos that were already done or
+were never defects — the rally, `csh_intent_tics`, chain persistence, the
+grade ladder, and this file's own contents. Assume anything not dated is
+stale until you have opened the file it describes.
 
-Companion documents: `AUDIT-SCALING.md` (the damage composition measurement),
-`AUDIT-GAMEPLAY.md` (what writes to the world),
-`../intent_sim/COUNTER-SPLIT.md` (the counter/parry split),
-`../intent_sim/SCHEMA.md` (the attack data contract).
+This replaces a plan written 2026-11-09 that opened with "Running now: the
+attack data capture". That capture landed long ago.
 
----
-
-## 0. Running now: the attack data capture
-
-**State:** running, clean, in the harness's own arena. 1451 manifest rows,
-2 trials each, alternating victim health. 0 placement failures.
-
-Nothing else should touch the engine until it finishes - a compile check is
-survivable, a second long run is not.
-
-**When it lands:**
-1. `make_table.py` over the trace -> `csh_attacks.txt` + `csh_projectiles.txt`
-2. `tools/audit_attack_table.py` must pass
-3. live verification: clean table, corrupted table (drift must trip), roster
-   mismatch warning, both published channels read by a foreign mod
+**Companion documents.** `AGENTS.md` is the authoritative per-mod reference
+and reads as a changelog; `HANDOFF.md` is state; `AUDIT-PERF.md`,
+`AUDIT-SCALING.md` and `AUDIT-GAMEPLAY.md` are findings, including what was
+measured and REJECTED so it is not re-opened; `../INTEGRATION-HANDOFF.md` is
+the cross-mod contract with the parry/counter mod.
 
 ---
 
-## The principle
+## 1. Playtest — everything else is blocked behind this
 
-**Surface the data that is already there, not only what we add.** PB runs a
-locational damage system with authored per-monster zone multipliers, 118
-damage-type spellings, elemental statuses - almost none of it ever visible as a
-number. This mod's job is to make that legible and then build on top. The parts
-that already work this way are the best parts of it (`CSH_Zones` reads PB's own
-zone verdict; `language.txt` colours all 118 of PB's damage types). See
-`AUDIT-SCALING.md`.
+**Nothing in this mod has been seen working in a real fight.** The damage
+path only runs when the player shoots, so no compile and no unattended probe
+reaches it. Specifically unverified:
+
+- A counter scored end to end. The verdict channel is measured at 128 of 128
+  probe samples; the join from that to a score has never fired.
+- The three parry impact states — RETURNED, PARRY KILL, SOUL PUNT.
+- Edge C's granted counter window (a returned shot opening one).
+- The element-pair composite and the new combo throttle.
+- **Whether the six named element combos fire often enough to be
+  recognisable.** This is the measurement that would decide whether they earn
+  their place; `csh_debug_elements 1` through one real map answers it.
+- The rebalanced damage ladder, and the recalibrated grade ladder.
+
+Run with `csh_debug_passes 1`, `csh_debug_elements 1`, `csh_debug_crits 1`,
+`parry_debug 1`, and **`+buddha`, never `+god`** — god returns from
+`P_DamageMobj` before `WorldThingDamaged` fires, so anything that learns from
+being hit learns nothing.
+
+Two numbers changed on 2026-11-10: `csh_damage_curve` (9.0 → 3.0) and
+`csh_rank_refchain` (15 → 10). Both are design constants and therefore
+`noarchive` now, so the file's value is what you get — no config can hold the
+old one. `netevent csh_report` confirms it: "all 230 values match
+cvarinfo.txt".
+
+## 2. The stun freeze — a design question, not a bug
+
+`AGENTS.md` §8. Brackets and a light say "countered"; holding the monster on
+one frame says it too, and the two together may be one statement too many.
+Wants play.
+
+## 3. P5 and the second extraction — both REJECTED, do not redo
+
+Recorded in `AUDIT-PERF.md` with their numbers. Summarised so nobody
+rediscovers them:
+
+- **9 `String.Format` per `RenderOverlay`**: measured at 0.0015 ms a frame,
+  0.009% of a 60 fps budget. Caching them adds per-label state to save 1.5
+  microseconds.
+- **The results-capture cluster**: 30 handler members across 73 sites,
+  including WRITES to `resTitle`/`resRecord`/`resBody`/`resTimer`. It is the
+  handler serialising itself, not a module. The records cut was worth doing
+  because it had 2 read-only references; this is not the same shape.
+
+## 4. Table coverage - surfaced by the stack report, not yet acted on
+
+`netevent csh_report` measures what the harvested PB tables actually cover:
+
+```
+attacks        1463 rows, 0 stale, 274 live monsters unlisted
+parry roster    145 rows, 0 stale, 329 live monsters unlisted
+```
+
+Nothing is STALE - the tables match the PB currently loaded - but the attack
+corpus knows 169 of 443 countkill monsters and the parry roster 114. That is
+coverage, not drift, and it was invisible before the report existed. Whether
+it matters depends on whether the unlisted 274 are monsters you actually
+fight; the report is how to find out after a session.
+
+## 5. Projectile hit zones — the one code item left that needs no playtest
+
+`hitlocation.txt:213-218`. The across-axis for `radialFrac` is built from
+`source.AngleTo(mo)` — the CURRENT bearing from shooter to monster — not from
+the direction the shot actually travelled. For hitscan and melee those are the
+same thing. For a projectile that curved, or where the monster moved during
+flight, they diverge, and the divergence injects `sin(theta)`: a dead-centre
+hit reads 0.34 at 20 degrees of drift and 0.50 at 30, against head radii well
+under that.
+
+Still live, because the geometry path still runs: `hit.isHead || pbHead`
+(`core.txt:544`) means geometry can declare a headshot wherever PB has not
+ruled — non-PB projectiles, or with `csh_zone_strict` off.
+
+The fix is small and local: when the inflictor is a missile with velocity,
+take the angle from its own `vel` instead of the bearing.
+
+```zscript
+double ang = (inflictor.bMISSILE && (inflictor.vel.x || inflictor.vel.y))
+           ? atan2(inflictor.vel.y, inflictor.vel.x)
+           : source.AngleTo(mo);
+```
+
+NOT done unprompted: it changes headshot detection on a mod that cannot
+currently be playtested, and a wrong hit-zone call is more visible than the
+drift it corrects. Worth doing with a session that can shoot something.
+
+## 6. Carried over from AGENTS.md §8, which PLAN.md did not list
+
+This file claimed to be the verified TODO and was incomplete — arcade keeps a
+second open list in `AGENTS.md` and nothing reconciled the two. Reconciled
+2026-11-10:
+
+* **Ladder spacing** — partly addressed by the grade calibration
+  (`csh_rank_refchain` 15 -> 10); the rung spacing itself is still a judgement
+  that wants play.
+* **Scoring balance** — every point value is still a guess. Playtest.
+* **`csh_Brain` cost** — attached to every monster. Never measured. The P1/P2
+  memo work removed the worst of the per-hit cost; the per-tic `DoEffect` has
+  not been timed.
+* **The counter telegraph** and **the intent chain** — both unverified in
+  play, and both now live in the PARRY mod rather than here. Tracked in
+  `../parry/HANDOFF.md`.
+* AGENTS.md §8 numbers two different items "5". Cosmetic.
+
+## 7. Small, open, nobody is blocked
+
+- `tools/__pycache__/*.pyc` is in the git index. It **cannot ship** — `pack.py`
+  excludes `tools/` wholesale, verified against the built pk3 — so this is
+  housekeeping, and removing it is a git action for the player to take.
+- `make_rangelist.py` (parry) emits four `ObsidianMark` rows whose art is
+  literally `NULL`. The picker drops undrawable rows at load, so they never
+  reach the grid. Filtering them in the GENERATOR was tried and **rejected**:
+  that rule drops seven rows and three of them are real, visible monsters.
 
 ---
 
-## 1. Damage composition — DONE, and it exposed something bigger
+## Done, with the dates — so it is not re-opened
 
-**Done.** Bonuses are summed and composed by a curve that approaches
-`csh_damage_maxmult` without reaching it, so no stack can run off the chart and
-no slider is ever dead. Measured: all nine bonuses went from 911x to 10.16x,
-while a lone heavy headshot is 4.12x against its old 4.00x. New dial
-`csh_damage_curve` (9.0) is the falloff. Compiles clean.
-
-**What it exposed, and this is now the bigger item:** composing OUR bonuses
-correctly does not make the numbers TRUE. PB's `GetLimbDamage` applies its
-per-monster zone multiplier BEFORE our `ModifyDamage` sees the damage, so our
-baseline is already moved and every figure we report is our own share rather
-than what the player experienced. A headshot is already ~2x on a PB monster
-before we add anything.
-
-**Next, therefore: a ground-truth capture in the other direction.** Designed
-in `../intent_sim/GROUND-TRUTH.md`, every mechanism verified in source:
-`player.SetPsprite(PSP_WEAPON, ...)` drives a weapon's own state machine from a
-handler (the engine does this itself at `player.zs:391`), `A_Face` takes a Z
-offset so a shot can be aimed at a chosen height (`actor.zs:1138`), and PB
-REPLACES the damage type with the zone it chose - so every hit reports which
-zone it struck alongside the scaled damage. Nothing is inferred and nothing
-forbidden is read.
-
-It reuses the arena, the debris sweep and the checkpointing runner. Output is
-`class|zone|dmg_median|...|weapon`, and the ratio between two zones on one
-monster is the ratio of its two authored multipliers - which is what "PB did
-2x" actually means.
-
----
-
-## 2. Scoped and sighted shots — detection DONE, assets pending
-
-**Done:** two tiers, `CSH_SCOPED` (1 << 14) and `CSH_ADS` (1 << 15), detected
-from `DesiredFOV / FOV` so it needs nothing from PB and works on any weapon
-that magnifies. Registered for name, colour, score, tint and tier order;
-cvars and menu entries in. Compiles clean.
-
-Thresholds are measured, not guessed: over PB's 525 `A_ZoomFactor` calls iron
-sights cluster at 1.1x-1.5x and scopes at 3x-4x, and recoil uses the OTHER
-side of 1.0 (0.80-0.995), so aiming and kick cannot be confused.
-
-**Pending:**
-- callout art for both, via `tools/make_callouts.py`
-- stings for both, via `tools/make_sounds.py` + `sndinfo.txt` entries
-- no damage factor yet, deliberately - that waits for item 1
-
----
-
-## 3. The counter/parry split
-
-**Decided:** the counter system owns detection, the window, PERFECT and its own
-damage scaling. Arcade consumes a published verdict and scores it. Arcade keeps
-turbo knobs that AUGMENT, defaulting to no effect.
-
-**Blocked on nothing technically, but it should follow item 1**, because
-arcade's amp is one of the knobs that item 1 makes meaningful.
-
-**The contract:** the counter system publishes one int per monster - 0 not
-counterable, 1 counterable, 2 counterable and inside the perfect band. Arcade
-never sees a tic count or a band width, so it cannot drift from the producer's
-answer, and the fallback path is covered for free.
-
-**The hard constraint:** a cvar has exactly one owner. Every cvar in the move
-list leaves `cvarinfo.txt` in the same pass it arrives in the counter system's,
-and every arcade read of one becomes a runtime lookup at the same time. There
-is no intermediate state that loads, so this is one atomic change with
-`tools/audit_dependencies.py` as the gate.
-
-Standalone defaults drop so counters are mild outside the arcade amp; the
-archived values stay as they are, so nobody's tuned config changes under them.
-
-Full detail: `../intent_sim/COUNTER-SPLIT.md`.
-
----
-
-## 4. Outstanding asset work, batched
-
-Worth doing in one pass rather than per feature:
-
-- scoped / sighted callouts and stings (item 2)
-- `csh_projectiles.txt` regeneration whenever the attack table is regenerated
-  (automatic - `make_table.py` writes both)
-
----
-
-## 5. Playtest
-
-**Nothing in any of this has been played.** Every figure reported is a compile
-result, a source citation, a measurement or a live readout. The table, the
-counter window, the commit layer, the scoped states, the menu entries: all
-arithmetic and instrumentation.
-
-That is the gap that matters most and it is the one thing that cannot be closed
-from here. Everything above should reach a state worth playing before more is
-added on top.
-
----
-
-## Deliberately not doing
-
-- **Patching the engine.** Exposing `FState`'s label and action function would
-  dissolve the whole attack-table problem, and it is ruled out: it makes the
-  setup non-standard and every UZDoom update a rebase.
-- **Rolling damage to read it.** `GetMissileDamage` performs the roll
-  (`p_mobj.cpp:3274-3305`) and consumes the playsim RNG. Reading a number must
-  never change the game.
-- **Publishing the attack's name.** `missile3` and `attackhandler` are PB's
-  internal jargon. Identity is published; a presentation layer can own authored
-  vocabulary if one is ever wanted.
-- **A declaration lump** for other mods to describe their own monsters. Good
-  idea, no consumer yet, no format agreed.
+| what | when | receipt |
+|---|---|---|
+| Damage composition curve | 11-09 | `AUDIT-SCALING.md` |
+| Ground-truth capture rig | 11-09 | `../intent_sim/GROUND-TRUTH.md` |
+| Counter/parry split | 11-09 | counter system lives in `../parry` |
+| Edge B — three parry channels | 11-10 | `../INTEGRATION-HANDOFF.md` |
+| Edge C — returned shot opens a counter window | 11-10 | same |
+| Element-pair composite + combo throttle | 11-10 | same; 21 of 25 pairs now score |
+| **Double-pass damage bug** | 11-10 | 386 of 386 second calls suppressed, A/B measured |
+| `CSH_Records` extracted from `score.txt` | 11-10 | byte-identical records output, A/B |
+| Damage curve recalibrated | 11-10 | `AUDIT-SCALING.md`, 2026-11-10 section |
+| Grade ladder calibrated | 11-10 | `cvarinfo.txt` at `csh_rank_refchain` |
+| Packers skip working docs by RULE | 11-10 | no `.md` but `README.md` in any build |
+| **Menu cut 218 -> 53 settings** | 11-10 | `audit_dials` enforces the split both ways |
+| Design constants consolidated | 11-10 | one labelled half of `cvarinfo.txt`, 172 values, all `noarchive` |
+| **The stack report** | 11-10 | `netevent csh_report`; measured on the real stack, `AGENTS.md` §3b |
+| CLAUDE.md dial rule corrected | 11-10 | all three copies; the old wording built the 218 |

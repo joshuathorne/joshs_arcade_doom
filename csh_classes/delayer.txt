@@ -59,6 +59,22 @@ class csh_ChainGuard : csh_Delayer
 		}
 	}
 
+// The element-combo guard.
+//
+// There was no throttle on combos at all. The combo tests are per-HIT and
+// most of them are "this element onto a target already carrying that one", so
+// INFERNO returned true on every fire tick after the first - and ModifyDamage
+// runs twice per PB bullet across 8-12 shotgun pellets. Its age is overwritten
+// from csh_elem_comboguard when it is given, like csh_ChainGuard.
+class csh_ComboGuard : csh_Delayer
+	{
+	default
+		{
+		csh_Delayer.lifeSpan 14;
+		inventory.MaxAmount 1;
+		}
+	}
+
 class csh_Hitmarker : csh_Delayer // maybe for 1.9
 	{
 	default
