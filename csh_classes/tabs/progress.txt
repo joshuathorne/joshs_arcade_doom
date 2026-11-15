@@ -1,0 +1,314 @@
+// ============================================================================
+//  CSH_TabProgress - PROGRESS: the campaign, one map per page
+// ============================================================================
+//
+// A page per recorded map of the mapset being played, showing what that run
+// actually was: the score and the grade it earned, and the engine's own
+// account of the map - monsters, items, secrets, time against par.
+//
+// It was a SCROLLING LIST of every map with a record, which is a different
+// screen answering a different question. A list is good at "which map was my
+// best"; it is useless at "what happened on MAP07", because every map got one
+// row of three columns. The campaign is a thing you read a page at a time.
+//
+// The paging itself is PDA_Pager, in the framework - clamping, wrap, the
+// clickable strip and the "3 / 32" readout - so the next tab that wants pages
+// gets all of it for nothing. This file is what goes ON a page.
+//
+// ---------------------------------------------------------------------------
+// WHERE THE FIGURES COME FROM
+//
+// CSH_SetRecords, which parses `csh_score_table` once per mapset. The engine
+// columns - KILLS, MAXKILLS, ITEMS, SECRETS, TIME, PAR - are banked off
+// `level` by CSH_Records.RecordHighScore when the record is set, so they
+// describe the run that holds the record rather than the last one played.
+//
+// Read csh_classes/progress.txt before changing any figure here: that header
+// says why this board is not in savegames, that it is capped, and why there is
+// no page for a map you have not played.
+class CSH_TabProgress : CSH_Tab
+{
+	override String Label() { return "PROGRESS"; }
+	override String Icon() { return "Graphics/cshicon/csh_tab_progress.png"; }
+	override int Order() { return 5; }   // TEMP-CAPTURE
+
+	// Everywhere. A campaign board is not about the map you just finished, so
+	// it is as valid from the main menu as it is at an intermission.
+	override int Contexts() { return PDA_Page.CTX_ALL; }
+
+	private CSH_SetRecords set;
+	private PDA_Pager pager;
+
+	// Whether the page has been put where the player actually is yet. Done
+	// once per visit rather than every frame, or paging away from your own map
+	// would snap straight back to it.
+	private bool located;
+
+	override void OnAttach()
+	{
+		Super.OnAttach();
+
+		set = CSH_SetRecords.Create();
+		pager = PDA_Pager.Create();
+	}
+
+	// Open on the map you are ON, when it is in the set. A 32-map campaign
+	// that always opens at MAP01 makes the player page to where they already
+	// are before the screen tells them anything.
+	override void OnEnter()
+	{
+		Super.OnEnter();
+
+		located = false;
+	}
+
+	// ---------------------------------------------------------------- input
+	//
+	// CSH_Tab's hooks drive a PDA_Grid, and there is no grid here, so these
+	// three are the pager's. Travel in, state owned by the widget - the same
+	// contract, a different widget.
+
+	override PDA_Grid NavGrid() { return null; }
+
+	override void Nav(int dx, int dy)
+	{
+		// LEFT and RIGHT page. Up and down are deliberately ignored rather
+		// than aliased onto paging: on every other destination they move
+		// within a page, and a key that means two different things depending
+		// on which tab you are on is worse than a key that does nothing.
+		if(dx != 0 && pager && pager.Move(dx)) CSH_Tab.Tick_();
+	}
+
+	override void Wheel(int step)
+	{
+		if(pager && pager.Move(step)) CSH_Tab.Tick_();
+	}
+
+	override void Hover(double mx, double my, bool moved)
+	{
+		if(pager) pager.hover = pager.PageAt(mx, my);
+	}
+
+	override void Activate()
+	{
+		if(pager && pager.hover >= 0 && pager.Go(pager.hover)) CSH_Tab.Tick_();
+	}
+
+	// Esc walks back to the first page before it leaves the destination,
+	// which is what Esc means everywhere else in the game.
+	override bool Back()
+	{
+		return pager ? pager.Home() : false;
+	}
+
+	// ----------------------------------------------------------------- draw
+
+	override void Draw(Font f, double left, double right, double top, double u)
+	{
+		if(!page || !set || !pager) return;
+
+		set.Sync();
+
+		pager.SetCount(set.Rows());
+
+		if(set.Rows() == 0)
+		{
+			DrawEmpty(f, left, right, top + 40 * u, u,
+					  "NO MAPS RECORDED FOR THIS SET YET");
+			return;
+		}
+
+		// Once per visit. After Sync, because an index into rows that do not
+		// exist yet is not an index.
+		if(!located)
+		{
+			located = true;
+
+			int here = set.IndexOf(CSH_Records.MapNameNow());
+			if(here >= 0) pager.Go(here);
+		}
+
+		int i = pager.page;
+
+		double H = Screen.GetHeight();
+		double cx = page.cx;
+		double y = top;
+
+		// ----------------------------------------------------------- heading
+		// The same three lines every destination leads with - label, figure,
+		// sub-line - because it is one device showing a different page.
+		//
+		// The label is THIS MAP'S name, not "PROGRESS": the rail already says
+		// which destination this is, and on a pager the useful heading is
+		// which page you are on.
+		double p = page.Reveal(PDA_Page.ROW_STEP);
+
+		String head = set.MapName(i);
+		String title = set.Title(i);
+
+		if(title.Length() > 0) head = head .. "   " .. title;
+
+		page.PText(f, head, cx, y, Font.CR_GRAY, 0.44 * u, true,
+				   page.LabelAlpha(p));
+		y += f.GetHeight() * 0.44 * u + 10 * u;
+
+		p = page.Reveal(PDA_Page.ROW_STEP * 3);
+
+		page.PText(f, page.Count(set.Score(i), p), cx, y, Font.CR_GOLD,
+				   1.15 * u, true, page.LabelAlpha(p));
+		y += f.GetHeight() * 1.15 * u + 6 * u;
+
+		p = page.Reveal(PDA_Page.ROW_STEP);
+
+		page.PText(f, SubLine(i, p), cx, y, Font.CR_WHITE, 0.40 * u, true,
+				   page.LabelAlpha(p));
+		y += f.GetHeight() * 0.40 * u + 8 * u;
+
+		y += 16 * u;
+
+		Screen.Dim(Sk().divider, 0.5,
+				   int(left), int(y), int(right - left), max(1, int(2 * u)));
+		y += 20 * u;
+
+		// ------------------------------------------------------- the figures
+		//
+		// Centred rather than in the left column every other destination uses.
+		// A page about ONE map has one short list on it and nothing beside it,
+		// and a column hard against the left edge of an empty screen reads as
+		// a layout that lost its other half.
+		double rowScl = 0.40 * u;
+		double lh = f.GetHeight() * rowScl + 12 * u;
+
+		double colW = min(right - left, 640 * u);
+		double lx = cx - colW * 0.5;
+		double rx = cx + colW * 0.5;
+
+		y = DrawEngineFigures(f, lx, rx, y, lh, rowScl, i);
+
+		// ---------------------------------------------------------- the strip
+		//
+		// Pinned to the footer band rather than following the figures, so it
+		// is in the same place on every page - a control that moves with its
+		// content is one the player has to find again each time.
+		pager.Layout(cx, H - 150 * u, u);
+		pager.Draw(f, Sk(), page.LabelAlpha(page.Reveal(PDA_Page.ROW_STEP)));
+
+		// The set, along the foot. What the pages add up to.
+		page.PText(f, SetLine(), left, H - 54 * u, Font.CR_DARKGRAY, 0.26 * u,
+				   false, 1.0);
+	}
+
+	// The grade this run earned, and how to move.
+	private String SubLine(int i, double p)
+	{
+		String rank = set.Rank(i);
+		String sub = rank.Length() > 0 ? "GRADE " .. rank : "NO GRADE RECORDED";
+
+		return sub .. "   " .. pager.Readout();
+	}
+
+	// ----------------------------------------------- the engine's own account
+	//
+	// Every row is gated on there being something to say. A map whose record
+	// predates these columns has them all at zero, and six rows of "0 / 0"
+	// would read as a map with nothing in it rather than as a record written
+	// before the figures were kept.
+	private double DrawEngineFigures(Font f, double lx, double rx, double y,
+									 double lh, double scl, int i)
+	{
+		double p;
+		bool any = false;
+
+		if(set.MaxKills(i) > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			y = Fig(f, lx, rx, y, lh, scl, "MONSTERS",
+					page.Ratio(set.Kills(i), set.MaxKills(i), p),
+					Cleared(set.Kills(i), set.MaxKills(i)), p);
+			any = true;
+		}
+
+		if(set.MaxItems(i) > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			y = Fig(f, lx, rx, y, lh, scl, "ITEMS",
+					page.Ratio(set.Items(i), set.MaxItems(i), p),
+					Cleared(set.Items(i), set.MaxItems(i)), p);
+			any = true;
+		}
+
+		if(set.MaxSecrets(i) > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			y = Fig(f, lx, rx, y, lh, scl, "SECRETS",
+					page.Ratio(set.Secrets(i), set.MaxSecrets(i), p),
+					Cleared(set.Secrets(i), set.MaxSecrets(i)), p);
+			any = true;
+		}
+
+		if(set.Time(i) > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			y = Fig(f, lx, rx, y, lh, scl, "TIME",
+					page.ClockCount(set.Time(i), p), Font.CR_WHITE, p);
+			any = true;
+
+			// Par is the engine's own and a great many maps declare none, so
+			// it is its own row rather than part of the TIME row - a "/ 0:00"
+			// after a real time would read as a par of zero.
+			//
+			// NO /GameTicRate. The two par times in this engine are in
+			// DIFFERENT UNITS: `wbs.partime` is tics, because G_DoCompleted
+			// writes `wminfo.partime = TICRATE * partime` (g_level.cpp:1222),
+			// while `level.partime` - which is what is banked here - is
+			// seconds. Dividing would have shown PAR 0:00 on every map with a
+			// par under 35 seconds, which is all of them.
+			int par = set.Par(i);
+
+			if(par > 0)
+			{
+				p = page.Reveal(PDA_Page.ROW_STEP);
+				y = Fig(f, lx, rx, y, lh, scl, "LEVEL PAR",
+						page.ClockCount(par, p),
+						set.Time(i) <= par ? Font.CR_GREEN : Font.CR_BRICK, p);
+			}
+		}
+
+		if(!any)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+
+			page.PText(f, "NO MAP FIGURES STORED FOR THIS RECORD",
+					   (lx + rx) * 0.5, y, Font.CR_DARKGRAY, scl * 0.8, true,
+					   page.LabelAlpha(p));
+			y += lh;
+		}
+
+		return y;
+	}
+
+	// Green once a count is complete. The one piece of judgement on this page,
+	// and it is the one the player is actually looking for.
+	private static int Cleared(int have, int total)
+	{
+		return (total > 0 && have >= total) ? Font.CR_GREEN : Font.CR_WHITE;
+	}
+
+	// "SET 9 / 32 MAPS   TOTAL 15435940   BEST SLAYER   AVG S"
+	private String SetLine()
+	{
+		String s = String.Format("SET %d", set.Done());
+
+		if(set.Count() > 0) s = s .. " / " .. String.Format("%d", set.Count());
+
+		s = s .. " MAPS   TOTAL " .. String.Format("%d", set.Total());
+
+		if(set.Best() > 0)
+			s = s .. "   BEST " .. CSH_Records.RankName(set.Best());
+
+		if(set.Average() > 0)
+			s = s .. "   AVG " .. CSH_Records.RankName(set.Average());
+
+		return s;
+	}
+}

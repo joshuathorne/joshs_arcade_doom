@@ -1,0 +1,212 @@
+// ============================================================================
+//  Map identity - which map is this, which set is it from, and is its name
+//  really its own
+// ============================================================================
+//
+// Absorbed from the standalone map_titles mod on 2026-11-15. That mod
+// published fifteen cvars; two of them had a reader. What arrived here is
+// those two, the name test, and the card - the rest is gone.
+//
+// ---------------------------------------------------------------------------
+// THE INHERITED NAME, which is the whole reason this file exists
+//
+// A mapset that ships no level names of its own inherits the IWAD's. So
+// Equinox MAP01 reports "Entryway" and every reader believes it. `LevelName
+// != MapName` cannot see that - "Entryway" passes it - and ZScript has no way
+// to ask where a string came from.
+//
+// Measured over the 113-set library: 14 sets, 258 maps (9.4%) are in that
+// state. Reproduced in-engine: bare DOOM2 MAP01 and Equinox MAP01 both report
+// `Entryway`, while Ancient Aliens MAP01 reports `The Ancient Navajo Wolf
+// Warp` - so a DEHACKED replacement does reach LevelName and is worth keeping.
+//
+// The test is therefore exact text, against the IWAD's own names for THAT
+// slot, shipped as csh_iwadnames.txt by tools/make_iwadnames.py. A prefix test
+// on the stored "Level 1: " header looks cheaper and is wrong: measured, 365
+// of the library's 709 name replacements keep that header, so it would hide
+// Ancient Aliens, Going Down, Hadephobia and Drought's real titles.
+//
+// This mattered in two places, not one. RecordTitle() stores the name beside
+// a record so a human can tell 94 different MAP01s apart, and it was storing
+// "Entryway" for Equinox - a lie in the exact column that exists to stop one.
+//
+// ---------------------------------------------------------------------------
+// WHY THE ANSWER IS A CVAR
+//
+// Both readers want it: the card draws in ui scope, RecordTitle banks in play
+// scope. The question has one answer per level load, so the handler below
+// settles it once on WorldLoaded and publishes it - which is the channel UI.md
+// already specifies for play-to-ui data. The alternative, a lump read and 202
+// string compares inside RenderOverlay, runs seventy times a second to learn
+// something that cannot change.
+
+class CSH_MapName
+{
+	// The map's lump name. Always present.
+	clearscope static String Lump()
+	{
+		return level.MapName.MakeUpper();
+	}
+
+	// The map's OWN name, or empty when it has none. Published by the handler
+	// below, because deciding it costs a lump read.
+	clearscope static String Title()
+	{
+		let c = CVar.FindCVar('csh_map_title');
+		return c ? c.GetString() : "";
+	}
+
+	clearscope static bool HasTitle()
+	{
+		return Title().Length() > 0;
+	}
+
+	// "MAP01 - Entryway", or "MAP01" when the map has no name of its own.
+	clearscope static String Describe()
+	{
+		String t = Title();
+		return t.Length() > 0 ? (Lump() .. " - " .. t) : Lump();
+	}
+
+	// The loaded mapset's fingerprint, and how many maps it holds. Scanned
+	// once a session by the handler below.
+	clearscope static int SetKey()
+	{
+		let c = CVar.FindCVar('csh_setkey');
+		return c ? c.GetInt() : 0;
+	}
+
+	clearscope static int MapCount()
+	{
+		let c = CVar.FindCVar('csh_mapcount');
+		return c ? c.GetInt() : 0;
+	}
+}
+
+// Settles the map's identity on every load and the set's once a session.
+//
+// STATIC so the set scan survives a level change. A plain EventHandler dies
+// with the level, which would mean a full lump-directory pass every map.
+// Registered in mapinfo.txt - a handler named nowhere compiles clean and then
+// silently never runs.
+class CSH_MapIdent : StaticEventHandler
+{
+	private bool setScanned;
+	private int setMaps, setKey;
+
+	override void WorldLoaded(WorldEvent e)
+	{
+		SetStr('csh_map_title', OwnTitle());
+
+		// The set cannot change mid-session and the scan is a full directory
+		// pass - 69,762 lumps on this stack - so it happens once.
+		if(!setScanned)
+		{
+			setScanned = true;
+			[setMaps, setKey] = ScanMapset();
+		}
+
+		SetInt('csh_mapcount', setMaps);
+		SetInt('csh_setkey', setKey);
+	}
+
+	// The map's own name, or "" when it inherited the IWAD's.
+	private String OwnTitle()
+	{
+		String name = level.LevelName;
+		if(name.Length() == 0) return "";
+
+		String lump = level.MapName.MakeUpper();
+
+		// A map whose name is only its own lump name says nothing.
+		if(name.MakeUpper() == lump) return "";
+
+		return Inherited(lump, name) ? "" : name;
+	}
+
+	// Is this the name the IWAD would have given this slot?
+	//
+	// Keyed on the pair, so a mapset naming MAP17 "Entryway" keeps its name;
+	// only the slot the IWAD actually calls that loses it. MAP01 has four
+	// candidates - Doom 2, Plutonia, TNT and No Rest for the Living all ship
+	// one.
+	private bool Inherited(String lump, String name)
+	{
+		int lmp = Wads.CheckNumForFullName("csh_iwadnames.txt");
+		if(lmp < 0) return false;
+
+		String want = lump .. "|" .. name.MakeUpper();
+
+		Array<String> lines;
+		Wads.ReadLump(lmp).Split(lines, "\n", TOK_SKIPEMPTY);
+
+		for(int i = 0; i < lines.Size(); i++)
+		{
+			if(lines[i].Left(1) == "#") continue;
+			if(lines[i] == want) return true;
+		}
+
+		return false;
+	}
+
+	// How many maps are loaded, and a fingerprint of the set as a whole.
+	//
+	// The per-map fingerprint in records.txt answers "which map is this".
+	// Scaling to a megawad needs "which SET is this", so this combines every
+	// map in the lump directory: the same answer on MAP01 and MAP29 of one
+	// set, a different one between two sets.
+	private int, int ScanMapset()
+	{
+		if(!csh_set_records) return 0, 0;
+
+		int total = Wads.GetNumLumps();
+		int n = 0, h = 0;
+
+		for(int i = 0; i < total; i++)
+		{
+			// Two shapes of map: a header lump followed by its data lumps, or
+			// a whole nested wad under maps/ inside a pk3.
+			bool isMap = false;
+			int datalen = 0;
+
+			// A header is followed by a map data lump and is NOT one itself.
+			// Without that second test THINGS looks like a header too, because
+			// LINEDEFS follows it, and DOOM2 counts 320 maps instead of 32.
+			if(i + 1 < total &&
+			   CSH_Records.IsMapDataLump(Wads.GetLumpName(i + 1)) &&
+			   !CSH_Records.IsMapDataLump(Wads.GetLumpName(i)))
+			{
+				isMap = true;
+				datalen = Wads.GetLumpLength(i + 1);
+			}
+			else
+			{
+				String full = Wads.GetLumpFullName(i).MakeLower();
+				if(full.IndexOf("maps/") == 0 && full.IndexOf(".wad") > 0)
+				{
+					isMap = true;
+					datalen = Wads.GetLumpLength(i);
+				}
+			}
+
+			if(!isMap) continue;
+
+			n++;
+			h = h * 31 + datalen;
+		}
+
+		return n, (h == 0) ? 0 : ((h ^ (h >> 16)) & 0xFFFF);
+	}
+
+	private static void SetStr(Name cv, String v)
+	{
+		let c = CVar.FindCVar(cv);
+		if(c) c.SetString(v);
+	}
+
+	private static void SetInt(Name cv, int v)
+	{
+		let c = CVar.FindCVar(cv);
+		if(c) c.SetInt(v);
+	}
+}

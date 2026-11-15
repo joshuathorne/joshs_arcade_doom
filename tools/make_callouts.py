@@ -85,9 +85,15 @@ def render(text, fill, outline=(0, 0, 0), stroke=5, band_h=46, max_pt=MAX_PT):
 # alongside this one; their colours are reused exactly, sampled from the files:
 # (34,255,4) green and (255,4,4) red.
 CALLOUTS = {
-    "Critical":       ("CRITICAL!!!",   (34, 255, 4)),
+    # The WORD is what the mechanic is called: a cancel deletes an attack from
+    # the fight. The file stays Critical.png because GetGraphic names that lump
+    # and audit_art_names checks it.
+    "Critical":       ("CANCEL!!!",     (34, 255, 4)),
     "Headshot":       ("HEADSHOT!!!",   (255, 4, 4)),
-    "csh_perfect":    ("PERFECT!!!",    (255, 226, 0)),
+    # Spelled out rather than left as PERFECT, because PERFECT alone does not
+    # say what was perfect - and the parry half has its own last-instant catch,
+    # so the bare word was ambiguous between two mechanics.
+    "csh_perfect":    ("PERFECT CANCEL", (255, 226, 0)),
     "csh_backstab":   ("BACKSTAB!!!",   (196, 72, 255)),
     "csh_overkill":   ("OVERKILL!!!",   (255, 94, 0)),
     "csh_airshot":    ("AIRSHOT!!!",    (0, 222, 255)),

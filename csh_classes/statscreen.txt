@@ -1,213 +1,33 @@
 // ============================================================================
-//  CSH_StatusScreen - the intermission's half of the results page
+//  CSH_StatusScreen - this mod's end screen is the PDA's, with arcade policy
 // ============================================================================
 //
-// The page itself is CSH_ResultsPage, a menu. This is what is left behind: the
-// things only a StatusScreen can do, and the handshake between them.
+// The screen itself is PDA_StatusScreen, in the pda mod: the two-object split,
+// the PDA_Bridge publish at initStats, the three page modes and their three
+// different ways of ending an intermission all live there, because none of it
+// is about this mod. Read that file's header for the mechanism and UI.md for
+// the contract.
 //
-// Why there are two objects at all. A StatusScreen is handed an InputEvent,
-// which carries no cursor position, and anything that turns on GUI capture to
-// get one makes every left-click open the main menu (menu.cpp:784). A menu is
-// the only surface that can be pointed at. But three things live ONLY on a
-// StatusScreen and cannot be reached from anywhere else:
+// What is left here is the only part that was ever arcade's: which page to
+// open, and the three cvars that decide whether and when. That is the whole
+// seam - a consumer says what the page IS and adds information to it.
 //
-//   wbs / Plrs[]        instance fields (statscreen.zs:87-88), and ZScript has
-//                       no mutable statics - so the engine's own MONSTERS /
-//                       ITEMS / SECRETS / TIME / PAR figures are published to
-//                       PDA_Bridge here, at initStats, or no menu ever sees
-//                       them.
-//   acceleratestage     how the engine reports "the player pressed something".
-//   End() / initShowNextLoc()
-//                       how an intermission finishes, and the three
-//                       csh_tally_page modes finish differently.
+// csh_tally_page: 0 off, 1 INSTEAD of the level tally (default), 2 after it,
+// 3 before it.
 //
-// So the split is: the MENU owns the clock, the drawing and the input; this
-// owns dismissal and the exit. They agree about exactly two booleans on
-// PDA_Bridge - `skip` and `revealDone` - and nothing else.
-//
-// A subclass, not an overlay: RenderOverlay comes from
-// DBaseStatusBar::DrawTopStuff (shared_sbar.cpp:1226) and only runs while the
-// status bar draws. The intermission is a scriptable class instead, picked by
-// the gameinfo key statscreen_single (gi.cpp:477).
-
-class CSH_StatusScreen : DoomStatusScreen
+// 1 had its meaning swapped a second time, for the same reason it was swapped
+// the first: the cvar is archived and already reads 1 in the user's config, so
+// a new default would never reach them. The old behaviour of 1 - the page,
+// then the engine tally - is now 3. See 6e.
+class CSH_StatusScreen : PDA_StatusScreen
 {
-	// The page runs inside StatCount rather than as a fourth CurState. The
-	// base Ticker and Drawer both switch on CurState and send anything they do
-	// not recognise to drawNoState (statscreen.zs:839-900), so a new state
-	// would mean overriding both and re-implementing their dispatch. Staying
-	// inside StatCount means only updateStats and drawStats change, and the
-	// base class still draws the background underneath us.
-	enum ECSHPage
-	{
-		PAGE_NONE,
-		PAGE_OPEN,
-		PAGE_DONE,
-	}
+	override Name PageClassName() { return 'CSH_ResultsPage'; }
 
-	int cshPage;
+	override int PageMode() { return csh_tally_page; }
 
-	// Whether CSH_ResultsPage has been opened for this intermission.
-	bool menuUp;
+	override bool Animate() { return csh_tally_animate; }
 
-	// csh_tally_page: 0 off, 1 INSTEAD of the level tally (default), 2 after
-	// it, 3 before it.
-	//
-	// 1 had its meaning swapped a second time, for the same reason it was
-	// swapped the first: the cvar is archived and already reads 1 in the
-	// user's config, so a new default would never reach them. The old
-	// behaviour of 1 - the page, then the engine tally - is now 3. See 6e.
-	override void initStats()
-	{
-		super.initStats();
-
-		// 1 and 3 both open the page up front. They differ only in what
-		// dismissing it does - see updateStats.
-		cshPage = ((csh_tally_page == 1 || csh_tally_page == 3) && HasRun())
-				  ? PAGE_OPEN : PAGE_NONE;
-
-		menuUp = false;
-
-		// The engine's own figures, copied where a menu can read them.
-		//
-		// This is the ONLY object and the only moment that can see them. See
-		// the header, and UI.md.
-		let br = PDA_Bridge.Get();
-		if(br)
-			br.Publish(Plrs[me].skills, Plrs[me].sitems, Plrs[me].ssecret,
-					   Plrs[me].stime, wbs.maxkills, wbs.maxitems,
-					   wbs.maxsecret, wbs.partime, wbs.totaltime);
-	}
-
-	// Hand the screen over to the page.
-	//
-	// Opened as soon as the page is wanted rather than once anything has
-	// finished: the menu carries the clock, so until it is up there is nothing
-	// animating the reveal at all.
-	private void OpenPage()
-	{
-		if(menuUp || cshPage != PAGE_OPEN || csh_tally_page == 0) return;
-
-		menuUp = true;
-
-		let mp = CSH_MouseProbe.Get();
-		if(mp) mp.menuGone = false;
-
-		let m = new("CSH_ResultsPage");
-		if(!m) return;
-
-		m.Init(null);
-		m.ActivateMenu();
-	}
-
-	override void updateStats()
-	{
-		if(cshPage == PAGE_OPEN)
-		{
-			OpenPage();
-
-			let br = PDA_Bridge.Get();
-			let mp = CSH_MouseProbe.Get();
-
-			// Nobody is watching an autoadvance session, so do not hold it up
-			// for an animation either. gameinfo's intermissioncounter turns
-			// the engine's own count-up off; DoomStatusScreen reads it into
-			// this field at initStats, so honouring it keeps the two
-			// consistent.
-			if(br && (autoSkip() || intermissioncounter == 0
-					  || !csh_tally_animate))
-				br.skip = true;
-
-			// The page's dismissal, routed into acceleratestage rather than
-			// exiting directly, so the per-mode exit below stays the only
-			// place that knows how an intermission ends.
-			//
-			// This is seen only once the menu has CLOSED - while it is open it
-			// holds `paused` and this ticker does not run.
-			if(mp && mp.dismiss)
-			{
-				mp.dismiss = false;
-				menuUp = false;
-				acceleratestage = 1;
-			}
-
-			// acceleratestage can arrive without passing through the page at
-			// all - the base sets it from nextStage(), and it can still be set
-			// by the keystroke that ended the level.
-			if(!br || !br.revealDone)
-			{
-				// Before the count has finished a press FINISHES it rather
-				// than leaving, which is how the engine's own screen behaves.
-				if(acceleratestage)
-				{
-					acceleratestage = 0;
-					if(br) br.skip = true;
-				}
-				return;
-			}
-
-			if(acceleratestage || autoSkip())
-			{
-				acceleratestage = 0;
-				cshPage = PAGE_DONE;
-				ClosePage();
-				PlaySound("intermission/paststats");
-
-				// What dismissing it means, per mode:
-				//
-				//   1  this page WAS the intermission. End() sets
-				//      LeavingIntermission, which the job system reads as
-				//      finished (statscreen.zs:873) and is the same thing
-				//      updateNoState eventually calls - so the next map
-				//      starts loading with no engine tally in between.
-				//   2  the page came after the tally, so dismissing it is the
-				//      end of the stat half, which is what the keypress that
-				//      opened it would have done (statscreen_sp.zs:116-123).
-				//   3  the page came before the tally; the tally simply
-				//      starts counting now.
-				if(csh_tally_page == 1)      End();
-				else if(csh_tally_page == 2) initShowNextLoc();
-			}
-			return;
-		}
-
-		// After the tally: sp_state 10 means every engine figure has finished
-		// counting, so the keypress that would have left for the next level
-		// opens the page instead.
-		if(csh_tally_page == 2 && cshPage == PAGE_NONE &&
-		   sp_state == 10 && acceleratestage && HasRun())
-		{
-			acceleratestage = 0;
-			cshPage = PAGE_OPEN;
-			menuUp = false;
-			PlaySound("intermission/paststats");
-			return;
-		}
-
-		super.updateStats();
-	}
-
-	// An autoadvance session never presses anything, so the page can still be
-	// up when this screen decides to leave. Closing it from here is what stops
-	// a menu outliving the intermission it belongs to.
-	private void ClosePage()
-	{
-		if(!menuUp) return;
-
-		menuUp = false;
-
-		let cur = Menu.GetCurrentMenu();
-		if(cur is "CSH_ResultsPage") cur.Close();
-	}
-
-	// Nothing. CSH_ResultsPage is a menu and draws itself on top; drawing here
-	// as well would paint the page twice, once a frame behind.
-	override void drawStats(void)
-	{
-		if(cshPage == PAGE_OPEN) return;
-
-		super.drawStats();
-	}
+	override bool HasContent() { return HasRun(); }
 
 	// A map exited with no score has no page, and the intermission should then
 	// behave exactly as stock.
@@ -217,13 +37,5 @@ class CSH_StatusScreen : DoomStatusScreen
 		csh_last_summary.Split(sum, "|");
 
 		return sum.Size() >= 10 && sum[1].ToInt() > 0;
-	}
-
-	// StatusScreen's own PlaySound, kept because this class still makes the
-	// exit cues (statscreen.zs:783).
-	private static void PlaySound(Sound snd)
-	{
-		S_StartSound(snd, CHAN_VOICE, CHANF_MAYBE_LOCAL | CHANF_UI, 1,
-					 ATTN_NONE);
 	}
 }

@@ -1,9 +1,267 @@
-# 2026-11-14, latest — the PDA is its own mod — read this first
+# 2026-11-15, latest — READ `Addons/CUSTOM/PDA-HANDOFF-2026-11-15.md` FIRST
+
+That file is the whole picture: the framework's architecture, what is converted
+and what is not, the continuing plan in order, the gate, the five probes, the
+traps that cost time, and the mistakes worth re-checking. The entries below are
+the chronological record it was written from.
+
+NEW RECORD was removed from both end-of-map surfaces (the intermission results
+page and the in-game results card). A profile that is improving sets one every
+run, so it had stopped meaning anything. The in-PLAY moment stays.
+
+---
+
+# 2026-11-15 — the comic words are the real 1966 set, and phrases are gone
+
+`WORDS` in `tools/make_comic.py` is now all **84** of the series' own
+fight-card words, up from 31. The three invented ones (BLOPRPH, ZIFF, SLAMMO)
+went with the refresh. Spelling follows the cards, so `OW-ETH` and `ZAP-ETH`
+carry no exclamation mark.
+
+Two things fell out of doing it at that size:
+
+- **Named fills.** 84 inline RGB triples hide which words share a colour, so
+  the 27 colours are a `PALETTE` dict and each word names one. The colour
+  follows the SOUND - metal silver and grey, wet blue and aqua, the Z words
+  cyan and violet, pain warm - because two consecutive punches should not come
+  up the same colour when one clanks and one splooshes.
+- **The hyphen survives as an underscore in the slug.** `Z-ZWAP!` and `ZZWAP!`
+  are two different cards; dropping the hyphen collapses both onto `zzwap`, one
+  PNG overwriting the other and two switch cases pointing at it. `main()` now
+  fails on a duplicate slug.
+
+**The phrase layer was REMOVED on request.** Gone with it: `PHRASES` and the
+`PhraseLen`/`PhraseArt` switches, `CSH_ScoreHandler.NextPhraseArt` and its
+`comicPhrase`/`comicLeft`/`comicTic` per-player state, the `csh_comic_phrases`
+/ `csh_comic_phrasechance` / `csh_comic_phrasewindow` cvars, the menu toggle on
+the Batman Beatdowns page, and 31 `csh_ph_*.png`. `CSH_Comic.Card` draws one
+word uniformly from the 84.
+
+`csh_comic_phrases=true` is still sitting in `Game_Config/project_brutality.ini`
+(twice). It is inert - GZDoom keeps an unknown key without binding it - and
+`audit_orphan_cvars.py` will only see it once `joshs_arcade_doom.pk3` is
+repacked, because the shipped pk3 still declares it.
+
+Gate: `stack_compile.ps1 -Mode src` is **EXIT=1337, 9 script errors, 5
+warnings** - the documented baseline exactly, all 9 of them droplets and PB's
+own `translation`. `audit_dials` / `audit_art_names` / `audit_dependencies` /
+`audit_store` / `audit_grid` green. `audit_statscreen_bounds` fails on
+`resultspage.txt has no const DESIGN_H`, which is the in-flight PDA migration
+and not this. **Not repacked** - the working tree is mid-migration, so the pk3
+is the next session's to write.
+
+---
+
+# 2026-11-15 — the PDA is SKINNABLE, and has a tab contract
+
+`PDA_Skin` is the device's palette as ROLES. Every colour literal that used to
+live in the chrome, the rail, the save panel and the cell renderer is gone -
+there were 21 of them, which were really a dozen roles wearing 21 hats - and
+they now live in exactly ONE file, `pda/zscript/skin.txt`. Nothing else in the
+framework or in arcade's tab base names a colour.
+
+A reskin is one override:
+
+```zscript
+class MyPage : PDA_Page
+{
+    override PDA_Skin MakeSkin() { return PDA_Skin.Plain(); }
+}
+```
+
+Measured: default `accent=aad7f5 select=2e3e4e scan=0.045`, plain
+`accent=dcdcdc select=383838 scan=0.000`, from the same drawing code - and it
+reaches screens the subclass never mentions, including the framework's own SAVE
+and LOAD.
+
+Two rules that are load-bearing:
+
+- **The skin is PASSED, never global.** ZScript has no mutable statics, so
+  there is no `PDA_Skin.Current` to set - and that is the better design: the
+  page owns one and hands it to each helper, so two pages in one session can
+  wear different skins with nothing to put back.
+- **A null skin draws NOTHING.** Every helper that takes one returns early
+  rather than substituting a default, because a missing skin is a caller bug
+  and painting it anyway would hide it.
+- A panel (`PDA_SavePanel`, `CSH_ProgressPanel`, `CSH_ArmoryPanel`) has no skin
+  of its own; its owner sets `panel.skin` before Draw, the same way it already
+  set `entering`/`enterText`. A panel wears whichever device it is inside.
+- `PDA_Skin.Plain()` switches `scanAlpha` to 0 and the scanline pass
+  early-returns, so a skin can remove a whole effect rather than recolour it.
+
+---
+
+# 2026-11-15 — the PDA is a framework with a tab contract
+
+`PDA_Tab` + `PDA_Page` exist and are measured (`E:/tmp/tab_probe`). A mod adds
+a screen by DECLARING a class with a label; there is no register call and no
+list to keep in step. The page owns discovery, context, the clock, chrome, the
+rail, the footer, input routing and the bridge handshake, and names no consumer
+class.
+
+Verified by probe, not by compile: a label is what makes a tab real (bases
+without one are skipped), `Contexts()` filters by intermission/level/title,
+`TabBase()` scopes a rail so two consumers cannot mix, ordering is stable on a
+tie, the rail mirrors the tab list exactly, and `PDA_SharedTab` puts the
+framework's SAVE and LOAD on a page that never mentions them - refusable with
+`Accepts()`.
+
+## NEXT: convert CSH_ResultsPage onto PDA_Page. DO NOT LOSE THE BESTIARY.
+
+The page is 2,883 lines with the shell interleaved through arcade's five
+bodies. The shell is now the framework's, so the conversion DELETES it here
+rather than moving it.
+
+**The bestiary is the priority and goes first.** It is the most substantial
+working body in the file and it is not self-contained - `DrawKilled` is the
+CELL RENDERER that THIS MAP and SKILLS also draw through, and it brings
+`DrawCard`, `DrawResists`, `DrawScrollBar`, `CursorBox` and `Caret` with it.
+So:
+
+- `CSH_Tab : PDA_Tab` is arcade's shared base and owns the cell renderer, the
+  card, the resists, the scrollbar and one `PDA_Grid`. One renderer, three
+  callers - which is the whole reason the shared row format exists (UI.md).
+- `CSH_TabBestiary : CSH_Tab` first, and verified working before any other tab
+  is touched. Its data path is `RosterSource()` -> `CSH_Table.Open('csh_bestiary',
+  ...).PackRows()`, which the store probe already covers.
+- then THIS MAP, SKILLS, PROGRESS, ARMORY.
+- SAVE and LOAD are DELETED here, not converted: `PDA_TabSave`/`PDA_TabLoad`
+  already provide them. That is ~150 lines of save wiring that goes.
+
+Per-view cursor/scroll (`gridScrollSaved[]`/`gridCursorSaved[]`) disappears:
+each tab owns its own grid, so the arrays that saved and restored one shared
+cursor have nothing left to do.
+
+## Then, in this order (all now tab-shaped)
+
+1. Main menu entry - `AddListMenu "MainMenu"` APPENDS (`menudef.cpp:842`), so
+   the stock menu is untouched. `CTX_TITLE`/`CTX_LEVEL` already work.
+2. Opt-in "replace the engine UI" - a dispatcher on MainMenu reading a cvar,
+   `Menu.SetMenu` to hand off to stock when it is off.
+3. A SETTINGS tab hosting the REAL MENUDEF rows:
+   `MenuDescriptor.GetDescriptor(Name)` -> `OptionMenuDescriptor.mItems`, and
+   each item's own virtual `Draw`/`MenuEvent`/`MouseEvent`
+   (`menuitembase.zs:21-37`). MENUDEF stays the single source of truth, so the
+   66 existing settings appear with no new code per setting. **With real-time
+   search** - an item's label comes back from `GetString(0)`, so filtering as
+   you type is a substring test over the descriptors.
+4. SKILLS -> abilities/tutorial, with a link out to an expanded parry range.
+   ARMORY -> weapon showcase, with a link to a firing range. `Built()` false
+   until the content exists, so the rail stays honest.
+
+   **WHAT ART PB ACTUALLY HAS - reconnaissance done 2026-11-15, PB_Staging.**
+   The suspicion that not every upgrade has a full weapon shot is CORRECT, and
+   there is better news than expected alongside it:
+
+   | | |
+   |---|---|
+   | 3D models in the repo | **52**, and `MODELS/PBVP/Weapons` is a real weapon set (47 files, `.md3` + `.pal.png` skins) |
+   | weapon models DEFINED | **22** `Model` blocks across `MODELS/Definitions/MODELDEF.Slot1-9.txt` |
+   | distinct weapon classes covered | ~18 - incl. `PB_Deagle`, `PB_SMG`, `PB_Revolver`, `PB_MP40`, `PB_AutoShotgun`, `PB_SSG`, `PB_Shotgun`, `PB_Minigun`, `PB_Carbine`, `PB_Nailgun`, `PB_DTechRifle`, `PB_Axe`, `PB_Chainsaw` |
+   | PB weapon classes in total | **34** (18 `: PB_WeaponAmmo`, 15 `: PB_WeaponBase`, 1 `: PB_Weapon`) |
+   | classes named `*Upgrade*` | **4** - `PB_MinigunUpgrade`, `PB_FlamethrowerUpgrade`, `DragonBreathUpgrade`, `MinigunUpgraded` |
+   | of those, with a model | **2** (`PB_MinigunUpgrade`, `PB_HDMRUpgrade`) |
+
+   So: **roughly half the weapon classes have a model, and upgrades almost
+   never do.** Upgrades are not consistently classes either - they are partly
+   cvars (`pb_asg_upgrade_name`, `pb_minigun_upgrade_tag`,
+   `pb_flamer_upgrade_pickup`, `pb_m2_upgrade_name` ...), so an upgrade has a
+   NAME and sometimes a PICKUP but usually no portrait of its own.
+
+   What that means for the showcase, and it is good news:
+
+   - The models are **pickup/world replacements** (named for the sprite frame
+     they replace - `8GUNA0.md3`, `DEGTA0.md3`), so they are the weapon as an
+     object, which is exactly a showcase image rather than a HUD view.
+   - They are `.md3` with their own skins, so drawing one needs a MODEL
+     renderer, not a texture - and a Menu cannot render a model. **Check first
+     whether `Screen.DrawModel`-equivalent exists for ui scope; if it does
+     not, the showcase falls back to the pickup SPRITE,** which every weapon
+     has because it has to be collectable.
+   - `PDA_SpriteView` already solves the sprite case for free: a weapon class
+     has a SpawnState like any actor, so pointing the existing widget at
+     `PB_Deagle` animates its pickup exactly as it animates a monster. That is
+     the cheap first version of the showcase.
+   - For upgrades with no art, the honest display is the upgrade's NAME from
+     its cvar over the BASE weapon's model - never a blank cell, and never a
+     wrong portrait.
+
+   Not yet checked: whether PB's weapons expose their upgrade state readably
+   (a token, a counter or a cvar per weapon), which is what a showcase needs
+   to say "you have this one". Also not checked: the HUD/psprite sets, which
+   are the other candidate art source.
+5. PROGRESS -> a PAGING screen, one page per map of the current mapset, from
+   `csh_score_table` filtered by SET plus the map-titles cvars. This is also
+   what finally gives `csh_runs` a reader - it is write-only dead data today.
+6. Parry: `ParryRange_Picker` onto `PDA_Grid` through a generic data-driven
+   framework picker, with parry's existing ListMenu as the runtime fallback so
+   bare GZDoom still works. Design is in AUDIT-2026-11-14.md's tail.
+
+---
+
+# 2026-11-15 — the PDA owns the end screen
+
+`PDA_StatusScreen` (in the pda mod) is now the end-of-level screen. The whole
+intermission state machine moved there: the `PDA_Bridge` publish at
+`initStats`, opening the page, and the three different ways an intermission can
+end. `CSH_StatusScreen` is **41 lines** where it was 229 — four overrides
+saying which page, which mode, whether to animate, and whether there is
+anything to show. MAPINFO still names `CSH_StatusScreen`, so the consumer opts
+in; the PDA sets `statscreen_single` for nobody.
+
+`PDA_Input` is the framework's input mailbox now - cursor, nav travel, wheel,
+click/move counters, the menu's tick count. It was `CSH_MouseProbe`, which meant
+the framework had to name an arcade class to read its own input. What was
+genuinely this mod's is the wall clock, and that is all `CSH_Clock` is now
+(`csh_classes/mouse.txt`, 33 lines, registered in MAPINFO under its new name).
+`PDA_Input` is registered by the framework's own MAPINFO.
+
+`dismiss` and `menuGone` moved from the old probe to `PDA_Bridge`. They were
+never input — they are the page and the SCREEN agreeing — and keeping them on
+an arcade class meant the framework had to name an arcade class to end its own
+intermission.
+
+**The trap this cost a crash on:** `Menu.Init` is not virtual (`menu.zs:152`);
+`GenericMenu` exists only to introduce a virtual one (`menu.zs:376`). Opening
+the page through a `class<Menu>` ran the base `Init`, so the page was never
+initialised and every intermission aborted with "tried to write to address
+zero". The virtual is `class<GenericMenu>` for that reason — do not widen it.
+
+Verified by driving a real intermission with no keypress (`E:/tmp/screen_probe`
++ `screen_run_mode.ps1`): all four `csh_tally_page` modes reach the next map,
+and the bridge's `valid`/`skip`/`revealDone`/`menuGone` all fire. `dismiss` is
+still only set by a real press, which the harness cannot inject.
+
+`tools/audit_dependencies.py` now knows the pda mod is a declared PREREQUISITE
+rather than a foreign mod, reading its class list from `../pda/zscript` so a
+typo in a base class still fails.
+
+---
+
+# 2026-11-14 — the PDA is its own mod
 
 > **An audit brief for this session's work is at**
 > `Addons/CUSTOM/AUDIT-BRIEF-2026-11-14.md`. It carries the claims with the
 > evidence for each, what is explicitly unverified, the places to look first,
 > and the mistakes I made so the repairs can be checked rather than trusted.
+>
+> **That brief has since been audited, and the answer is at
+> `Addons/CUSTOM/AUDIT-2026-11-14.md`.** All its findings are fixed and both
+> pk3s repacked. Three things from it are worth knowing before you touch
+> anything here:
+>
+> - **`nosave` does NOT mean unarchived.** It keeps a cvar out of savegames
+>   and off the wire; the cvar is still written to the ini. Only `noarchive`
+>   stops that. `tools/audit_dials.py` had this wrong and so believed none of
+>   this mod's 18 persistent cvars persisted.
+> - **The PLAYER half must stay `server`.** All 66 menu settings are read from
+>   play scope — `csh_headshot_enabled` inside `csh_Brain.ModifyDamage`, which
+>   writes `newdamage`. Per-client values would desync co-op. An audit finding
+>   that said otherwise was retracted; do not re-raise it without reading that
+>   section.
+> - **`csh_skills` is versioned now.** `CSH_ShotStates.SKILLS_FORMAT` leads the
+>   string. Bump it if you reorder `TierAt`, or every stored lifetime count
+>   lands on the wrong technique.
 
 `Addons/CUSTOM/pda` -> `Addons/GAMEPLAY/pda.pk3`, 22 KB. **It must load BEFORE
 joshs_arcade_doom.pk3.** The player's ZDL config has been updated (pda is
@@ -113,7 +371,7 @@ into a number that forgets. Nothing reads it yet - that is the next screen.
 
 **A wall clock had to be bridged.** `SystemTime.Now()` is
 `native static ui int` (base.zs:778), and the writer is play scope - so a run
-could be ordered but never dated. `CSH_MouseProbe.UiTick` republishes the
+could be ordered but never dated. `CSH_Clock.UiTick` republishes the
 epoch into `csh_clock` once a second; `MergeRun` reads it. Zero means undated,
 which is honest, rather than a wrong date.
 

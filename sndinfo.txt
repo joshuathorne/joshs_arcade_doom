@@ -38,12 +38,6 @@ csh/rank						"sounds/arcade/arcade_rank.wav"
 // knows the tics until the blow, so the cue counts it down - tick, tick, TA.
 // $limit keeps a crowd from stacking the same beat into mush; the window
 // arbitrates which monster is worth hearing, not a slot picker.
-csh/ctrtick						"sounds/arcade/arcade_ctrtick.wav"
-csh/ctrnow						"sounds/arcade/arcade_ctrnow.wav"
-csh/ctrlate						"sounds/arcade/arcade_ctrlate.wav"
-$limit csh/ctrtick 2
-$limit csh/ctrnow 2
-$limit csh/ctrlate 1
 
 // The comic word's sting. NOT from make_sounds.py - these three are real
 // recordings the player supplied, and a synthesised square-wave hit was never

@@ -102,7 +102,7 @@ OptionMenu "csh_Shots"
 // ------------------------------------------------------- batman beatdowns
 // The comic word and everything that rides with it. Its own page rather than
 // two lines under "What Scores": a punch is not a shot type, and the feature
-// has a sound, a phrase layer and a test command of its own.
+// has a sound and a test command of its own.
 OptionMenu "csh_Batman"
 	{
 	Title "Batman Beatdowns"
@@ -113,11 +113,6 @@ OptionMenu "csh_Batman"
 
 	option "Comic Word On Punches",		"csh_comic_enabled",		"OnOff"
 	StaticText "Replaces the callout popup on that hit.", "gold"
-	StaticText " "
-
-	option "Chain Them Into Phrases",	"csh_comic_phrases",		"OnOff",	"csh_comic_enabled"
-	StaticText "A sustained beating spells something out, one word per", "gold"
-	StaticText "punch, instead of a different noise every time.", "gold"
 	StaticText " "
 
 	Slider "Sting Volume",				"csh_comic_vol",		0.0, 2.0, 0.05, 2,	"csh_comic_enabled"
@@ -153,6 +148,13 @@ OptionMenu "csh_Screen"
 	StaticText " "
 
 	Slider "Callout Stings",			"csh_sting_vol",		0.0, 1.0, 0.05, 2
+	StaticText " "
+
+	StaticText "Map Title Card", "gold"
+	option "Map Title Card",			"csh_mapcard",			"cshCardPos"
+	Slider "Card Size",					"csh_mapcard_scale",	0.5, 2.0, 0.1, 1,	"csh_mapcard"
+	StaticText "The map number always shows; its name only when the mapset", "gold"
+	StaticText "really gave it one rather than inheriting the IWAD's.", "gold"
 	}
 
 // ----------------------------------------------------------- threat panel
@@ -168,6 +170,9 @@ OptionMenu "csh_Threat"
 
 	option "Threat Panel",				"csh_threat_panel",		"OnOff"
 	option "Count Who Is Aiming",		"csh_threat_aimed",		"OnOff",	"csh_threat_panel"
+	option "Count What Is Cancelable",	"csh_threat_cancel",	"OnOff",	"csh_threat_panel"
+	option "Cancel Mark On The Crosshair", "csh_cancel_reticle",	"OnOff"
+	Slider "Crosshair Mark Size",		"csh_cancel_reticle_scale", 0.4, 3.0, 0.1, 1, "csh_cancel_reticle"
 	Slider "Panel Size",				"csh_threat_scale",	0.4, 2.0, 0.05, 2,	"csh_threat_panel"
 	Slider "Nudge Down",				"csh_threat_y",		0, 400, 10, 0,		"csh_threat_panel"
 	StaticText " "
@@ -267,17 +272,19 @@ OptionMenu "csh_About"
 	StaticText "corrected for its size and for your skill. A grade means"
 	StaticText "the same thing on any map, at any difficulty."
 	StaticText " "
-	StaticText "COUNTERS", "gold"
-	StaticText "Hit a monster while it is winding up an attack. Early"
-	StaticText "enough is PERFECT."
+	StaticText "CANCELS", "gold"
+	StaticText "Beat a monster to its own blow with a kick, a punch, the"
+	StaticText "knife, or a shot to the groin, and the attack never lands."
+	StaticText "Close enough to the blow is a PERFECT CANCEL."
 	StaticText " "
 	StaticText "BANKING", "gold"
 	StaticText "Crossing a multiplier tier banks a powerup, it does not"
 	StaticText "use it. Z spends the best one you are holding."
 	StaticText " "
 	StaticText "BULLET TIME", "gold"
-	StaticText "A perfect counter sets off Bullet Time X, if you run it."
-	StaticText "Counters earn the fuel; each trigger spends some."
+	StaticText "A perfect cancel sets off Bullet Time X, if you run it,"
+	StaticText "and pays a Crucible charge. Cancels earn the fuel; each"
+	StaticText "trigger spends some."
 	StaticText " "
 	StaticText "STYLE", "gold"
 	StaticText "Damage from something you have not used this chain scores."
@@ -340,6 +347,13 @@ optionValue "cshPowerList"
 	15, "Blue Armor"
 }
 
+optionValue "cshCardPos"
+{
+	0, "Off"
+	1, "Top"
+	2, "Bottom"
+}
+
 optionValue "cshRingPos"
 {
 	0, "Off"
@@ -385,15 +399,5 @@ optionValue "cshTallyArt"
 	0, "Off"
 	1, "Counts only"
 	2, "Counts and the classes with no art"
-	}
-
-optionValue "cshCounterStyle"
-	{
-	0, "Off"
-	1, "Light - the monster glows, amber to white"
-	2, "Flash - fullbright snap only"
-	3, "Rhythm - sound counts down to the blow"
-	4, "Light + Rhythm"
-	5, "Pulse + Rhythm - the monster beats, no light"
 	}
 

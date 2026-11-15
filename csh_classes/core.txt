@@ -443,6 +443,10 @@ class csh_Brain : inventory
 		// What the cancelled attack was going to cost, carried the same way.
 		int counterDenied = 0;
 
+		// And how the player earned it, carried for the same reason: both are
+		// only readable on the tic the cancel landed.
+		String counterRoute = "";
+
 		int verdict, denied;
 		[verdict, denied] = CounterVerdict(monster);
 
@@ -460,6 +464,7 @@ class csh_Brain : inventory
 			// Read here, not at the callout: the name is stamped with this tic
 			// and the counter system has already moved on by then.
 			counterMove = CounterMoveName();
+			counterRoute = CancelRouteName();
 			counterDenied = denied;
 
 			shotFlags |= CSH_CRITICAL;
@@ -968,11 +973,24 @@ class csh_Brain : inventory
 		}
 
 		// The attack name rides the callout only when the loudest state IS the
-		// counter. On a counter that also headshot, HEADSHOT speaks and naming
+		// cancel. On a cancel that also headshot, HEADSHOT speaks and naming
 		// the cancelled attack under it would describe the wrong half.
+		//
+		// ROUTE FIRST, then the attack: "LOW BLOW  MANCUBUS FLAME" reads as a
+		// sentence in the order the player experienced it - what they did, then
+		// what it stopped - and the route is the half that explains the event.
+		// Either may be absent: an attack the chain has never seen has no name,
+		// and with csh_cancel_deliberate off there is no route to name.
 		String label = "";
 		if(topState == CSH_CRITICAL || topState == CSH_PERFECT)
-			label = counterMove;
+		{
+			if(counterRoute.Length() > 0 && counterMove.Length() > 0)
+				label = counterRoute .. "  " .. counterMove;
+			else if(counterRoute.Length() > 0)
+				label = counterRoute;
+			else
+				label = counterMove;
+		}
 
 		// The TRUE multiplier, not arcade's share of it. PB's locational pass
 		// already ran on this hit and the player felt both factors; showing
@@ -1034,6 +1052,28 @@ class csh_Brain : inventory
 		if(!ct || ct.GetInt() != level.maptime) return "";
 
 		let cv = CVar.FindCVar('csh_counter_hitmove');
+		if(!cv) return "";
+
+		return cv.GetString();
+	}
+
+	// HOW the player earned the cancel - "KICK", "PUNCH", "KNIFE", "LOW BLOW" -
+	// or "" when nothing is published.
+	//
+	// The other half of the same answer the attack name gives, and the half
+	// that was missing: naming what you CANCELLED says nothing about what you
+	// DID, and the player's complaint was that a counter "just happens". Same
+	// stamped-tic contract as CounterMoveName, for the same reason - with
+	// several monsters cancelable at once, an unstamped read labels this cancel
+	// with the last one.
+	clearscope static String CancelRouteName()
+	{
+		if(!csh_counter_name) return "";
+
+		let ct = CVar.FindCVar('csh_cancel_route_tic');
+		if(!ct || ct.GetInt() != level.maptime) return "";
+
+		let cv = CVar.FindCVar('csh_cancel_route');
 		if(!cv) return "";
 
 		return cv.GetString();

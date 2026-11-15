@@ -183,22 +183,14 @@ class CSH_Comic
 		let guard = csh_Delayer(victim.FindInventory("csh_ComicGuard"));
 		if(guard) guard.age = max(1, csh_comic_guard);
 
-		// A phrase first, if one is running or one starts here - a sustained
-		// beating spelling something out beats three unrelated noises. The
-		// sequence state is per PLAYER and lives on CSH_ScoreHandler with the
-		// rest of the per-player state; only the picking is here.
+		// One word, drawn uniformly from the whole 1966 vocabulary.
 		//
-		// random[] with its own named stream throughout, so choosing a word
-		// never perturbs the sequence the simulation draws from.
-		String art = "";
-
+		// random[] with its own named stream, so choosing a word never
+		// perturbs the sequence the simulation draws from.
 		let sc = CSH_ScoreHandler(EventHandler.Find("CSH_ScoreHandler"));
-		if(sc) art = sc.NextPhraseArt(source.PlayerNumber());
 
-		bool phrase = art.Length() > 0;
-
-		if(!phrase)
-			art = CSH_ComicWords.Art(random[CSHComic](0, CSH_ComicWords.COUNT - 1));
+		String art = CSH_ComicWords.Art(
+			random[CSHComic](0, CSH_ComicWords.COUNT - 1));
 
 		if(art.Length() == 0) return;
 
@@ -382,7 +374,7 @@ class CSH_Comic
 						   want, victim.height * clamp(csh_comic_size, 0.25, 8.0),
 						   (want < victim.height * clamp(csh_comic_size, 0.25, 8.0) - 0.5)
 						   ? " \cgfit\c-" : "",
-						   phrase ? ("\cf" .. art .. "\c-") : art);
+						   art);
 
 		if(csh_debug_comic)
 			Console.Printf("\cdcsh comic\c-:   sting %s (%s) vol %.2f",

@@ -335,32 +335,6 @@ def s_rank():
 # ---------------------------------------------------------- counter telegraph
 # A counter is a RHYTHM, not an alarm: the intent chain knows how many tics
 # until the blow lands, so the cue can count it down instead of just shouting.
-# Three beats a fifth apart, the last one an octave up and twice as long, so
-# the ear learns "ti - ti - TA" and the hand goes on TA. Same trick a metronome
-# plays on a musician.
-#
-# Deliberately quiet and narrow-band: this can be playing on several monsters
-# at once, and PB's weapon audio is already loud.
-
-def s_ctrtick():
-    """The counting beat. Plays at the telegraph and again halfway."""
-    return gain(env(osc(988, 0.030, "tri"), a=0.001, d=0.008, s=0.25, r=0.018),
-                0.45)
-
-
-def s_ctrnow():
-    """The downbeat - the band is open, swing. An octave up and a tail."""
-    return gain(echo(env(osc(1976, 0.055, "square", 0.3),
-                         a=0.001, d=0.012, s=0.45, r=0.03),
-                     delay=0.045, feedback=0.25, taps=2), 0.6)
-
-
-def s_ctrlate():
-    """It passed. A flat minor third down, so a miss is audible as a miss."""
-    return gain(env(osc(523, 0.070, "tri"), a=0.002, d=0.03, s=0.3, r=0.04),
-                0.35)
-
-
 PATCHES = [
     ("arcade_hit",        s_hit),
     ("arcade_perfect",    s_perfect),
@@ -379,9 +353,6 @@ PATCHES = [
     ("arcade_style",      s_style),
     ("arcade_combobreak", s_combobreak),
     ("arcade_rank",       s_rank),
-    ("arcade_ctrtick",    s_ctrtick),
-    ("arcade_ctrnow",     s_ctrnow),
-    ("arcade_ctrlate",    s_ctrlate),
 
     # Appended, not slotted in next to arcade_parry where they belong by
     # subject. One RNG stream is shared by the whole run (see the seed above),

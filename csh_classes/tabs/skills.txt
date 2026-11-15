@@ -1,0 +1,171 @@
+// ============================================================================
+//  CSH_TabSkills - the repertoire
+// ============================================================================
+//
+// Every technique the player has landed, by its own callout art, with a count.
+//
+// It draws through CSH_Tab's cell renderer because the rows ARE the shared row
+// format - art, name, count - just built from the tier table rather than from
+// a species roster. That is the third caller of that renderer and the reason
+// it takes its heading as a parameter.
+//
+// A PLACEHOLDER FOR SOMETHING LARGER. The intent is an abilities and tutorial
+// screen, with a link out to an expanded parry range; what is here now is the
+// honest version of it - what you have actually done, which is real data and
+// is worth keeping on the way to the rest.
+class CSH_TabSkills : CSH_Tab
+{
+	override String Label() { return "SKILLS"; }
+	override String Icon() { return "Graphics/cshicon/csh_tab_skills.png"; }
+	override int Order() { return 50; }
+
+	// Lifetime counters, so this is as valid from the main menu as it is at an
+	// intermission.
+	override int Contexts() { return PDA_Page.CTX_ALL; }
+
+	override void Draw(Font f, double left, double right, double top, double u)
+	{
+		if(!page) return;
+
+		String rows = Rows();
+		double cx = page.cx;
+		double y = top;
+
+		if(rows.Length() == 0)
+		{
+			DrawEmpty(f, left, right, y + 40 * u, u,
+					  "NO TECHNIQUES RECORDED YET");
+			return;
+		}
+
+		int used = 0, total = 0;
+
+		Array<String> r;
+		rows.Split(r, "|");
+
+		for(int i = 0; i < r.Size(); i++)
+		{
+			if(!UsableRow(r[i])) continue;
+
+			Array<String> q;
+			r[i].Split(q, ";");
+
+			used++;
+			total += q[2].ToInt();
+		}
+
+		double p = page.Reveal(PDA_Page.ROW_STEP);
+
+		page.PText(f, "SKILLS", cx, y, Font.CR_GRAY, 0.44 * u, true,
+				   page.LabelAlpha(p));
+		y += f.GetHeight() * 0.44 * u + 10 * u;
+
+		p = page.Reveal(PDA_Page.ROW_STEP * 3);
+
+		page.PText(f, page.Count(total, p), cx, y, Font.CR_GOLD, 1.15 * u,
+				   true, page.LabelAlpha(p));
+		y += f.GetHeight() * 1.15 * u + 6 * u;
+
+		// Out of the whole tier table, not out of the ones used: the number
+		// worth knowing is how much of the repertoire you have touched.
+		p = page.Reveal(PDA_Page.ROW_STEP);
+
+		page.PText(f, "SPECIAL HITS   " .. page.Count(used, p) .. " OF "
+					  .. CSH_ShotStates.TIER_COUNT .. " TECHNIQUES",
+				   cx, y, Font.CR_WHITE, 0.40 * u, true, page.LabelAlpha(p));
+		y += f.GetHeight() * 0.40 * u + 8 * u;
+
+		y += 16 * u;
+
+		Screen.Dim(Sk().divider, 0.5,
+				   int(left), int(y), int(right - left), max(1, int(2 * u)));
+		y += 20 * u;
+
+		// A centred band, not the full width. No figure column - a technique
+		// has one number and it is already on its cell - but full width gave
+		// eleven columns for nineteen cells, which reads as a scattering
+		// rather than as a set.
+		//
+		// Eight columns of room, which renders as seven once the gutter and
+		// int() have had their share: three rows then hold the whole tier
+		// table with one to spare, so the one list on this page that has a
+		// KNOWN maximum length never scrolls.
+		double band = min(right - left,
+						  (8 * PDA_Grid.CELL_W + PDA_Grid.BAR_W) * u);
+		double bx = (left + right - band) * 0.5;
+
+		DrawRoster(f, bx, bx + band, y, u,
+				   "TECHNIQUES  " .. page.Count(used, p) .. " USED", rows);
+	}
+
+	// The technique rows, built from the lifetime counters and the tier table.
+	//
+	// Sorted by count, like every other grid in this device. Selection sort
+	// over at most TIER_COUNT entries, once a frame.
+	private static String Rows()
+	{
+		let c = CVar.FindCVar('csh_skills');
+		if(!c) return "";
+
+		Array<String> stored;
+		c.GetString().Split(stored, ":");
+
+		// The leading field is CSH_ShotStates.SKILLS_FORMAT, which guards the
+		// positional order these counts depend on - see the note above
+		// CSH_ShotStates.TierAt. An unrecognised version is an empty roster,
+		// never a roster read against the wrong order.
+		if(stored.Size() < 2 ||
+		   stored[0].ToInt() != CSH_ShotStates.SKILLS_FORMAT) return "";
+
+		Array<String> have;
+		for(int i = 1; i < stored.Size(); i++) have.Push(stored[i]);
+
+		Array<int> counts;
+		Array<int> bits;
+
+		for(int i = 0; i < CSH_ShotStates.TIER_COUNT && i < have.Size(); i++)
+		{
+			int n = have[i].ToInt();
+			if(n <= 0) continue;
+
+			counts.Push(n);
+			bits.Push(CSH_ShotStates.TierAt(i));
+		}
+
+		String packed = "";
+
+		for(int r = 0; r < counts.Size(); r++)
+		{
+			int best = -1;
+
+			for(int i = 0; i < counts.Size(); i++)
+			{
+				if(counts[i] < 0) continue;
+				if(best < 0 || counts[i] > counts[best]) best = i;
+			}
+
+			if(best < 0) break;
+
+			// GetName carries the callout's exclamation mark, which belongs to
+			// the shout and not to the label under a cell.
+			//
+			// Mid, not Right: ZScript's String has no Right.
+			String nm = CSH_ShotStates.GetName(bits[best]);
+			int nl = int(nm.Length());
+
+			if(nl > 0 && nm.Mid(nl - 1, 1) == "!") nm = nm.Left(nl - 1);
+
+			if(nm.Length() > 0)
+			{
+				if(packed.Length() > 0) packed = packed .. "|";
+
+				packed = packed .. CSH_ShotStates.GetGraphic(bits[best])
+						 .. ";" .. nm .. ";" .. counts[best];
+			}
+
+			counts[best] = -1;
+		}
+
+		return packed;
+	}
+}

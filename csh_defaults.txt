@@ -11,26 +11,32 @@
 # question a config file cannot: is the number I edited actually in
 # effect, or is something overriding it?
 #
-# cvars|271
+# cvars|285
 csh_ads_zoom|float|const|1.10
 csh_airshot_enabled|bool|player|true
 csh_airshot_factor|float|const|1.5
 csh_airshot_minheight|float|const|16.0
+csh_armory|string|runtime|
 csh_backstab_effect|int|const|5
 csh_backstab_enabled|bool|player|false
 csh_backstab_factor|float|const|3.0
 csh_backstab_gibs|int|const|0
 csh_backstab_sound|int|const|2
 csh_backstab_vol|float|const|1.0
+csh_bestiary|string|runtime|
 csh_burst_window|int|const|6
 csh_callout_jitter|float|const|1.0
 csh_callout_max|int|player|3
 csh_callout_x|int|const|960
 csh_callout_y|int|const|520
+csh_cancel_crucible|int|const|1
+csh_cancel_reticle|bool|player|true
+csh_cancel_reticle_scale|float|player|1.0
 csh_chain_guard|int|const|10
 csh_champ_elite|int|const|750
 csh_champ_enabled|bool|player|true
 csh_champ_score|int|const|300
+csh_clock|int|runtime|0
 csh_combo_breakondamage|bool|const|true
 csh_combo_enabled|bool|const|true
 csh_combo_grace|int|const|15
@@ -49,9 +55,6 @@ csh_comic_depth|float|const|20.0
 csh_comic_enabled|bool|player|true
 csh_comic_guard|int|const|12
 csh_comic_minsize|float|const|0.65
-csh_comic_phrasechance|int|const|25
-csh_comic_phrases|bool|player|true
-csh_comic_phrasewindow|int|const|105
 csh_comic_pitch|float|const|0.06
 csh_comic_rise|float|const|0.95
 csh_comic_size|float|const|2.2
@@ -126,13 +129,18 @@ csh_hitmarker_vol|float|const|0.45
 csh_killvalue_div|int|const|10
 csh_killvalue_max|int|const|500
 csh_killvalue_min|int|const|5
-csh_last_elements|string|player|
-csh_last_sources|string|player|
-csh_last_summary|string|player|
-csh_last_tally|string|player|
-csh_last_zones|string|player|
+csh_last_elements|string|runtime|
+csh_last_sources|string|runtime|
+csh_last_summary|string|runtime|
+csh_last_tally|string|runtime|
+csh_last_zones|string|runtime|
 csh_longshot_factor|float|const|1.35
 csh_longshot_range|float|const|768.0
+csh_map_title|string|runtime|
+csh_mapcard|int|player|1
+csh_mapcard_scale|float|player|1.0
+csh_mapcard_time|int|const|140
+csh_mapcount|int|runtime|0
 csh_mark_enabled|bool|player|true
 csh_mark_label|bool|const|true
 csh_mark_scale|float|const|1.0
@@ -148,6 +156,7 @@ csh_parry_impact_escalate|float|const|0.5
 csh_parry_maxcount|int|const|16
 csh_parry_perfectbonus|float|const|1.5
 csh_parry_score|int|const|350
+csh_pda_chrome|bool|player|true
 csh_pointblank_factor|float|const|1.25
 csh_pointblank_range|float|const|96.0
 csh_powers_autouse|bool|player|false
@@ -187,7 +196,7 @@ csh_records_permapset|bool|player|true
 csh_replay_chain|int|const|25
 csh_replay_damage|int|const|2000
 csh_replay_debug|bool|const|false
-csh_replay_enabled|bool|const|true
+csh_replay_enabled|bool|player|true
 csh_replay_interest|int|const|8
 csh_replay_recheck|int|const|70
 csh_replay_window|int|const|70
@@ -195,6 +204,8 @@ csh_results_enabled|bool|player|true
 csh_results_time|int|const|350
 csh_revenge_enabled|bool|player|true
 csh_revenge_window|int|const|350
+csh_runs|string|runtime|
+csh_runs_max|int|runtime|500
 csh_scoped_enabled|bool|player|true
 csh_scoped_zoom|float|const|2.00
 csh_score_callouts|bool|player|true
@@ -206,9 +217,11 @@ csh_score_hudpos|int|player|0
 csh_score_hudscale|float|player|1.0
 csh_score_lifetime|int|runtime|0
 csh_score_table|string|runtime|
-csh_selftest|int|player|0
+csh_selftest|int|runtime|0
 csh_selftest_result|string|runtime|
 csh_set_records|bool|const|true
+csh_setkey|int|runtime|0
+csh_skills|string|runtime|
 csh_slowmo_btcharge|bool|const|true
 csh_slowmo_cost|float|const|1.0
 csh_slowmo_enabled|bool|player|true
@@ -251,6 +264,7 @@ csh_tally_page|int|player|1
 csh_telegraph|bool|player|true
 csh_telegraph_hold|int|const|10
 csh_threat_aimed|bool|player|true
+csh_threat_cancel|bool|player|true
 csh_threat_minlead|float|const|7.0
 csh_threat_panel|bool|player|true
 csh_threat_range|float|const|1400.0

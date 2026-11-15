@@ -8,11 +8,12 @@ notice in a screenshot three builds later - which is how the PRESS A KEY hint
 shipped clipped on every aspect ratio there is.
 
 Widths come from the real CSHARCADE glyph PNGs and the real FONTDEFS kerning,
-and the geometry is read out of resultspage.txt rather than retyped, so this
-cannot quietly drift from the file it is auditing.
+and the geometry is read out of the files that drive the layout rather than
+retyped, so this cannot quietly drift from what it is auditing.
 
     python tools/audit_statscreen_bounds.py
 """
+import glob
 import os
 import re
 import sys
@@ -32,17 +33,26 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 GLYPHS = os.path.join(ROOT, "graphics", "cshfont")
 FONTDEFS = os.path.join(ROOT, "fontdefs.txt")
-# The page became a MENU (CSH_ResultsPage); statscreen.txt is now only the
-# intermission's state machine and holds none of the layout. See UI.md.
-STATSCREEN = os.path.join(ROOT, "csh_classes", "resultspage.txt")
-# Cell SIZE moved to the shared widget; cell CONTENT stayed on the screen.
-# The PDA framework is its own mod now (Addons/CUSTOM/pda), so its constants
-# live outside this tree. Still READ rather than retyped - a copy here is how
-# an audit ends up describing a layout that no longer exists.
+# Every number this audit uses is READ from the file that drives the layout,
+# never retyped - a local copy is how a bounds check ends up passing a layout
+# it has stopped describing, which is exactly what happened to the cell name
+# scale (0.22 here against a different value in the source).
+#
+# The PDA framework is its own mod now (Addons/CUSTOM/pda), so the geometry
+# lives outside this tree and the split follows the code's own:
+#
+#   layout.txt  the DESIGN SPACE and the content width - PDA_Layout owns every
+#               region now, and resultspage.txt, which used to hold these, is
+#               down to policy overrides.
+#   grid.txt    cell SIZE, which is the shared widget's
+#   tabs/base.txt   cell CONTENT, which is this mod's - what it draws inside a
+#               cell, which the widget has no business knowing about.
 PDA = os.path.join(ROOT, "..", "pda", "zscript")
+LAYOUTSRC = os.path.join(PDA, "layout.txt")
 GRIDSRC = os.path.join(PDA, "grid.txt")
 TABSRC = os.path.join(PDA, "tabs.txt")
 SAVESRC = os.path.join(PDA, "savepanel.txt")
+CELLSRC = os.path.join(ROOT, "csh_classes", "tabs", "base.txt")
 
 
 def font_height():
@@ -88,9 +98,39 @@ def load_font():
     return adv
 
 
+def count_tabs():
+    """How many destinations the rail will actually have.
+
+    DISCOVERED, not listed: PDA_Page walks AllClasses for PDA_Tab subclasses
+    with a non-empty Label(), so there is no list in the source to count any
+    more - this used to count `tabs.Push(` calls in the page. Counting the
+    declarations the same way the engine does is the only way this stays true
+    when a destination is added as a file, which is the whole point of the
+    design.
+
+    An EMPTY label is what marks a shared base rather than a destination, so
+    the test here has to be the same test: a label with something in it.
+    """
+    srcs = sorted(glob.glob(os.path.join(ROOT, "csh_classes", "tabs", "*.txt")))
+
+    # The framework's own SAVE and LOAD arrive as PDA_SharedTabs and land on
+    # every rail, so they count toward the stack height too.
+    srcs.append(os.path.join(PDA, "tabsave.txt"))
+
+    n = 0
+    for path in srcs:
+        src = open(path, encoding="utf-8").read()
+        n += len(re.findall(r'String\s+Label\(\)\s*\{\s*return\s+"[^"]+"', src))
+
+    if n == 0:
+        raise SystemExit("found no labelled tabs - the Label() form changed")
+
+    return n
+
+
 def const_from_source(name, path=None):
     """Pull `const NAME = VALUE;` out of a source file."""
-    path = path or STATSCREEN
+    path = path or LAYOUTSRC
     src = open(path, encoding="utf-8").read()
     m = re.search(r"const\s+%s\s*=\s*([0-9.]+)" % name, src)
     if not m:
@@ -115,9 +155,9 @@ HALF_W = const_from_source("HALF_W")
 CELL_W = const_from_source("CELL_W", GRIDSRC)
 CELL_H = const_from_source("CELL_H", GRIDSRC)
 BAR_W = const_from_source("BAR_W", GRIDSRC)
-CELL_ART_H = const_from_source("CELL_ART_H")
-CELL_NAME_SCL = const_from_source("CELL_NAME_SCL")
-CELL_COUNT_SCL = const_from_source("CELL_COUNT_SCL")
+CELL_ART_H = const_from_source("CELL_ART_H", CELLSRC)
+CELL_NAME_SCL = const_from_source("CELL_NAME_SCL", CELLSRC)
+CELL_COUNT_SCL = const_from_source("CELL_COUNT_SCL", CELLSRC)
 
 
 def sw(s):
@@ -135,8 +175,6 @@ SAMPLES = {
     "heading":   "MAP31",
     "score":     "15435940",
     "grade":     "GRADE SLAYER   PAR 26410   CLEARED 100%",
-    "record":    "NEW RECORD",
-    "hint":      "ENTER OR ESC",
     "context":   "SET FC9B - 113 MAPS",
     "tallyname": "FRESH HORRORSPAWN",       # 18 chars, the cap in TallyNameFor
 }
@@ -162,19 +200,13 @@ def report(w, h):
         x = left if x is None else x
         rows.append((tag, x, x + sw(s) * scl * u))
 
-    def right_aligned(tag, s, scl):
-        x = right - sw(s) * scl * u
-        rows.append((tag, x, x + sw(s) * scl * u))
-
     # The scrollbar lives in the reserved gutter at the right margin.
     rows.append(("scrollbar", right - barW, right - barW + 11 * u + 3 * u))
 
     centred("heading", SAMPLES["heading"], 0.44)
     centred("score", SAMPLES["score"], 1.15)
     centred("grade", SAMPLES["grade"], 0.40)
-    centred("record", SAMPLES["record"], 0.52)
     from_left("context", SAMPLES["context"], 0.26)
-    right_aligned("hint", SAMPLES["hint"], 0.26)
 
     # The killed grid: cells tile from the column split to the right margin,
     # less the scrollbar gutter, and the fallback name is centred in its cell.
@@ -304,7 +336,7 @@ def tab_rail(u, left, right):
     """
     tab_w = const_from_source("TAB_W", TABSRC) * u
     tab_h = const_from_source("TAB_H", TABSRC) * u
-    n = len(re.findall(r"tabs\.Push\(", open(STATSCREEN, encoding="utf-8").read()))
+    n = count_tabs()
 
     # Vertical now, so WIDTH is one tab and HEIGHT is all of them. The rail
     # eats into the content, so what matters is that enough is left over for
@@ -329,21 +361,23 @@ def continue_panel(w, h, u, right):
 
     It is the one way out of the results page, so it running off the bottom or
     the right is not a cosmetic fault - it is a page the player cannot leave
-    with the mouse. Anchored to H - 54*u and sized from the font, so like
-    everything else here its extent is a function of the screen alone.
+    with the mouse. Anchored up from the bottom edge and sized from the font,
+    so like everything else here its extent is a function of the screen alone.
 
-    Geometry mirrors DrawContinue.
+    Geometry mirrors PDA_Layout.Resolve plus SetFooterWidth, which is where it
+    lives now - the panel is REG_FOOTER, a named region like every other, and
+    its width is the one a component hands back because it depends on a string
+    the layout cannot measure.
     """
-    scl = 0.46 * u
-    chev = 40 * u
-    pad_x = 26 * u
-    gap = 16 * u
+    scl = 0.30 * u
 
-    pw = sw("CONTINUE") * scl + chev + gap + pad_x * 2
-    ph = max(FONT_H * scl, chev) + 26 * u
+    pw = sw("CONTINUE") * scl + 56 * u
+    ph = const_from_source("FOOT_H", LAYOUTSRC) * u
 
+    # Against the CONTENT's right edge rather than the screen's, so it moves
+    # with the rail and with the content width.
     x0 = right - pw
-    y0 = (h - 54 * u) - ph + 30 * u
+    y0 = h - const_from_source("FOOT_INSET", LAYOUTSRC) * u - ph
 
     bad = 0
     over_r = max(0.0, (x0 + pw) - w)

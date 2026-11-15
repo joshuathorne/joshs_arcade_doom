@@ -257,6 +257,11 @@ class CSH_ShotStates
 	// not read a static const array from inside a static function.
 	const TIER_COUNT = 20;
 
+	// Guards csh_skills, which stores one lifetime count per TierAt index and
+	// so depends on that order. Bump it whenever TierAt's order changes - see
+	// the note above TierAt.
+	const SKILLS_FORMAT = 1;
+
 	// The three melee moves slot in above HEADSHOT, which keeps every existing
 	// tier in its existing relative order. A kick to the head announces KICK,
 	// because the kick is the interesting half.
@@ -270,9 +275,19 @@ class CSH_ShotStates
 	// glory kill or a backstab, which have announcements of their own.
 	//
 	// The parry family sits together: the two outcomes that are rarer than the
-	// catch above it, the flourish below. Inserting rather than appending keeps
-	// the list honestly ordered and changes nothing, because the only thing
-	// that reads an index is this switch.
+	// catch above it, the flourish below.
+	//
+	// INSERTING IS NO LONGER FREE. This comment used to say that reordering
+	// changed nothing "because the only thing that reads an index is this
+	// switch". There is a second reader now and it is a PERSISTED one:
+	// csh_skills is a positional vector, one lifetime count per index, sitting
+	// in the player's config. Insert a tier mid-list and every stored count
+	// shifts one technique down - every GLORYKILL becomes PERFECT - silently,
+	// in every existing profile.
+	//
+	// So SKILLS_FORMAT below is the guard. Bump it when this order changes and
+	// the stored counts are discarded instead of misread, which is the same
+	// contract CSH_Table.FORMAT has. Appending at the end is still free.
 	clearscope static int TierAt(int i)
 	{
 		switch(i)
@@ -372,7 +387,10 @@ class CSH_ShotStates
 		switch(bit)
 		{
 			case CSH_GLORYKILL:		return "GLORY KILL!";
-			case CSH_PERFECT:		return "PERFECT!";
+			// PERFECT alone did not say what was perfect, and the parry half
+			// has its own last-instant catch - so the bare word was ambiguous
+			// between two mechanics.
+			case CSH_PERFECT:		return "PERFECT CANCEL!";
 			case CSH_PARRY:			return "PARRY!";
 			case CSH_RETURNED:		return "RETURNED!";
 			case CSH_PARRYKILL:		return "PARRY KILL!";
@@ -380,7 +398,11 @@ class CSH_ShotStates
 			case CSH_BACKSTAB:		return "BACKSTAB!";
 			case CSH_OVERKILL:		return "OVERKILL!";
 			case CSH_HEADSHOT:		return "HEADSHOT!";
-			case CSH_CRITICAL:		return "CRITICAL!";
+			// What the player reads is what the mechanic IS: you beat a monster
+			// to its blow and the blow never happened. The flag keeps the name
+			// CSH_CRITICAL because csh_val_critical and friends are archived in
+			// players' configs.
+			case CSH_CRITICAL:		return "CANCEL!";
 			case CSH_REVENGE:		return "REVENGE!";
 			case CSH_AIRSHOT:		return "AIRSHOT!";
 			case CSH_LONGSHOT:		return "LONG SHOT!";

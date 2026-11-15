@@ -90,6 +90,28 @@ all_text = "\n".join(io.open(p, encoding="utf-8", errors="replace").read()
                      for p in SRC)
 OURS = declared(all_text)
 
+# The PDA framework is a DECLARED PREREQUISITE, not a foreign mod.
+#
+# This audit exists to prove nothing here reaches into a mod that may be
+# absent - Target Spy, Second Take, PB. The pda mod is the opposite case: it
+# must load before this one or nothing here compiles at all, which README.md,
+# HANDOFF.md and the load order all say, and port_matrix.ps1 passes it as
+# `-Before`. So its classes are substrate and binding them at compile time is
+# correct - PDA_Grid as a typed field, PDA_StatusScreen as a base class.
+#
+# Read from its source rather than listed here, so a new PDA class needs no
+# edit in this file and a TYPO still fails.
+PDA_SRC = os.path.normpath(os.path.join(MOD, "..", "pda", "zscript"))
+PREREQ = set()
+if os.path.isdir(PDA_SRC):
+    for f in sorted(os.listdir(PDA_SRC)):
+        if f.lower().endswith((".txt", ".zsc", ".zs")):
+            t = io.open(os.path.join(PDA_SRC, f),
+                        encoding="utf-8", errors="replace").read()
+            PREREQ |= {m.lower() for m in
+                       re.findall(r"^\s*(?:class|struct)\s+(\w+)",
+                                  LINE_COMMENT.sub("", t), re.M)}
+
 # Patterns that bind a class at compile time.
 COMPILE_TIME = [
     (r'\bis\s+"(\w+)"',                       'is "X"'),
@@ -109,7 +131,8 @@ for p in SRC:
     for pat, why in COMPILE_TIME:
         for m in re.finditer(pat, text, re.M):
             name = m.group(1)
-            if name.lower() in OURS or name.lower() in ENGINE:
+            if (name.lower() in OURS or name.lower() in ENGINE
+                    or name.lower() in PREREQ):
                 continue
             line = text[:m.start()].count("\n") + 1
             violations.append((rel, line, why, name))
@@ -241,6 +264,7 @@ for p in SRC:
 
 print("  source files scanned : %d" % len(SRC))
 print("  classes this mod declares : %d" % len(OURS))
+print("  pda prerequisite classes  : %d" % len(PREREQ))
 print("  cvars this mod declares   : %d" % len(OUR_CVARS))
 print("  engine cvars known        : %d" % len(ENGINE_CVARS))
 print()

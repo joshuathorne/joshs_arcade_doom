@@ -23,8 +23,8 @@ glory-kill integration.
 - **Companion mod:** `Addons/CUSTOM/map_titles/`, shipped as
   `Addons/GAMEPLAY/map_titles.pk3`. Its own README documents the API. This mod
   reads two of its cvars and works without it.
-- **Companion mod:** `Addons/CUSTOM/parry/`, shipped as
-  `Addons/GAMEPLAY/parry.pk3`. Parryable Projectiles - swat monster shots
+- **Companion mod:** `Addons/CUSTOM/parry_cancel/`, shipped as
+  `Addons/GAMEPLAY/parry_cancel.pk3`. Parryable Projectiles - swat monster shots
   out of the air and throw them back. This mod scores them; see §6o. It is
   **not** a dependency in either direction: both hooks are matched by name.
 - **Pristine ancestor:** `Addons/CUSTOM/Axel_Arcade_Doom_1.2/` and
@@ -182,6 +182,16 @@ and the other does not, and a file that mixes them cannot be re-harvested.
   groups the constants by system. Idempotent; re-run it after adding cvars.
 * `tools/make_defaults.py` emits `csh_defaults.txt`, which is what makes the
   file provably the source of truth — see below.
+* `tools/audit_orphan_cvars.py <config.ini> [--fix]` finds keys in a player's
+  ini that **no mod in the tree declares any more**, which is the blind spot in
+  `audit_stale_cvars.py`: that one compares present values against defaults this
+  mod once shipped, so a cvar deleted outright is invisible to it. Measured
+  2026-11-15, after the counter telegraph's 13 cvars were removed, it reported
+  "No stale defaults" while 71 dead lines sat in two configs.
+  It builds the declared set from **every CVARINFO in the tree, inside pk3s as
+  well as source directories** — 338 lumps declaring 4266 cvars — because
+  Axel's Arcade Doom owns `csh_*` names of its own and trusting only the source
+  trees would delete another mod's live settings.
 
 ### Why the constants are `noarchive`
 
@@ -1029,7 +1039,7 @@ its inherited `DrawText` is `DTA_Clean` and its coordinates are 320x200. The
 page cannot use that: CSHARCADE's glyphs are 65px tall, so they have to be
 scaled, and sprite cells have to be measured in real pixels. Everything is
 positioned from the screen's own dimensions against a 1080-high design space
-and centred, through `CSH_TextDraw.Outlined` - the same path the HUD uses, so
+and centred, through `PDA_TextDraw.Outlined` - the same path the HUD uses, so
 the outline behaviour matches.
 
 Line spacing is `f.GetHeight() * scl`, never a constant - the rule exists
@@ -1691,7 +1701,7 @@ Two things to know before touching it:
 
 ## 6o. Parries
 
-`Addons/CUSTOM/parry/` is a standalone mod: monster projectiles can be
+`Addons/CUSTOM/parry_cancel/` is a standalone mod: monster projectiles can be
 swatted out of the air with a kick, a punch or the quick melee - there is no
 parry key - and come back out aimed, faster, harder and homing. This mod
 scores them.
@@ -2101,38 +2111,32 @@ control: the conditioned stings are 0.63-0.70 s (22-24 tics) and must still be
 running, while `csh/kick` at 0.20 s (7 tics) must have finished. Measured:
 `punch=1 (want 1) kick=0 (want 0)`.
 
-### Phrases, spelled out one word per punch
+### The word set
 
-A sustained beating sometimes says something instead of shouting three
-unrelated noises: OH / HI / MARK, or LET'S / DO / THE / TIME / WARP / AGAIN.
-Ten of them in `PHRASES` in `tools/make_comic.py`, each with ONE fill colour
-for all its words - that is what makes a run of punches read as a sequence
-rather than as singles that happened in a row.
+All 84 of the 1966 series' own fight-card words, in `WORDS` in
+`tools/make_comic.py`, drawn uniformly - one word per punch. Spelled as the
+cards spell them, which is why `OW-ETH` and `ZAP-ETH` carry no exclamation
+mark.
 
-The sequence state is per PLAYER and lives on `CSH_ScoreHandler` next to
-`tauntTic` / `dashTic`, because that is where per-player state lives; only the
-picking is in `CSH_Comic`. `NextPhraseArt` advances it and returns "" when
-there is nothing to continue and nothing started, which leaves the caller to
-pick a single.
+The colour follows the SOUND rather than the word's place in the list: metal
+hits are silver and grey, wet ones blue and aqua, the electric Z words cyan and
+violet, a cry of pain is warm. Named fills out of `PALETTE`, not triples at
+each word - there are 84 words and 27 colours, and inline RGB hides which ones
+are actually the same colour.
 
-`comicLeft` is **words remaining, not a step index**, and that is deliberate:
-0 then means "no phrase running" and needs no initialiser anywhere. A step
-index would have made 0 both "the first word" and "nothing" - the mod has been
-bitten by exactly that before, where a finisher enum starting at 0 pre-marked
-every monster in the game.
+The hyphen becomes an underscore in the filename slug rather than being
+dropped. `Z-ZWAP!` and `ZZWAP!` are two different cards, and dropping it
+collapses both onto `zzwap` - one PNG overwriting the other and two switch
+cases pointing at it. `main()` fails on a duplicate slug; the underscore is
+what makes it pass.
 
-A phrase is abandoned if `csh_comic_phrasewindow` (105 tics, 3 s) passes with
-no further punch, so MARK! never arrives in a different room with nothing in
-front of it. The check also treats `maptime < comicTic` as expired, because
-maptime restarts at 0 on a map change and a carried-over phrase would
-otherwise look like it was continued a moment ago.
-
-`PhraseArt` packs its switch as `p * 16 + i`, so 16 words is the hard ceiling
-and the generator asserts it.
-
-Measured in engine over 18 words: 10 singles and 3 complete phrases, each
-emitted in order and followed by singles - `stophitting_0/_1/_2`,
-`ohhimark_0/_1/_2`.
+There WAS a phrase layer here: a sustained beating sometimes spelled something
+out one word per punch (OH / HI / MARK), eight of them, with per-player
+sequence state on `CSH_ScoreHandler` and three cvars. Removed 2026-11-15 on
+request. With 84 words the thing it was for - a run of punches not reading as
+unrelated noise - is carried by the vocabulary itself, and the layer cost a
+`PhraseArt` switch packed `p * 16 + i`, a 105-tic abandon window, and an opener
+that consumed a punch to say nothing.
 
 ### One punch is not one damage event
 
@@ -2303,7 +2307,7 @@ and rerun.
 | `make_font.py` | `CSHARCADE` — 45 glyphs + `fontdefs.txt` | Pillow, Impact |
 | `make_icons.py` | 10 element icons + the results-grid OTHERS skull | Pillow + `fontawesomefree` |
 | `make_sounds.py` | 21 WAVs | stdlib only |
-| `make_comic.py` | 31 comic words, centre-offset via grAb, + `csh_classes/comic_words.txt` | Pillow, Impact; imports `make_callouts.render` so the two sets share one face |
+| `make_comic.py` | 84 comic words, centre-offset via grAb, + `csh_classes/comic_words.txt` | Pillow, Impact; imports `make_callouts.render` so the two sets share one face |
 | `make_stings.py` | 3 conditioned comic stings + `csh_classes/comic_stings.txt` | `miniaudio` (at `E:/tmp/pylibs`) |
 
 **One exception, and it is deliberate:** the comic stings are recordings the

@@ -256,6 +256,25 @@ class CSH_Table
 		return nrows - 1;
 	}
 
+	// Overwrite row `to` with row `from`, every column of it.
+	//
+	// Exists because the alternative is a caller naming its columns one by
+	// one, and that caller is then WRONG the moment a column is added - it
+	// copies the five it knows about and silently drops the new one. The
+	// records table's eviction did exactly that, and this is a table operation
+	// anyway: nothing outside here should need to know how wide a row is.
+	void CopyRow(int from, int to)
+	{
+		if(from == to) return;
+		if(from < 0 || from >= nrows || to < 0 || to >= nrows) return;
+
+		int w = cols.Size();
+
+		for(int c = 0; c < w; c++) cells[to * w + c] = cells[from * w + c];
+
+		touched = true;
+	}
+
 	// Insert an empty row at `at`, pushing the rest down.
 	//
 	// For a HISTORY, where newest-first is the useful order: appending and

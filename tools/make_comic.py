@@ -45,92 +45,173 @@ ZS = os.path.join(HERE, "..", "csh_classes", "comic_words.txt")
 # these ride the same canvas so the two sets scale alike, but the band is twice
 # as tall and the keyline is 8px instead of 5. A short word therefore grows
 # until it hits the band height rather than the band width, which is why POW!
-# comes out fat and FLRBBBBB! comes out wide - the same thing the show's cards
-# do, and the reason this is not forced to one uniform size.
+# comes out fat and KER-SPLOOSH! comes out wide - the same thing the show's
+# cards do, and the reason this is not forced to one uniform size.
 WORD_BAND_H = 96
 WORD_MAX_PT = 170
 WORD_STROKE = 8
 
-# PhraseArt packs (phrase, index) into one switch as p * PHRASE_MAX + i, so
-# this is the hard ceiling on words in a phrase. Asserted in main().
-PHRASE_MAX = 16
 
+# ---------------------------------------------------------------- the fills
+#
+# The saturated comic primaries and secondaries. Named rather than written as
+# triples at each word, because there are far more words than colours and a
+# list of 83 inline RGB tuples hides which ones are actually the same colour.
+#
+# Every one of them survives against any wall behind it because the keyline
+# underneath is heavier than the fill, which is the same weighting the callout
+# set uses and the same reason it works there.
+PALETTE = {
+    "yellow":    (255, 222, 0),
+    "butter":    (255, 240, 90),
+    "amber":     (255, 180, 40),
+    "orange":    (255, 140, 0),
+    "pumpkin":   (255, 150, 50),
+    "tangerine": (255, 110, 30),
+    "red":       (255, 70, 40),
+    "scarlet":   (255, 60, 60),
+    "coral":     (255, 80, 80),
+    "magenta":   (255, 50, 110),
+    "pink":      (255, 90, 190),
+    "rose":      (255, 120, 220),
+    "orchid":    (210, 140, 255),
+    "violet":    (170, 120, 255),
+    "blue":      (80, 170, 255),
+    "cyan":      (90, 220, 255),
+    "aqua":      (120, 230, 255),
+    "teal":      (100, 255, 220),
+    "jade":      (140, 255, 180),
+    "mint":      (150, 255, 140),
+    "green":     (120, 255, 90),
+    "lime":      (190, 255, 60),
+    "peach":     (255, 200, 120),
+    "sand":      (255, 215, 150),
+    "silver":    (190, 200, 215),
+    "ice":       (200, 220, 240),
+    "grey":      (170, 190, 210),
+}
 
 
 # ---------------------------------------------------------------- the words
 #
-# The show's own fight-card vocabulary, plus the three invented ones this was
-# asked for (BLOPRPH, ZIFF, SLAMMO). Fills are the saturated comic primaries
-# and secondaries; every one of them survives against any wall behind it
-# because the keyline underneath is heavier than the fill, which is the same
-# weighting the callout set uses and the same reason it works there.
+# The 1966 series' own fight-card vocabulary, the whole of it, spelled as the
+# cards spell it - OW-ETH and ZAP-ETH carry no exclamation mark because the
+# cards do not give them one.
+#
+# The colour follows the SOUND rather than the word's place in the list: metal
+# hits are silver and grey, wet ones blue and aqua, the electric Z words cyan
+# and violet, and a cry of pain is warm. A punch that clanks and a punch that
+# splooshes should not come up the same colour on consecutive hits, and with 83
+# words the only way to keep that true is to decide it here.
 #
 # Order is the draw order of nothing - the picker is uniform - so words may be
 # appended or removed freely. Nothing downstream indexes this by position; the
 # generated switch is rebuilt whole.
 WORDS = [
-    ("pow",      "POW!",        (255, 222, 0)),
-    ("bam",      "BAM!",        (255, 70, 40)),
-    ("zap",      "ZAP!",        (90, 220, 255)),
-    ("biff",     "BIFF!",       (255, 140, 0)),
-    ("sock",     "SOCK!",       (255, 90, 190)),
-    ("kapow",    "KAPOW!",      (255, 232, 60)),
-    ("zowie",    "ZOWIE!",      (170, 120, 255)),
-    ("thwack",   "THWACK!",     (120, 255, 90)),
-    ("whamm",    "WHAMM!",      (255, 60, 60)),
-    ("klonk",    "KLONK!",      (200, 220, 240)),
-    ("zlonk",    "ZLONK!",      (80, 170, 255)),
-    ("boff",     "BOFF!",       (255, 180, 40)),
-    ("crunch",   "CRUNCH!",     (255, 110, 30)),
-    ("ooooff",   "OOOOFF!",     (255, 200, 120)),
-    ("urkk",     "URKK!",       (150, 255, 140)),
-    ("splatt",   "SPLATT!",     (255, 50, 110)),
-    ("zwapp",    "ZWAPP!",      (120, 230, 255)),
-    ("thunk",    "THUNK!",      (190, 200, 215)),
-    ("clunk",    "CLUNK!",      (170, 190, 210)),
-    ("vronk",    "VRONK!",      (210, 140, 255)),
-    ("krunch",   "KRUNCH!",     (255, 150, 50)),
-    ("powie",    "POWIE!",      (255, 240, 90)),
-    ("rakkk",    "RAKKK!",      (255, 80, 80)),
-    ("zok",      "ZOK!",        (100, 255, 220)),
-    ("awk",      "AWK!",        (255, 215, 150)),
-    ("glipp",    "GLIPP!",      (140, 255, 180)),
-    ("eeeyow",   "EEE-YOW!",    (255, 120, 220)),
-    ("flrbbbbb", "FLRBBBBB!",   (190, 255, 60)),
-
-    # Invented, and kept together so they are easy to find and change.
-    ("bloprph",  "BLOPRPH!",    (255, 100, 160)),
-    ("ziff",     "ZIFF!",       (130, 255, 250)),
-    ("slammo",   "SLAMMO!",     (255, 190, 0)),
+    ("AIEEE!",       "rose"),
+    ("AIIEEE!",      "pink"),
+    ("ARRGH!",       "coral"),
+    ("AWK!",         "sand"),
+    ("AWKKKKKK!",    "peach"),
+    ("BAM!",         "red"),
+    ("BANG!",        "yellow"),
+    ("BANG-ETH!",    "butter"),
+    ("BIFF!",        "orange"),
+    ("BLOOP!",       "blue"),
+    ("BLURP!",       "aqua"),
+    ("BOFF!",        "amber"),
+    ("BONK!",        "silver"),
+    ("CLANK!",       "ice"),
+    ("CLANK-EST!",   "grey"),
+    ("CLASH!",       "silver"),
+    ("CLUNK!",       "grey"),
+    ("CLUNK-ETH!",   "ice"),
+    ("CRASH!",       "scarlet"),
+    ("CRRAACK!",     "red"),
+    ("CRUNCH!",      "tangerine"),
+    ("CRUNCH-ETH!",  "pumpkin"),
+    ("EEE-YOW!",     "rose"),
+    ("FLRBBBBB!",    "lime"),
+    ("GLIPP!",       "jade"),
+    ("GLURPP!",      "mint"),
+    ("KAPOW!",       "butter"),
+    ("KAYO!",        "yellow"),
+    ("KER-SPLOOSH!", "cyan"),
+    ("KERPLOP!",     "blue"),
+    ("KLONK!",       "ice"),
+    ("KLUNK!",       "silver"),
+    ("KRUNCH!",      "pumpkin"),
+    ("OOOFF!",       "sand"),
+    ("OOOOFF!",      "peach"),
+    ("OUCH!",        "coral"),
+    ("OUCH-ETH!",    "rose"),
+    ("OWWW!",        "scarlet"),
+    ("OW-ETH",       "coral"),
+    ("PAM!",         "amber"),
+    ("PLOP!",        "blue"),
+    ("POW!",         "yellow"),
+    ("POWIE!",       "butter"),
+    ("QUNCKKK!",     "orchid"),
+    ("RAKKK!",       "coral"),
+    ("RIP!",         "magenta"),
+    ("SLOSH!",       "aqua"),
+    ("SOCK!",        "pink"),
+    ("SPLATS!",      "rose"),
+    ("SPLATT!",      "magenta"),
+    ("SPLOOSH!",     "cyan"),
+    ("SWAAP!",       "mint"),
+    ("SWISH!",       "green"),
+    ("SWOOSH!",      "jade"),
+    ("THUNK!",       "silver"),
+    ("THWACK!",      "green"),
+    ("THWACKE!",     "mint"),
+    ("THWAPE!",      "lime"),
+    ("THWAPP!",      "green"),
+    ("UGGH!",        "sand"),
+    ("URKKK!",       "mint"),
+    ("VRONK!",       "orchid"),
+    ("WHACK!",       "red"),
+    ("WHACK-ETH!",   "scarlet"),
+    ("WHAM-ETH!",    "coral"),
+    ("WHAMM!",       "scarlet"),
+    ("WHAMMM!",      "red"),
+    ("WHAP!",        "orange"),
+    ("Z-ZWAP!",      "cyan"),
+    ("ZAM!",         "aqua"),
+    ("ZAMM!",        "cyan"),
+    ("ZAMMM!",       "blue"),
+    ("ZAP!",         "cyan"),
+    ("ZAP-ETH",      "aqua"),
+    ("ZGRUPPP!",     "violet"),
+    ("ZLONK!",       "blue"),
+    ("ZLOPP!",       "teal"),
+    ("ZLOTT!",       "aqua"),
+    ("ZOK!",         "teal"),
+    ("ZOWIE!",       "violet"),
+    ("ZWAPP!",       "aqua"),
+    ("ZZWAP!",       "cyan"),
+    ("ZZZZWAP!",     "violet"),
+    ("ZZZZZWAP!",    "orchid"),
 ]
 
 
-# -------------------------------------------------------------- the phrases
-#
-# A phrase is spelled out one word per punch, so a sustained beating says
-# something instead of shouting unrelated noises. Each carries ONE fill colour
-# for all of its words - that is what makes a run of punches read as a
-# sequence rather than as several singles that happened in a row.
-#
-# Keep them short. The throttle is csh_comic_guard (12 tics), so a six-word
-# phrase is about two seconds of continuous punching and anything longer is a
-# phrase nobody ever sees the end of. PhraseArt packs its switch as p * 16 + i,
-# so 16 words is the hard ceiling.
-#
-# Slugs are ASCII; the lettering is not restricted to it - the apostrophes and
-# question marks come out of Impact like everything else.
-PHRASES = [
-    ("ohhimark",     (255, 222, 0),   ["OH", "HI", "MARK!"]),
-    ("timewarp",     (235, 120, 255), ["LET'S", "DO", "THE", "TIME",
-                                       "WARP", "AGAIN!"]),
-    ("ripandtear",   (255, 40, 40),   ["RIP", "AND", "TEAR!"]),
-    ("leaveamark",   (255, 150, 50),  ["THAT'S", "GONNA", "LEAVE",
-                                       "A MARK!"]),
-    ("howdoyou",     (90, 220, 255),  ["HOW", "DO", "YOU", "LIKE", "THAT?"]),
-    ("getoffmylawn", (255, 180, 40),  ["GET", "OFF", "MY", "LAWN!"]),
-    ("onetwothree",  (255, 90, 190),  ["ONE", "TWO", "THREE", "K.O.!"]),
-    ("knockknock",   (190, 200, 215), ["KNOCK", "KNOCK!"]),
-]
+def slug(text):
+    """Filename slug for a word: lowercase, hyphens kept as underscores.
+
+    The hyphen has to survive as SOMETHING. Z-ZWAP! and ZZWAP! are two
+    different cards, and dropping the hyphen collapses both onto `zzwap` -
+    one PNG overwriting the other and two switch cases pointing at it. The
+    duplicate check in main() is what holds that; the underscore is what
+    makes it pass.
+    """
+    out = ""
+    for ch in text.lower():
+        if ch.isalnum():
+            out += ch
+        elif ch == "-":
+            out += "_"
+    return out
+
 
 def make_word(text, fill):
     return render(text, fill, stroke=WORD_STROKE,
@@ -183,46 +264,9 @@ def write_table():
         "\t\tswitch(i)",
         "\t\t{",
     ]
-    for i, (slug, _text, _fill) in enumerate(WORDS):
+    for i, (text, _fill) in enumerate(WORDS):
         lines.append('\t\t\tcase %d: return "Graphics/comic/csh_comic_%s.png";'
-                     % (i, slug))
-    lines += [
-        "\t\t}",
-        '\t\treturn "";',
-        "\t}",
-        "",
-        "\t// ------------------------------------------------------- phrases",
-        "\t//",
-        "\t// Spelled out one word per punch. Length is asked for first, so a",
-        "\t// caller can walk a phrase without requesting art it will not use.",
-        "\tconst PHRASES = %d;" % len(PHRASES),
-        "",
-        "\tclearscope static int PhraseLen(int p)",
-        "\t{",
-        "\t\tswitch(p)",
-        "\t\t{",
-    ]
-    for i, (slug, _fill, words) in enumerate(PHRASES):
-        lines.append("\t\t\tcase %d: return %d;\t// %s"
-                     % (i, len(words), " ".join(words)))
-
-    lines += [
-        "\t\t}",
-        "\t\treturn 0;",
-        "\t}",
-        "",
-        "\t// Packed p * %d + i, so one switch covers both indices." % PHRASE_MAX,
-        "\tclearscope static String PhraseArt(int p, int i)",
-        "\t{",
-        "\t\tswitch(p * %d + i)" % PHRASE_MAX,
-        "\t\t{",
-    ]
-    for pi, (slug, _fill, words) in enumerate(PHRASES):
-        for wi in range(len(words)):
-            lines.append(
-                '\t\t\tcase %d: return "Graphics/comic/csh_ph_%s_%d.png";'
-                % (pi * PHRASE_MAX + wi, slug, wi))
-
+                     '\t// %s' % (i, slug(text), text))
     lines += [
         "\t\t}",
         '\t\treturn "";',
@@ -240,29 +284,34 @@ def write_table():
 def main():
     os.makedirs(os.path.normpath(GFX), exist_ok=True)
 
+    # Two words landing on one slug would silently ship as one word, with the
+    # loser's switch case pointing at the winner's art.
+    seen = {}
+    for text, _fill in WORDS:
+        s = slug(text)
+        if s in seen:
+            raise SystemExit("slug %r is both %r and %r"
+                             % (s, seen[s], text))
+        seen[s] = text
+
     widest = 0
-    for slug, text, fill in WORDS:
+    for text, fillname in WORDS:
+        fill = PALETTE.get(fillname)
+        if not fill:
+            raise SystemExit("%r names fill %r, which is not in PALETTE"
+                             % (text, fillname))
+
         img = make_word(text, fill)
-        save_centered(img, os.path.join(GFX, "csh_comic_%s.png" % slug))
+        save_centered(img, os.path.join(GFX, "csh_comic_%s.png" % slug(text)))
         bb = img.getbbox()
         widest = max(widest, bb[2] - bb[0])
-        print("%-26s %-12s %s" % (slug, text, bb))
-
-    for slug, fill, words in PHRASES:
-        if len(words) > PHRASE_MAX:
-            raise SystemExit("phrase %r has %d words, ceiling is %d"
-                             % (slug, len(words), PHRASE_MAX))
-        for i, text in enumerate(words):
-            img = make_word(text, fill)
-            save_centered(img,
-                          os.path.join(GFX, "csh_ph_%s_%d.png" % (slug, i)))
-        print("%-26s %s" % (slug, " ".join(words)))
+        print("%-14s %-10s %s" % (text, fillname, bb))
 
     n = write_table()
     print()
-    print("%d singles + %d phrases (%d words) written to %s"
-          % (len(WORDS), len(PHRASES),
-             sum(len(w) for _, _, w in PHRASES), os.path.normpath(GFX)))
+    print("%d words in %d colours written to %s"
+          % (len(WORDS), len(set(f for _t, f in WORDS)),
+             os.path.normpath(GFX)))
     print("widest word %dpx of a %dpx band" % (widest, 186))
     print("%d lines written to %s" % (n, os.path.normpath(ZS)))
 

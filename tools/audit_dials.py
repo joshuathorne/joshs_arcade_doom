@@ -17,6 +17,23 @@ PLAYER on purpose, which is the point - the menu cannot grow back by accident.
 Everything not in PLAYER is a design constant and lives in cvarinfo.txt, which
 is the single place to change it.
 
+A third rule, because a setting that cannot be saved does not exist either:
+
+  * every cvar in PLAYER must be ARCHIVED.
+
+That one caught `csh_replay_enabled`, declared among its tuning numbers in the
+DESIGN CONSTANTS half and so carrying their `noarchive`: a menu toggle that
+reverted to its default at every launch.
+
+WHAT `nosave` MEANS, because this script had it wrong. CVARINFO starts every
+cvar at CVAR_MOD|CVAR_ARCHIVE (d_main.cpp:1761). `nosave` only ORs in
+CVAR_CONFIG_ONLY, which keeps it out of savegames and off the wire
+(d_main.cpp:1789, c_cvars.h:75) - it is still written to the ini, in the
+ConfigOnlyVariables.Mod section (gameconfigfile.cpp:841, read back at :744).
+ONLY `noarchive` clears CVAR_ARCHIVE (d_main.cpp:1777). Treating `nosave` as
+unarchived hid all 18 of this mod's persistent tables and lifetime stats from
+the count below, and made "design constants hidden" print a negative number.
+
 Run from E:\\M.Doom:  python Addons/CUSTOM/joshs_arcade_doom/tools/audit_dials.py
 """
 import io, os, re, sys
@@ -40,9 +57,15 @@ PLAYER = {
     "csh_score_callouts", "csh_style_callouts", "csh_equip_callouts",
     "csh_callout_max", "csh_score_floaters", "csh_hitmarker_enabled",
     "csh_mark_enabled", "csh_combo_ring", "csh_elem_pips",
-    "csh_comic_enabled", "csh_comic_phrases", "csh_comic_vol",
+    "csh_comic_enabled", "csh_comic_vol",
+    # the map title card: whether it runs, where it sits, how big
+    "csh_mapcard", "csh_mapcard_scale",
     "csh_threat_panel", "csh_threat_aimed", "csh_threat_scale",
-    "csh_threat_y",
+    "csh_threat_y", "csh_threat_cancel",
+    # The crosshair cancel mark. A feature toggle and its size, which is why
+    # these two are here and the cancel's thresholds, windows and payouts are
+    # not - those live in the parry mod's CVARINFO and in the DESIGN half.
+    "csh_cancel_reticle", "csh_cancel_reticle_scale",
     "csh_elem_pipscale", "csh_sting_vol",
     # the HUD
     "csh_score_hud", "csh_score_hudpos", "csh_score_hudpanel",
@@ -79,12 +102,14 @@ def main():
 
     declared, archived = {}, set()
     for i, ln in enumerate(cvarinfo.split("\n"), 1):
-        m = re.match(r"\s*((?:server|user|nosave|noarchive|\s)+)\s*"
+        m = re.match(r"\s*((?:server|user|nosave|noarchive|cheat|latch|\s)+)\s*"
                      r"(?:bool|int|float|string|color)\s+(\w+)", ln)
         if not m:
             continue
         declared[m.group(2)] = i
-        if "nosave" not in m.group(1) and "noarchive" not in m.group(1):
+        # Archived means "written to the ini". Only `noarchive` stops that -
+        # see the header on why `nosave` does not.
+        if "noarchive" not in m.group(1):
             archived.add(m.group(2))
 
     in_menu = set(re.findall(r'"(csh_[a-z0-9_]+)"', menu)) & set(declared)
@@ -107,12 +132,24 @@ def main():
     if missing:
         fails.append(("PLAYER setting missing from the menu", missing))
 
+    # A menu entry for an unarchived cvar is a switch that forgets. The player
+    # sets it, the engine never writes it, and it is back to its default next
+    # launch with nothing to say so.
+    unsaved = sorted(in_menu - archived)
+    if unsaved:
+        fails.append(("PLAYER setting is `noarchive`, so it cannot be saved "
+                      "(drop the flag; it belongs in the PLAYER half)",
+                      unsaved))
+
     print("audit_dials - player settings vs design constants")
     print("=" * 60)
     print("  declared cvars           %4d" % len(declared))
-    print("  archived                 %4d" % len(archived))
+    print("  archived (in the ini)    %4d" % len(archived))
     print("  player settings (menu)   %4d" % len(in_menu))
-    print("  design constants hidden  %4d" % (len(archived) - len(in_menu)))
+    # Constants are what is NOT a player setting, so the hidden count comes off
+    # `declared`. It used to come off `archived`, which is not a superset of
+    # the menu, and so could go negative.
+    print("  design constants hidden  %4d" % (len(declared) - len(in_menu)))
 
     if not fails:
         print("\nOK - the menu holds exactly the player settings, nothing else.")

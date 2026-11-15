@@ -23,7 +23,7 @@ ROOT = os.path.join("Addons", "CUSTOM", "joshs_arcade_doom")
 SRC = os.path.join(ROOT, "cvarinfo.txt")
 OUT = os.path.join(ROOT, "csh_defaults.txt")
 
-DECL = re.compile(r"^\s*((?:server|user|nosave|noarchive|\s)+?)\s*"
+DECL = re.compile(r"^\s*((?:server|user|nosave|noarchive|cheat|latch|\s)+?)\s*"
                   r"(bool|int|float|string|color)\s+(\w+)\s*=\s*([^;]*);")
 
 

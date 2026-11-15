@@ -7,7 +7,7 @@ Glyphs are rendered as solid WHITE with no baked outline. That matters:
   - solid white translates cleanly through GZDoom's CR_* colour ramps, so one
     font covers every state colour, and
   - the heavy black outline is applied at draw time by the eight-direction pass
-    in CSH_TextDraw.Outlined, which keeps it *pure* black. Baking the outline
+    in PDA_TextDraw.Outlined (the pda mod), which keeps it *pure* black. Baking the outline
     into the glyphs instead would make GZDoom tint it along with the fill,
     turning black into dark brown on a gold string.
 

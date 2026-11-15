@@ -16,14 +16,13 @@
 // Reads `csh_armory`, which CSH_ScoreHandler.MergeArmory banks. That cvar is
 // `nosave`, so like every other lifetime table here it lives in the config and
 // not in savegames - see csh_classes/progress.txt for what that means.
-class CSH_ArmoryPanel ui
+class CSH_ArmoryPanel : CSH_ListPanel
 {
 	const ROW_H   = 42.0;
 	const NAME_W  = 420.0;		// the weapon-name column
 	const BAR_MIN = 220.0;		// the share bar's floor on a narrow screen
 	const BAR_GAP =  40.0;		// clear air between the bar and the count
 
-	PDA_Grid list;
 
 	private Array<String> names;
 	private Array<int> kills;
@@ -45,8 +44,8 @@ class CSH_ArmoryPanel ui
 		return p;
 	}
 
-	int Rows() const  { return names.Size(); }
-	int Total() const { return killTotal; }
+	override int Rows() const  { return names.Size(); }
+	override int Total() const { return killTotal; }
 
 	// Rebuilt when the table changes, which at the intermission means once.
 	//
@@ -55,7 +54,7 @@ class CSH_ArmoryPanel ui
 	// what is there now is the only honest test of "has this changed".
 	private String builtFrom;
 
-	void Sync()
+	override void Sync()
 	{
 		let c = CVar.FindCVar('csh_armory');
 		String now = c ? c.GetString() : "";
@@ -118,7 +117,7 @@ class CSH_ArmoryPanel ui
 
 	// ----------------------------------------------------------------- draw
 
-	void Layout(double left, double right, double top, double floorY,
+	override void Layout(double left, double right, double top, double floorY,
 				double unit)
 	{
 		u = unit;
@@ -130,14 +129,16 @@ class CSH_ArmoryPanel ui
 		list.Layout(lx, lx + lw, ly, ly + lh, u, names.Size());
 	}
 
-	void Hover(double mx, double my)
+	override void Hover(double mx, double my)
 	{
 		list.hover = list.CellAt(mx, my);
 	}
 
-	void Draw(Font f, double alpha)
+	override void Draw(Font f, double alpha)
 	{
-		PDA_Chrome.Panel(lx, ly, lw, lh, u, alpha);
+		if(!skin) return;
+
+		PDA_Chrome.Panel(lx, ly, lw, lh, u, skin, alpha);
 
 		double rowH = ROW_H * u;
 		double scl = 0.28 * u;
@@ -176,7 +177,7 @@ class CSH_ArmoryPanel ui
 
 			PDA_Text.Draw(f, names[i], nameX, ty,
 						  on ? Font.CR_WHITE : Font.CR_GRAY, scl, false,
-						  alpha, u);
+						  alpha);
 
 			// Scaled against the BIGGEST row, not against the total: against
 			// the total a board with thirty sources is thirty slivers, and the
@@ -198,7 +199,7 @@ class CSH_ArmoryPanel ui
 			String n = String.Format("%d", kills[i]);
 
 			PDA_Text.Draw(f, n, killR - f.StringWidth(n) * scl, ty,
-						  Font.CR_GOLD, scl, false, alpha, u);
+						  Font.CR_GOLD, scl, false, alpha);
 		}
 
 		DrawBar(alpha);

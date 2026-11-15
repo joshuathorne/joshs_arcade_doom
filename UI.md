@@ -11,7 +11,7 @@ Two sprite grids exist today:
 
 | | Arcade Doom | Parry mod |
 |---|---|---|
-| Class | `CSH_StatusScreen.DrawKilled` | `ParryRange_Picker : ListMenu` |
+| Class | `CSH_ResultsPage.DrawKilled` | `ParryRange_Picker : ListMenu` |
 | Design space | `DESIGN_H 1080` | `DESIGN_H 1080` |
 | Cell size | `CELL_W 142`, `CELL_H 150` | `CELL 132` |
 | Cursor + view-follows | yes | yes |
@@ -56,15 +56,32 @@ context the stack needs:
 An open menu holds the engine's `paused`, so the intermission's screen job
 stops ticking (`screenjob.zs:478`). Drawing continues; only the clock stops.
 A screen that animates under a menu must therefore **carry its own clock**:
-`Menu.Ticker()` runs regardless of pause. `CSH_StatusScreen.EffTic()` is the
-worked example.
+`Menu.Ticker()` runs regardless of pause. `CSH_ResultsPage.pageTic`, bumped in
+its own `Ticker`, is the worked example - the page is its own clock for as long
+as it owns the screen.
 
 ## Scope rules, stated once
 
-- A `Menu` is **ui scope**. It cannot read play state, cannot touch an actor,
-  and cannot call `GetDefaultByType(cls).health`.
-- Therefore **every figure a screen shows must have been captured in play scope
-  and handed across**, or read from a lump.
+- A `Menu` is **ui scope**. It cannot read play state and cannot touch an
+  actor.
+- Therefore **every figure a screen shows about THE RUN must have been captured
+  in play scope and handed across**, or read from a lump.
+- **CORRECTED 2026-11-15: a Menu CAN call `GetDefaultByType(cls)`.** This file
+  said it could not. The resolver only type-checks its argument
+  (`codegen_doom.cpp:631-670`) — there is no scope test at all, and the engine
+  calls it from its own menu item (`playerdisplay.zs:96`). A class's DEFAULTS
+  and its STATES are static data, not play state, so a screen may read them
+  freely: health, speed, flags, `SpawnState`, `SeeState`, `MissileState`.
+  `PDA_SpriteView` animates a monster in a menu on exactly that, and is
+  measured doing it.
+  - The real constraint is different and is a COMPILER one: `GetDefaultByType`
+    **refuses a String or Name variable**, erroring with the engine's own
+    comment *"this is the ugly case… For now error out"* (`:650`). Resolve the
+    Name to a `class<Actor>` first — which is the form that keeps a foreign
+    monster optional anyway.
+  - What this does NOT change: an actor's LIVE state — its position, its
+    current health, what it is doing — is still unreachable, and at an
+    intermission there is no actor left to ask.
 - The two channels are:
   - **cvars**, for per-run and lifetime data. Written by a play-scope handler,
     read by the ui. `csh_last_tally`, `csh_last_summary`, `csh_bestiary`.
@@ -74,7 +91,7 @@ worked example.
 - ZScript has **no mutable statics**, so two ui objects cannot find each other.
   Where they must share state, a `StaticEventHandler` with `ui`-qualified
   fields is the mailbox — it is used only because it outlives the level.
-  `CSH_MouseProbe` is the worked example.
+  `PDA_Input` is the worked example.
 
 ### The one thing a Menu cannot reach
 
@@ -83,15 +100,21 @@ MONSTERS / ITEMS / SECRETS / TIME / PAR come from — are **instance fields on
 `StatusScreen`** (`statscreen.zs:87-88`), populated in its `Start()`. There are
 no mutable statics in ZScript, so a Menu cannot read them, ever.
 
-This is the one place the "every screen is a menu" rule needs help. A results
-screen that wants to be a pure tab has to have those figures **handed across**
-like everything else: the `StatusScreen` copies the dozen ints it needs into
-the mailbox at `initStats`, and the tab reads them there. Until that is done,
-the `StatusScreen` has to keep drawing the figure column itself, and only the
-grid half can live in the menu.
+This is the one place the "every screen is a menu" rule needs help, and it is
+**done**: `PDA_Bridge` is the mailbox. `PDA_StatusScreen.initStats` copies the
+dozen ints across by calling `Publish`, and the page reads them there. It was a
+dozen ints that needed a contract, which is all it ever was - not a reason the
+rule is wrong.
 
-Worth knowing before planning a conversion: it is not a reason the rule is
-wrong, it is a dozen ints that need a contract.
+The same object carries the other half of the handshake, because that is the
+same kind of thing: `skip` and `revealDone` for the reveal, `dismiss` and
+`menuGone` for opening and closing. Four booleans and a dozen ints is the
+entire agreement between the screen and the page.
+
+**The screen itself belongs to the framework.** `PDA_StatusScreen` owns the
+intermission - the publish, the open, and the three ways an intermission can
+end. A consumer subclasses it, names its page and its policy, and adds
+information to it; it does not own an intermission. See `pda/README.md`.
 
 ## The row format
 
@@ -175,7 +198,7 @@ would have been the same mistake in a new shape.
 
 ## The input drains are a running total, and draining is mandatory
 
-`CSH_MouseProbe`'s counters only ever count up, and each reader subtracts what
+`PDA_Input`'s counters only ever count up, and each reader subtracts what
 it last saw. A destination that reads none of them hands the next one
 **everything that happened while it was open** — the sprite grid came back from
 a placeholder tab flung to the bottom of its list.

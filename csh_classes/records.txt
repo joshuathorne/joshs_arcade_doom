@@ -44,6 +44,18 @@ class CSH_Records
 		if(c && value > c.GetInt()) c.SetInt(value);
 	}
 
+	// The map being played, by slot alone - "MAP01".
+	//
+	// Separate from MapKey() because the KEY carries a fingerprint that makes
+	// it unique and unreadable, and a screen that wants to find the player's
+	// current map in a list of slots needs the slot. At the title screen there
+	// is no level and this is empty, which every caller already handles as
+	// "not in the list".
+	clearscope static String MapNameNow()
+	{
+		return level.MapName.MakeUpper();
+	}
+
 	// A map's identity, not just its slot.
 	//
 	// Every mapset ships a MAP01, so keying on the lump name alone shared one
@@ -100,7 +112,9 @@ class CSH_Records
 		return String.Format("%s#%04X", base, h);
 	}
 
-	private clearscope static bool IsMapDataLump(String n)
+	// Not private: CSH_MapIdent's set scan asks the same question, and the
+	// list of lump names belongs in one place.
+	clearscope static bool IsMapDataLump(String n)
 	{
 		String u = n.MakeUpper();
 
@@ -112,25 +126,23 @@ class CSH_Records
 			   u == "ENDMAP";
 	}
 
-	// The loaded mapset's fingerprint, published by map_titles.
-	//
-	// Via FindCVar, never as a global. A global for another mod's cvar resolves
-	// at compile time and would stop this mod loading without it; FindCVar just
-	// returns null and the set features switch themselves off.
+	// The loaded mapset's fingerprint, scanned once a session by
+	// CSH_MapIdent. This used to come from the standalone map_titles mod
+	// through its own cvar; the scan is ours now, so there is no mod left to
+	// be absent and no FindCVar guard to carry.
 	static String SetKeyNow()
 	{
 		if(!csh_set_records) return "";
 
-		let c = CVar.FindCVar('maptitles_setkey');
-		if(!c || c.GetInt() == 0) return "";
+		int key = CSH_MapName.SetKey();
+		if(key == 0) return "";
 
-		return String.Format("%04X", c.GetInt());
+		return String.Format("%04X", key);
 	}
 
 	static int SetMapCountNow()
 	{
-		let c = CVar.FindCVar('maptitles_mapcount');
-		return c ? c.GetInt() : 0;
+		return CSH_MapName.MapCount();
 	}
 
 	// Total of the best on every map tagged with this set, and how many have
@@ -143,7 +155,7 @@ class CSH_Records
 	{
 		if(want.Length() == 0) return 0, 0, 0, 0;
 
-		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
+		let t = OpenScores();
 
 		int cScore = t.ColOf("SCORE");
 		int cRank = t.ColOf("RANK");
@@ -202,6 +214,41 @@ class CSH_Records
 	// whole table on ";" then each entry on "=" then the value on ":", three
 	// nested formats in one function, with the row's meaning carried by field
 	// POSITION. Columns are named now.
+	// ------------------------------------------------------- the score table
+	//
+	// ONE place that knows which cvar the records live in and what shape they
+	// are. The pair was written out at seven call sites, which meant adding a
+	// column was seven edits and six chances to miss one - and a reader opened
+	// with a short header does not fail, it just cannot see the columns it did
+	// not ask for.
+	//
+	// Columns are resolved by NAME, so order here is only what a NEW table
+	// gets; a stored table keeps its own order and gains anything it lacks,
+	// empty. That is the whole migration path - see store.txt.
+	//
+	//   KEY      "MAP01#1A2B" - the map, fenced by the set fingerprint
+	//   SCORE    the best run's score, and RANK its grade
+	//   TITLE    the level's own name, for a board a human can read
+	//   SET      the mapset fingerprint, so one set can be filtered out
+	//
+	// And the ENGINE's own figures for that run, added 2026-11-15 so PROGRESS
+	// can show a map's completion rather than only its score. Read from
+	// `level` at the moment the record is banked - a play-scope writer has
+	// them directly and needs no bridge.
+	//
+	// TIME AND PAR ARE BOTH SECONDS. That is worth stating because the engine
+	// is not consistent about it: `level.partime` is seconds and `wbs.partime`
+	// is TICS (g_level.cpp:1222 multiplies by TICRATE on the way into the
+	// intermission). Anything stored here is normalised to seconds on the way
+	// IN, so no reader has to know which source it came from.
+	static CSH_Table OpenScores()
+	{
+		return CSH_Table.Open('csh_score_table',
+							  "KEY;SCORE;RANK;TITLE;SET"
+							  ";KILLS;MAXKILLS;ITEMS;MAXITEMS"
+							  ";SECRETS;MAXSECRETS;TIME;PAR");
+	}
+
 	private static int Lookup(CSH_Table t, String mapname)
 	{
 		return t.Find(t.ColOf("KEY"), mapname);
@@ -209,7 +256,7 @@ class CSH_Records
 
 	static int GetHighScore(String mapname)
 	{
-		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
+		let t = OpenScores();
 
 		int r = Lookup(t, mapname);
 		return r < 0 ? 0 : t.GetInt(r, t.ColOf("SCORE"));
@@ -217,7 +264,7 @@ class CSH_Records
 
 	static String GetHighRank(String mapname)
 	{
-		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
+		let t = OpenScores();
 
 		int r = Lookup(t, mapname);
 		return r < 0 ? "" : t.Get(r, t.ColOf("RANK"));
@@ -228,11 +275,16 @@ class CSH_Records
 	// "MAP01#1A2B" is a correct key and an unreadable one - it does not say
 	// which of 94 MAP01s it is. The title alongside it fixes that.
 	//
+	// Through CSH_MapName, so a name the mapset INHERITED from the IWAD is
+	// stored as nothing rather than as a wrong answer. This read level.LevelName
+	// raw and so filed Equinox MAP01 under "Entryway" - a lie in the one column
+	// that exists to tell two MAP01s apart. See mapident.txt.
+	//
 	// ; = : are the table's own delimiters and a level name is free text, so
 	// they have to go or the next read is corrupt.
 	static String RecordTitle()
 	{
-		String t = level.LevelName;
+		String t = CSH_MapName.Title();
 		if(t.Length() == 0) return "";
 
 		String clean = "";
@@ -249,10 +301,15 @@ class CSH_Records
 		return clean;
 	}
 
-	static void RecordHighScore(String mapname, int score, String rank,
+	// `play` so the compiler keeps it there. This class carries no scope
+	// qualifier, so its statics are data scope and a ui caller would compile
+	// cleanly - and CSH_ProgressPanel (ui) already calls SetKeyNow() legally,
+	// so the door is open. Every write in this mod is play scope today; this
+	// is what keeps the next one honest. UI reads play, never writes it.
+	play static void RecordHighScore(String mapname, int score, String rank,
 								String title, String setTag)
 	{
-		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
+		let t = OpenScores();
 
 		int cKey = t.ColOf("KEY");
 		int cScore = t.ColOf("SCORE");
@@ -274,6 +331,24 @@ class CSH_Records
 		t.Set(r, t.ColOf("RANK"), rank);
 		t.Set(r, t.ColOf("TITLE"), title);
 		t.Set(r, t.ColOf("SET"), setTag);
+
+		// The engine's own figures for this run, straight off `level`.
+		//
+		// This is play scope, so they are simply THERE - no PDA_Bridge, which
+		// exists only because a MENU cannot see a StatusScreen's fields. A
+		// writer has no such problem and should not pretend to.
+		//
+		// Stamped under the same "a worse run does not overwrite" rule as the
+		// score above, so the row describes ONE run - the best one - rather
+		// than a score from one night and a secret count from another.
+		t.SetInt(r, t.ColOf("KILLS"), level.killed_monsters);
+		t.SetInt(r, t.ColOf("MAXKILLS"), level.total_monsters);
+		t.SetInt(r, t.ColOf("ITEMS"), level.found_items);
+		t.SetInt(r, t.ColOf("MAXITEMS"), level.total_items);
+		t.SetInt(r, t.ColOf("SECRETS"), level.found_secrets);
+		t.SetInt(r, t.ColOf("MAXSECRETS"), level.total_secrets);
+		t.SetInt(r, t.ColOf("TIME"), Thinker.Tics2Seconds(level.maptime));
+		t.SetInt(r, t.ColOf("PAR"), level.partime);
 
 		Evict(t, cScore, cKey, key);
 		t.Save();
@@ -299,22 +374,13 @@ class CSH_Records
 
 		int at = t.Find(cKey, keep);
 
-		// Outside the kept window: swap it into the last surviving slot, so
+		// Outside the kept window: move it into the last surviving slot, so
 		// the trim drops the next-lowest instead of this one.
-		if(at >= cap)
-		{
-			String k = t.Get(at, cKey), sc = t.Get(at, cScore);
-			String rk = t.Get(at, t.ColOf("RANK"));
-			String ti = t.Get(at, t.ColOf("TITLE"));
-			String st = t.Get(at, t.ColOf("SET"));
-
-			int last = cap - 1;
-			t.Set(last, cKey, k);
-			t.Set(last, cScore, sc);
-			t.Set(last, t.ColOf("RANK"), rk);
-			t.Set(last, t.ColOf("TITLE"), ti);
-			t.Set(last, t.ColOf("SET"), st);
-		}
+		//
+		// CopyRow, not a column-by-column copy. This USED to name its five
+		// columns, which meant every column added after it was silently
+		// dropped from exactly one row - the one the player had just earned.
+		if(at >= cap) t.CopyRow(at, cap - 1);
 
 		t.Trim(cap);
 	}
@@ -322,7 +388,7 @@ class CSH_Records
 	// Every stored map record, printed to the console.
 	static void PrintRecords()
 	{
-		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
+		let t = OpenScores();
 
 		if(t.Rows() == 0)
 		{

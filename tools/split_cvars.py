@@ -41,7 +41,7 @@ from audit_dials import PLAYER
 ROOT = os.path.join("Addons", "CUSTOM", "joshs_arcade_doom")
 SRC = os.path.join(ROOT, "cvarinfo.txt")
 
-DECL = re.compile(r"^\s*((?:server|user|nosave|noarchive|\s)+?)\s*"
+DECL = re.compile(r"^\s*((?:server|user|nosave|noarchive|cheat|latch|\s)+?)\s*"
                   r"(bool|int|float|string|color)\s+(\w+)\s*=\s*([^;]*);")
 
 BANNER = "//  DESIGN CONSTANTS - how the mod behaves. Not player settings."

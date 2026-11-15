@@ -30,6 +30,11 @@ version "4.12"
 #include "csh_classes/comic_stings.txt"
 #include "csh_classes/comic.txt"
 #include "csh_classes/threat.txt"
+// Which map this is, whether its name is really its own, and the card
+// that says so. mapident.txt comes BEFORE records.txt: RecordTitle asks
+// it for the title it banks.
+#include "csh_classes/mapident.txt"
+#include "csh_classes/titlecard.txt"
 #include "csh_classes/records.txt"
 #include "csh_classes/report.txt"
 #include "csh_classes/score.txt"
@@ -55,6 +60,18 @@ version "4.12"
 #include "csh_classes/armory.txt"
 
 #include "csh_classes/mouse.txt"
+
+// The PDA destinations. Each one is a PDA_Tab subclass and is found by being
+// DECLARED - there is no register call and no list here to keep in step. The
+// shared base owns the sprite-grid renderer that three of them draw through.
+#include "csh_classes/tabs/base.txt"
+#include "csh_classes/tabs/panel.txt"
+#include "csh_classes/tabs/results.txt"
+#include "csh_classes/tabs/progress.txt"
+#include "csh_classes/tabs/bestiary.txt"
+#include "csh_classes/tabs/skills.txt"
+#include "csh_classes/tabs/placeholders.txt"
+
 #include "csh_classes/resultspage.txt"
 #include "csh_classes/statscreen.txt"
 

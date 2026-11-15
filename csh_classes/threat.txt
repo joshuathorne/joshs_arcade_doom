@@ -46,6 +46,25 @@ class CSH_ThreatPanel : EventHandler
 	private Array<double> rowSeen;		// maptime last refreshed, for the fade
 	private int aimed;					// monsters with you as target and LOS
 
+	// How many of those are CANCELABLE right now - winding up an attack at
+	// you that you could beat to the punch.
+	//
+	// Read from the counter system's published count rather than swept for
+	// here: that mod already decides what a cancel window is, and deciding it
+	// twice is how two numbers on one screen start disagreeing. Null without
+	// it, and the row simply never appears.
+	private int cancelable;
+	private CVar cancelReady;
+	private bool cancelResolved;
+
+	// Is the thing under the crosshair cancelable? 0 no / 1 yes / 2 yes, and a
+	// hit right now scores PERFECT. Published every tic by the counter system,
+	// which traces the player's aim and reads its own verdict off the monster -
+	// so this cannot disagree with what a hit would actually do.
+	private int aimVerdict;
+	private CVar aimCvar;
+	private bool aimResolved;
+
 	// Which projectile classes actually deal damage.
 	//
 	// csh_projectiles.txt is the parry mod's generated list - 86 classes
@@ -159,6 +178,19 @@ class CSH_ThreatPanel : EventHandler
 
 	override void WorldTick()
 	{
+		// BEFORE both gates, and on every tic. The reticle is the one thing
+		// here the player is looking straight at, so it cannot ride the slow
+		// clock the sweep uses - at csh_threat_rate it visibly lags the aim -
+		// and it is not part of the panel, so csh_threat_panel must not
+		// switch it off. One cvar read per tic, no sweep.
+		if(!aimResolved)
+		{
+			aimResolved = true;
+			aimCvar = CVar.FindCVar('csh_cancel_aim');
+		}
+
+		aimVerdict = aimCvar ? clamp(aimCvar.GetInt(), 0, 2) : 0;
+
 		if(!csh_threat_panel) return;
 
 		// Scanned on a slow clock. Every tic is wasted work for a readout
@@ -177,6 +209,16 @@ class CSH_ThreatPanel : EventHandler
 		rowTics.Clear();
 		rowSeen.Clear();
 		aimed = 0;
+
+		// Resolved once: a cvar is registered at load and never appears later,
+		// so the lookup can only ever return the same pointer.
+		if(!cancelResolved)
+		{
+			cancelResolved = true;
+			cancelReady = CVar.FindCVar('csh_cancel_ready');
+		}
+
+		cancelable = cancelReady ? max(0, cancelReady.GetInt()) : 0;
 
 		double far = max(64.0, csh_threat_range);
 		int cap = clamp(csh_threat_rows, 1, 8);
@@ -304,10 +346,45 @@ class CSH_ThreatPanel : EventHandler
 		return Color(120, 210, 255);
 	}
 
+	// Brackets closing on the crosshair while what you are aiming at can be
+	// cancelled. Four marks, no art, and nothing that moves or counts down.
+	//
+	// Drawn in HUD space and converted like every other element here, so it
+	// sits on the crosshair at any resolution or aspect without a fudge.
+	ui void DrawReticle()
+	{
+		if(!csh_cancel_reticle || aimVerdict <= 0) return;
+
+		double sc = clamp(csh_cancel_reticle_scale, 0.4, 3.0);
+		double cx = HUD_W * 0.5, cy = HUD_H * 0.5;
+
+		// PERFECT is gold, an ordinary cancel is the same green as the panel
+		// row, so the two readouts are visibly one feature.
+		Color col = (aimVerdict >= 2) ? Color(255, 208, 96)
+									  : Color(120, 230, 150);
+
+		// Nearer the centre on PERFECT: the only thing that moves, it moves
+		// ONCE, and it is a change of state rather than a progress bar.
+		double gap = ((aimVerdict >= 2) ? 13.0 : 19.0) * sc;
+		double len = 9.0 * sc, th = 2.0 * sc;
+		double a = (aimVerdict >= 2) ? 0.95 : 0.75;
+
+		// Left and right arms, then top and bottom.
+		Bar((cx - gap - len, cy - th * 0.5), (len, th), col, a);
+		Bar((cx + gap,       cy - th * 0.5), (len, th), col, a);
+		Bar((cx - th * 0.5, cy - gap - len), (th, len), col, a);
+		Bar((cx - th * 0.5, cy + gap),       (th, len), col, a);
+	}
+
 	override void RenderOverlay(RenderEvent e)
 	{
-		if(!csh_threat_panel) return;
 		if(automapactive) return;
+
+		// Before the panel's own gate: the reticle is its own feature with its
+		// own cvar, and turning the panel off must not take it with it.
+		DrawReticle();
+
+		if(!csh_threat_panel) return;
 
 		Font fnt = CSH_Art.Arcade();
 		if(!fnt) return;
@@ -343,12 +420,40 @@ class CSH_ThreatPanel : EventHandler
 								  Font.CR_UNTRANSLATED, 1.0, 0.55 * sc, 2);
 		}
 
+		// The cancel row goes ABOVE the aimed bar, because it is the one the
+		// player acts on: "N aimed at you" is a danger level, "N cancelable"
+		// is an invitation, and the invitation should not be the afterthought.
+		//
+		// A number and a pip row rather than a bar. The aimed bar is a
+		// magnitude out of ~32; this is a small integer - measured 3-6 at a
+		// time - and at that size a bar is unreadable where counting four
+		// marks is instant.
+		double ry = y + n * rowH + 10.0 * sc;
+
+		if(csh_threat_cancel && cancelable > 0)
+		{
+			int pips = min(cancelable, 8);
+			double pw = 9.0 * sc, pg = 4.0 * sc;
+			double tot = pips * pw + (pips - 1) * pg;
+
+			for(int i = 0; i < pips; i++)
+				Bar((cx - tot * 0.5 + i * (pw + pg), ry),
+					(pw, 7.0 * sc), Color(120, 230, 150), 0.92);
+
+			PDA_TextDraw.Outlined(fnt,
+								  String.Format("%d CANCELABLE", cancelable),
+								  ToReal((cx, ry + 12.0 * sc)), canvas,
+								  Font.CR_GREEN, 0.9, 0.38 * sc, 2);
+
+			ry += 30.0 * sc;
+		}
+
 		if(!csh_threat_aimed || aimed <= 0) return;
 
 		// One magnitude, not a list. Measured 17-26 monsters aimed at you in a
 		// 133-monster fight: far too many to name, and the only quantity here
 		// big enough to want a bar instead of a number.
-		double by = y + n * rowH + 10.0 * sc;
+		double by = ry;
 		double bw2 = 220.0 * sc;
 		double frac2 = clamp(aimed / 32.0, 0.0, 1.0);
 

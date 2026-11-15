@@ -335,6 +335,15 @@ class CSH_ScoreHandler : EventHandler
 	Array<int> tallyCount;
 	Array<String> tallySprite;
 
+	// The CLASS, not the display tag. tallyName is what a player reads - a
+	// tag, shared by whole families in PB and the GK packs - and a tag cannot
+	// be resolved back to a class. This can: the PDA's bestiary card turns it
+	// into a `class<Actor>` at runtime and animates the thing's own states
+	// (PDA_SpriteView). Stored as a Name's string, never cast here - a cast to
+	// a literal would bind at compile time and make every monster pack a hard
+	// dependency.
+	Array<String> tallyClass;
+
 	// ------------------------------------------------- per-species profile
 	// What the results card shows about a species, rolled up as its members
 	// die. All of it is knowable only while a monster still exists, which is
@@ -401,7 +410,6 @@ class CSH_ScoreHandler : EventHandler
 	String	resTitle;
 	String	resBody;		// one "LABEL	VALUE" per line, split by the HUD
 	int		resTimer;
-	bool	resRecord;
 	int		mapHighScore;	// best run on this map including the one in progress
 	String	mapHighRank;	// and the grade it earned
 
@@ -441,23 +449,12 @@ class CSH_ScoreHandler : EventHandler
 	int		tauntTic[MAXPLAYERS];
 	int		dashTic[MAXPLAYERS];
 
-	// ------------------------------------------------- comic-word phrases
-	// A phrase is spelled out one word per punch, so these track where each
-	// player is in one. Lives here because this is where per-player state
-	// lives; the picking is in CSH_Comic.
-	//
-	// comicLeft is WORDS REMAINING, not a step index, and 0 means "no phrase
-	// running" - which is why there is no initialiser for it anywhere. A step
-	// index would have made 0 both "the first word" and "nothing", and this
-	// mod has been bitten by exactly that before (see AttachToOwner on
-	// csh_Brain, where a finisher enum starting at 0 pre-marked every monster
-	// in the game).
-	int		comicPhrase[MAXPLAYERS];
-	int		comicLeft[MAXPLAYERS];
-	int		comicTic[MAXPLAYERS];
-
+	// ------------------------------------------------- comic-word stings
 	// Which sting played last, ONE-BASED so 0 is "nothing yet" and the first
-	// pick of a session is unconstrained. Same reasoning as comicLeft above.
+	// pick of a session is unconstrained. A zero-based index would have made 0
+	// both "the first sting" and "nothing", and this mod has been bitten by
+	// exactly that before (see AttachToOwner on csh_Brain, where a finisher
+	// enum starting at 0 pre-marked every monster in the game).
 	int		comicSting[MAXPLAYERS];
 
 	// The next sting for this player, never the one it just played.
@@ -490,46 +487,6 @@ class CSH_ScoreHandler : EventHandler
 		return CSH_ComicStings.At(weight, pick);
 	}
 
-	// The next comic word for this player, and whether a phrase is carrying
-	// it. Advances the phrase as a side effect, so it is called once per word.
-	//
-	// Returns "" when there is no phrase to continue and none started, which
-	// leaves the caller to pick a single.
-	String NextPhraseArt(int pnum)
-	{
-		if(pnum < 0 || pnum >= MAXPLAYERS) return "";
-		if(!csh_comic_phrases || CSH_ComicWords.PHRASES <= 0) return "";
-
-		int now = level.maptime;
-		int window = max(1, csh_comic_phrasewindow);
-
-		// Abandoned if the beating stopped. The `now < comicTic` half is the
-		// map change: maptime restarts at 0, so a phrase carried across one
-		// would otherwise look like it was continued a moment ago.
-		if(comicLeft[pnum] > 0 &&
-		   (now < comicTic[pnum] || now - comicTic[pnum] > window))
-			comicLeft[pnum] = 0;
-
-		if(comicLeft[pnum] <= 0)
-		{
-			if(random[CSHComic](1, 100) > clamp(csh_comic_phrasechance, 0, 100))
-				return "";
-
-			comicPhrase[pnum] = random[CSHComic](0, CSH_ComicWords.PHRASES - 1);
-			comicLeft[pnum] = CSH_ComicWords.PhraseLen(comicPhrase[pnum]);
-
-			if(comicLeft[pnum] <= 0) return "";
-		}
-
-		int p = comicPhrase[pnum];
-		int step = CSH_ComicWords.PhraseLen(p) - comicLeft[pnum];
-
-		comicLeft[pnum]--;
-		comicTic[pnum] = now;
-
-		return CSH_ComicWords.PhraseArt(p, step);
-	}
-
 	// The best grade reached anywhere in the loaded set, and the sum of every
 	// recorded grade in it, for the campaign line.
 	int		setBest;
@@ -558,6 +515,7 @@ class CSH_ScoreHandler : EventHandler
 	// guarded, so the payout quietly does not happen.
 	class<Inventory>	gkFlameCool;
 	class<Inventory>	gkIceCool;
+	class<Inventory>	gkCrucible;
 
 	// Project Brutality's bullet projectile base.
 	//
@@ -635,6 +593,20 @@ class CSH_ScoreHandler : EventHandler
 		// few over is the whole trick and GK keeps its own bookkeeping.
 		gkFlameCool = FindOptionalInv('CoolFlameBelch');
 		gkIceCool = FindOptionalInv('CoolIceBomb');
+
+		// The Crucible's charge, which is a plain Inventory counter with
+		// MaxAmount 3 that its world pickup grants one of (Crucible.txt:3,
+		// :26). So handing one over IS the reward, and GK's own cap stops it
+		// overflowing - no bookkeeping on this side.
+		//
+		// Deliberately the AGGRESSION resource of the three. A cancel costs
+		// the player distance: the melee routes mean closing on something that
+		// is about to hit you, and the groin route means aiming low instead of
+		// at the head. Paying that back in energy for a weapon used at arm's
+		// length closes the loop. A grenade would have paid a close-range risk
+		// with a ranged tool, which pays you to get near so you can fight from
+		// far - backwards.
+		gkCrucible = FindOptionalInv('CrucibleEnergy');
 
 		btController = FindOptionalActor('PostTickDummyController');
 		pbProjectile = FindOptionalActor('PB_Projectile');
@@ -2086,6 +2058,18 @@ class CSH_ScoreHandler : EventHandler
 				mo.GiveInventory(gkIceCool, secs);
 		}
 
+		// ---------------------------------------------------- crucible energy
+		// PERFECT only, and that is the whole point of putting it here: a
+		// perfect cancel is the one event in this mod that cannot happen by
+		// accident, so it is the only one worth paying a consumable for.
+		//
+		// A charge is PERSISTENT and SPATIAL feedback as much as it is a
+		// reward - it is still in the player's inventory seconds later, and
+		// they spend it deliberately - which teaches what a popup cannot. That
+		// is why the reward is a resource rather than another number.
+		if(perfect && gkCrucible && csh_cancel_crucible > 0)
+			mo.GiveInventory(gkCrucible, csh_cancel_crucible);
+
 		// ------------------------------------------------------ slow motion
 		if(!SlowMoAvailable()) return;
 
@@ -2802,6 +2786,7 @@ class CSH_ScoreHandler : EventHandler
 		tallyName.Clear();
 		tallyCount.Clear();
 		tallySprite.Clear();
+		tallyClass.Clear();
 		tallyHealth.Clear();
 		tallyTook.Clear();
 		tallyResist.Clear();
@@ -2838,7 +2823,6 @@ class CSH_ScoreHandler : EventHandler
 		{
 			tauntTic[i] = 0;
 			dashTic[i] = 0;
-			comicLeft[i] = 0;
 		}
 
 		setKey = CSH_Records.SetKeyNow();
@@ -3236,6 +3220,7 @@ class CSH_ScoreHandler : EventHandler
 		tallyName.Push(n);
 		tallyCount.Push(1);
 		tallySprite.Push(TallyArtFor(mo, brain));
+		tallyClass.Push(String.Format("%s", mo.GetClassName()));
 		tallyTook.Push(took);
 
 		// Spawn health, not current: by now this one is at or below zero.
@@ -3296,7 +3281,7 @@ class CSH_ScoreHandler : EventHandler
 		if(csh_tally_page == 0 || tallyName.Size() == 0) return;
 
 		let t = CSH_Table.Open('csh_bestiary',
-							   "SPRITE;NAME;KILLS;HP;TOOK;RESIST");
+							   "SPRITE;NAME;KILLS;HP;TOOK;RESIST;CLASS");
 
 		int cSprite = t.ColOf("SPRITE");
 		int cName = t.ColOf("NAME");
@@ -3304,6 +3289,7 @@ class CSH_ScoreHandler : EventHandler
 		int cHP = t.ColOf("HP");
 		int cTook = t.ColOf("TOOK");
 		int cRes = t.ColOf("RESIST");
+		int cClass = t.ColOf("CLASS");
 
 		// A species first seen since the last merge has nothing banked yet, so
 		// its whole count is the delta.
@@ -3333,6 +3319,12 @@ class CSH_ScoreHandler : EventHandler
 			// sprite at all (a PB spawner, a TNT1A0 frame).
 			if(t.Get(r, cSprite).Length() == 0)
 				t.Set(r, cSprite, tallySprite[i]);
+
+			// The class, for the PDA's animated card. Filled when missing for
+			// the same reason the sprite is: a row banked before this column
+			// existed simply gains it on the next kill of that species.
+			if(t.Get(r, cClass).Length() == 0 && i < tallyClass.Size())
+				t.Set(r, cClass, tallyClass[i]);
 
 			if(t.GetInt(r, cHP) <= 0) t.SetInt(r, cHP, tallyHealth[i]);
 
@@ -3399,7 +3391,7 @@ class CSH_ScoreHandler : EventHandler
 		c.SetString("");
 
 		let t = CSH_Table.Open('csh_last_tally',
-							   "SPRITE;NAME;KILLS;HP;TOOK;RESIST");
+							   "SPRITE;NAME;KILLS;HP;TOOK;RESIST;CLASS");
 
 		int cSprite = t.ColOf("SPRITE");
 		int cName = t.ColOf("NAME");
@@ -3407,6 +3399,7 @@ class CSH_ScoreHandler : EventHandler
 		int cHP = t.ColOf("HP");
 		int cTook = t.ColOf("TOOK");
 		int cRes = t.ColOf("RESIST");
+		int cClass = t.ColOf("CLASS");
 
 		for(int i = 0; i < tallyName.Size(); i++)
 		{
@@ -3416,6 +3409,7 @@ class CSH_ScoreHandler : EventHandler
 
 			t.Set(r, cSprite, tallySprite[i]);
 			t.Set(r, cName, tallyName[i]);
+			if(i < tallyClass.Size()) t.Set(r, cClass, tallyClass[i]);
 			t.SetInt(r, cKills, tallyCount[i]);
 			t.SetInt(r, cHP, tallyHealth[i]);
 			t.SetInt(r, cTook, tallyTook[i]);
@@ -3612,6 +3606,14 @@ class CSH_ScoreHandler : EventHandler
 								  level.MapName, sc.score, int(EffectivePar()),
 								  GradeFor(pnum),
 								  sc.kills, sc.headshots, sc.specials,
+								  // Field 9. No screen reads it any more - NEW
+								  // RECORD was removed because a profile that
+								  // is improving sets one every run, so it
+								  // stopped meaning anything. The field stays
+								  // because this format is POSITIONAL and
+								  // dropping it would shift fields 10-27 and
+								  // every index that reads them. One more
+								  // argument for named columns here.
 								  sc.bestCombo, sc.gkBest, recordBeaten ? 1 : 0,
 								  setKey.Length() > 0 ? setKey : "-",
 								  setTotal, setScored, setMapCount,
@@ -3642,7 +3644,6 @@ class CSH_ScoreHandler : EventHandler
 		if(!sc) return;
 
 		resTitle = level.MapName .. " SO FAR";
-		resRecord = recordBeaten;
 
 		String b = "";
 		b = b .. ResultLine("SCORE", String.Format("%d", sc.score));
@@ -3756,9 +3757,18 @@ class CSH_ScoreHandler : EventHandler
 
 	// Lifetime technique counts, positional in CSH_ShotStates.TierAt order.
 	//
-	// Append-only, like every archived string this mod writes: a saved value
-	// from before a tier existed is simply short, and the missing entries read
-	// as zero rather than as corruption.
+	// Append-only: a saved value from before a tier existed is simply short,
+	// and the missing entries read as zero rather than as corruption.
+	//
+	// REORDERING is the case append-only does not cover, and the format field
+	// is what covers it. "1:12:0:3:..." - the leading SKILLS_FORMAT, then one
+	// count per tier. A stored string whose version is not the current one is
+	// discarded rather than read against the wrong order, which is exactly
+	// what CSH_Table.FORMAT does for every other table here. The old
+	// unversioned string starts with a count, which is not SKILLS_FORMAT
+	// unless it happens to be 1 - so it is read as absent, and a profile loses
+	// its skill counts once. That is the right way round: the alternative is
+	// attributing one technique's lifetime total to another, forever.
 	private void MergeSkills(CSH_PlayerScore sc)
 	{
 		if(!sc) return;
@@ -3766,10 +3776,20 @@ class CSH_ScoreHandler : EventHandler
 		let c = CVar.FindCVar('csh_skills');
 		if(!c) return;
 
-		Array<String> have;
-		c.GetString().Split(have, ":");
+		Array<String> stored;
+		c.GetString().Split(stored, ":");
 
-		String packed = "";
+		// Drop the version field, so `have` is positional from 0 again. An
+		// unrecognised version leaves it empty and every tier starts at zero.
+		Array<String> have;
+
+		if(stored.Size() >= 2 &&
+		   stored[0].ToInt() == CSH_ShotStates.SKILLS_FORMAT)
+		{
+			for(int i = 1; i < stored.Size(); i++) have.Push(stored[i]);
+		}
+
+		String packed = String.Format("%d", CSH_ShotStates.SKILLS_FORMAT);
 		bool any = false;
 
 		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++)
@@ -3781,8 +3801,7 @@ class CSH_ScoreHandler : EventHandler
 
 			int total = max(0, was + max(0, add));
 
-			if(i > 0) packed = packed .. ":";
-			packed = packed .. total;
+			packed = packed .. ":" .. total;
 
 			if(total > 0) any = true;
 		}
@@ -3833,7 +3852,7 @@ class CSH_ScoreHandler : EventHandler
 		t.SetInt(r, t.ColOf("TIME"), Thinker.Tics2Seconds(level.maptime));
 		t.Set(r, t.ColOf("SET"), setKey);
 
-		// The wall clock, bridged from ui scope by CSH_MouseProbe because
+		// The wall clock, bridged from ui scope by PDA_Input because
 		// SystemTime.Now() cannot be called from here (base.zs:778). Zero on a
 		// session where no ui tick has run yet, which reads as "undated"
 		// rather than as a wrong date.

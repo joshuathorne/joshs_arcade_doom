@@ -1,0 +1,238 @@
+// ============================================================================
+//  CSH_TabBestiary - everything ever killed
+// ============================================================================
+//
+// The lifetime roster: one cell per species, by its own front-facing sprite,
+// with a count under each and a card describing whichever is selected. The
+// figure column beside it is the lifetime totals.
+//
+// It draws through CSH_Tab's cell renderer, which THIS MAP and SKILLS also
+// use, because all three carry the same row format. That is the whole point of
+// the format - see UI.md - and it is why this tab is three dozen lines rather
+// than three hundred.
+//
+// ---------------------------------------------------------------------------
+// WHERE THE DATA COMES FROM
+//
+// `csh_bestiary`, through CSH_Table, the same way MergeBestiary writes it - so
+// the reader cannot drift from the writer. `PackRows()` hands back the shared
+// row format without the version or the header, which is exactly what the
+// renderer wants and means the renderer stays unaware that tables exist
+// (csh_classes/store.txt).
+//
+// Available in EVERY context. A lifetime roster is not about the map you just
+// finished, so it is as valid from the main menu as it is at an intermission -
+// which is the whole reason PDA_Tab has Contexts() at all.
+class CSH_TabBestiary : CSH_Tab
+{
+	override String Label() { return "BESTIARY"; }
+	override String Icon() { return "Graphics/cshicon/csh_tab_bestiary.png"; }
+	override int Order() { return 30; }
+	override int Contexts() { return PDA_Page.CTX_ALL; }
+
+	// The roster, in the shared row format.
+	private String Rows() const
+	{
+		return CSH_Table.Open('csh_bestiary',
+							  "SPRITE;NAME;KILLS;HP;TOOK;RESIST;CLASS").PackRows();
+	}
+
+	override void Draw(Font f, double left, double right, double top, double u)
+	{
+		if(!page) return;
+
+		// Totals in one pass, because the roster is the only source for them -
+		// nothing banks a lifetime damage figure anywhere else.
+		//
+		// Read through CSH_Table, the same way MergeBestiary writes it, so the
+		// reader cannot drift from the writer. Columns resolved once: a column
+		// lookup is a string compare per column, and doing it per cell access
+		// is the one way to make a large table slow.
+		let t = CSH_Table.Open('csh_bestiary',
+							   "SPRITE;NAME;KILLS;HP;TOOK;RESIST;CLASS");
+
+		int cName = t.ColOf("NAME");
+		int cKills = t.ColOf("KILLS");
+		int cHP = t.ColOf("HP");
+		int cTook = t.ColOf("TOOK");
+
+		int species = 0, killed = 0, took = 0;
+		int toughHP = 0, topKills = 0;
+		String toughest = "", mostKilled = "";
+
+		for(int i = 0; i < t.Rows(); i++)
+		{
+			int n = t.GetInt(i, cKills);
+
+			species++;
+			killed += n;
+			took += t.GetInt(i, cTook);
+
+			if(t.GetInt(i, cHP) > toughHP)
+			{
+				toughHP = t.GetInt(i, cHP);
+				toughest = t.Get(i, cName);
+			}
+
+			if(n > topKills)
+			{
+				topKills = n;
+				mostKilled = t.Get(i, cName);
+			}
+		}
+
+		double H = Screen.GetHeight();
+		double cx = page.cx;
+		double y = top;
+
+		// Built and empty is a different state from not built.
+		if(species == 0)
+		{
+			DrawEmpty(f, left, right, y + 40 * u, u, "NO SPECIES ARCHIVED YET");
+			return;
+		}
+
+		// ----------------------------------------------------------- heading
+		// The same shape as every other destination's heading - label, figure,
+		// sub-line - because it is the same device showing a different page,
+		// and a second layout would read as a second program.
+		double p = page.Reveal(PDA_Page.ROW_STEP);
+
+		page.PText(f, "BESTIARY", cx, y, Font.CR_GRAY, 0.44 * u, true,
+				   page.LabelAlpha(p));
+		y += f.GetHeight() * 0.44 * u + 10 * u;
+
+		// KILLS is the headline, not the lifetime score.
+		//
+		// The score has a headline already - it is the big number on THIS MAP
+		// - and repeating it here would make the two destinations look like
+		// the same screen twice. Kills is also the figure this roster can
+		// always state, because it is SUMMED FROM THE ROSTER: a lifetime
+		// counter can read zero on a config that has never banked one, and a
+		// headline reading 0 over a full grid of monsters is worse than no
+		// headline.
+		p = page.Reveal(PDA_Page.ROW_STEP * 3);
+
+		page.PText(f, page.Count(killed, p), cx, y, Font.CR_GOLD, 1.15 * u,
+				   true, page.LabelAlpha(p));
+		y += f.GetHeight() * 1.15 * u + 6 * u;
+
+		p = page.Reveal(PDA_Page.ROW_STEP);
+
+		page.PText(f, "LIFETIME KILLS   " .. page.Count(species, p)
+					  .. " SPECIES",
+				   cx, y, Font.CR_WHITE, 0.40 * u, true, page.LabelAlpha(p));
+		y += f.GetHeight() * 0.40 * u + 8 * u;
+
+		y += 16 * u;
+
+		Screen.Dim(Sk().divider, 0.5,
+				   int(left), int(y), int(right - left), max(1, int(2 * u)));
+		y += 20 * u;
+
+		// ------------------------------------------------------- the figures
+		if(leftFit <= 0) leftFit = 1.0;
+
+		double rowScl = 0.34 * u * leftFit;
+		double lh = (f.GetHeight() * rowScl + 7 * u) * leftFit;
+		double colSplit = cx - 40 * u;
+		double ly = y;
+
+		// Rewound before the grid, so the two columns arrive together instead
+		// of the grid waiting out the whole list.
+		int colStart = page.revealAt;
+
+		// Every one of these is gated on having some: a row reading 0 tells
+		// the player nothing except that a counter exists, and they are all
+		// legitimately zero on a profile that has never banked a run.
+		int score = LifeInt('csh_score_lifetime');
+		if(score > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "SCORE",
+					 page.Count(score, p), Font.CR_GOLD, p);
+		}
+
+		int heads = LifeInt('csh_stat_headshots');
+		if(heads > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "HEADSHOTS",
+					 page.Count(heads, p), Font.CR_WHITE, p);
+		}
+
+		int chain = LifeInt('csh_stat_bestcombo');
+		if(chain > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "BEST CHAIN",
+					 "X" .. page.Count(chain, p), Font.CR_GOLD, p);
+		}
+
+		int scoped = LifeInt('csh_stat_scoped');
+		if(scoped > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "SCOPED",
+					 page.Count(scoped, p), Font.CR_ICE, p);
+		}
+
+		int sighted = LifeInt('csh_stat_sighted');
+		if(sighted > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "SIGHTED",
+					 page.Count(sighted, p), Font.CR_ICE, p);
+		}
+
+		// Damage, not score: the roster carries what each species soaked, and
+		// summing it is the one figure this screen can state that no counter
+		// anywhere else banks.
+		if(took > 0)
+		{
+			ly += lh * 0.3;
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "DAMAGE DEALT",
+					 page.Count(took, p), Font.CR_SAPPHIRE, p);
+		}
+
+		// The two superlatives. Names, not numbers, so they say something the
+		// grid beside them does not already show at a glance.
+		if(mostKilled.Length() > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "MOST KILLED",
+					 mostKilled .. "  X" .. page.Count(topKills, p),
+					 Font.CR_WHITE, p);
+		}
+
+		if(toughest.Length() > 0)
+		{
+			p = page.Reveal(PDA_Page.ROW_STEP);
+			ly = Fig(f, left, colSplit, ly, lh, rowScl, "TOUGHEST",
+					 toughest .. "  " .. page.Count(toughHP, p) .. " HP",
+					 Font.CR_BRICK, p);
+		}
+
+		// What the column cost, against the footer it must clear. Per
+		// destination, so a tall column here no longer squeezes another
+		// destination's.
+		double floorY = H - 186 * u;
+
+		if(ly > floorY && y < floorY)
+			leftFit = min(leftFit, (floorY - y) / max(1.0, ly - y));
+
+		// -------------------------------------------------------- the roster
+		int colEnd = page.revealAt;
+		page.revealAt = colStart;
+
+		// Species, not kills, in the heading. The roster's point is how much
+		// of the bestiary you have met, and a kill total there would be a
+		// bigger version of the number already in the left column.
+		DrawRoster(f, cx + 40 * u, right, y, u,
+				   "BESTIARY  " .. page.Count(species, p) .. " SPECIES",
+				   Rows());
+
+		page.revealAt = max(page.revealAt, colEnd);
+	}
+}

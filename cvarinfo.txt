@@ -121,12 +121,33 @@ server bool		csh_threat_panel		= true;
 server bool		csh_threat_aimed		= true;
 server float		csh_threat_scale		= 1.0;
 server int		csh_threat_y			= 0;
+// The "N CANCELABLE" row, fed by the counter system's csh_cancel_ready.
+//
+// A COUNT, and that is the only shape of cancel readout that works. Five
+// per-monster telegraphs were built in the parry mod and all five were
+// deleted: a cue attached to one monster in a crowd is either about the wrong
+// monster or about thirty at once. A count inverts that - it gets MORE useful
+// as the room fills, which is where a cue got less - and it answers the
+// question the player actually has, which is "is now the moment to go in".
+server bool		csh_threat_cancel		= true;
+
+// ------------------------------------------------------- the crosshair tell
+// Brackets at the crosshair when the thing under it can be cancelled right
+// now. Gold when a hit would score PERFECT.
+//
+// THE ONE PLACE A PER-MONSTER TELL IS LEGITIMATE, and the reason is scope. The
+// parry mod deleted five of them for the same failure - a cue on a monster in
+// a crowd is about the wrong monster, or about thirty at once. The crosshair
+// inverts it: there is exactly ONE, the player chose its subject by aiming,
+// and it cannot clutter at any crowd size.
+//
+// BINARY: present or absent. Three timing indicators were deleted in that mod
+// for showing progress through a window, and drawing a fourth on the reticle
+// would make it no truer.
+server bool		csh_cancel_reticle		= true;
+server float		csh_cancel_reticle_scale = 1.0;
 
 server bool		csh_comic_enabled		= true;
-// Chain the words into phrases. Instead of a different noise every punch, a
-// sustained beating sometimes spells something out one word per hit - OH, HI,
-// MARK - and goes back to singles when it runs out or you stop punching.
-server bool		csh_comic_phrases		= true;
 // How loud the comic sting is, multiplying csh_sting_vol.
 //
 // Its own knob, and above 1.0 by default, because this is the only sting that
@@ -278,13 +299,13 @@ server bool		csh_hitmarker_enabled	= true;
 // Written from ZScript via CVar.FindCVar - CVARINFO cvars carry CVAR_MOD, which
 // is what lets a mod write them outside of menu code, and CVAR_ARCHIVE, which
 // is what makes them survive a restart.
-nosave int		csh_score_lifetime		= 0;
-nosave int		csh_stat_kills			= 0;
-nosave int		csh_stat_headshots		= 0;
-nosave int		csh_stat_bestcombo		= 0;
-nosave int		csh_stat_scoped			= 0;
-nosave int		csh_stat_sighted		= 0;
-nosave string	csh_score_table			= "";
+nosave cheat int	csh_score_lifetime		= 0;
+nosave cheat int	csh_stat_kills			= 0;
+nosave cheat int	csh_stat_headshots		= 0;
+nosave cheat int	csh_stat_bestcombo		= 0;
+nosave cheat int	csh_stat_scoped			= 0;
+nosave cheat int	csh_stat_sighted		= 0;
+nosave cheat string	csh_score_table			= "";
 // Every species this player has ever killed, merged at the end of each map as
 // "NAME;count;SPRITE" rows joined by "|". The lifetime half of the results
 // grid: the tally shows one map, this shows the whole campaign.
@@ -293,7 +314,7 @@ nosave string	csh_score_table			= "";
 // distinct identities (keyed on the default tag, the same key the tally uses),
 // which packs to about 8,500 characters with art. The backstop in
 // MergeBestiary is set well above that and should never fire.
-nosave string	csh_bestiary			= "";
+nosave cheat string	csh_bestiary			= "";
 // Lifetime technique counters, for the PDA's SKILLS tab. One count per shot
 // state, in CSH_ShotStates.TierAt order, joined by ":".
 //
@@ -301,24 +322,28 @@ nosave string	csh_bestiary			= "";
 // canonical list and a name would be a second copy of it. Append-only: a
 // reader checks Size() and a string written before a tier was added is simply
 // short, which reads as zero.
-nosave string	csh_skills				= "";
+//
+// "<CSH_ShotStates.SKILLS_FORMAT>:count:count:..." - the version guards the
+// one thing append-only cannot, which is the tier order being REORDERED
+// underneath a stored string. See the note above CSH_ShotStates.TierAt.
+nosave cheat string	csh_skills				= "";
 // Lifetime kills per damage source, for the PDA's ARMORY tab, in the shared
 // row format with an empty sprite field: ";NAME;count" joined by "|".
 //
 // Shared format on purpose - see UI.md. It costs a leading semicolon and buys
 // the option of drawing this through the same cell renderer the roster uses
 // the day weapon art exists to put in it.
-nosave string	csh_armory				= "";
+nosave cheat string	csh_armory				= "";
 
 // Per-run history: one row per completed map. See CSH_ScoreHandler.MergeRuns.
-nosave string	csh_runs				= "";
+nosave cheat string	csh_runs				= "";
 // Rows kept. 500 at ~60 characters is about 30 KB of config - a real figure,
 // unlike the character caps this replaced. Measured headroom is far above it:
 // one cvar round-tripped 1.4 MB and a 10,000-row table parses in about a
 // millisecond (csh_classes/store.txt). This is a politeness limit, not a
 // technical one.
 server noarchive int	csh_runs_max = 500;
-// Wall-clock epoch, republished once a second by CSH_MouseProbe.
+// Wall-clock epoch, republished once a second by CSH_Clock.
 //
 // SystemTime.Now() is declared `native static ui int` (base.zs:778), so PLAY
 // SCOPE CANNOT CALL IT - and the run history is written from play scope at map
@@ -330,6 +355,20 @@ server int		csh_record_autosave		= 20;
 // mapset ships a MAP01, so without this one record is shared by every MAP01
 // in the library and a BEST appears on maps that have never been played.
 server bool		csh_records_permapset	= true;
+// ----------------------------------------------------- map title card
+// The map's number and name for a few seconds when a level starts.
+//   0 off  1 top  2 bottom
+server int		csh_mapcard				= 1;
+server float	csh_mapcard_scale		= 1.0;
+// The map's OWN name, or empty when it inherited the IWAD's - which 9.4% of
+// the library's maps do. Settled once per load by CSH_MapIdent, because both
+// the card (ui) and the record it banks (play) need the same answer.
+nosave noarchive string	csh_map_title = "";
+// The loaded mapset: a fingerprint of it, and how many maps it holds.
+// Scanned ONCE a session - it is a full lump-directory pass, 69,762 lumps on
+// this stack - so these are published rather than recomputed.
+nosave noarchive int	csh_setkey = 0;
+nosave noarchive int	csh_mapcount = 0;
 // -------------------------------------------------- intermission tally
 // Arcade figures and a kill breakdown added to the end-of-level screen.
 // The results screen.
@@ -372,6 +411,9 @@ server bool		csh_pda_chrome			= true;
 nosave string	csh_last_tally			= "";
 // ----------------------------------------------------------- results screen
 server bool		csh_results_enabled		= true;
+// Whether the mod hands Second Take anything to shoot. Its tuning numbers are
+// in the DESIGN CONSTANTS half; this is the switch.
+server bool		csh_replay_enabled		= true;
 // The last run, packed into one archived string. The score handler is a
 // non-static EventHandler and is destroyed at the level end, so the summary
 // cannot simply live in a field: it has to outlive the level to be shown on
@@ -922,6 +964,10 @@ server noarchive bool	csh_counter_name = true;
 // Seconds taken off the Glory Kills belch and bomb cooldowns.
 server noarchive float	csh_counter_equip = 1.5;
 server noarchive float	csh_counter_equip_perfect = 4.0;
+// Crucible charges for a PERFECT cancel, which is the one event here that
+// cannot happen by accident. GK caps the counter at 3 itself, so this cannot
+// overflow (Crucible.txt:3).
+server noarchive int	csh_cancel_crucible = 1;
 // ------------------------------------------------- countered-target marker
 // A counter had no on-target feedback at all. The callout goes to a scattered
 // popup position by design, and the stagger freezes the monster
@@ -1162,25 +1208,16 @@ server noarchive float	csh_threat_range = 1400.0;
 //
 // 0 shows everything, which is what the panel did before this was measured.
 server noarchive float	csh_threat_minlead = 7.0;
-// Percent chance that a punch with no phrase running starts one.
-//
-// Low on purpose. A phrase is the surprise, not the default: at 25 roughly one
-// punch in four opens one, and because the opener consumes that punch the
-// singles still carry most hits.
-server noarchive int	csh_comic_phrasechance = 25;
-// Tics a phrase will wait for the next punch before giving up on itself.
-//
-// 105, three seconds. Long enough to survive stepping around a monster or
-// switching targets, short enough that MARK! never arrives in a different room
-// with nothing in front of it.
-server noarchive int	csh_comic_phrasewindow = 105;
 // ------------------------------------------------------------------- records
 // How many map records to keep. The table is one archived string, so it cannot
 // grow without bound; the lowest-scoring records are dropped first.
 server noarchive int	csh_records_max = 200;
+// Tics the map title card stays up. 35 is one second; it fades over the last
+// one. Not a player setting - see CLAUDE.md on the menu/constant split.
+server noarchive int	csh_mapcard_time = 140;
 // Set-level records: the sum of your best on every map of the loaded mapset.
-// Needs the map_titles mod for the set fingerprint; silently does nothing
-// without it.
+// Switches off CSH_MapIdent's directory scan as well, which is the only
+// thing that costs anything here.
 server noarchive bool	csh_set_records = true;
 // The results screen counts its figures up rather than appearing complete,
 // which is most of why the engine's own stat screen reads as a reward. The
@@ -1216,7 +1253,10 @@ server noarchive bool	csh_commit_watch = true;
 // ---------------------------------------------------------------- replays
 // Which moments are handed to Second Take as highlights. The engine decides
 // nothing here; it only shoots what it is told is worth shooting.
-server noarchive bool	csh_replay_enabled = true;
+//
+// csh_replay_enabled is a PLAYER SETTING and lives in that half - it was
+// declared here with its tuning numbers and inherited their `noarchive`, so
+// turning replays off reverted to on at every launch.
 server noarchive int	csh_replay_chain = 25;		// chain links per highlight tier
 server noarchive int	csh_replay_damage = 2000;	// damage in the window that counts as a burst
 server noarchive int	csh_replay_window = 70;		// tics the burst is measured over

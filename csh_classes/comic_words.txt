@@ -10,105 +10,96 @@
 
 class CSH_ComicWords
 {
-	const COUNT = 31;
+	const COUNT = 84;
 
 	clearscope static String Art(int i)
 	{
 		switch(i)
 		{
-			case 0: return "Graphics/comic/csh_comic_pow.png";
-			case 1: return "Graphics/comic/csh_comic_bam.png";
-			case 2: return "Graphics/comic/csh_comic_zap.png";
-			case 3: return "Graphics/comic/csh_comic_biff.png";
-			case 4: return "Graphics/comic/csh_comic_sock.png";
-			case 5: return "Graphics/comic/csh_comic_kapow.png";
-			case 6: return "Graphics/comic/csh_comic_zowie.png";
-			case 7: return "Graphics/comic/csh_comic_thwack.png";
-			case 8: return "Graphics/comic/csh_comic_whamm.png";
-			case 9: return "Graphics/comic/csh_comic_klonk.png";
-			case 10: return "Graphics/comic/csh_comic_zlonk.png";
-			case 11: return "Graphics/comic/csh_comic_boff.png";
-			case 12: return "Graphics/comic/csh_comic_crunch.png";
-			case 13: return "Graphics/comic/csh_comic_ooooff.png";
-			case 14: return "Graphics/comic/csh_comic_urkk.png";
-			case 15: return "Graphics/comic/csh_comic_splatt.png";
-			case 16: return "Graphics/comic/csh_comic_zwapp.png";
-			case 17: return "Graphics/comic/csh_comic_thunk.png";
-			case 18: return "Graphics/comic/csh_comic_clunk.png";
-			case 19: return "Graphics/comic/csh_comic_vronk.png";
-			case 20: return "Graphics/comic/csh_comic_krunch.png";
-			case 21: return "Graphics/comic/csh_comic_powie.png";
-			case 22: return "Graphics/comic/csh_comic_rakkk.png";
-			case 23: return "Graphics/comic/csh_comic_zok.png";
-			case 24: return "Graphics/comic/csh_comic_awk.png";
-			case 25: return "Graphics/comic/csh_comic_glipp.png";
-			case 26: return "Graphics/comic/csh_comic_eeeyow.png";
-			case 27: return "Graphics/comic/csh_comic_flrbbbbb.png";
-			case 28: return "Graphics/comic/csh_comic_bloprph.png";
-			case 29: return "Graphics/comic/csh_comic_ziff.png";
-			case 30: return "Graphics/comic/csh_comic_slammo.png";
-		}
-		return "";
-	}
-
-	// ------------------------------------------------------- phrases
-	//
-	// Spelled out one word per punch. Length is asked for first, so a
-	// caller can walk a phrase without requesting art it will not use.
-	const PHRASES = 8;
-
-	clearscope static int PhraseLen(int p)
-	{
-		switch(p)
-		{
-			case 0: return 3;	// OH HI MARK!
-			case 1: return 6;	// LET'S DO THE TIME WARP AGAIN!
-			case 2: return 3;	// RIP AND TEAR!
-			case 3: return 4;	// THAT'S GONNA LEAVE A MARK!
-			case 4: return 5;	// HOW DO YOU LIKE THAT?
-			case 5: return 4;	// GET OFF MY LAWN!
-			case 6: return 4;	// ONE TWO THREE K.O.!
-			case 7: return 2;	// KNOCK KNOCK!
-		}
-		return 0;
-	}
-
-	// Packed p * 16 + i, so one switch covers both indices.
-	clearscope static String PhraseArt(int p, int i)
-	{
-		switch(p * 16 + i)
-		{
-			case 0: return "Graphics/comic/csh_ph_ohhimark_0.png";
-			case 1: return "Graphics/comic/csh_ph_ohhimark_1.png";
-			case 2: return "Graphics/comic/csh_ph_ohhimark_2.png";
-			case 16: return "Graphics/comic/csh_ph_timewarp_0.png";
-			case 17: return "Graphics/comic/csh_ph_timewarp_1.png";
-			case 18: return "Graphics/comic/csh_ph_timewarp_2.png";
-			case 19: return "Graphics/comic/csh_ph_timewarp_3.png";
-			case 20: return "Graphics/comic/csh_ph_timewarp_4.png";
-			case 21: return "Graphics/comic/csh_ph_timewarp_5.png";
-			case 32: return "Graphics/comic/csh_ph_ripandtear_0.png";
-			case 33: return "Graphics/comic/csh_ph_ripandtear_1.png";
-			case 34: return "Graphics/comic/csh_ph_ripandtear_2.png";
-			case 48: return "Graphics/comic/csh_ph_leaveamark_0.png";
-			case 49: return "Graphics/comic/csh_ph_leaveamark_1.png";
-			case 50: return "Graphics/comic/csh_ph_leaveamark_2.png";
-			case 51: return "Graphics/comic/csh_ph_leaveamark_3.png";
-			case 64: return "Graphics/comic/csh_ph_howdoyou_0.png";
-			case 65: return "Graphics/comic/csh_ph_howdoyou_1.png";
-			case 66: return "Graphics/comic/csh_ph_howdoyou_2.png";
-			case 67: return "Graphics/comic/csh_ph_howdoyou_3.png";
-			case 68: return "Graphics/comic/csh_ph_howdoyou_4.png";
-			case 80: return "Graphics/comic/csh_ph_getoffmylawn_0.png";
-			case 81: return "Graphics/comic/csh_ph_getoffmylawn_1.png";
-			case 82: return "Graphics/comic/csh_ph_getoffmylawn_2.png";
-			case 83: return "Graphics/comic/csh_ph_getoffmylawn_3.png";
-			case 96: return "Graphics/comic/csh_ph_onetwothree_0.png";
-			case 97: return "Graphics/comic/csh_ph_onetwothree_1.png";
-			case 98: return "Graphics/comic/csh_ph_onetwothree_2.png";
-			case 99: return "Graphics/comic/csh_ph_onetwothree_3.png";
-			case 112: return "Graphics/comic/csh_ph_knockknock_0.png";
-			case 113: return "Graphics/comic/csh_ph_knockknock_1.png";
+			case 0: return "Graphics/comic/csh_comic_aieee.png";	// AIEEE!
+			case 1: return "Graphics/comic/csh_comic_aiieee.png";	// AIIEEE!
+			case 2: return "Graphics/comic/csh_comic_arrgh.png";	// ARRGH!
+			case 3: return "Graphics/comic/csh_comic_awk.png";	// AWK!
+			case 4: return "Graphics/comic/csh_comic_awkkkkkk.png";	// AWKKKKKK!
+			case 5: return "Graphics/comic/csh_comic_bam.png";	// BAM!
+			case 6: return "Graphics/comic/csh_comic_bang.png";	// BANG!
+			case 7: return "Graphics/comic/csh_comic_bang_eth.png";	// BANG-ETH!
+			case 8: return "Graphics/comic/csh_comic_biff.png";	// BIFF!
+			case 9: return "Graphics/comic/csh_comic_bloop.png";	// BLOOP!
+			case 10: return "Graphics/comic/csh_comic_blurp.png";	// BLURP!
+			case 11: return "Graphics/comic/csh_comic_boff.png";	// BOFF!
+			case 12: return "Graphics/comic/csh_comic_bonk.png";	// BONK!
+			case 13: return "Graphics/comic/csh_comic_clank.png";	// CLANK!
+			case 14: return "Graphics/comic/csh_comic_clank_est.png";	// CLANK-EST!
+			case 15: return "Graphics/comic/csh_comic_clash.png";	// CLASH!
+			case 16: return "Graphics/comic/csh_comic_clunk.png";	// CLUNK!
+			case 17: return "Graphics/comic/csh_comic_clunk_eth.png";	// CLUNK-ETH!
+			case 18: return "Graphics/comic/csh_comic_crash.png";	// CRASH!
+			case 19: return "Graphics/comic/csh_comic_crraack.png";	// CRRAACK!
+			case 20: return "Graphics/comic/csh_comic_crunch.png";	// CRUNCH!
+			case 21: return "Graphics/comic/csh_comic_crunch_eth.png";	// CRUNCH-ETH!
+			case 22: return "Graphics/comic/csh_comic_eee_yow.png";	// EEE-YOW!
+			case 23: return "Graphics/comic/csh_comic_flrbbbbb.png";	// FLRBBBBB!
+			case 24: return "Graphics/comic/csh_comic_glipp.png";	// GLIPP!
+			case 25: return "Graphics/comic/csh_comic_glurpp.png";	// GLURPP!
+			case 26: return "Graphics/comic/csh_comic_kapow.png";	// KAPOW!
+			case 27: return "Graphics/comic/csh_comic_kayo.png";	// KAYO!
+			case 28: return "Graphics/comic/csh_comic_ker_sploosh.png";	// KER-SPLOOSH!
+			case 29: return "Graphics/comic/csh_comic_kerplop.png";	// KERPLOP!
+			case 30: return "Graphics/comic/csh_comic_klonk.png";	// KLONK!
+			case 31: return "Graphics/comic/csh_comic_klunk.png";	// KLUNK!
+			case 32: return "Graphics/comic/csh_comic_krunch.png";	// KRUNCH!
+			case 33: return "Graphics/comic/csh_comic_oooff.png";	// OOOFF!
+			case 34: return "Graphics/comic/csh_comic_ooooff.png";	// OOOOFF!
+			case 35: return "Graphics/comic/csh_comic_ouch.png";	// OUCH!
+			case 36: return "Graphics/comic/csh_comic_ouch_eth.png";	// OUCH-ETH!
+			case 37: return "Graphics/comic/csh_comic_owww.png";	// OWWW!
+			case 38: return "Graphics/comic/csh_comic_ow_eth.png";	// OW-ETH
+			case 39: return "Graphics/comic/csh_comic_pam.png";	// PAM!
+			case 40: return "Graphics/comic/csh_comic_plop.png";	// PLOP!
+			case 41: return "Graphics/comic/csh_comic_pow.png";	// POW!
+			case 42: return "Graphics/comic/csh_comic_powie.png";	// POWIE!
+			case 43: return "Graphics/comic/csh_comic_qunckkk.png";	// QUNCKKK!
+			case 44: return "Graphics/comic/csh_comic_rakkk.png";	// RAKKK!
+			case 45: return "Graphics/comic/csh_comic_rip.png";	// RIP!
+			case 46: return "Graphics/comic/csh_comic_slosh.png";	// SLOSH!
+			case 47: return "Graphics/comic/csh_comic_sock.png";	// SOCK!
+			case 48: return "Graphics/comic/csh_comic_splats.png";	// SPLATS!
+			case 49: return "Graphics/comic/csh_comic_splatt.png";	// SPLATT!
+			case 50: return "Graphics/comic/csh_comic_sploosh.png";	// SPLOOSH!
+			case 51: return "Graphics/comic/csh_comic_swaap.png";	// SWAAP!
+			case 52: return "Graphics/comic/csh_comic_swish.png";	// SWISH!
+			case 53: return "Graphics/comic/csh_comic_swoosh.png";	// SWOOSH!
+			case 54: return "Graphics/comic/csh_comic_thunk.png";	// THUNK!
+			case 55: return "Graphics/comic/csh_comic_thwack.png";	// THWACK!
+			case 56: return "Graphics/comic/csh_comic_thwacke.png";	// THWACKE!
+			case 57: return "Graphics/comic/csh_comic_thwape.png";	// THWAPE!
+			case 58: return "Graphics/comic/csh_comic_thwapp.png";	// THWAPP!
+			case 59: return "Graphics/comic/csh_comic_uggh.png";	// UGGH!
+			case 60: return "Graphics/comic/csh_comic_urkkk.png";	// URKKK!
+			case 61: return "Graphics/comic/csh_comic_vronk.png";	// VRONK!
+			case 62: return "Graphics/comic/csh_comic_whack.png";	// WHACK!
+			case 63: return "Graphics/comic/csh_comic_whack_eth.png";	// WHACK-ETH!
+			case 64: return "Graphics/comic/csh_comic_wham_eth.png";	// WHAM-ETH!
+			case 65: return "Graphics/comic/csh_comic_whamm.png";	// WHAMM!
+			case 66: return "Graphics/comic/csh_comic_whammm.png";	// WHAMMM!
+			case 67: return "Graphics/comic/csh_comic_whap.png";	// WHAP!
+			case 68: return "Graphics/comic/csh_comic_z_zwap.png";	// Z-ZWAP!
+			case 69: return "Graphics/comic/csh_comic_zam.png";	// ZAM!
+			case 70: return "Graphics/comic/csh_comic_zamm.png";	// ZAMM!
+			case 71: return "Graphics/comic/csh_comic_zammm.png";	// ZAMMM!
+			case 72: return "Graphics/comic/csh_comic_zap.png";	// ZAP!
+			case 73: return "Graphics/comic/csh_comic_zap_eth.png";	// ZAP-ETH
+			case 74: return "Graphics/comic/csh_comic_zgruppp.png";	// ZGRUPPP!
+			case 75: return "Graphics/comic/csh_comic_zlonk.png";	// ZLONK!
+			case 76: return "Graphics/comic/csh_comic_zlopp.png";	// ZLOPP!
+			case 77: return "Graphics/comic/csh_comic_zlott.png";	// ZLOTT!
+			case 78: return "Graphics/comic/csh_comic_zok.png";	// ZOK!
+			case 79: return "Graphics/comic/csh_comic_zowie.png";	// ZOWIE!
+			case 80: return "Graphics/comic/csh_comic_zwapp.png";	// ZWAPP!
+			case 81: return "Graphics/comic/csh_comic_zzwap.png";	// ZZWAP!
+			case 82: return "Graphics/comic/csh_comic_zzzzwap.png";	// ZZZZWAP!
+			case 83: return "Graphics/comic/csh_comic_zzzzzwap.png";	// ZZZZZWAP!
 		}
 		return "";
 	}

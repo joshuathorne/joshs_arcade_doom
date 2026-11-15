@@ -255,8 +255,7 @@ class CSH_ScoreHUD : EventHandler
 		double rowH = Adv(fnt, szRow);
 
 		double panelW = 640.0;
-		double panelH = Adv(fnt, szTitle) + (live * rowH)
-					   + (sc.resRecord ? Adv(fnt, szRow) : 0.0);
+		double panelH = Adv(fnt, szTitle) + (live * rowH);
 
 		double x = (HUD_W - panelW) * 0.5;
 		double y = (HUD_H - panelH) * 0.42;
@@ -299,8 +298,6 @@ class CSH_ScoreHUD : EventHandler
 			ry += rowH;
 		}
 
-		if(sc.resRecord)
-			Centre(fnt, "NEW RECORD", cx, ry, Font.CR_FIRE, alpha, szRow, 3);
 	}
 
 	override void RenderOverlay(RenderEvent e)
