@@ -1,0 +1,460 @@
+// ============================================================================
+//  CSH_Store / CSH_Table - the one place this mod keeps data
+// ============================================================================
+//
+// Read this before adding a persistent table. The reason it exists is that
+// ten bespoke string formats with ten hand-rolled parsers, spread across five
+// files, produced every data bug this mod has had:
+//
+//   - FString::Split APPENDS and does not clear (zstring.cpp:1265-1291), so a
+//     search loop reusing one array only ever compared rows[0]. Every other
+//     key "was not present" and got a duplicate written beside it. Measured:
+//     8 species became 15 lifetime rows, which is why one monster showed up as
+//     several cells sharing a sprite with its count split between them.
+//   - MergeBestiary added the map's RUNNING TOTAL on every SaveProgress pass
+//     instead of the difference, because it was the one lifetime figure that
+//     had not been banked.
+//   - A field named `total` collided case-insensitively with a method Total().
+//
+// Those are three different mistakes in three copies of the same hundred
+// lines. This file is the single copy.
+//
+// ---------------------------------------------------------------------------
+// WHERE THE DATA LIVES, AND WHAT THAT COSTS
+//
+// The engine exposes NO file I/O to ZScript - no FileReader, no socket, no
+// stream, nothing, anywhere in the engine pk3. The config is the only global
+// store there is, so a table is one archived cvar. Measured on UZDoom 5.0.3
+// and 4.14.3 and GZDoom 4.14.2:
+//
+//   one cvar held       1,400,000 chars, round-tripped through the ini EXACTLY
+//   CVar.SaveConfig()   3 ms at that size (base.zs:720) - but 4.14.0+
+//   startup cost        none measurable, 1.4 MB ini vs 21 KB
+//   10,000-row table    build 4 ms, split 0 ms, 60,000 fields 1 ms,
+//                       100 linear finds 0 ms
+//
+// So capacity is not the constraint and parse cost is not the constraint. The
+// caps that matter are about not bloating somebody's config, which is why
+// Trim() counts ROWS - a number you can reason about - and not characters.
+//
+// TWO THINGS THAT ARE REAL CONSTRAINTS:
+//
+//   EVERY TABLE MUST BE DECLARED `nosave`. A `server` cvar carries
+//   CVAR_SERVERINFO, and the engine writes the WHOLE VALUE of one into the
+//   shared net and demo command stream on EVERY change (c_cvars.cpp:291,
+//   d_netinfo.cpp:654). The packet buffer is MAX_MSGLEN = 14000 (i_net.h:23)
+//   and overflowing it is I_FatalError (i_net.cpp:231). tools/audit_store.py
+//   enforces this; do not relax it.
+//
+//   THE CONFIG IS WRITTEN BY THE ENGINE, ON A CLEAN EXIT. This mod does not
+//   flush it: CVar.SaveConfig() is 4.14.0+ and the floor is 4.12. See the note
+//   at the foot of this file. Save() writes the CVAR; the file follows when
+//   the engine says so.
+//
+// ---------------------------------------------------------------------------
+// THE FORMAT
+//
+//   1|SPRITE;NAME;KILLS|TROOA1;IMP;412|SPOSA1;ZOMBIEMAN;88
+//   ^ ^header            ^rows
+//   version
+//
+// Rows are joined by "|", fields by ";". Those two characters are the only
+// structural ones, so Sanitize strips only those plus newlines - ":" and "="
+// stay legal inside a field, which is what lets a resist list live in one.
+//
+// Columns are resolved BY NAME, once, at Open(). A table written before a
+// column existed simply gains it, empty; reordering is free. That is the
+// migration story and it is why there is no migration code.
+//
+// The version IS branched on: an unrecognised one is treated as an empty
+// table rather than parsed as if it were this format. That is the whole job -
+// refusing to mis-read something is worth a character, inventing a migration
+// framework for a format that has never changed is not.
+//
+// ---------------------------------------------------------------------------
+// SCOPE
+//
+// Plain data-scope classes, not ui and not play, because the writers are
+// play-scope handlers and the readers are ui-scope menus and they must share
+// one implementation. Open() parses on demand and hands back an object; there
+// is no shared cached instance, which is exactly what makes that legal. Parse
+// is ~1 ms at 10,000 rows, so a caller that reads every frame should cache the
+// TABLE, the way CSH_ArmoryPanel caches on the raw string.
+class CSH_Table
+{
+	// Bump this only if the meaning of a stored string changes. Adding or
+	// reordering columns does NOT need it - see the header.
+	const FORMAT = 1;
+
+	private String tableCvar;
+	private Array<String> cols;		// column names, upper case
+	private Array<String> cells;	// flat: row * cols.Size() + col
+	private int nrows;
+	private bool touched;
+
+	// ------------------------------------------------------------------ open
+
+	// `columns` is the canonical header, e.g. "SPRITE;NAME;KILLS".
+	//
+	// Whatever is stored wins for ORDER - so a reader built against a newer
+	// header still finds the old columns where they are - and any canonical
+	// column the stored data lacks is appended empty.
+	static CSH_Table Open(Name cvarName, String columns)
+	{
+		let t = new("CSH_Table");
+		t.tableCvar = String.Format("%s", cvarName);
+
+		Array<String> want;
+		columns.MakeUpper().Split(want, ";");
+
+		let c = CVar.FindCVar(cvarName);
+		String packed = c ? c.GetString() : "";
+
+		Array<String> parts;
+		packed.Split(parts, "|");
+
+		// parts[0] is the version, parts[1] the header, the rest are rows.
+		// Anything that does not start with a version we recognise is treated
+		// as absent rather than guessed at.
+		bool usable = parts.Size() >= 2 && parts[0].ToInt() == FORMAT;
+
+		if(usable)
+		{
+			parts[1].MakeUpper().Split(t.cols, ";");
+			if(t.cols.Size() == 0) usable = false;
+		}
+
+		if(!usable)
+		{
+			for(int i = 0; i < want.Size(); i++) t.cols.Push(want[i]);
+			return t;
+		}
+
+		int w = t.cols.Size();
+
+		for(int i = 2; i < parts.Size(); i++)
+		{
+			if(parts[i].Length() == 0) continue;
+
+			Array<String> f;
+			parts[i].Split(f, ";");
+
+			// ARITY CHECK. A row that does not match the header is DROPPED,
+			// never padded: a stray delimiter shifts every later field, and a
+			// reader that pads would silently hand back one column's value for
+			// another's. Losing a row is the honest failure.
+			if(f.Size() != w) continue;
+
+			for(int j = 0; j < w; j++) t.cells.Push(f[j]);
+			t.nrows++;
+		}
+
+		// Any canonical column the stored table lacks, appended empty. This is
+		// the entire migration path for adding a column.
+		for(int i = 0; i < want.Size(); i++)
+		{
+			if(t.ColOf(want[i]) >= 0) continue;
+
+			t.cols.Push(want[i]);
+			t.Widen();
+			t.touched = true;
+		}
+
+		return t;
+	}
+
+	// Grow every row by one empty cell, after a column was appended.
+	private void Widen()
+	{
+		int w = cols.Size();		// already includes the new one
+
+		Array<String> grown;
+		for(int r = 0; r < nrows; r++)
+		{
+			for(int c = 0; c < w - 1; c++) grown.Push(cells[r * (w - 1) + c]);
+			grown.Push("");
+		}
+
+		cells.Copy(grown);
+	}
+
+	// --------------------------------------------------------------- columns
+
+	int Rows() const { return nrows; }
+	int Width() const { return cols.Size(); }
+
+	// Index of a column, or -1. Resolve ONCE and keep the int: this is a
+	// string compare per column, and doing it per cell access is the one way
+	// to make a 10,000-row table slow.
+	int ColOf(String name) const
+	{
+		String n = name.MakeUpper();
+
+		for(int i = 0; i < cols.Size(); i++)
+			if(cols[i] == n) return i;
+
+		return -1;
+	}
+
+	// ----------------------------------------------------------------- cells
+
+	String Get(int row, int col) const
+	{
+		if(row < 0 || row >= nrows || col < 0 || col >= cols.Size()) return "";
+
+		return cells[row * cols.Size() + col];
+	}
+
+	int GetInt(int row, int col) const { return Get(row, col).ToInt(); }
+
+	void Set(int row, int col, String value)
+	{
+		if(row < 0 || row >= nrows || col < 0 || col >= cols.Size()) return;
+
+		cells[row * cols.Size() + col] = Sanitize(value);
+		touched = true;
+	}
+
+	void SetInt(int row, int col, int value)
+	{
+		Set(row, col, String.Format("%d", value));
+	}
+
+	// Add to a numeric cell. The accumulate every lifetime table needs, in one
+	// place, so no caller writes its own read-add-write again.
+	void Bump(int row, int col, int delta)
+	{
+		if(delta == 0) return;
+
+		SetInt(row, col, GetInt(row, col) + delta);
+	}
+
+	// ------------------------------------------------------------------ rows
+
+	// First row whose `col` equals `value`, or -1. Case-insensitive, because
+	// every key in this mod is a display name or a class name.
+	int Find(int col, String value) const
+	{
+		if(col < 0 || col >= cols.Size()) return -1;
+
+		String v = Sanitize(value).MakeUpper();
+		int w = cols.Size();
+
+		for(int r = 0; r < nrows; r++)
+			if(cells[r * w + col].MakeUpper() == v) return r;
+
+		return -1;
+	}
+
+	int AddRow()
+	{
+		for(int i = 0; i < cols.Size(); i++) cells.Push("");
+
+		nrows++;
+		touched = true;
+
+		return nrows - 1;
+	}
+
+	// Insert an empty row at `at`, pushing the rest down.
+	//
+	// For a HISTORY, where newest-first is the useful order: appending and
+	// then trimming would keep the OLDEST rows, which is the wrong end of a
+	// log to preserve.
+	int InsertRow(int at)
+	{
+		if(at < 0 || at > nrows) return AddRow();
+
+		int w = cols.Size();
+
+		for(int i = 0; i < w; i++) cells.Insert(at * w, "");
+
+		nrows++;
+		touched = true;
+
+		return at;
+	}
+
+	// Find it or make it. The shape nearly every merge in this mod wants.
+	int FindOrAdd(int col, String value)
+	{
+		int at = Find(col, value);
+		if(at >= 0) return at;
+
+		at = AddRow();
+		Set(at, col, value);
+
+		return at;
+	}
+
+	void DeleteRow(int row)
+	{
+		if(row < 0 || row >= nrows) return;
+
+		int w = cols.Size();
+		cells.Delete(row * w, w);
+		nrows--;
+		touched = true;
+	}
+
+	// Descending or ascending by a numeric column. Selection sort: this runs
+	// once per save, not per frame, and ZScript will not sort a flat array of
+	// cells in place without this much bookkeeping anyway.
+	void SortByInt(int col, bool descending = true)
+	{
+		if(col < 0 || col >= cols.Size() || nrows < 2) return;
+
+		int w = cols.Size();
+
+		for(int a = 0; a < nrows - 1; a++)
+		{
+			int best = a;
+
+			for(int b = a + 1; b < nrows; b++)
+			{
+				int vb = cells[b * w + col].ToInt();
+				int vbest = cells[best * w + col].ToInt();
+
+				if(descending ? (vb > vbest) : (vb < vbest)) best = b;
+			}
+
+			if(best == a) continue;
+
+			for(int c = 0; c < w; c++)
+			{
+				String tmp = cells[a * w + c];
+				cells[a * w + c] = cells[best * w + c];
+				cells[best * w + c] = tmp;
+			}
+
+			touched = true;
+		}
+	}
+
+	// Keep the first `maxRows`. Counted in ROWS, not characters: a row count
+	// is a number you can reason about against a real roster, and the old
+	// character caps were guesses two orders of magnitude too small.
+	//
+	// Sort first if you care which rows survive.
+	void Trim(int maxRows)
+	{
+		if(maxRows < 0 || nrows <= maxRows) return;
+
+		cells.Resize(maxRows * cols.Size());
+		nrows = maxRows;
+		touched = true;
+	}
+
+	// ----------------------------------------------------------------- write
+
+	// Pack back into the cvar. The FILE is the engine's business - see the
+	// note at the foot of this file.
+	//
+	// Returns whether anything was written, which is worth knowing on its own:
+	// a table nothing touched should not be repacked.
+	bool Save()
+	{
+		if(!touched) return false;
+
+		let c = CVar.FindCVar(tableCvar);
+		if(!c) return false;
+
+		String packed = String.Format("%d|", FORMAT);
+
+		for(int i = 0; i < cols.Size(); i++)
+		{
+			if(i > 0) packed = packed .. ";";
+			packed = packed .. cols[i];
+		}
+
+		int w = cols.Size();
+
+		for(int r = 0; r < nrows; r++)
+		{
+			packed = packed .. "|";
+
+			for(int c2 = 0; c2 < w; c2++)
+			{
+				if(c2 > 0) packed = packed .. ";";
+				packed = packed .. cells[r * w + c2];
+			}
+		}
+
+		c.SetString(packed);
+		touched = false;
+
+		return true;
+	}
+
+	// The rows alone, in stored column order, without the version or header.
+	//
+	// For a consumer that wants the SHARED ROW FORMAT rather than a table -
+	// the PDA's sprite grid reads "SPRITE;NAME;COUNT;..." joined by "|" and
+	// has no idea tables exist (UI.md). Measured cheap enough to call per
+	// frame: splitting and re-packing 10,000 rows is about a millisecond.
+	String PackRows() const
+	{
+		String packed = "";
+		int w = cols.Size();
+
+		for(int r = 0; r < nrows; r++)
+		{
+			if(r > 0) packed = packed .. "|";
+
+			for(int c = 0; c < w; c++)
+			{
+				if(c > 0) packed = packed .. ";";
+				packed = packed .. cells[r * w + c];
+			}
+		}
+
+		return packed;
+	}
+
+	// The ONE place a value is made safe for this format.
+	//
+	// Only "|" and ";" are structural, so only those are removed - ":" and "="
+	// stay legal inside a field, which the old scattered strippers took out
+	// for no reason. Newlines go because a value containing one makes the
+	// config writer emit a multi-line heredoc (configfile.cpp:812-818), which
+	// is valid but is not what any reader here expects.
+	static String Sanitize(String s)
+	{
+		String clean = "";
+		int n = int(s.Length());
+
+		for(int i = 0; i < n; i++)
+		{
+			String ch = s.Mid(i, 1);
+
+			if(ch == "|" || ch == ";" || ch == "\n" || ch == "\r") continue;
+
+			clean = clean .. ch;
+		}
+
+		return clean;
+	}
+}
+
+// There is no CSH_Store class, and the reason is worth keeping.
+//
+// It had a Flush() calling CVar.SaveConfig() (base.zs:720), measured at 3 ms
+// even with a 1.4 MB config, so that progress reached disk at map end instead
+// of only on a clean exit.
+//
+// THAT NATIVE IS GZDoom 4.14.0+. tools/port_matrix.ps1 caught it the first
+// time it ran after this file was added: 4.12.2, 4.13.1 and VKDoom all failed
+// with "Unknown function SaveConfig", taking the mod's floor from 4.12 - which
+// README.md promises and which was deliberately restored - up to 4.14. There
+// is no conditional compilation in ZScript, so calling it at all is the whole
+// cost.
+//
+// So the config is written when the engine writes it, on a clean exit, like
+// every other mod. A crash loses the session's tables. That is the trade the
+// 4.12 floor buys, and it is the right way round: the earlier "lifetime
+// bestiary is empty" symptom turned out to be a STALE SHIPPED PK3 that did not
+// contain csh_bestiary at all, not flush timing.
+//
+// If the floor ever rises to 4.14, the flush is four lines and belongs at map
+// end - never on a per-kill path, because the config write is not atomic
+// (configfile.cpp:781) and rewrites the whole file (m_misc.cpp:267).

@@ -299,6 +299,114 @@ appears broken, re-verify against source before re-tuning.
   produces five parse errors that name every line using it and never the
   declaration. Same family as `states`.
 
+- **Two handlers writing the same state in `WorldTick` are ordered by LOAD
+  ORDER unless one of them says otherwise.** Handlers are kept sorted by
+  `Order` ascending and run from the head (`events.cpp:289`), so a higher
+  `Order` runs later; ties fall back to registration order. Neither Bullet Time
+  X nor this mod set one, and a repair that has to run *after* another mod's
+  write therefore won when the stack was built one way and silently lost when
+  it was built another. If a fix depends on running last, `SetOrder()` it.
+
+### 4a. The `PSprite.Tick` null-state abort — fixed, with the A/B
+
+Symptom, twice in play, both times on the line directly after `Bullet Time!`:
+
+```
+VM execution aborted: tried to read from address zero.
+Called from PSprite.Tick at uzdoom.pk3:zscript/actors/player/player.zs, line 2835
+```
+
+Three mods have to line up for it, and none of them is wrong on its own:
+
+1. **Glory Kills creates stateless draw-only weapon layers.**
+   `player.GetPSprite(layer)` CREATES the layer with a null state
+   (`p_pspr.cpp:298-330`), and `PB_SetPRCounter`, `A_SetOverlaySprite`,
+   `A_SetWeaponSprite` and `A_SetFlashWeaponSprite` then write only `Sprite`
+   and `Frame` (`BaseWeapon_Functions.zsc:2034, 2329, 2335, 2354`). That is a
+   normal idiom - the plasma ammo counter digits are drawn this way. Such a
+   layer sits at `Tics` 0, ticks once to -1, and never ticks again.
+2. **Bullet Time X arms them.** While engaged it rewrites every weapon layer's
+   tic count each tic and floors it at 1 (`BulletTime.zs:990-991`). -1 means
+   "never tick this"; the clamp turns it into 1. Its layer list is -100..99
+   plus `PSP_FLASH` 1000 (`:814-820`).
+3. **The engine does not null-check.** `PSprite.Tick` ends with
+   `if (!Tics && Caller != null) SetState(CurState.NextState);` -
+   `Caller` is checked, `CurState` is not (`player.zs:2835`).
+
+**This mod supplies the trigger** - a perfect counter presses bullet time - so
+the fix belongs here. `CSH_PSpriteGuard` (`csh_classes/pspguard.txt`) runs at
+`Order 1000000`, i.e. after Bullet Time X, and pins any stateless layer back to
+`Tics = -1` before the next `PlayerThink`. That is the engine's own invariant
+for a psprite with nowhere to go, and it is the value the layer held before
+bullet time touched it. Bullet Time X re-clamps it every tic and the guard
+re-pins it every tic; that steady state is stable and the layer stays exactly
+as un-ticking as its author intended.
+
+An earlier version of this guard lived inside `CSH_ScoreHandler` at the default
+`Order` 0, lost the race against Bullet Time X's own `WorldTick`, and the abort
+survived it. That is the trap in the bullet above.
+
+**Measured, A/B, on the real stack** - `E:\tmp\psp_ab.ps1 [-NoGuard]`.
+`E:\tmp\psp_probe` creates a stateless layer 37 and presses the bullet time
+key itself, both from `WorldTick`, so neither half needs input. It now presses
+**twice**, at t160 and t240; this table is the first press only, and the second
+is the release edge below:
+
+```
+-NoGuard                           guard
+probe: created layer 37,           probe: created layer 37,
+       state NULL, tics 0                 state NULL, tics 0
+                                   csh psprite: layer 37 ... has no state
+                                                - caller PB_DMR. Pinned to -1.
+probe t160: tics -1 state NULL     probe t160: tics -1 state NULL
+Bullet Time!                       Bullet Time!
+probe t161: tics 1 state NULL      probe t161: tics 1 state NULL
+VM execution aborted: tried to     probe t162..t200: tics 1 state NULL
+read from address zero.            probe: SURVIVED 80 tics past arming
+  PSprite.Tick ... line 2835
+```
+
+The probe reads `tics 1` every tic in the guarded run because the probe itself
+has no `Order` and so reads *before* the guard's pass. That is the steady state
+described above, not a failure to repair.
+
+**The release edge, which the first A/B missed.** That A/B only ever *engages*
+bullet time, and the crash kept happening in play. The other edge is the one
+that gets you: Bullet Time X toggles from its own `NetworkProcess`
+(`BulletTime.zs:70-82`), and the stop path runs the same tic arithmetic in
+reverse - `tics / multiplier`, floored at 1 (`:990-991`) - over a layer this
+guard pinned to -1 at the previous `WorldTick`. `PlayerThink` is the next thing
+to read that layer (`p_tick.cpp:168` before `:171`), so **no `WorldTick` pass
+runs in between** and a `WorldTick`-only guard cannot cover it. Handlers
+receive an event in `Order` sequence from the head of the list
+(`events.cpp:931`), so the guard repairs from `NetworkProcess` as well, which
+lands in the same dispatch right behind Bullet Time X.
+
+This mod presses that key for the player at both ends - `PressBulletTime`
+starts a slowdown and `score.txt:2283` sends the same event to end it - so
+every counter-driven slowdown ends on this edge with no player input at all.
+
+Measured on the full stack, `E:\tmp\psp_probe` extended to press the key twice
+(log `E:\tmp\psp_off_guard.log` against `E:\tmp\psp_off_fixed.log`), read
+through `E:\M.Doom\Addons\CUSTOM\psptrace`, which logs the layer table from
+`Order -1000000` and `Order 2000000`:
+
+```
+WorldTick guard only                     with the NetworkProcess hook
+[t240 pre  net:BtKeyDown] [37 t=-1 ...]  [t240 pre  net:BtKeyDown] [37 t=-1 ...]
+[t240 post net:BtKeyDown] [37 t=1 ...]   [t240 post net:BtKeyDown] [37 t=-1 ...]
+[t240 post ARMED] layer 37 tics 1        probe: SURVIVED 80 tics past release
+VM execution aborted: tried to read
+from address zero.
+  PSprite.Tick ... line 2835
+  PlayerPawn.TickPSprites ... line 559
+  PlayerPawn.PlayerThink ... line 1740
+```
+
+`csh_debug_psprites` (Diagnostics -> "Stateless Weapon Layers") names each
+offending layer and its caller once per level, and reports the repair count on
+level exit.
+
 ---
 
 ## 5. Audit targets - resolved
@@ -788,6 +896,131 @@ would never have reached them - the same trap as the slow-motion cvars in
 §6c. Swapping what 1 means delivered the requested behaviour with no action
 from the user. Worth remembering: on this mod, *changing a default is not a
 change* for anyone who has launched the game.
+
+### INFIGHTING - monsters that killed each other
+
+Counted in `WorldThingDied` BEFORE the player gate, because that gate returns
+for every death the player was not credited with, which is exactly this
+population. Lives on `CSH_ScoreHandler.mapInfights` (a map figure, not a player
+one), reset in `WorldLoaded`, summary field 25, shown on the results screen in
+green when non-zero.
+
+**It resolves the killer differently from the credit chain, and has to.** The
+inflictor means different things depending on how the blow landed:
+
+| | `e.Inflictor` is | the killer is |
+|---|---|---|
+| melee | the attacking monster itself (`lostsoul.zs:117`, every `A_Melee` passes `DamageMobj(self, self, ...)`) | the inflictor |
+| projectile / hitscan | the missile, or the puff (`p_map.cpp:4972` passes `puff ? puff : t1`) | `inflictor.target` |
+
+So the inflictor is tested for BEING a monster first. The credit chain reads
+`.target` unconditionally, which for a melee attacker hands back its VICTIM
+rather than the attacker - fine for its own purpose, wrong for this one.
+
+**Receipts.** `E:/tmp/infight_probe` pairs monsters against each other and
+reads `mapInfights` off the handler live:
+
+- 8 paired monsters, 2 died, counter read exactly 2.
+- Every logged death showed `inflictor monster=0` with `.target` resolving to a
+  monster - the projectile path, observed working.
+- Player kills correctly excluded: a death by `PB_45ACPHP` whose target was
+  `PB_PlayerPrawn` did not move the counter.
+- **The melee branch has NOT been observed firing.** Four runs produced only
+  projectile kills; a weakened `PB_Demon` pair still outlasted the harness
+  window. It is derived from engine source, not measured. Anyone touching this
+  should land that case before trusting it.
+
+The counter runs ahead of the probe's own paired deaths because the map's
+monsters infight too, so the fixture can confirm a floor, not an exact total.
+
+### The grid carries every species, and there is no OTHERS cell
+
+The tally used to cap at `csh_tally_rows` (16) and sum the leftovers into an
+OTHERS cell with a skull. Both are gone, along with the cvar and the icon.
+
+**Nothing was bounded at either end.** `AddTally` pushes a row per distinct
+species with no limit, and `DrawKilled` derives its scroll from however many
+cells it is handed (`statscreen.txt:731-736`) - photographed paging through 41
+as "1-20 OF 41". The cap invented a limit the screen did not have, and OTHERS
+existed to cover for the cap. Removing the cap removed the reason for OTHERS.
+
+Cost of carrying everything, measured before doing it: 21.5 chars a cell on a
+real payload and 30 at the bounds audit's worst case, so even 64 species is
+~1.9KB in `csh_last_tally` - nothing beside the summary and source strings
+already carried. The selection sort is quadratic and stays, because it runs
+once a map over a few dozen entries.
+
+**Nothing reaches that grid except player kills.** `AddTally` is called in one
+place, right after `sc.kills++`, both behind a gate that returns unless the
+killer resolves to a `PlayerPawn` - checked via the inflictor's shooter, the
+monster's target, then the finisher stash. Infighting, crushers and barrels
+never appear. That is also why `MONSTERS n/total` and `KILLS n` can disagree on
+the results screen: the first is the engine's count of the map, the second is
+what you were credited with.
+
+**A cell with no sprite falls back to its name as text**, which is correct
+degradation, not a defect. Do not go hunting for a sprite-resolution bug on the
+strength of a capture: `E:/tmp/csh_probe` writes a SYNTHETIC 40-row payload
+("VILEA1;SPECIES 13;66|...") using vanilla sprite names, and three of them do
+not resolve on a PB stack. Those greyed `SPECIES nn` cells are the fixture, not
+the mod.
+
+### It is now the end-level screen, not a page before one
+
+`csh_tally_page` mode **1 means INSTEAD of the engine tally**: the page opens,
+carries the engine's own figures, and dismissing it calls `End()` - which sets
+`LeavingIntermission`, the same thing `updateNoState` eventually calls
+(`statscreen.zs:626`, `:873`), so the next map starts loading with no engine
+tally in between.
+
+**1 has now been redefined twice, both times for the same reason.** The cvar is
+archived and already reads 1 in any config that has launched the game, so a new
+default cannot reach anybody. Giving 1 the newly-wanted behaviour delivers it
+with no action from the player. The old meaning of 1 - page, then tally - moved
+to **3**. 2 (after the tally) is unchanged.
+
+The engine's figures are read live off `Plrs[me]` and `wbs` - this class IS the
+StatusScreen and those are already populated (`statscreen.zs:88`, `:919`), so
+routing them through a cvar would mean writing figures the engine hands back
+anyway. MONSTERS / ITEMS / SECRETS / TIME / LEVEL PAR / TOTAL, at the TOP of
+the left column, above the arcade figures.
+
+**Only in mode 1.** In 2 and 3 the engine's screen still runs and printing them
+here too would put every figure on screen twice - the exact mistake the second
+version of this screen made.
+
+`MONSTERS n / total` and `KILLS n` are both kept and are not the same figure:
+the engine counts the map's monsters, `sc.kills` only counts what a PlayerPawn
+was credited with (`score.txt:1471`), so infighting and crushers separate them.
+
+The clocks count up like every other figure (`ClockCount`). Without it the
+three time rows were the only things on the page that arrived already
+finished, which reads as a failure to animate rather than as an exception.
+
+`csh_tally_dim` (0.72) replaced a fixed 0.88. At 0.88 the engine's backdrop was
+technically still there and might as well not have been; mode 1 is meant to
+read as the end-level screen with the arcade page over it, not a black card
+drawn second. Every figure is outlined, so the lighter ground costs no
+legibility.
+
+### The left column fits itself above the footer
+
+`DrawZones` is pinned to `H - 186*u` while the column grows down from the
+heading, so adding rows eventually lands `SET AVERAGE` on top of `HIT ZONES` -
+which the engine block and INFIGHTING between them did, photographed.
+
+`leftFit` squeezes the column to clear the footer, measured from the LAST
+frame's layout exactly as `gridCells`/`gridCols` are. Counting the rows up
+front would mean a second copy of every `if` in `DrawPage`, and a row added to
+one and not the other is the failure that invites. It only ever tightens within
+a page, so a row arriving late in the reveal cannot spring the layout back open
+under the reader; the reveal takes about a second, so converging a frame late
+is invisible.
+
+**`tools/audit_statscreen_bounds.py` passed throughout this**, so it does not
+model the full-payload column. The capture probe's summary stopped at field 20
+and never exercised any row added after it - extended to 26, which is how the
+overlap was finally seen at all.
 
 ### Drawn in real pixels, not the clean canvas
 
@@ -1642,6 +1875,422 @@ caught 6 lead-0 rows in the shipped table on its first run.
 
 ---
 
+## 6r. The comic word - a fight-card word behind a punched monster
+
+A fist landing hangs one big 1966-Batman onomatopoeia in the world BEHIND the
+monster it hit, so the monster stands in front of the word and the word shows
+above and to the sides. `csh_classes/comic.txt`, art and word table from
+`tools/make_comic.py`.
+
+### Identifying a punch, and why both obvious tests are wrong
+
+`CSH_ScoreHandler.PunchByName` is an explicit allow-list of seven class names,
+memoised like `StyleMoveFlags`. Measured against the four pk3s actually loaded,
+not reasoned about:
+
+| Allow-listed | From | Fired by PB_Fists |
+|---|---|---|
+| `MeleeStrike1` | `MELEE.dec:1651`, DamageType `Melee` | 19x |
+| `MeleeStrike2Smash` | `:1686`, `Extremepunches` | 7x |
+| `MeleeStrikeSuperHook` | `:1694`, `ExtremePunches` | 5x |
+| `MeleeStrike2`, `MeleeStrike1Smash` | `:1671`, `:1678` | declared, unfired |
+| `BloodPunchPuff`, `BPImpactPuff` | GK `BloodPunch.txt:5`, `:31` | charged fist |
+
+**Not the damage type.** `Melee` is every melee-ish thing in the stack, and
+`ExtremePunches` is carried by four KICK classes - `SuperKickAttack`
+(`MELEE.dec:1570`), `SuperAirKickAttack`, `DropKickAttack`,
+`SuperDropKickAttack` - as well as by **646** monster `Death.`/`Pain.` states
+across PB (345), the monster pack (207+26) and GK (68).
+
+**Not a substring of the class name.** `MeleeStrikeSuperRound` (`:1822`) is a
+roundhouse KICK: it subclasses `SuperKickAttack` and plays
+`player/cyborg/kick`. `"meleestrike"` would swallow it.
+
+`MeleeStrike*` exists only in PB's own `MELEE.dec` - scanned, zero hits in the
+monster pack, the GK patch or GK itself - so the list is complete and stable on
+this stack.
+
+**Adjacent, still open:** the comment at `core.txt:467` claims one `'Kick'` test
+covers every kick variant. It does not. `KickAttackLow` is `LowKick`, the
+stomps are `Trample`/`HeavyTrample`, and the berserk / air-super / drop kicks
+are `ExtremePunches`, so `CSH_KICK` fires for 3 of 11 kick classes. Same fix:
+identify melee by inflictor class name.
+
+### Why it is a world sprite, and what that costs
+
+Behind is the requirement, and a HUD draw cannot be behind anything - the 2D
+layer is composited over the finished scene, so a monster can only ever be
+UNDER a screen-space graphic.
+
+The first build was a HUD draw: a ray burst whose core was punched transparent,
+so the monster showed through a hole and stood against the colour. It worked
+and was photographed working. It was replaced, because a hole is not the same
+as being in front, and then the burst was cut outright - a ring around every
+punched monster read as a targeting reticle rather than a comic panel.
+
+**The cost of being in the world is that the world clips you.** Three traces
+measure the space before the word is spawned, and the word shrinks into it.
+
+**The width is measured as a DISC, not as a left/right pair, and that is the
+whole fix.** The word is a camera-facing billboard: pinned in the world,
+swinging to face the viewer. Two traces along the view-perpendicular describe
+only the instant it spawned - and during the second it is alive the player
+turns, so its ends sweep through whatever is around it. The first version fit
+perfectly at spawn and then slid into a wall as the player strafed, which is
+what "it clips through walls" actually was. Eight traces at 45 degrees, take
+the narrowest: that is the radius it can rotate inside without entering
+geometry.
+
+The other two traces matter less than they look:
+
+- The BACK trace almost never fires. A monster's own radius already holds its
+  centre further from the wall than `csh_comic_depth` (20), so the word's
+  anchor is in open space without help. It is kept for the small-radius case.
+- The HEADROOM clamp was inert as first written: it asked for the full canvas
+  half-height, 141 units for a Mancubus word whose INK is 34, so in any room
+  shorter than 141 the guard failed and nothing moved. `make_comic.py` centres
+  a band at most 96px tall in a 200px square, so the ink reaches 0.24 of the
+  canvas either side of centre - that is the number to measure with.
+
+`csh_comic_minsize` (0.65) floors the shrink. Following the traces all the way
+down measured a Mancubus word at 40% of size in ordinary MAP01 geometry, and a
+word that small is its own kind of broken. Below the floor the ENDS are allowed
+into the wall, which is the least damaging place to lose a word: the middle,
+the part you read, is still over open space.
+
+`VisualThinker`, not an Actor. It takes a raw `TextureID`, so the word is
+addressed as `"Graphics/comic/<x>.png"` and never becomes a sprite lump with an
+8-character name to collide - 48 files in this mod already shorten to a name
+something else shortens to. It is also a bare Thinker: no blockmap, no state
+machine, no inventory.
+
+Each word PNG carries a **grAb chunk centring its origin**. A sprite with no
+offsets hangs down and to one side of its position (`hw_sprites.cpp:1700-1710`);
+centring it in engine would mean fighting `VisualThinker.Offset` and the
+billboard matrix. Offsets in the art are the Doom-native way to say "centred on
+its actor", written by `save_centered` in the generator.
+
+`Scale` is a straight multiplier on the texture's size in map units
+(`hw_sprites.cpp:1683`), so `csh_comic_size` is a multiple of the victim's
+height, divided by the canvas. `SPF_ROLL` is required or `Roll` is ignored;
+fullbright needs **both** `SPF_FULLBRIGHT` and `LightLevel = 255`, because the
+flag is the particle path's and `AdjustVisualThinker` reads the field.
+
+`LineTrace`'s `offsetforward`/`offsetside` are measured along the TRACE angle,
+not the actor's (`p_map.cpp:5095`) - `TRF_ABSOFFSET` is what makes them the
+world delta this needs. `offsetz` stays relative to the actor either way.
+
+### The stings, and why they needed conditioning
+
+Three recordings the player supplied - the only non-generated audio in the 1.3
+set. As delivered nobody could hear them, and the cause was measured:
+
+| | length | peak | RMS |
+|---|---|---|---|
+| `batman-sting-1.mp3` | 1.19s | 0.981 | **-21.3 dBFS** |
+| `batman-sting-2.mp3` | 1.10s | 0.924 | **-21.1 dBFS** |
+| `batman-sting-3.mp3` | 0.78s | 0.962 | **-20.2 dBFS** |
+| `arcade_kick.wav` (generated) | 0.20s | 0.720 | **-13.8 dBFS** |
+
+Same peak, 7 dB less RMS - a transient at full scale over a body 20 dB down.
+Peak normalisation is the wrong measure for a brass stab. They also carried
+45-85 ms of leading silence, landing the sting two or three tics after the
+punch.
+
+`tools/make_stings.py` trims, drives to the generated set's RMS, soft-limits
+with `tanh` (straight gain cannot work - any gain that lifts the body clips the
+stab) and peak-normalises, reaching -14.8 to -15.1 dBFS. The mp3s live in
+`tools/stings-src/`, which `pack.py` prunes; only the conditioned WAVs ship.
+WAV also drops a codec dependency - the port ships `sndfile.dll` and no
+`mpg123.dll`.
+
+**The sting is raised by `CSH_Comic.Card`, not by `AnnounceSound`.** There is
+no `CSH_PUNCH` row in `GetSting` any more. On the generic path a punch the
+throttle refused still made a noise with no word behind it; now the two are
+raised together or not at all. It plays with **ATTN_NONE** - it is a title
+card, not a thing in the room, so every reason it might be quiet from 3D
+falloff goes away - on **its own channel (114)**, so the shot stings on 102
+cannot cut it, with its own volume `csh_comic_vol` on top of `csh_sting_vol`,
+because this is the only sting that fires at the same instant as PB's punch
+audio and a sound-replacement pack.
+
+**No `$random` alias.** SNDINFO's `$random` is uniform and so repeats about a
+third of the time with three sounds, and the same stab twice running reads as
+the sound being stuck. `CSH_ScoreHandler.NextSting` offsets into the sounds it
+did NOT just play - one draw, uniform over the n-1 allowed, no loop that can
+spin. `comicSting` is ONE-BASED so 0 means "nothing yet". It tracks WHICH of
+the three, not which weight: the weights are audibly different anyway, and
+tracking them apart would let the same recording play twice across a weight
+change, which does read as a repeat.
+
+### Pinned to the monster, not to the spot
+
+A punch THROWS its target - PB's fists apply thrust - so a word left at the
+position the punch happened gets left behind and the monster sails out through
+it. `CSH_ComicWord` follows the victim for its whole life.
+
+**Followed by VELOCITY, never by writing `Pos`.** `VisualThinker.Tick` does
+`Prev = Pos; Pos += Vel` (`p_effect.cpp:1127-1133`), so a direct write to `Pos`
+leaves `Prev` equal to the NEW position and the thing stops interpolating - it
+steps once per tic instead of gliding, which against a free framerate is a
+visible stutter. Handing it a velocity gets the engine's interpolation and its
+line-portal handling for free.
+
+**The offset is a distance and a height, with the DIRECTION recomputed from the
+viewer each tic**, not a fixed world vector. That is what keeps the word behind
+the monster rather than merely near it: a rigid offset swings out to the
+monster's side and then in front of it as the player circles. Recomputed, the
+word holds the same screen position relative to the monster wherever the player
+goes.
+
+The back-trace is re-run each tic (one trace) because the monster is being
+knocked into whatever is behind it. The lateral disc fit is NOT re-run - the
+size stays as measured at spawn, since resizing mid-flight reads as pulsing.
+
+Measured: **gap mean 20.0, worst 20.0, against a configured depth of 20**,
+while the monster flew at up to 18 units per tic. No lag, because the velocity
+closes the whole gap each tic. Means of 16.6-17.1 in some samples are the
+back-trace pulling the word clear of geometry, which is the fit working.
+
+**Probe trap, cost two wrong readings.** The first measurement reported a
+625-unit gap, which was the tic the probe itself teleported a runaway monster
+back - the word cannot follow a jump no punch caused. The second reported
+380-540, which was the iterator measuring EVERY live word against one monster:
+the probe's punches wake the map and the player hits other monsters too. Filter
+on `w.victim == dummy` and exclude the teleport tic. The first version of the
+test also reported a perfect gap while `monster speed up to 0.0` - a pin test
+with nothing moving proves only that the word is rigid.
+
+### Varying the sting
+
+Three recordings became six sounds in two WEIGHTS, and which weight plays is
+decided by the punch rather than by chance - variation that means something
+beats variation that is only noise.
+
+- **light** - the stab trimmed to 0.34 s, so it is gone before the next jab
+  lands. Thrown by `MeleeStrike1` / `MeleeStrike2`.
+- **heavy** - the whole decay with a synthesised low thud under the front,
+  built from `make_sounds.py`'s own `sweep`/`env` rather than a second copy of
+  them. Thrown by the berserk fists (`*Smash`, `MeleeStrikeSuperHook`) and the
+  GloryKills charged fist. `CSH_Comic.HeavyPunch` reads the inflictor's class
+  name, because `ExtremePunches` cannot answer it - four kick classes carry it.
+
+On top of that, **the pitch is jittered** +/- `csh_comic_pitch` (0.06) on every
+play, and a heavy punch is pitched a further 0.94x - weight reads as pitch.
+`A_StartSound`'s pitch is a straight multiplier when above zero
+(`s_sound.cpp:570`). Past about 0.15 a brass stab stops sounding like the same
+instrument and starts sounding like a tape slowing down.
+
+Measured, on the real stack: **36 plays, 0 immediate repeats**, weights
+following the punch exactly (20 light / 16 heavy against a probe alternating
+`MeleeStrike1` and `MeleeStrikeSuperHook`), all six files used.
+
+**The pitch argument is honoured, not swallowed.** Proved by resampling rather
+than by reading the source: the same 0.63 s sound at pitch 0.70 and 1.30 is
+0.90 s and 0.48 s, so at 24 tics only the slow one may still run -
+`slow=1 (want 1) fast=0 (want 0)`.
+
+The two weights are also proved to be genuinely different files, not the same
+one twice: at +18 tics `heavy=1 light=0`.
+
+**How to tell a sting is really playing.** `IsActorPlayingSound` a few tics
+after starting it proves a channel was allocated - a zero-length or failed
+decode passes that too, and an early version of this check was reported as
+proof when it was not. Ask at **+20 tics** instead and compare against a short
+control: the conditioned stings are 0.63-0.70 s (22-24 tics) and must still be
+running, while `csh/kick` at 0.20 s (7 tics) must have finished. Measured:
+`punch=1 (want 1) kick=0 (want 0)`.
+
+### Phrases, spelled out one word per punch
+
+A sustained beating sometimes says something instead of shouting three
+unrelated noises: OH / HI / MARK, or LET'S / DO / THE / TIME / WARP / AGAIN.
+Ten of them in `PHRASES` in `tools/make_comic.py`, each with ONE fill colour
+for all its words - that is what makes a run of punches read as a sequence
+rather than as singles that happened in a row.
+
+The sequence state is per PLAYER and lives on `CSH_ScoreHandler` next to
+`tauntTic` / `dashTic`, because that is where per-player state lives; only the
+picking is in `CSH_Comic`. `NextPhraseArt` advances it and returns "" when
+there is nothing to continue and nothing started, which leaves the caller to
+pick a single.
+
+`comicLeft` is **words remaining, not a step index**, and that is deliberate:
+0 then means "no phrase running" and needs no initialiser anywhere. A step
+index would have made 0 both "the first word" and "nothing" - the mod has been
+bitten by exactly that before, where a finisher enum starting at 0 pre-marked
+every monster in the game.
+
+A phrase is abandoned if `csh_comic_phrasewindow` (105 tics, 3 s) passes with
+no further punch, so MARK! never arrives in a different room with nothing in
+front of it. The check also treats `maptime < comicTic` as expired, because
+maptime restarts at 0 on a map change and a carried-over phrase would
+otherwise look like it was continued a moment ago.
+
+`PhraseArt` packs its switch as `p * 16 + i`, so 16 words is the hard ceiling
+and the generator asserts it.
+
+Measured in engine over 18 words: 10 singles and 3 complete phrases, each
+emitted in order and followed by singles - `stophitting_0/_1/_2`,
+`ohhimark_0/_1/_2`.
+
+### One punch is not one damage event
+
+Measured over `PB_Fists`' state block: a jab throws one `MeleeStrike1`, a hook
+three (0, -25, +25 degrees), an uppercut four, all into the same monster in the
+same tic. `csh_ComicGuard` (12 tics, `csh_comic_guard`) collapses them. It is
+NOT `csh_burst_window`, which collapses a shot's pellets and is shorter.
+
+`CSH_Comic.Card` returns void on purpose. An earlier shape returned whether a
+word went up so the caller could fall back to the ordinary popup - and because
+the guard outlives the burst window, a second punch inside it would have been
+refused a word and handed a `PUNCH!` text popup instead, the feature failing
+open into the clutter it exists to prevent. The punch is announced by the word
+or not at all.
+
+### Where it sits in the tier order
+
+`CSH_PUNCH` is at tier 10, directly above `CSH_KICK`, so it outranks everything
+a punch routinely lands alongside (`POINT BLANK` on every one, often
+`CRITICAL`/`HEADSHOT`) and stands aside for the six rarer states. The word is
+raised only when the punch is the loudest state, which is what lets a backstab
+or glory kill delivered with a fist keep its own announcement.
+
+### Receipts
+
+- `-norun` against the real four-pack stack: exit 57, 1 `Script error` (PB's
+  own `"translation" line 1`). Packed build in the full stack: 9 errors and 5
+  warnings, the documented baseline.
+- In-engine on that stack: `csh memo selfcheck: ... punch 7 yes / 5 no x2 |
+  all agree` - all seven fist names admitted, all five traps refused, twice
+  each so the memo's second answer is covered too.
+- The sting fires on a REAL punch, not just when called directly: the probe
+  spawns a `MeleeStrike1`, calls `DamageMobj` with it and checks
+  `IsActorPlayingSound(102)` five tics later. 6 of 6.
+- The fit was photographed working - `BOFF!` whole, in a corridor, with the
+  victim's legs in front of it - and the readout shows it engaging
+  (`width 80/123 fit`).
+- **Not verified:** a real fists combo (needs a keyboard - the harness cannot
+  inject input), and the GK blood-punch path.
+
+**Harness trap, cost one false conclusion.** `comic_run.ps1` passed `-nosound`,
+and with the sound system off `IsActorPlayingSound` returns false for
+EVERYTHING. A run read "the new stings do not load" while a known-good
+generated WAV was reading 0 in the same line. It now runs with sound enabled
+and `snd_mastervolume 0` instead.
+
+### Checking it without landing a punch
+
+`netevent csh_comic_test` (Diagnostics -> Raise A Comic Word, alias
+`csh_comictest`) puts a word behind the monster you are looking at.
+`csh_debug_comic` prints every punch the allow-list admitted and every one the
+guard swallowed.
+
+---
+
+## 6s. The threat panel - what is in the air, and how long you have
+
+Three rows at the top of the screen naming the damaging projectiles closing on
+you, soonest first, over one bar for how many monsters are aimed at you.
+`csh_classes/threat.txt`, registered in `mapinfo.txt`.
+
+### Three rows is a measurement, not a budget
+
+MAP01, 100 monsters spawned from 25 classes sampled across the stack's 428
+countkill classes, all force-aggroed, 133 alive, 700 tics sampled:
+
+| | mean | p50 | p90 | p99 | peak |
+|---|---|---|---|---|---|
+| monsters aimed at you | 16.9 | 16 | 22 | 26 | 26 |
+| damaging projectiles closing | 1.2 | 0 | 4 | 11 | 13 |
+| **distinct attack names in the air** | **0.5** | **0** | **2** | **3** | **3** |
+
+Never more than three, and none at all for 60% of tics. A panel built for
+twenty rows would be empty most of the time and never more than a sixth full.
+
+**Why it looks like twenty.** Counting everything flagged `+MISSILE` and moving
+toward the player gives **105 distinct classes and a mean of 26.6 in flight** -
+the top entry being `RocketSmokeTrail52`. Smoke trails, tracer effects and gore
+all carry `+MISSILE`. Gated to the classes measured to deal damage, the same
+fight has at most three. The screen really does have twenty things flying at
+you; three of them can hurt you.
+
+### Why it tracks projectiles, not attacks
+
+Over the 1463 rows of `parry/csh_attacks.txt`, bucketed by what the player
+actually takes:
+
+| tier | rows | names | damage share | median lead |
+|---|---|---|---|---|
+| chip <15 | 354 | 22 | **2%** | 7 tics |
+| hurts 15-49 | 620 | 57 | 12% | 5 |
+| serious 50-99 | 194 | 36 | 10% | 7 |
+| **LETHAL 100+** | 295 | 50 | **77%** | **3** |
+
+**77% of all damage comes from attacks that give three tics of warning.**
+Nothing can be warned about in 0.09 s, so an attack-event panel is impossible.
+A projectile already in flight is trackable for its whole travel, which is long
+enough to act on - so the panel reports objects, not events.
+
+### The actionability floor
+
+`csh_threat_minlead` (7 tics). Measured live: without it the soonest row was
+almost always a `RIFLE BULLET` at **0.05-0.09 s**, because bullets travel 60
+units a tic and the thing firing one is 220 units away. A countdown that has
+expired before it can be read is the weather with a number on it. With the
+floor the rows run 0.21-1.28 s and name things like `COMET` and `FIRE SHOT`.
+
+It declines to NAME the shot, it does not hide it: one fired across a room is
+listed for its whole approach and counts down through the floor; one fired
+point blank never gets a row, which is correct.
+
+### Two things that are NOT in this design
+
+Both were designed and discarded on measurement, so do not re-add them:
+
+- **Category bars (gunfire / melee / projectile).** Built to collapse a
+  firehose that does not exist. There is nothing to aggregate at three rows.
+  The split was also wrong: ten classes in the attack table carry "tracer" or
+  "bullet" in the name without being PB bullets, and their median damage is
+  **144** against PB's own **15** - they look like chaff and hit like artillery.
+  `PB_EnemyProjectileDef` has exactly 12 subclasses and does declare the real
+  boundary, but it misses the monster pack's own lineage entirely.
+- **Aggregation by attack name with overflow.** Same reason. The vocabulary is
+  107 names across 1463 rows, but only 7 distinct damaging projectile classes
+  appeared across an entire 700-tic run.
+
+### Dependencies and fallback
+
+`csh_projectiles.txt` - the parry mod's 86 measured damaging classes - is read
+**by lump name**, so this mod does not depend on it. Without it the fallback is
+"something fired it and that something was a monster", which keeps loose gore
+out but not trails. Deliberately not a name test: the class names lie.
+
+Display names are de-camel-cased from the class (`PB_RifleBullet` ->
+`RIFLE BULLET`) rather than read from the attack table's `move` column - 1463
+lines to parse for a handful of names a session, and that file is the other
+mod's.
+
+### Two ZScript traps hit building this
+
+- A local named `out` is a reserved word, and the error lands on the NEXT
+  statement as `Unexpected 'out'`.
+- A method `Damaging()` collides with a field `damaging` - ZScript identifiers
+  are case-insensitive - and reports `Attempt to redefine`. Renamed
+  `IsDamaging`.
+
+### Receipts
+
+- `-norun` clean, full gate green.
+- Live on the crowd fixture: 86 damaging classes loaded, 70 populated samples,
+  rows naming `COMET`, `FIRE SHOT`, `MONSTER MINIGUN TRACER`, minimum lead
+  shown exactly 0.20 s against a 0.2 s floor, 0 VM aborts.
+- **Not verified:** how it looks on screen in a real fight - the layout has not
+  been photographed, only its data proved. Melee attackers are not in the row
+  count, only inside the aimed-at-you figure.
+
+---
+
 ## 7. Asset pipeline
 
 All art and audio is **generated**, not hand-authored. `tools/` is source-side
@@ -1654,6 +2303,15 @@ and rerun.
 | `make_font.py` | `CSHARCADE` — 45 glyphs + `fontdefs.txt` | Pillow, Impact |
 | `make_icons.py` | 10 element icons + the results-grid OTHERS skull | Pillow + `fontawesomefree` |
 | `make_sounds.py` | 21 WAVs | stdlib only |
+| `make_comic.py` | 31 comic words, centre-offset via grAb, + `csh_classes/comic_words.txt` | Pillow, Impact; imports `make_callouts.render` so the two sets share one face |
+| `make_stings.py` | 3 conditioned comic stings + `csh_classes/comic_stings.txt` | `miniaudio` (at `E:/tmp/pylibs`) |
+
+**One exception, and it is deliberate:** the comic stings are recordings the
+player supplied, not synthesis - a square-wave hit is not a brass stab, which
+is the whole reason they exist. They are still generated output in the sense
+that matters: the mp3 sources live in `tools/stings-src/` and
+`tools/make_stings.py` conditions them into `sounds/comic/*.wav`. Edit the
+script, never the WAVs.
 
 Pillow and Font Awesome live at `E:/tmp/pylibs` — **a temp directory that may be
 cleared.** Reinstall with:

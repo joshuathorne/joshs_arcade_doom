@@ -8,7 +8,7 @@ notice in a screenshot three builds later - which is how the PRESS A KEY hint
 shipped clipped on every aspect ratio there is.
 
 Widths come from the real CSHARCADE glyph PNGs and the real FONTDEFS kerning,
-and the geometry is read out of statscreen.txt rather than retyped, so this
+and the geometry is read out of resultspage.txt rather than retyped, so this
 cannot quietly drift from the file it is auditing.
 
     python tools/audit_statscreen_bounds.py
@@ -32,7 +32,35 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 GLYPHS = os.path.join(ROOT, "graphics", "cshfont")
 FONTDEFS = os.path.join(ROOT, "fontdefs.txt")
-STATSCREEN = os.path.join(ROOT, "csh_classes", "statscreen.txt")
+# The page became a MENU (CSH_ResultsPage); statscreen.txt is now only the
+# intermission's state machine and holds none of the layout. See UI.md.
+STATSCREEN = os.path.join(ROOT, "csh_classes", "resultspage.txt")
+# Cell SIZE moved to the shared widget; cell CONTENT stayed on the screen.
+# The PDA framework is its own mod now (Addons/CUSTOM/pda), so its constants
+# live outside this tree. Still READ rather than retyped - a copy here is how
+# an audit ends up describing a layout that no longer exists.
+PDA = os.path.join(ROOT, "..", "pda", "zscript")
+GRIDSRC = os.path.join(PDA, "grid.txt")
+TABSRC = os.path.join(PDA, "tabs.txt")
+SAVESRC = os.path.join(PDA, "savepanel.txt")
+
+
+def font_height():
+    """Font.GetHeight() for CSHARCADE.
+
+    GZDoom sets FontHeight to the tallest glyph in the font, so the PNGs are
+    the authority. Needed because the grid cell now stacks two text lines under
+    the art and the only thing that decides whether they fit is their height.
+    """
+    tallest = 0
+    for name in os.listdir(GLYPHS):
+        if name.lower().endswith(".png"):
+            tallest = max(tallest, Image.open(os.path.join(GLYPHS, name)).height)
+
+    if tallest == 0:
+        raise SystemExit("no glyph PNGs in %s" % GLYPHS)
+
+    return tallest
 
 
 def load_font():
@@ -60,18 +88,36 @@ def load_font():
     return adv
 
 
-def const_from_source(name):
-    """Pull `const NAME = VALUE;` out of statscreen.txt."""
-    src = open(STATSCREEN, encoding="utf-8").read()
+def const_from_source(name, path=None):
+    """Pull `const NAME = VALUE;` out of a source file."""
+    path = path or STATSCREEN
+    src = open(path, encoding="utf-8").read()
     m = re.search(r"const\s+%s\s*=\s*([0-9.]+)" % name, src)
     if not m:
-        raise SystemExit("statscreen.txt has no const %s" % name)
+        raise SystemExit("%s has no const %s" % (os.path.basename(path), name))
     return float(m.group(1))
 
 
 ADV = load_font()
+FONT_H = font_height()
 DESIGN_H = const_from_source("DESIGN_H")
+DESIGN_W = const_from_source("DESIGN_W")
 HALF_W = const_from_source("HALF_W")
+
+# The killed grid's cell geometry, read from the file rather than retyped here.
+# These used to be local copies, and the name scale had already drifted from
+# 0.22 to a different value in statscreen.txt without this audit noticing -
+# which is the failure mode where a bounds check keeps passing a layout it has
+# stopped describing.
+# Cell SIZE from the shared widget, cell CONTENT from the screen - the same
+# split the code makes, so this audit cannot be reading one file while the
+# layout is driven by another.
+CELL_W = const_from_source("CELL_W", GRIDSRC)
+CELL_H = const_from_source("CELL_H", GRIDSRC)
+BAR_W = const_from_source("BAR_W", GRIDSRC)
+CELL_ART_H = const_from_source("CELL_ART_H")
+CELL_NAME_SCL = const_from_source("CELL_NAME_SCL")
+CELL_COUNT_SCL = const_from_source("CELL_COUNT_SCL")
 
 
 def sw(s):
@@ -97,13 +143,14 @@ SAMPLES = {
 
 
 def report(w, h):
-    u = h / DESIGN_H
+    # Fit-scale, mirroring DrawPage - see the comment on `u` there.
+    u = min(h / DESIGN_H, w / DESIGN_W)
     cx = w * 0.5
     half = min(HALF_W * u, w * 0.5 - 40 * u)
     left, right = cx - half, cx + half
 
-    barW = 22 * u          # scrollbar gutter, reserved whether drawn or not
-    cellW = 142 * u
+    barW = BAR_W * u       # scrollbar gutter, reserved whether drawn or not
+    cellW = CELL_W * u
 
     rows = []
 
@@ -135,7 +182,7 @@ def report(w, h):
     cols = max(1, int((right - lx - barW) / cellW))
     last_mid = lx + (cols - 1) * cellW + cellW * 0.5
 
-    name_scl = 0.22 * u
+    name_scl = CELL_NAME_SCL * u
     name_w = sw(SAMPLES["tallyname"]) * name_scl
     fit = cellW * 0.92
     if name_w > fit:
@@ -154,14 +201,226 @@ def report(w, h):
         if over > 0.5:
             bad += 1
         print("   %-10s %7.0f .. %7.0f%s" % (tag, x0, x1, flag))
+
+    bad += cell_stack(u)
+    bad += continue_panel(w, h, u, right)
+    bad += tab_rail(u, left, right)
+    bad += save_panel(u, h, left, right)
+    bad += figure_column(u, w, left, right)
     print()
 
     return bad
 
 
+def figure_column(u, w, left, right):
+    """Is there still room for the LABEL + VALUE column beside the grid?
+
+    Overflow is not the only way a layout dies. This page is two columns -
+    figures left, monster grid right - and that split assumes a landscape
+    screen. Nothing runs off the edge in portrait; the figure column simply
+    collapses to less than the width of its own widest row, and the labels
+    draw straight through the values.
+
+    So this measures what the column NEEDS against what it has. The need is
+    the widest label plus the widest value, because the values are
+    right-aligned to colSplit and the labels start at left.
+    """
+    # Mirrors DrawPage: the values are right-aligned on this line.
+    cx = w * 0.5
+    col_split = cx - 40 * u
+    scl = 0.34 * u          # rowScl before leftFit squeezes it
+
+    label = sw("DAMAGE DENIED") * scl
+    value = sw("556X45MM 199") * scl
+    need = label + value + 20 * u
+
+    have = col_split - left
+    short = max(0.0, need - have)
+
+    flag = "  COLUMN COLLAPSED - needs %.0f, has %.0f" % (need, have)         if short > 0.5 else ""
+
+    print("   %-10s need %5.0f  have %5.0f%s" % ("figures", need, have, flag))
+
+    return 1 if short > 0.5 else 0
+
+
+def save_panel(u, h, left, right):
+    """Does the save screen's list still hold a row, beside its preview?
+
+    Two columns like the results page, and the same failure mode: nothing runs
+    off the edge, the LIST collapses. The preview is clamped between a floor
+    and a ceiling, so on a narrow screen it takes its floor and the list pays
+    for it - which is the case worth measuring.
+
+    Geometry mirrors PDA_SavePanel.Layout.
+    """
+    pic_w = const_from_source("PIC_W", SAVESRC) * u
+    pic_min = const_from_source("PIC_MIN", SAVESRC) * u
+    list_w = const_from_source("LIST_W", SAVESRC) * u
+    row_h = const_from_source("ROW_H", SAVESRC) * u
+
+    gap = 30 * u
+    pw = min(max((right - left) * 0.32, pic_min), pic_w)
+    px = right - pw
+    lw = min(max(px - gap - left, 120 * u), list_w)
+
+    # A row is NewConsoleFont at 22 design units, inset by the panel pad.
+    #
+    # Measured by CHARACTER COUNT, not by sw(): that sweeps CSHARCADE, which
+    # has no lowercase at all - it returned "no glyph for 'utosave'" and the
+    # whole measurement with it. NewConsoleFont is monospaced, so a count is
+    # the right measurement anyway. The advance was read off a capture:
+    # "Autosave 2026-11-14 17:41:02", 28 characters, spanned 353px at u=1.03
+    # with a 22-unit cell, which is 12.2 design units each.
+    CHAR_W = 12.2
+    need = len("Autosave 2026-11-14 17:41:02") * CHAR_W * u + 32 * u
+
+    # The list's own floor, which the notice line under it has to clear too.
+    lh = (h - 170 * u) - 0
+
+    bad = 0
+    flag = ""
+    if lw < need:
+        flag += "  LIST SHORT by %.0fpx" % (need - lw)
+        bad = 1
+    if lh < row_h * 3:
+        flag += "  LIST TOO SHALLOW (%.0fpx, %.0f per row)" % (lh, row_h)
+        bad = 1
+
+    print("   %-10s list %4.0f (needs %4.0f)  preview %4.0f%s"
+          % ("save", lw, need, pw, flag))
+
+    return bad
+
+
+def tab_rail(u, left, right):
+    """Does the rail leave enough room for the content beside it?
+
+    It used to run horizontally across the top, and seven destinations did not
+    fit - this check measured the overrun at 57px on 1280x1024, which is why it
+    is vertical now. A vertical rail cannot overrun no matter how many
+    destinations it grows, but it DOES eat width, so the question changed from
+    "does the rail fit" to "is there still a page next to it".
+    """
+    tab_w = const_from_source("TAB_W", TABSRC) * u
+    tab_h = const_from_source("TAB_H", TABSRC) * u
+    n = len(re.findall(r"tabs\.Push\(", open(STATSCREEN, encoding="utf-8").read()))
+
+    # Vertical now, so WIDTH is one tab and HEIGHT is all of them. The rail
+    # eats into the content, so what matters is that enough is left over for
+    # the figure column beside it.
+    span = n * tab_h
+    left_over = (right - left) - tab_w
+
+    bad = 0
+    flag = ""
+    if left_over < 300 * u:
+        flag += "  CONTENT SQUEEZED to %.0fpx" % left_over
+        bad = 1
+
+    print("   %-10s w %4.0f  stack %4.0f   (%d tabs, %.0f left for content)%s"
+          % ("tab rail", tab_w, span, n, left_over, flag))
+
+    return bad
+
+
+def continue_panel(w, h, u, right):
+    """Does the CONTINUE panel fit on screen?
+
+    It is the one way out of the results page, so it running off the bottom or
+    the right is not a cosmetic fault - it is a page the player cannot leave
+    with the mouse. Anchored to H - 54*u and sized from the font, so like
+    everything else here its extent is a function of the screen alone.
+
+    Geometry mirrors DrawContinue.
+    """
+    scl = 0.46 * u
+    chev = 40 * u
+    pad_x = 26 * u
+    gap = 16 * u
+
+    pw = sw("CONTINUE") * scl + chev + gap + pad_x * 2
+    ph = max(FONT_H * scl, chev) + 26 * u
+
+    x0 = right - pw
+    y0 = (h - 54 * u) - ph + 30 * u
+
+    bad = 0
+    over_r = max(0.0, (x0 + pw) - w)
+    over_b = max(0.0, (y0 + ph) - h)
+    flag = ""
+    if over_r > 0.5:
+        flag += "  OFF RIGHT by %.0fpx" % over_r
+    if over_b > 0.5:
+        flag += "  OFF BOTTOM by %.0fpx" % over_b
+    if flag:
+        bad += 1
+
+    print("   %-10s %7.0f .. %7.0f   y %.0f .. %.0f (screen %d)%s"
+          % ("continue", x0, x0 + pw, y0, y0 + ph, h, flag))
+
+    return bad
+
+
+def cell_stack(u):
+    """Do the art, name and count fit INSIDE one grid cell, vertically?
+
+    Horizontal overflow was the only thing this audit ever modelled, which left
+    the whole vertical axis of a cell unchecked - and the cell is where two text
+    lines now have to share whatever the art slot does not take. A name line
+    that overruns does not go off screen; it goes through the count, or through
+    the top of the cell below, which is the collision class that shipped once
+    already (SET AVERAGE drawn over HIT ZONES).
+
+    Geometry mirrors DrawKilled: art occupies CELL_ART_H from the cell top and
+    is anchored centre-bottom at that line, the name sits 4 units below it, and
+    the count sits 2 units below the name. The cursor frame is drawn at
+    cellY - 2 with height CELL_H - 8, so the last thing a cell may paint is
+    CELL_H - 10 from its own top.
+    """
+    art_h = CELL_ART_H * u
+    cell_h = CELL_H * u
+
+    # The name scale after the fit clamp, which is what actually gets drawn.
+    name_scl = CELL_NAME_SCL * u
+    fit = CELL_W * u * 0.92
+    name_w = sw(SAMPLES["tallyname"]) * name_scl
+    if name_w > fit:
+        name_scl *= fit / name_w
+
+    name_top = art_h + 4 * u
+    name_bot = name_top + FONT_H * name_scl
+    count_top = name_bot + 2 * u
+    count_bot = count_top + FONT_H * CELL_COUNT_SCL * u
+
+    frame_bot = cell_h - 10 * u
+
+    bad = 0
+    for tag, y0, y1 in (("cell name", name_top, name_bot),
+                        ("cell count", count_top, count_bot)):
+        over = max(0.0, y1 - frame_bot)
+        flag = "  OVERRUNS CELL by %.0fpx" % over if over > 0.5 else ""
+        if over > 0.5:
+            bad += 1
+        print("   %-10s %7.0f .. %7.0f  (cell %.0f, frame %.0f)%s"
+              % (tag, y0, y1, cell_h, frame_bot, flag))
+
+    return bad
+
+
 def main():
-    modes = [(2560, 1440), (1920, 1080), (3440, 1440), (1600, 900),
-             (1280, 1024), (1024, 768), (800, 600)]
+    # The shapes people actually run Doom in, not just the polite ones.
+    # Touchscreen ports and handhelds are real, and PORTRAIT is the case that
+    # breaks a design space scaled by HEIGHT: u grows while the width stays
+    # small, so everything is drawn BIG on a narrow screen.
+    modes = [
+        (2560, 1440), (1920, 1080), (1600, 900), (1280, 720),
+        (1280, 1024), (1024, 768), (800, 600), (640, 480),
+        (3440, 1440),        # ultrawide
+        (2560, 1080),        # 21:9
+        (1080, 1920),        # phone, portrait
+        (1200, 1920),        # tablet, portrait
+    ]
 
     bad = sum(report(w, h) for w, h in modes)
 

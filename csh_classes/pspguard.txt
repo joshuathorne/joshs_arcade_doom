@@ -1,0 +1,167 @@
+// ===========================================================================
+//  Stateless weapon layer guard
+// ===========================================================================
+//
+// WHAT CRASHES
+//
+// PSprite.Tick ends like this (player.zs:2826-2836):
+//
+//     if (Tics != -1)                        // a -1 tic count never changes
+//     {
+//         Tics--;
+//         if (bPowDouble && Tics && ...) Tics--;
+//         if (!Tics && Caller != null) SetState(CurState.NextState);
+//     }
+//
+// `Caller` is null-checked on that last line and **CurState is not**. A layer
+// with no state that is allowed to count down to exactly zero therefore reads
+// address zero and aborts the VM:
+//
+//     VM execution aborted: tried to read from address zero.
+//     Called from PSprite.Tick ... player.zs, line 2835
+//
+// WHY A LAYER HAS NO STATE
+//
+// `player.GetPSprite(layer)` CREATES the layer if it does not exist, with a
+// null state (p_pspr.cpp:298-330 -> P_CreatePsprite). Draw-only layers are a
+// normal idiom built on exactly that: take the layer, write Sprite and Frame,
+// never give it a state. Glory Kills does this for the plasma ammo counter
+// digits and for its sprite setters - PB_SetPRCounter, A_SetOverlaySprite,
+// A_SetWeaponSprite, A_SetFlashWeaponSprite (BaseWeapon_Functions.zsc:2034,
+// 2329, 2335, 2354). That is not a bug there. Such a layer sits at Tics 0,
+// ticks once to -1, and then never ticks again, so it never reaches the
+// unguarded line above.
+//
+// It is NOT the other way a state goes null: every path in DPSprite::SetState
+// that nulls State calls Destroy() on the same line pair (p_pspr.cpp:504-517),
+// so the engine never leaves a *live* psprite stateless.
+//
+// WHAT ARMS IT
+//
+// Bullet Time X, while engaged, rewrites the tic count of every weapon layer
+// each tic and floors the result at 1 (BulletTime.zs:973-994):
+//
+//     playerWp.tics = applySlow ? tics * mult : tics / mult;
+//     if (playerWp.tics < 1) playerWp.tics = 1;        // :991
+//
+// -1 means "never tick this", and that clamp turns it into 1. One tic later
+// the layer decrements to zero and dereferences its null state. The layer list
+// it walks is built at :816-820 and explicitly includes PSP_FLASH (1000), one
+// of the layers Glory Kills drives sprite-only.
+//
+// So the crash needs all three: a draw-only layer, bullet time engaged, and a
+// tic boundary. This mod supplies the trigger - a perfect counter sets off
+// bullet time - which is why it shows up here and why the fix belongs here.
+// Both observed aborts printed "Bullet Time!" on the line immediately above.
+//
+// WHY THIS IS A SEPARATE HANDLER
+//
+// Order. P_Ticker runs PlayerThink (p_tick.cpp:168) and only then WorldTick
+// (:171), so a guard in WorldTick gets to see what the previous tic left
+// behind and fix it before the next PlayerThink - but ONLY if it runs after
+// the handler that armed the layer. Handlers are kept sorted by Order
+// ascending and run from the head (events.cpp:289), so a higher Order runs
+// later. Neither Bullet Time X nor this mod used to set one, which left the
+// outcome to load order; an earlier version of this guard lived in
+// CSH_ScoreHandler, lost that race, and the abort survived it.
+//
+// Pinning Tics back to -1 is not a workaround. It is the engine's own
+// invariant for a psprite with nowhere to go, and it is what the layer was
+// sitting at before bullet time touched it. Bullet Time X will clamp it back
+// to 1 on its next tick and this will pin it again; that is stable, and the
+// layer stays exactly as un-ticking as its author intended.
+class CSH_PSpriteGuard : EventHandler
+{
+	// Layers already named in the console, so a repair that repeats every tic
+	// for as long as bullet time lasts does not repeat in the log.
+	private Array<int> reported;
+	private int caught;
+
+	override void OnRegister()
+	{
+		// After everything else, Bullet Time X included.
+		SetOrder(1000000);
+	}
+
+	override void WorldLoaded(WorldEvent e)
+	{
+		reported.Clear();
+		caught = 0;
+	}
+
+	// Said once, at the end, rather than every tic bullet time is engaged.
+	override void WorldUnloaded(WorldEvent e)
+	{
+		if(csh_debug_psprites && caught > 0)
+			Console.Printf("\cgcsh psprite\c-: repaired %d layer ticks across "
+						   "%d stateless layers this level.",
+						   caught, reported.Size());
+	}
+
+	// WorldTick alone is not enough, and a run that only ENGAGES bullet time
+	// hides the reason. Bullet Time X toggles from its own NetworkProcess
+	// (BulletTime.zs:70-82) at the default Order 0, and its stop path divides
+	// every layer's tic count and floors the result at 1 - including a layer
+	// this guard pinned to -1 at the previous WorldTick. PlayerThink is the
+	// next thing to read that layer, so no WorldTick pass runs in between and
+	// the repair has to land inside the same event dispatch. Handlers receive
+	// an event in Order sequence from the head of the list (events.cpp:931),
+	// so Order 1000000 sees the layers as Bullet Time X left them.
+	//
+	// Measured with a stateless layer up and the bullet time key pressed
+	// twice: the release tic reads "tics 1, no state" and the abort lands on
+	// the next PlayerThink, PSprite.Tick -> TickPSprites -> PlayerThink.
+	override void NetworkProcess(ConsoleEvent e)
+	{
+		Repair();
+	}
+
+	override void WorldTick()
+	{
+		Repair();
+	}
+
+	private void Repair()
+	{
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(!playeringame[i])
+				continue;
+
+			let p = players[i];
+			if(!p)
+				continue;
+
+			// Next is read before the repair, not after it, so the walk does
+			// not depend on what the repair does to the link.
+			PSprite nxt = null;
+			for(PSprite psp = p.psprites; psp; psp = nxt)
+			{
+				nxt = psp.Next;
+
+				if(psp.CurState || psp.Tics == -1)
+					continue;
+
+				caught++;
+
+				if(csh_debug_psprites && reported.Find(psp.ID) == reported.Size())
+				{
+					reported.Push(psp.ID);
+
+					// GetClassName returns a Name and the fallback is a
+					// String; a ternary cannot mix the two.
+					String who = "none";
+					if(psp.Caller)
+						who = String.Format("%s", psp.Caller.GetClassName());
+
+					Console.Printf("\cgcsh psprite\c-: layer %d was armed with "
+								   "tics %d but has no state - caller %s. "
+								   "Pinned to -1; this is the VM abort in "
+								   "PSprite.Tick.", psp.ID, psp.Tics, who);
+				}
+
+				psp.Tics = -1;
+			}
+		}
+	}
+}

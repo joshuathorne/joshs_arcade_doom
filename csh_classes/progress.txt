@@ -1,0 +1,281 @@
+// ============================================================================
+//  CSH_ProgressPanel - the PDA's campaign board
+// ============================================================================
+//
+// Every map in the mapset being played that has a record, with its best score
+// and the grade that earned it. CSH_ prefixed, not PDA_: the widgets it is
+// built from are framework, the data is this mod's. See UI.md.
+//
+// ---------------------------------------------------------------------------
+// Where this data lives, and what that means
+//
+// `csh_score_table` is declared `nosave` in CVARINFO. In the engine's parser
+// that sets CVAR_CONFIG_ONLY and strips CVAR_SERVERINFO (d_main.cpp:1677-1702),
+// and a savegame serialises exactly the CVAR_SERVERINFO set
+// (g_game.cpp:2144). So this board is NOT in savegames and is not rewound by
+// loading one.
+//
+// That is the point. Records and the bestiary are facts about the PLAYER, not
+// about a playthrough: loading a three-hour-old save should not take back the
+// maps you have beaten since. It lives in the config, per profile, shared by
+// every save.
+//
+// Three consequences worth knowing before reading a number here:
+//
+//   - It is GLOBAL. Two playthroughs of the same megawad share one board, and
+//     a replay that scores higher overwrites.
+//   - It reaches the disk when the ENGINE writes its config, which is on a
+//     clean exit. csh_record_autosave throttles the cvar write, not that.
+//     A crash loses the session.
+//   - It is CAPPED - csh_records_max, default 200 - and the lowest scores
+//     are dropped first. A long library can push an old map off the board,
+//     and this screen cannot tell that from never having played it.
+//
+// A per-playthrough campaign tracker would be a different feature with
+// different storage: it would have to go in the savegame, which means a
+// serialised Thinker rather than a cvar.
+//
+// ---------------------------------------------------------------------------
+// The table's own format, mirrored from CSH_Records.PrintRecords:
+//
+//   MAP01#1A2B = score : rank : title : setTag ;
+//
+// The "#1A2B" fingerprint fences one mapset's MAP01 from another's and is
+// never shown - it is what makes the key unique, not something a player can
+// act on. The title is already stripped of the table's delimiters and capped
+// at 24 characters (CSH_Records.RecordTitle), so a four-field split is safe.
+class CSH_ProgressPanel ui
+{
+	const ROW_H   = 42.0;
+	const NAME_W  = 150.0;		// the MAPxx column
+	const SCORE_W = 250.0;		// right-aligned score column
+	const RANK_W  = 190.0;		// right-aligned grade column
+
+	PDA_Grid list;
+
+	// Parallel arrays, not an array of structs: ZScript will not sort an array
+	// of structs in place.
+	private Array<String> names;
+	private Array<String> titles;
+	private Array<String> ranks;
+	private Array<int> scores;
+
+	// The set these rows were read for, so a mapset change rebuilds and
+	// nothing else does. Empty means "not built yet".
+	private String builtFor;
+	private bool built;
+
+	// Set figures, from the same table.
+	private int setTotal, setDone, setBest, setSum, setCount;
+
+	private double lx, ly, lw, lh, u;
+
+	static CSH_ProgressPanel Create()
+	{
+		let p = new("CSH_ProgressPanel");
+		p.list = PDA_Grid.CreateList(ROW_H);
+		return p;
+	}
+
+	int Rows() const { return names.Size(); }
+
+	// Rebuild when the mapset changes, and only then. Parsing a 200-entry
+	// table every frame to draw fifteen rows would be the kind of cost that
+	// hides until somebody plays a big library.
+	void Sync()
+	{
+		String key = CSH_Records.SetKeyNow();
+
+		if(built && builtFor == key) return;
+
+		builtFor = key;
+		built = true;
+
+		Build(key);
+
+		list.cursor = 0;
+		list.scroll = 0;
+	}
+
+	private void Build(String want)
+	{
+		names.Clear();
+		titles.Clear();
+		ranks.Clear();
+		scores.Clear();
+
+		setTotal = 0;
+		setDone = 0;
+		setBest = 0;
+		setSum = 0;
+		setCount = CSH_Records.SetMapCountNow();
+
+		// Through CSH_Table, the same way CSH_Records writes it. Columns by
+		// name, so this reader does not care what order they are stored in.
+		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
+
+		int cKey = t.ColOf("KEY");
+		int cScore = t.ColOf("SCORE");
+		int cRank = t.ColOf("RANK");
+		int cTitle = t.ColOf("TITLE");
+		int cSet = t.ColOf("SET");
+
+		String key = want.MakeUpper();
+
+		for(int i = 0; i < t.Rows(); i++)
+		{
+			// With no set identified, show the WHOLE table rather than
+			// nothing: a map library that does not publish a set key is the
+			// normal case for loose wads, and an empty board would read as
+			// "you have played nothing".
+			if(key.Length() > 0 && t.Get(i, cSet).MakeUpper() != key) continue;
+
+			// "MAP01#1A2B" - the fingerprint fences one mapset's MAP01 from
+			// another's and is never shown.
+			Array<String> kt;
+			t.Get(i, cKey).Split(kt, "#");
+
+			int sc = t.GetInt(i, cScore);
+			int rank = CSH_ScoreHandler.RankIndex(t.Get(i, cRank).MakeUpper());
+
+			Insert(kt.Size() > 0 ? kt[0] : t.Get(i, cKey),
+				   t.Get(i, cTitle), t.Get(i, cRank), sc);
+
+			setTotal += sc;
+			setDone++;
+			setSum += rank;
+
+			if(rank > setBest) setBest = rank;
+		}
+	}
+
+	// Insertion sort by map name, done on the way in.
+	//
+	// By NAME, not by score: this is a campaign read top to bottom, and a
+	// board that reorders itself as you improve is one you cannot find a map
+	// in. MAPxx and ExMy both sort correctly as plain strings.
+	private void Insert(String name, String title, String rank, int score)
+	{
+		int at = names.Size();
+
+		for(int i = 0; i < names.Size(); i++)
+		{
+			if(name < names[i]) { at = i; break; }
+		}
+
+		names.Insert(at, name);
+		titles.Insert(at, title);
+		ranks.Insert(at, rank);
+		scores.Insert(at, score);
+	}
+
+	// ------------------------------------------------------------- figures
+	int Total() const { return setTotal; }
+	int Done() const  { return setDone; }
+	int Count() const { return setCount; }
+	int Best() const  { return setBest; }
+
+	int Average() const
+	{
+		return setDone > 0 ? setSum / setDone : 0;
+	}
+
+	// ----------------------------------------------------------------- draw
+
+	void Layout(double left, double right, double top, double floorY,
+				double unit)
+	{
+		u = unit;
+		lx = left;
+		ly = top;
+		lw = right - left;
+		lh = max(ROW_H * u, floorY - top);
+
+		list.Layout(lx, lx + lw, ly, ly + lh, u, names.Size());
+	}
+
+	void Hover(double mx, double my)
+	{
+		list.hover = list.CellAt(mx, my);
+	}
+
+	void Draw(Font f, double alpha)
+	{
+		PDA_Chrome.Panel(lx, ly, lw, lh, u, alpha);
+
+		double rowH = ROW_H * u;
+		double scl = 0.28 * u;
+		double pad = 16 * u;
+
+		// The right-hand columns clear the SCROLLBAR GUTTER, not just the
+		// panel edge. PDA_Grid reserves that gutter in its own arithmetic, so
+		// a row is never laid out under the bar - but text drawn to the full
+		// width is, and ANNIHILATOR ran straight through it.
+		double gutter = PDA_Grid.BAR_W * u;
+
+		double nameX  = lx + pad;
+		double titleX = nameX + NAME_W * u;
+		double rankR  = lx + lw - pad - gutter;
+		double scoreR = rankR - RANK_W * u;
+
+		for(int i = list.FirstVisible(); i < list.LastVisible(); i++)
+		{
+			double ry = list.CellTop(i);
+			bool on = (i == list.cursor);
+			bool hot = (i == list.hover);
+
+			if(on)
+				Screen.Dim(Color(46, 62, 78), 0.92 * alpha,
+						   int(lx), int(ry), int(lw), int(rowH - 2 * u));
+			else if(hot)
+				Screen.Dim(Color(34, 44, 56), 0.70 * alpha,
+						   int(lx), int(ry), int(lw), int(rowH - 2 * u));
+
+			double ty = ry + (rowH - f.GetHeight() * scl) * 0.5;
+
+			PDA_Text.Draw(f, names[i], nameX, ty,
+						  on ? Font.CR_WHITE : Font.CR_GRAY, scl, false,
+						  alpha, u);
+
+			// Upper-cased because CSHARCADE HAS NO LOWERCASE - a level called
+			// "Entryway" would come back as "E" with a gap where the rest of
+			// it should be.
+			PDA_Text.Draw(f, titles[i].MakeUpper(), titleX, ty,
+						  on ? Font.CR_WHITE : Font.CR_DARKGRAY, scl, false,
+						  alpha, u);
+
+			String sc = String.Format("%d", scores[i]);
+
+			PDA_Text.Draw(f, sc, scoreR - f.StringWidth(sc) * scl, ty,
+						  Font.CR_GOLD, scl, false, alpha, u);
+
+			String rk = ranks[i].MakeUpper();
+
+			PDA_Text.Draw(f, rk, rankR - f.StringWidth(rk) * scl, ty,
+						  Font.CR_ICE, scl, false, alpha, u);
+		}
+
+		DrawBar(alpha);
+	}
+
+	// The same gutter the sprite grid and the save list use.
+	private void DrawBar(double alpha)
+	{
+		if(!list.Scrollable()) return;
+
+		double bw = PDA_Grid.BAR_W * u;
+		double bx = lx + lw - bw * 0.5;
+
+		Screen.Dim(Color(70, 85, 100), 0.45 * alpha,
+				   int(bx), int(ly), max(1, int(3 * u)), int(lh));
+
+		double frac = double(list.visRows) / max(1, list.visRows + list.maxScroll);
+		double tall = max(16 * u, lh * frac);
+		double at = (list.maxScroll > 0)
+					? (lh - tall) * (double(list.scroll) / list.maxScroll)
+					: 0.0;
+
+		Screen.Dim(Color(170, 215, 245), 0.85 * alpha,
+				   int(bx), int(ly + at), max(1, int(3 * u)), int(tall));
+	}
+}

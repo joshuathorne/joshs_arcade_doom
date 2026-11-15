@@ -12,11 +12,6 @@
 
 class CSH_Records
 {
-	// Hard ceiling on the record table, in characters. A backstop on top of
-	// csh_records_max, which caps entries but not their size. It lived on
-	// CSH_ScoreHandler and moved here with EvictToFit, its only reader -
-	// which is the kind of thing that says the cut was at a real seam.
-	const CHAR_CEILING = 8000;
 
 	// There is deliberately no config flush anywhere in this mod.
 	//
@@ -148,34 +143,23 @@ class CSH_Records
 	{
 		if(want.Length() == 0) return 0, 0, 0, 0;
 
-		let c = CVar.FindCVar('csh_score_table');
-		if(!c) return 0, 0, 0, 0;
+		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
 
-		Array<String> entries;
-		c.GetString().Split(entries, ";");
+		int cScore = t.ColOf("SCORE");
+		int cRank = t.ColOf("RANK");
+		int cSet = t.ColOf("SET");
 
-		int total = 0;
-		int n = 0;
-		int best = 0;
-		int sum = 0;
+		int total = 0, n = 0, best = 0, sum = 0;
+		String key = want.MakeUpper();
 
-		for(int i = 0; i < entries.Size(); i++)
+		for(int i = 0; i < t.Rows(); i++)
 		{
-			if(entries[i].Length() == 0) continue;
+			if(t.Get(i, cSet).MakeUpper() != key) continue;
 
-			Array<String> kv;
-			entries[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-
-			Array<String> sr;
-			kv[1].Split(sr, ":");
-			if(sr.Size() < 4) continue;
-			if(sr[3].MakeUpper() != want) continue;
-
-			total += sr[0].ToInt();
+			total += t.GetInt(i, cScore);
 			n++;
 
-			int ri = CSH_ScoreHandler.RankIndex(sr[1]);
+			int ri = CSH_ScoreHandler.RankIndex(t.Get(i, cRank).MakeUpper());
 			sum += ri;
 			if(ri > best) best = ri;
 		}
@@ -212,48 +196,31 @@ class CSH_Records
 	// other setting with no per-map declarations. The ":grade" suffix is
 	// optional when reading, so tables written before grades were stored still
 	// parse. This is the same approach War Trophies uses for its own stats.
-	private static String FieldFor(String mapname, out String rank,
-								   out String title)
+	// One lookup for all three readers below.
+	//
+	// Through CSH_Table - see csh_classes/store.txt. The old version split the
+	// whole table on ";" then each entry on "=" then the value on ":", three
+	// nested formats in one function, with the row's meaning carried by field
+	// POSITION. Columns are named now.
+	private static int Lookup(CSH_Table t, String mapname)
 	{
-		rank = "";
-		title = "";
-
-		let c = CVar.FindCVar('csh_score_table');
-		if(!c) return "";
-
-		String key = mapname.MakeUpper();
-		Array<String> entries;
-		c.GetString().Split(entries, ";");
-
-		for(int i = 0; i < entries.Size(); i++)
-		{
-			Array<String> kv;
-			entries[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-			if(kv[0].MakeUpper() != key) continue;
-
-			Array<String> sr;
-			kv[1].Split(sr, ":");
-			if(sr.Size() > 1) rank = sr[1];
-			if(sr.Size() > 2) title = sr[2];
-
-			return sr.Size() > 0 ? sr[0] : kv[1];
-		}
-		return "";
+		return t.Find(t.ColOf("KEY"), mapname);
 	}
 
 	static int GetHighScore(String mapname)
 	{
-		String rank, title;
-		String v = FieldFor(mapname, rank, title);
-		return v.Length() > 0 ? v.ToInt() : 0;
+		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
+
+		int r = Lookup(t, mapname);
+		return r < 0 ? 0 : t.GetInt(r, t.ColOf("SCORE"));
 	}
 
 	static String GetHighRank(String mapname)
 	{
-		String rank, title;
-		FieldFor(mapname, rank, title);
-		return rank;
+		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
+
+		int r = Lookup(t, mapname);
+		return r < 0 ? "" : t.Get(r, t.ColOf("RANK"));
 	}
 
 	// The map's name, cleaned for storage.
@@ -283,204 +250,115 @@ class CSH_Records
 	}
 
 	static void RecordHighScore(String mapname, int score, String rank,
-										String title, String setTag)
+								String title, String setTag)
 	{
-		let c = CVar.FindCVar('csh_score_table');
-		if(!c) return;
+		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
+
+		int cKey = t.ColOf("KEY");
+		int cScore = t.ColOf("SCORE");
 
 		String key = mapname.MakeUpper();
-		Array<String> entries;
-		c.GetString().Split(entries, ";");
+		int r = t.Find(cKey, key);
 
-		String rebuilt = "";
-		bool found = false;
+		// A worse run does not overwrite a better one. Equal DOES overwrite,
+		// so a re-run refreshes the title and the set tag.
+		if(r >= 0 && score < t.GetInt(r, cScore)) return;
 
-		for(int i = 0; i < entries.Size(); i++)
+		if(r < 0)
 		{
-			if(entries[i].Length() == 0) continue;
-
-			Array<String> kv;
-			entries[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-
-			if(kv[0].MakeUpper() == key)
-			{
-				found = true;
-
-				Array<String> sr;
-				kv[1].Split(sr, ":");
-				int prev = sr.Size() > 0 ? sr[0].ToInt() : 0;
-
-				if(score >= prev)
-					rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank
-										  .. ":" .. title .. ":" .. setTag .. ";";
-				else
-					rebuilt = rebuilt .. kv[0] .. "=" .. kv[1] .. ";";
-			}
-			else
-			{
-				rebuilt = rebuilt .. kv[0] .. "=" .. kv[1] .. ";";
-			}
+			r = t.AddRow();
+			t.Set(r, cKey, key);
 		}
 
-		if(!found)
-			rebuilt = rebuilt .. key .. "=" .. score .. ":" .. rank
-								  .. ":" .. title .. ":" .. setTag .. ";";
+		t.SetInt(r, cScore, score);
+		t.Set(r, t.ColOf("RANK"), rank);
+		t.Set(r, t.ColOf("TITLE"), title);
+		t.Set(r, t.ColOf("SET"), setTag);
 
-		c.SetString(EvictToFit(rebuilt, key));
+		Evict(t, cScore, cKey, key);
+		t.Save();
 	}
 
-	// Keep the table small by dropping whole records, lowest score first, never
-	// the one just written.
+	// Keep the table bounded by dropping whole records, lowest score first,
+	// NEVER the one just written.
 	//
-	// It used to be Mid(len - 3500), cutting at whatever character landed on
-	// the boundary. A cut inside a score left a readable entry under a
-	// truncated map name: a phantom record, there forever. At ~17 characters an
-	// entry that cap was about 200 maps, which a big library reaches.
-	private static String EvictToFit(String table, String keepKey)
+	// Counted in ROWS now. It used to be a character budget, which before that
+	// was Mid(len - 3500) - a cut at whatever character landed on the boundary,
+	// which could leave a readable score under a truncated map name: a phantom
+	// record, there forever.
+	//
+	// The just-written row is protected explicitly, because sorting by score
+	// would otherwise evict a player's first run on a hard map the moment they
+	// set it.
+	private static void Evict(CSH_Table t, int cScore, int cKey, String keep)
 	{
 		int cap = clamp(csh_records_max, 1, 2000);
+		if(t.Rows() <= cap) return;
 
-		Array<String> entries;
-		table.Split(entries, ";");
+		t.SortByInt(cScore);
 
-		// Parallel arrays rather than a struct array: ZScript will not sort an
-		// Array of structs in place, and this only ever runs on a record write.
-		Array<String> keys;
-		Array<String> vals;
+		int at = t.Find(cKey, keep);
 
-		for(int i = 0; i < entries.Size(); i++)
+		// Outside the kept window: swap it into the last surviving slot, so
+		// the trim drops the next-lowest instead of this one.
+		if(at >= cap)
 		{
-			if(entries[i].Length() == 0) continue;
+			String k = t.Get(at, cKey), sc = t.Get(at, cScore);
+			String rk = t.Get(at, t.ColOf("RANK"));
+			String ti = t.Get(at, t.ColOf("TITLE"));
+			String st = t.Get(at, t.ColOf("SET"));
 
-			Array<String> kv;
-			entries[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-
-			keys.Push(kv[0]);
-			vals.Push(kv[1]);
+			int last = cap - 1;
+			t.Set(last, cKey, k);
+			t.Set(last, cScore, sc);
+			t.Set(last, t.ColOf("RANK"), rk);
+			t.Set(last, t.ColOf("TITLE"), ti);
+			t.Set(last, t.ColOf("SET"), st);
 		}
 
-		Array<bool> dropped;
-		for(int i = 0; i < keys.Size(); i++) dropped.Push(false);
-
-		int toDrop = max(0, int(keys.Size()) - cap);
-
-		// A second ceiling, on characters rather than records. 2000 records at
-		// the top of the slider is about 62,000 characters in one ini value.
-		// The parser would cope (configfile.cpp:751) but every SaveConfig would
-		// rewrite it. Whole entries again, never a cut.
-		int overflow = max(0, int(TableLength(keys, vals, dropped)) - CHAR_CEILING);
-		if(overflow > 0)
-		{
-			// Average entry width, so this converges in one pass instead of
-			// re-measuring after every drop.
-			int avg = max(8, int(TableLength(keys, vals, dropped)) / max(1, int(keys.Size())));
-			toDrop = max(toDrop, (overflow + avg - 1) / avg);
-		}
-
-		if(toDrop <= 0)
-		{
-			String kept = "";
-			for(int i = 0; i < keys.Size(); i++)
-				kept = kept .. keys[i] .. "=" .. vals[i] .. ";";
-			return kept;
-		}
-
-		// Lowest score first, and never the map just written.
-		for(int n = 0; n < toDrop; n++)
-		{
-			int worst = -1;
-			int worstScore = 0;
-
-			for(int i = 0; i < keys.Size(); i++)
-			{
-				if(dropped[i]) continue;
-				if(keys[i].MakeUpper() == keepKey) continue;
-
-				Array<String> sr;
-				vals[i].Split(sr, ":");
-				int sc = sr.Size() > 0 ? sr[0].ToInt() : 0;
-
-				if(worst < 0 || sc < worstScore)
-				{
-					worst = i;
-					worstScore = sc;
-				}
-			}
-
-			if(worst < 0) break;
-			dropped[worst] = true;
-		}
-
-		String kept = "";
-		for(int i = 0; i < keys.Size(); i++)
-		{
-			if(dropped[i]) continue;
-			kept = kept .. keys[i] .. "=" .. vals[i] .. ";";
-		}
-		return kept;
-	}
-
-	// Characters the table would occupy with the surviving entries.
-	private static int TableLength(Array<String> keys, Array<String> vals,
-								   Array<bool> dropped)
-	{
-		int n = 0;
-		for(int i = 0; i < keys.Size(); i++)
-		{
-			if(dropped[i]) continue;
-			n += int(keys[i].Length()) + int(vals[i].Length()) + 2;
-		}
-		return n;
+		t.Trim(cap);
 	}
 
 	// Every stored map record, printed to the console.
 	static void PrintRecords()
 	{
-		let c = CVar.FindCVar('csh_score_table');
-		if(!c || c.GetString().Length() == 0)
+		let t = CSH_Table.Open('csh_score_table', "KEY;SCORE;RANK;TITLE;SET");
+
+		if(t.Rows() == 0)
 		{
 			Console.Printf("\cjArcade Doom:\c- no map records yet.");
 			return;
 		}
 
-		Array<String> entries;
-		c.GetString().Split(entries, ";");
+		int cKey = t.ColOf("KEY");
+		int cScore = t.ColOf("SCORE");
+		int cRank = t.ColOf("RANK");
+		int cTitle = t.ColOf("TITLE");
+		int cSet = t.ColOf("SET");
 
 		Console.Printf("\cjArcade Doom - map records\c-");
 
-		int shown = 0;
-		int total = 0;
+		int shown = 0, total = 0;
 
-		for(int i = 0; i < entries.Size(); i++)
+		for(int i = 0; i < t.Rows(); i++)
 		{
-			if(entries[i].Length() == 0) continue;
+			int sc = t.GetInt(i, cScore);
 
-			Array<String> kv;
-			entries[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-
-			Array<String> sr;
-			kv[1].Split(sr, ":");
-
-			int sc = sr.Size() > 0 ? sr[0].ToInt() : 0;
-			String rk = sr.Size() > 1 ? sr[1] : "-";
-
-			// Keys are "MAP01#1A2B" once records are fenced per mapset; split the
-			// tag off so the listing stays readable.
+			// Keys are "MAP01#1A2B" once records are fenced per mapset. The
+			// fingerprint is internal and never shown - it is what makes the
+			// key unique, not something a player can act on. The set tag IS
+			// shown, because it groups a megawad's maps together.
 			Array<String> kt;
-			kv[0].Split(kt, "#");
+			t.Get(i, cKey).Split(kt, "#");
 
-			// The per-map fingerprint is internal and never shown: it is what
-			// makes the key unique, not something a player can act on. The set
-			// tag is, because it groups a megawad's maps together.
-			String mapName = kt.Size() > 0 ? kt[0] : kv[0];
-			String title = sr.Size() > 2 ? sr[2] : "";
-			String setTag = sr.Size() > 3 && sr[3].Length() > 0 ? sr[3] : "-";
+			String rk = t.Get(i, cRank);
+			String st = t.Get(i, cSet);
 
 			Console.Printf("  %-8s %-4s %-26s %9d   %s",
-						   mapName, setTag, title, sc, rk);
+						   kt.Size() > 0 ? kt[0] : t.Get(i, cKey),
+						   st.Length() > 0 ? st : "-",
+						   t.Get(i, cTitle), sc,
+						   rk.Length() > 0 ? rk : "-");
 
 			shown++;
 			total += sc;

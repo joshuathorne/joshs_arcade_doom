@@ -1,0 +1,363 @@
+// ============================================================================
+//  The threat panel - what is in the air, and how long you have
+// ============================================================================
+//
+// Three rows at the top of the screen naming the damaging projectiles closing
+// on you, soonest first, with the time each has left. Under them, one bar for
+// how many monsters are currently aimed at you.
+//
+// THREE ROWS IS A MEASURED CEILING, NOT A BUDGET.
+//
+// Measured on MAP01, 100 monsters spawned from 25 classes sampled across the
+// stack's 428 countkill classes, all force-aggroed, 133 alive, 700 tics:
+//
+//     monsters aimed at you      mean 16.9   p50 16   p99 26   peak 26
+//     damaging projectiles       mean  1.2   p50  0   p99 11   peak 13
+//     DISTINCT attack names      mean  0.5   p50  0   p99  3   peak  3
+//
+// Never more than three kinds in the air at once, and none at all for 60% of
+// tics. A panel built for twenty rows would be empty most of the time and
+// never more than a sixth full.
+//
+// WHY IT LOOKS LIKE TWENTY. Counting everything flagged +MISSILE and moving
+// toward the player gives 105 distinct classes and a mean of 26.6 in flight -
+// the top entry being RocketSmokeTrail52. Smoke trails, tracer effects and
+// gore all carry +MISSILE. Gated to the classes measured to deal damage, the
+// same fight has at most three. The screen really does have twenty things
+// flying at you; three of them can hurt you.
+//
+// WHY IT TRACKS PROJECTILES AND NOT ATTACKS. Over the 1463 rows of the
+// measured attack table, the tier that does 77% of all damage gives a median
+// of THREE TICS between the attack starting and the damage landing. Nothing
+// can be warned about in 0.09 s. A projectile already in flight is trackable
+// for its whole travel instead, which is long enough to act on - so the panel
+// reports objects, not events, and the unwarnable becomes a countdown.
+
+class CSH_ThreatPanel : EventHandler
+{
+	const HUD_W = 1920.0;
+	const HUD_H = 1080.0;
+
+	// Parallel arrays rather than a struct array: this is play-written and
+	// ui-read, and plain fields are what the rest of this mod's HUD passes
+	// across that boundary.
+	private Array<String> rowName;
+	private Array<double> rowTics;		// tics until it reaches you
+	private Array<double> rowSeen;		// maptime last refreshed, for the fade
+	private int aimed;					// monsters with you as target and LOS
+
+	// Which projectile classes actually deal damage.
+	//
+	// csh_projectiles.txt is the parry mod's generated list - 86 classes
+	// simulated and observed to hurt. Read by LUMP NAME, so this mod does not
+	// depend on that one: absent, the map stays empty and the fallback below
+	// takes over.
+	private Map<Name, int> damaging;
+	private bool tableLoaded;
+
+	// Memoised display names, because de-camel-casing a class name is string
+	// work and the same half-dozen classes arrive every tic of a firefight.
+	private Map<Name, String> nameMemo;
+
+	override void WorldLoaded(WorldEvent e)
+	{
+		if(!tableLoaded)
+		{
+			tableLoaded = true;
+			LoadDamaging();
+		}
+
+		rowName.Clear();
+		rowTics.Clear();
+		rowSeen.Clear();
+		aimed = 0;
+	}
+
+	private void LoadDamaging()
+	{
+		int lump = Wads.CheckNumForFullName("csh_projectiles.txt");
+		if(lump < 0) return;
+
+		Array<String> lines;
+		Wads.ReadLump(lump).Split(lines, "\n");
+
+		for(int i = 0; i < lines.Size(); i++)
+		{
+			String t = lines[i];
+			t.Replace("\r", "");
+			t.StripLeftRight();
+
+			if(t.Length() == 0 || t.Mid(0, 1) == "#") continue;
+			damaging.Insert(t, 1);
+		}
+
+		if(csh_debug_threat)
+			Console.Printf("\cdcsh threat\c-: %d damaging projectile classes",
+						   damaging.CountUsed());
+	}
+
+	// Is this missile worth naming?
+	//
+	// With the parry list loaded this is exact. Without it, the fallback is
+	// "something fired it and that something was a monster" - which keeps out
+	// the trails and gore that are spawned loose, and is the most this mod can
+	// say on its own. It is deliberately NOT a name test: the class names lie.
+	// Ten classes in the attack table carry "tracer" or "bullet" without being
+	// PB bullets at all, and they are not chaff - their median damage is 144
+	// against PB's own 15.
+	// IsDamaging, not Damaging: ZScript identifiers are case-insensitive, so a
+	// method named Damaging collides with the `damaging` map above it and the
+	// compiler says "Attempt to redefine".
+	private bool IsDamaging(Actor mo)
+	{
+		if(damaging.CountUsed() > 0)
+			return damaging.CheckKey(mo.GetClassName());
+
+		return mo.target && (mo.target.bIsMonster || mo.target.bCountkill);
+	}
+
+	// "PB_RifleBullet" -> "RIFLE BULLET".
+	//
+	// Derived rather than looked up. The attack table has a human `move`
+	// column, but it is 1463 lines to parse for a handful of names a session,
+	// and it lives in the other mod too.
+	private String Pretty(Name cn)
+	{
+		if(nameMemo.CheckKey(cn)) return nameMemo.Get(cn);
+
+		String s = String.Format("%s", cn);
+
+		if(s.Mid(0, 3) == "PB_") s = s.Mid(3);
+
+		// `built`, not `out`: `out` is a ZScript reserved word and naming a
+		// local that gives "Unexpected 'out'" at the NEXT statement, which
+		// reads like a syntax error anywhere but here.
+		String built = "";
+
+		// Length() is unsigned; comparing an int against it directly warns.
+		int n = s.Length();
+
+		for(int i = 0; i < n; i++)
+		{
+			String c = s.Mid(i, 1);
+
+			// A space before a capital that follows a lower-case letter, so
+			// RifleBullet splits but SSGBall does not become S S G Ball.
+			if(i > 0 && c != c.MakeLower())
+			{
+				String prev = s.Mid(i - 1, 1);
+				if(prev == prev.MakeLower() && prev != prev.MakeUpper())
+					built = built .. " ";
+			}
+			built = built .. c;
+		}
+
+		built = built.MakeUpper();
+		nameMemo.Insert(cn, built);
+		return built;
+	}
+
+	override void WorldTick()
+	{
+		if(!csh_threat_panel) return;
+
+		// Scanned on a slow clock. Every tic is wasted work for a readout
+		// nobody can read that fast, and this is a full actor sweep.
+		if((level.maptime % max(1, csh_threat_rate)) != 0) return;
+
+		let pawn = players[consoleplayer].mo;
+		if(!pawn)
+		{
+			rowName.Clear(); rowTics.Clear(); rowSeen.Clear();
+			aimed = 0;
+			return;
+		}
+
+		rowName.Clear();
+		rowTics.Clear();
+		rowSeen.Clear();
+		aimed = 0;
+
+		double far = max(64.0, csh_threat_range);
+		int cap = clamp(csh_threat_rows, 1, 8);
+
+		let it = ThinkerIterator.Create("Actor");
+		Actor mo;
+
+		while(mo = Actor(it.Next()))
+		{
+			if(mo == pawn) continue;
+
+			if((mo.bIsMonster || mo.bCountkill) && mo.health > 0)
+			{
+				if(mo.target == pawn && mo.CheckSight(pawn)) aimed++;
+				continue;
+			}
+
+			if(!mo.bMISSILE) continue;
+			if(mo.target == pawn) continue;		// your own shots
+
+			double now = pawn.Distance3D(mo);
+			if(now > far) continue;
+
+			double sp = mo.vel.Length();
+			if(sp <= 0) continue;
+
+			// CLOSING, not merely present. A shot going away is not a threat,
+			// and counting it is how a panel fills up with weather.
+			vector3 nxt = (mo.pos.x + mo.vel.x, mo.pos.y + mo.vel.y,
+						   mo.pos.z + mo.vel.z);
+			double then = (nxt - pawn.pos).Length();
+			double rate = now - then;
+
+			if(rate <= 0) continue;
+			if(!IsDamaging(mo)) continue;
+
+			double ttc = now / rate;
+
+			// Already too late to be worth a row.
+			//
+			// Measured in a live crowd: the soonest shot was almost always a
+			// RIFLE BULLET at 0.05-0.09 s, because bullets travel 60 units a
+			// tic and the monsters firing them are 220 units away. A row that
+			// says 0.05s has expired before it is read - it is the weather
+			// again, just with a number on it.
+			//
+			// This does not hide the shot, it declines to NAME it. A shot
+			// fired from across a room is still listed for its whole approach
+			// and counts down through this floor; one fired at point blank
+			// never gets a row, which is correct, because nothing you could
+			// read would change what happens next.
+			if(ttc < max(0.0, csh_threat_minlead)) continue;
+
+			// One row per KIND. Two rockets are one line with the sooner
+			// time, because the answer to both is the same move.
+			String nm = Pretty(mo.GetClassName());
+			int at = rowName.Find(nm);
+
+			if(at < rowName.Size())
+			{
+				if(ttc < rowTics[at]) rowTics[at] = ttc;
+				continue;
+			}
+
+			rowName.Push(nm);
+			rowTics.Push(ttc);
+			rowSeen.Push(level.maptime);
+		}
+
+		SortBySoonest();
+
+		while(rowName.Size() > cap)
+		{
+			rowName.Pop(); rowTics.Pop(); rowSeen.Pop();
+		}
+
+		if(csh_debug_threat && rowName.Size() > 0)
+			Console.Printf("\cdcsh threat\c-: %d aimed, %d in the air, soonest "
+						   "%s in %.2fs", aimed, rowName.Size(),
+						   rowName[0], rowTics[0] / 35.0);
+	}
+
+	// Insertion sort by time-to-contact. Three items at the measured ceiling,
+	// and the order barely changes between scans because a projectile's time
+	// only ever counts down - so this is cheaper than it looks and, more
+	// importantly, stable. Rows that reshuffle cannot be read.
+	private void SortBySoonest()
+	{
+		for(int i = 1; i < rowName.Size(); i++)
+		{
+			for(int j = i; j > 0 && rowTics[j] < rowTics[j - 1]; j--)
+			{
+				double t = rowTics[j]; rowTics[j] = rowTics[j-1]; rowTics[j-1] = t;
+				double s = rowSeen[j]; rowSeen[j] = rowSeen[j-1]; rowSeen[j-1] = s;
+				String n = rowName[j]; rowName[j] = rowName[j-1]; rowName[j-1] = n;
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ draw
+
+	ui static vector2 ToReal(vector2 v)
+	{
+		return (v.x * (Screen.GetWidth() / HUD_W),
+				v.y * (Screen.GetHeight() / HUD_H));
+	}
+
+	ui static void Bar(vector2 pos, vector2 size, Color col, double alpha)
+	{
+		if(alpha <= 0) return;
+
+		vector2 p = ToReal(pos);
+		vector2 s = ToReal(size);
+
+		Screen.Dim(col, alpha, int(p.x), int(p.y),
+				   max(1, int(s.x)), max(1, int(s.y)));
+	}
+
+	// How alarming a time-to-contact is. Colour carries the urgency so the
+	// row reads before the number does.
+	ui static Color Urgency(double tics)
+	{
+		if(tics <= 10) return Color(255,  70,  60);
+		if(tics <= 25) return Color(255, 170,  40);
+		return Color(120, 210, 255);
+	}
+
+	override void RenderOverlay(RenderEvent e)
+	{
+		if(!csh_threat_panel) return;
+		if(automapactive) return;
+
+		Font fnt = CSH_Art.Arcade();
+		if(!fnt) return;
+
+		double sc = clamp(csh_threat_scale, 0.4, 2.0);
+		vector2 canvas = (Screen.GetWidth(), Screen.GetHeight());
+
+		double cx = HUD_W * 0.5;
+		double y  = 26.0 + max(0.0, csh_threat_y);
+		double rowH = 46.0 * sc;
+
+		int n = rowName.Size();
+
+		for(int i = 0; i < n; i++)
+		{
+			double tics = rowTics[i];
+			Color col = Urgency(tics);
+
+			// The bar empties as the shot arrives, so the eye gets the timing
+			// without reading the number.
+			double frac = clamp(1.0 - (tics / 70.0), 0.0, 1.0);
+			double bw = 300.0 * sc;
+
+			Bar((cx - bw * 0.5, y + i * rowH + 30.0 * sc),
+				(bw, 5.0 * sc), Color(20, 20, 24), 0.75);
+			Bar((cx - bw * 0.5, y + i * rowH + 30.0 * sc),
+				(bw * frac, 5.0 * sc), col, 0.95);
+
+			String label = String.Format("%s  %.1fs", rowName[i], tics / 35.0);
+
+			PDA_TextDraw.Outlined(fnt, label,
+								  ToReal((cx, y + i * rowH)), canvas,
+								  Font.CR_UNTRANSLATED, 1.0, 0.55 * sc, 2);
+		}
+
+		if(!csh_threat_aimed || aimed <= 0) return;
+
+		// One magnitude, not a list. Measured 17-26 monsters aimed at you in a
+		// 133-monster fight: far too many to name, and the only quantity here
+		// big enough to want a bar instead of a number.
+		double by = y + n * rowH + 10.0 * sc;
+		double bw2 = 220.0 * sc;
+		double frac2 = clamp(aimed / 32.0, 0.0, 1.0);
+
+		Bar((cx - bw2 * 0.5, by), (bw2, 7.0 * sc), Color(20, 20, 24), 0.7);
+		Bar((cx - bw2 * 0.5, by), (bw2 * frac2, 7.0 * sc),
+			Color(210, 90, 90), 0.9);
+
+		PDA_TextDraw.Outlined(fnt, String.Format("%d AIMED AT YOU", aimed),
+							  ToReal((cx, by + 12.0 * sc)), canvas,
+							  Font.CR_BRICK, 0.9, 0.38 * sc, 2);
+	}
+}

@@ -15,6 +15,7 @@ alias csh_showrecords "netevent csh_records"
 
 // Developer: the stack report. No default bind - it is typed, not pressed.
 alias csh_stackreport "netevent csh_report"
+alias csh_comictest "netevent csh_comic_test"
 
 // Default binds, and why these keys.
 //

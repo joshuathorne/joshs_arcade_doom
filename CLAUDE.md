@@ -107,7 +107,14 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
 ## Prohibitions with enforceable predicates
 
 - **Never name a variable `states`, `state`, or any ZScript reserved word.**
-  `states` produces a cascade of unrelated parse errors.
+  `states` produces a cascade of unrelated parse errors. **The hazard
+  reaches METHOD names too**, because keywords match
+  case-insensitively: a method `Case()` is read as `case` and the file
+  dies at its declaration with `Unexpected 'case', expecting
+  identifier`. Measured one keyword per compile, 2026-11-14 — **breaks**:
+  `Case`, `States`, `Class`, `Const`, `Replaces`; **clean**: `State`,
+  `Default`, `Row`, `Flags`, `Color`. `State` passing while `States`
+  fails is why this cannot be guessed from how keyword-ish a name looks.
 - **Never read a `static const` array from inside a `static` function.** ZScript
   reports `Unknown identifier`. Use a `switch` returning each element, or
   inheritance tests.
@@ -162,6 +169,17 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
 - **Never derive HUD line spacing from constants.** Use the font's own metrics
   (`fnt.GetHeight() * scale`). Hardcoded advances tuned against one font
   overlapped by 40–85 units when the font changed.
+- **`csh_classes/replay.txt` must never name a Second Take class.** It reaches
+  that mod through `ServiceIterator.Find("SecondTake")`, which matches on a
+  string (`engine/service.zs:106-126`), so arcade compiles and runs with that
+  mod absent — verified standalone. It also must not try to BE the replay
+  engine: it supplies judgement (a chain tier crossed, a damage burst) as
+  interest, and the engine decides framing, shots and timing.
+- **Arcade's chain does not advance for forced damage.** `DamageMobj(pm, pm,
+  n, 'Massacre', DMG_FORCED)` scores nothing, so `sc.combo` stays 0 and no
+  probe can exercise the chain trigger unattended. `csh_replay_debug 1` prints
+  what the handler actually reads, which is how a chain that never fired gets
+  told apart from one that never climbed.
 - **Never take git actions without being asked.** No commits, pushes, or
   suggestions thereof.
 

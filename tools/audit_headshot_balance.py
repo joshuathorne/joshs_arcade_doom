@@ -27,8 +27,14 @@ PBMON = os.path.join(PB, "zscript", "Monsters", "PBMonster.zsc")
 def arcade_cvars():
     out = {}
     text = open(CVARS, encoding="utf-8", errors="replace").read()
-    for m in re.finditer(r"^server\s+(?:float|int|bool)\s+(csh_\w+)\s*=\s*([\w.]+);",
-                         text, re.M):
+    # `noarchive` is optional in the pattern because the cvar file grew a
+    # DESIGN CONSTANTS half after this was written, and every constant in it
+    # carries that keyword. Without it this matched none of them and died on a
+    # KeyError for csh_damage_maxmult - the audit has been dead since the
+    # split, which is why nothing has been balance-checked in a while.
+    for m in re.finditer(
+            r"^server\s+(?:noarchive\s+)?(?:float|int|bool)\s+(csh_\w+)\s*=\s*([\w.]+);",
+            text, re.M):
         v = m.group(2)
         out[m.group(1)] = (True if v == "true" else
                            False if v == "false" else float(v))
@@ -66,8 +72,13 @@ def main():
     for k in ("head", "torso", "arm", "lowtorso", "dick", "leg"):
         print("    %-9s x%.2f" % (k, pb[k]))
     print("\narcade factors (cvarinfo.txt):")
+    # csh_critical_factor and csh_perfect_bonus are GONE from this mod: the
+    # counter system owns those now, and what is left here are the two amps
+    # that multiply ON TOP of its defaults (see the block above
+    # csh_counter_amp in cvarinfo.txt). This audit still named the retired
+    # pair and died on a KeyError for them.
     for k in ("csh_headshot_factor_p", "csh_headshot_factor_h",
-              "csh_critical_factor", "csh_perfect_bonus",
+              "csh_counter_amp", "csh_counter_amp_perfect",
               "csh_pointblank_factor", "csh_damage_maxmult"):
         print("    %-24s %s" % (k, cv[k]))
     print("    csh_zone_headbonus       %s" % cv["csh_zone_headbonus"])
@@ -102,7 +113,7 @@ def main():
     print("\n%s" % ("=" * 74))
     print("WORST CASE - counter + perfect + point blank, on a headshot")
     print("=" * 74)
-    extra = (cv["csh_critical_factor"] * cv["csh_perfect_bonus"]
+    extra = (cv["csh_counter_amp"] * cv["csh_counter_amp_perfect"]
              * cv["csh_pointblank_factor"])
     for label, hs_part in (("stacked", hs), ("deferred", bonus)):
         mult = min(hs_part * extra, cap)

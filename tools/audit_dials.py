@@ -32,6 +32,7 @@ PLAYER = {
     "csh_elem_enabled", "csh_elem_combos", "csh_slowmo_enabled",
     "csh_powers_enabled", "csh_champ_enabled", "csh_gk_enabled",
     "csh_parry_enabled", "csh_results_enabled", "csh_range_enabled",
+    "csh_replay_enabled",
     # which shots are recognised
     "csh_headshot_enabled", "csh_backstab_enabled", "csh_airshot_enabled",
     "csh_overkill_enabled", "csh_revenge_enabled", "csh_scoped_enabled",
@@ -39,12 +40,16 @@ PLAYER = {
     "csh_score_callouts", "csh_style_callouts", "csh_equip_callouts",
     "csh_callout_max", "csh_score_floaters", "csh_hitmarker_enabled",
     "csh_mark_enabled", "csh_combo_ring", "csh_elem_pips",
+    "csh_comic_enabled", "csh_comic_phrases", "csh_comic_vol",
+    "csh_threat_panel", "csh_threat_aimed", "csh_threat_scale",
+    "csh_threat_y",
     "csh_elem_pipscale", "csh_sting_vol",
     # the HUD
     "csh_score_hud", "csh_score_hudpos", "csh_score_hudpanel",
     "csh_score_hudscale", "csh_telegraph",
     # results and records
-    "csh_tally_page", "csh_sources_page", "csh_record_autosave",
+    "csh_tally_page", "csh_tally_dim", "csh_pda_chrome", "csh_sources_page",
+    "csh_record_autosave",
     "csh_records_permapset",
     # chain rewards
     "csh_powers_autouse", "csh_pwr_tier2", "csh_pwr_tier3", "csh_pwr_tier4",
@@ -52,7 +57,9 @@ PLAYER = {
     # diagnostics
     "csh_selftest", "csh_commit_debug", "csh_debug_elements",
     "csh_debug_hitzones", "csh_debug_finishers", "csh_debug_style",
+    "csh_debug_comic", "csh_debug_threat",
     "csh_debug_slowmo", "csh_debug_passes", "csh_debug_tallyart",
+    "csh_debug_psprites",
 }
 
 

@@ -96,6 +96,32 @@ ICONS = [
     # Salmon rather than another orange, so the pip agrees with the DamBrick
     # damage number and still reads apart from the flame beside it.
     ("csh_el_blast", 0xE4DC, (255, 120, 95)),   # burst
+
+    # ------------------------------------------------------------- PDA tabs
+    # One per tab, in the pale instrument blue the chrome uses rather than the
+    # elements' signal colours - a tab is furniture, not a reading.
+    #
+    # Solid, chunky glyphs only. The outline here is a dilate of the glyph's
+    # own mask, so thin geometry is swallowed and detached pieces fragment -
+    # the same constraint that picked "burst" over "bomb" above.
+    ("csh_tab_results",  0xF080, (165, 205, 235)),   # chart-bar
+    ("csh_tab_bestiary", 0xF6D5, (165, 205, 235)),   # dragon
+    ("csh_tab_progress", 0xF279, (165, 205, 235)),   # map
+    ("csh_tab_save",     0xF0C7, (165, 205, 235)),   # floppy-disk
+    ("csh_tab_load",     0xF07C, (165, 205, 235)),   # folder-open
+    ("csh_tab_lore",     0xF02D, (165, 205, 235)),   # book
+
+    # The two reference tabs.
+    #
+    # Font Awesome 6 FREE has no plain gun - f507 is Pro, and in the free OTF
+    # it renders as an unrelated person-and-tag glyph, which is why these were
+    # picked by rasterising the candidates and looking at them rather than off
+    # a codepoint list. person-rifle is the only armed figure in the free set.
+    #
+    # hand-fist over ranking-star for SKILLS: a podium reads as PROGRESS, and
+    # two tabs that mean different things must not share a shape.
+    ("csh_tab_armory",   0xE54E, (165, 205, 235)),   # person-rifle
+    ("csh_tab_skills",   0xF6DE, (165, 205, 235)),   # hand-fist
 ]
 
 # The OTHERS cell on the results grid: everything the row cap left out,
@@ -104,11 +130,7 @@ ICONS = [
 # Drawn at 144 so the grid scales it DOWN - a cell is about 139px of art at
 # 1440p, and the element pips at 72 would have been upscaled into mush.
 #
-# Bone grey rather than any element's colour, so it reads as a summary of the
-# rest and not as a species of its own.
 TALLY = [
-    ("csh_others", 0xF54C, (176, 176, 186), 144),   # skull
-
     # Scroll carets for the results grid. Solid triangles - a chevron's arms
     # are thin enough that the outline dilate closes them up.
     #
@@ -116,6 +138,10 @@ TALLY = [
     # 32 the ring was a third of the icon and ate the triangle entirely.
     ("csh_caretup", 0xF0D8, (210, 210, 220), 96),
     ("csh_caretdn", 0xF0D7, (210, 210, 220), 96),
+
+    # The continue panel's chevron. Gold rather than the carets' grey, because
+    # this one is the way OUT of the page and the carets are only scenery.
+    ("csh_caretrt", 0xF0DA, (235, 205, 110), 96),
 ]
 
 

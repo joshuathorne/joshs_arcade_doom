@@ -200,6 +200,16 @@ class CSH_PlayerScore
 	Array<String> styleSeen;
 	int		styleBest;
 
+	// How many times each shot state has been matched this map, indexed by
+	// CSH_ShotStates.TierAt.
+	//
+	// Counted rather than derived, for the same reason `scoped` is: a shot
+	// state is only visible on the tic the shot lands. This is what the PDA's
+	// SKILLS tab is a lifetime view of, and the tier table is already the
+	// canonical list of techniques with a name, a value and a piece of art
+	// each - so there is no second list to keep in step.
+	int		tier[CSH_ShotStates.TIER_COUNT];
+
 	// Glory kill chain, tracked separately from the shooting chain because it
 	// runs on a much slower clock - an execution animation is seconds long.
 	int		gkChain;
@@ -277,6 +287,7 @@ class CSH_PlayerScore
 		gkTimer = 0;
 
 		for(int i = 0; i < CSH_PWR_COUNT; i++) powerBank[i] = 0;
+		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++) tier[i] = 0;
 	}
 
 	// Best thing currently banked, or -1 for nothing. Highest tier first, so
@@ -324,6 +335,45 @@ class CSH_ScoreHandler : EventHandler
 	Array<int> tallyCount;
 	Array<String> tallySprite;
 
+	// ------------------------------------------------- per-species profile
+	// What the results card shows about a species, rolled up as its members
+	// die. All of it is knowable only while a monster still exists, which is
+	// why it is taken at AddTally and not at the intermission: by then there
+	// are no actors left to ask, and the page is UI scope and could not ask
+	// them anyway.
+	//
+	// Parallel to tallyName, like tallyCount and tallySprite - adding a struct
+	// array here would mean ZScript could no longer sort the tally in place.
+	Array<int> tallyHealth;		// spawn health, off the class defaults
+	Array<int> tallyTook;		// damage the player put into the whole species
+
+	// What MergeBestiary has ALREADY added to the lifetime roster, per row.
+	//
+	// SaveProgress runs on a clock - every csh_record_autosave seconds, not
+	// once at the end - and MergeBestiary was adding the map's RUNNING TOTAL
+	// on every one of those passes. A five minute map merged fifteen times, so
+	// a species killed ten times could be banked as a hundred and the lifetime
+	// bestiary drifted further from the truth the longer a map ran. Every
+	// other lifetime figure in SaveProgress was already banked against exactly
+	// this; the roster was the one that was not.
+	Array<int> bankedTallyCount;
+	Array<int> bankedTallyTook;
+
+	// The same pairing for the two tables the PDA's ARMORY and SKILLS tabs
+	// read. Both merge on the same clock and need the same guard.
+	Array<int> bankedStyleKills;
+
+	// One run row per map, not one per SaveProgress pass. WorldUnloaded and
+	// OnUnregister can BOTH fire for the same map - a normal exit followed by
+	// a quit - and the history would carry it twice.
+	bool runWritten;
+	int bankedTier[CSH_ShotStates.TIER_COUNT];
+
+	// Damage factors, one per element, as a percentage. Flattened into a
+	// single array of CSH_EL_COUNT per species because ZScript has no array of
+	// arrays: species i owns [i * CSH_EL_COUNT ... + CSH_EL_COUNT).
+	Array<int> tallyResist;
+
 	// Damage dealt by each element this map.
 	int		elemTotal[CSH_EL_COUNT];
 
@@ -333,6 +383,18 @@ class CSH_ScoreHandler : EventHandler
 	int		zoneTotal[CSH_ZONE_COUNT];
 
 	// Champions killed this map, and how many of those were elite.
+	// Monsters killed by other monsters. A map stat, not a player one - it is
+	// a property of the fight, not of anybody's aim.
+	int		mapInfights;
+
+	// Monsters the map killed: crushers, slime, Massacre, and the handful whose
+	// killer nothing could establish. The third and last bucket, so that
+	// mapMonsters - (kills + mapInfights + mapOther) is monsters left alive and
+	// every figure on the page is accounted for. Without it those deaths used
+	// to be credited to the player, because the old credit chain fell back to
+	// whoever the victim was chasing - see SlayerOf.
+	int		mapOther;
+
 	int		mapChampions;
 	int		mapChampElite;
 
@@ -378,6 +440,95 @@ class CSH_ScoreHandler : EventHandler
 	// When the player last taunted or dashed, for the kill that follows.
 	int		tauntTic[MAXPLAYERS];
 	int		dashTic[MAXPLAYERS];
+
+	// ------------------------------------------------- comic-word phrases
+	// A phrase is spelled out one word per punch, so these track where each
+	// player is in one. Lives here because this is where per-player state
+	// lives; the picking is in CSH_Comic.
+	//
+	// comicLeft is WORDS REMAINING, not a step index, and 0 means "no phrase
+	// running" - which is why there is no initialiser for it anywhere. A step
+	// index would have made 0 both "the first word" and "nothing", and this
+	// mod has been bitten by exactly that before (see AttachToOwner on
+	// csh_Brain, where a finisher enum starting at 0 pre-marked every monster
+	// in the game).
+	int		comicPhrase[MAXPLAYERS];
+	int		comicLeft[MAXPLAYERS];
+	int		comicTic[MAXPLAYERS];
+
+	// Which sting played last, ONE-BASED so 0 is "nothing yet" and the first
+	// pick of a session is unconstrained. Same reasoning as comicLeft above.
+	int		comicSting[MAXPLAYERS];
+
+	// The next sting for this player, never the one it just played.
+	//
+	// Picked here rather than by SNDINFO's $random, which is uniform and so
+	// repeats about a third of the time with three sounds - and the same brass
+	// stab twice running reads as the sound being stuck rather than as chance.
+	//
+	// Offsetting into the OTHER sounds rather than re-rolling until it differs:
+	// one draw, uniform over the n-1 that are allowed, and no loop that can
+	// spin.
+	Sound NextSting(int pnum, int weight)
+	{
+		int n = CSH_ComicStings.COUNT;
+		if(n <= 0) return "";
+		if(pnum < 0 || pnum >= MAXPLAYERS) return CSH_ComicStings.At(weight, 0);
+		if(n == 1) return CSH_ComicStings.At(weight, 0);
+
+		// The no-repeat rule tracks WHICH of the three, not which weight. The
+		// weights are audibly different anyway, so light-2 after heavy-2 does
+		// not read as a repeat - and tracking them separately would let the
+		// same recording play twice across a weight change, which does.
+		int last = comicSting[pnum] - 1;
+
+		int pick = (last < 0)
+				 ? random[CSHComic](0, n - 1)
+				 : (last + 1 + random[CSHComic](0, n - 2)) % n;
+
+		comicSting[pnum] = pick + 1;
+		return CSH_ComicStings.At(weight, pick);
+	}
+
+	// The next comic word for this player, and whether a phrase is carrying
+	// it. Advances the phrase as a side effect, so it is called once per word.
+	//
+	// Returns "" when there is no phrase to continue and none started, which
+	// leaves the caller to pick a single.
+	String NextPhraseArt(int pnum)
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS) return "";
+		if(!csh_comic_phrases || CSH_ComicWords.PHRASES <= 0) return "";
+
+		int now = level.maptime;
+		int window = max(1, csh_comic_phrasewindow);
+
+		// Abandoned if the beating stopped. The `now < comicTic` half is the
+		// map change: maptime restarts at 0, so a phrase carried across one
+		// would otherwise look like it was continued a moment ago.
+		if(comicLeft[pnum] > 0 &&
+		   (now < comicTic[pnum] || now - comicTic[pnum] > window))
+			comicLeft[pnum] = 0;
+
+		if(comicLeft[pnum] <= 0)
+		{
+			if(random[CSHComic](1, 100) > clamp(csh_comic_phrasechance, 0, 100))
+				return "";
+
+			comicPhrase[pnum] = random[CSHComic](0, CSH_ComicWords.PHRASES - 1);
+			comicLeft[pnum] = CSH_ComicWords.PhraseLen(comicPhrase[pnum]);
+
+			if(comicLeft[pnum] <= 0) return "";
+		}
+
+		int p = comicPhrase[pnum];
+		int step = CSH_ComicWords.PhraseLen(p) - comicLeft[pnum];
+
+		comicLeft[pnum]--;
+		comicTic[pnum] = now;
+
+		return CSH_ComicWords.PhraseArt(p, step);
+	}
 
 	// The best grade reached anywhere in the loaded set, and the sum of every
 	// recorded grade in it, for the campaign line.
@@ -668,6 +819,67 @@ class CSH_ScoreHandler : EventHandler
 		return f;
 	}
 
+	private Map<Name, int> punchMemo;
+
+	// Did a FIST do this hit? CSH_PUNCH or 0.
+	//
+	// An explicit allow-list of class names, which is the only thing that
+	// works here. Both of the shortcuts fail, and each was checked against the
+	// four pk3s actually loaded rather than reasoned about:
+	//
+	//  - NOT the damage type. PB's punches are 'Melee' (MeleeStrike1,
+	//    MELEE.dec:1651) and 'ExtremePunches' (the berserk ones, :1686, :1694).
+	//    'Melee' is every melee-ish thing in the stack, and 'ExtremePunches' is
+	//    carried by four KICK classes - SuperKickAttack (:1570),
+	//    SuperAirKickAttack, DropKickAttack, SuperDropKickAttack - as well as
+	//    by 646 monster Death./Pain. states across PB, the monster pack and the
+	//    GloryKills add-on.
+	//
+	//  - NOT a substring of the class name. MeleeStrikeSuperRound (:1822) is a
+	//    roundhouse KICK: it subclasses SuperKickAttack and plays
+	//    player/cyborg/kick. "meleestrike" would swallow it.
+	//
+	// PB_Fists fires three of the five PB entries - MeleeStrike1,
+	// MeleeStrike2Smash and MeleeStrikeSuperHook, measured over its whole state
+	// block. MeleeStrike2 and MeleeStrike1Smash are declared and unfired; they
+	// are listed because a PB build that starts firing them is a punch either
+	// way, and an unused name costs one Map miss, once.
+	//
+	// The last two are the GloryKills add-on's charged fist (BloodPunch.txt:5,
+	// :31). That mod is optional and this never names its classes - like
+	// everything else here, it is a string compared against what arrived.
+	int PunchFlags(Actor inflictor)
+	{
+		return inflictor ? PunchByName(inflictor.GetClassName()) : 0;
+	}
+
+	// Split from PunchFlags so the memo can be exercised without an Actor -
+	// see MemoSelfCheck, which is the only thing that ever runs it outside a
+	// live punch.
+	int PunchByName(Name cn)
+	{
+		if(punchMemo.CheckKey(cn))
+			return punchMemo.Get(cn);
+
+		int f = 0;
+
+		switch(cn)
+		{
+			case 'MeleeStrike1':
+			case 'MeleeStrike2':
+			case 'MeleeStrike1Smash':
+			case 'MeleeStrike2Smash':
+			case 'MeleeStrikeSuperHook':
+			case 'BloodPunchPuff':
+			case 'BPImpactPuff':
+				f = CSH_PUNCH;
+				break;
+		}
+
+		punchMemo.Insert(cn, f);
+		return f;
+	}
+
 	// Proof that the memos answer what the classifiers answer.
 	//
 	// Exists for the same reason csh_PBScale.SelfCheck does, and it is the
@@ -724,8 +936,39 @@ class CSH_ScoreHandler : EventHandler
 		if(kick != CSH_KICK || kick2 != CSH_KICK) bad++;
 		if(none != 0) bad++;
 
-		Console.Printf("\cdcsh\c- memo selfcheck: %d types x2, kick=%d none=%d | %s",
+		// The punch allow-list, and the two names it must REFUSE. Both are the
+		// traps PunchByName documents: MeleeStrikeSuperRound is a kick whose
+		// name contains MeleeStrike, and SuperKickAttack is a kick carrying the
+		// ExtremePunches damage type. If either ever answers CSH_PUNCH the
+		// comic card is firing on kicks, which is silent in play and loud here.
+		static const Name FISTS[] =
+		{
+			'MeleeStrike1', 'MeleeStrike2', 'MeleeStrike1Smash',
+			'MeleeStrike2Smash', 'MeleeStrikeSuperHook',
+			'BloodPunchPuff', 'BPImpactPuff'
+		};
+		static const Name NOTFISTS[] =
+		{
+			'MeleeStrikeSuperRound', 'SuperKickAttack', 'KickAttack',
+			'KnifeSwing', 'Normal'
+		};
+
+		int punchBad = 0;
+
+		for(int i = 0; i < FISTS.Size(); i++)
+			for(int pass = 0; pass < 2; pass++)
+				if(PunchByName(FISTS[i]) != CSH_PUNCH) punchBad++;
+
+		for(int i = 0; i < NOTFISTS.Size(); i++)
+			for(int pass = 0; pass < 2; pass++)
+				if(PunchByName(NOTFISTS[i]) != 0) punchBad++;
+
+		bad += punchBad;
+
+		Console.Printf("\cdcsh\c- memo selfcheck: %d types x2, kick=%d none=%d, "
+					   "punch %d yes / %d no x2 | %s",
 					   TYPES.Size(), kick, none,
+					   FISTS.Size(), NOTFISTS.Size(),
 					   bad == 0 ? "\cdall agree\c-"
 								: String.Format("\cg%d DISAGREE (%s)\c-",
 												bad, first));
@@ -914,14 +1157,35 @@ class CSH_ScoreHandler : EventHandler
 	}
 
 	// How much of the map is dead, 0 to 1.
+	//
+	// The ENGINE's two counters, not this mod's. It used to be
+	// sc.kills / mapMonsters, and that could not reach 1.0 on this stack: a
+	// player who killed every monster on MAP01 was told CLEARED 55%, with
+	// nothing on the page to explain the missing 45%.
+	//
+	// mapMonsters counts WorldThingSpawned events for bISMONSTER actors, and a
+	// spawn event is not a monster. PB's actors arrive through replacement and
+	// dispatch chains, so one eventual monster can raise several spawn events,
+	// and the extras are destroyed rather than killed - no death, no credit,
+	// but the denominator keeps them forever. Measured on MAP01 with the real
+	// stack: mapMonsters 55 against the engine's total_monsters 38, with a
+	// census showing only ONE living actor the two predicates disagreed about.
+	// So the gap is transient spawns, not monsters standing anywhere.
+	//
+	// level.total_monsters is maintained by the engine across spawns, removals
+	// and resurrections, and it is the SAME figure the MONSTERS n / total row
+	// prints a few lines above this one. Two completion figures on one screen
+	// now come from one source and cannot disagree.
+	//
+	// Note this counts every death, not only the player's: a map is clear when
+	// nothing is left alive, whoever did it. Who gets the credit is what the
+	// KILLS / INFIGHTING / ENVIRONMENT rows are for.
 	clearscope double Cleared(int pnum) const
 	{
-		if(mapMonsters <= 0) return 0;
+		if(level.total_monsters <= 0) return 0;
 
-		let sc = GetScore(pnum);
-		if(!sc) return 0;
-
-		return clamp(double(sc.kills) / mapMonsters, 0.0, 1.0);
+		return clamp(double(level.killed_monsters) / level.total_monsters,
+					 0.0, 1.0);
 	}
 
 	// The grade for a player, with the completion gate applied.
@@ -1173,6 +1437,27 @@ class CSH_ScoreHandler : EventHandler
 	{
 		if(!e.Thing) return;
 
+		// Who dealt the blow, recorded on the victim because this is the only
+		// event that carries it. See csh_Brain.lastHurtBy for why the value
+		// landing here on a monster's last tic is its killer rather than a
+		// guess at one. Not gated on any feature cvar: every figure on the
+		// results page that distinguishes a kill from a death depends on it.
+		if(e.Thing.bISMONSTER && e.Damage > 0)
+		{
+			let hb = csh_Brain(e.Thing.FindInventory("csh_Brain"));
+			if(hb)
+			{
+				hb.lastHurtBy = e.DamageSource;
+				hb.lastHurtTic = level.maptime;
+
+				// Only the player's own damage. A monster softened up by
+				// another monster and finished by you did not cost you what it
+				// cost in total, and the card is about what it cost YOU.
+				if(e.DamageSource && (e.DamageSource is "PlayerPawn"))
+					hb.tookFromPlayer += e.Damage;
+			}
+		}
+
 		// Finishers have to be caught here, not at death. WorldThingDied
 		// populates only Thing and Inflictor - no DamageType, no DamageSource -
 		// so testing the damage type there could never match, which is why no
@@ -1264,28 +1549,119 @@ class CSH_ScoreHandler : EventHandler
 		}
 	}
 
+	// The actor responsible for a monster's death.
+	//
+	// Null is an answer, not a failure: it covers both the deaths the map
+	// caused - crushers, slime, Massacre, all of which pass no source - and the
+	// few nothing can be established for. Both belong in the same bucket on the
+	// page, so the caller does not need them apart.
+	private Actor SlayerOf(Actor victim, Actor inflictor, csh_Brain brain) const
+	{
+		if(!victim) return null;
+
+		// 1. The lethal blow's own DamageSource, recorded on this same tic.
+		//    Authoritative wherever it exists, because the engine hands
+		//    WorldThingDamaged the source and then calls Die from the same
+		//    DamageMobj call - see csh_Brain.lastHurtBy.
+		if(brain && brain.lastHurtTic == level.maptime) return brain.lastHurtBy;
+
+		// 2. The inflictor, for a death no damage event reported - an instant
+		//    kill, or a monster carrying no brain because it spawned before
+		//    this mod was loaded into the save.
+		//
+		//    What the inflictor MEANS depends on how the blow was struck:
+		//
+		//      melee     DamageMobj(self, self, ...) - the inflictor IS the
+		//                attacker (lostsoul.zs:117 and every A_Melee).
+		//      projectile / hitscan
+		//                the inflictor is the missile or the puff
+		//                (p_map.cpp:4972 passes `puff ? puff : t1`) and the
+		//                attacker is in its target.
+		//
+		//    So test the inflictor for being an attacker FIRST. Reading
+		//    .target unconditionally hands back a melee attacker's VICTIM.
+		if(inflictor && inflictor != victim)
+		{
+			if(inflictor.player || inflictor.bIsMonster || inflictor.bCountkill)
+				return inflictor;
+
+			if(inflictor.target) return inflictor.target;
+		}
+
+		// 3. The finisher stash. A_Die("Execution") passes neither inflictor
+		//    nor source, so neither route above can see a glory kill at all;
+		//    this is the only record that it was one. Same staleness bound as
+		//    the scoring path below, so a stash left by an execution the
+		//    monster survived cannot credit an ordinary death much later.
+		if(brain && brain.finisherKind != CSH_FIN_NONE && brain.finisherBy &&
+		   (level.maptime - brain.finisherTic) <= max(1, csh_gk_stale))
+			return brain.finisherBy;
+
+		return null;
+	}
+
 	override void WorldThingDied(WorldEvent e)
 	{
 		if(!csh_score_enabled) return;
 		if(!e.Thing || !e.Thing.bISMONSTER) return;
 		if(e.Thing.bFRIENDLY) return;
 
-		// Who gets the credit.
-		//
-		// WorldThingDied does not populate DamageSource at all, so this works
-		// from the inflictor's shooter, then from whoever the monster was
-		// fighting, then from whatever the finisher stash recorded.
 		let brain = csh_Brain(e.Thing.FindInventory("csh_Brain"));
 
-		Actor killer = e.Inflictor ? e.Inflictor.target : null;
-		if(!killer || !(killer is "PlayerPawn"))
-			killer = e.Thing.target;
-		if((!killer || !(killer is "PlayerPawn")) && brain)
-			killer = brain.finisherBy;
-		if(!killer || !(killer is "PlayerPawn")) return;
+		// ------------------------------------------------ who gets the credit
+		//
+		// ONE resolution, then three outcomes that cannot overlap: the player
+		// killed it, another monster killed it, or the map did. Every monster
+		// that dies lands in exactly one, so KILLS + INFIGHTING + ENVIRONMENT
+		// is the number of monsters that died and the page can be read as an
+		// account instead of three figures that nearly agree.
+		//
+		// It used to be two resolutions. Infighting worked from the inflictor,
+		// and credit worked from a chain that fell back to `e.Thing.target`.
+		//
+		// That fallback is right exactly half the time, and the engine is what
+		// makes it so. Die sets `target = source` just before firing the event
+		// (p_interaction.cpp:388-391, "[RH] Set the target to the thing that
+		// killed it"), so where a death HAS a source the victim's target is
+		// already the killer - which is why monster-on-monster kills were
+		// credited correctly and are not what this fixes.
+		//
+		// Where a death has NO source the assignment is skipped and the target
+		// is left as whoever the monster was chasing - so crushers, slime,
+		// Massacre and A_Die were all credited to the player, because a
+		// monster that dies to the map is usually chasing the player when it
+		// does. MEASURED, not reasoned: with three identical victims all
+		// pointed at the player, the old chain called the crusher-style death
+		// a player kill and the new one files it under ENVIRONMENT
+		// (E:/tmp/account_probe, 2026-11-14).
+		//
+		// Resolving from the lethal blow's own DamageSource sidesteps the
+		// whole question: it does not depend on that assignment happening, and
+		// it is the only route that can tell "the map killed it" from "it was
+		// chasing somebody", which a target pointer cannot express.
+		Actor slayer = SlayerOf(e.Thing, e.Inflictor, brain);
+
+		Actor killer = null;
+
+		if(slayer && slayer != e.Thing && (slayer is "PlayerPawn"))
+			killer = slayer;
+		else if(slayer && slayer != e.Thing && !slayer.player &&
+				(slayer.bIsMonster || slayer.bCountkill))
+			mapInfights++;
+		else
+			mapOther++;
+
+		if(!killer) return;
 
 		let sc = GetScore(killer.PlayerNumber());
-		if(!sc) return;
+		if(!sc)
+		{
+			// Resolved to a player this handler keeps no score for. It is
+			// still not a kill anybody was credited with, so it belongs in the
+			// bucket that holds the rest of those rather than nowhere.
+			mapOther++;
+			return;
+		}
 
 		sc.kills++;
 		AddTally(e.Thing, brain);
@@ -1366,6 +1742,18 @@ class CSH_ScoreHandler : EventHandler
 		if(shotFlags & CSH_SCOPED)   sc.scoped++;
 		if(shotFlags & CSH_ADS)      sc.sighted++;
 
+		// Every state this shot matched, not just the loudest one. A backstab
+		// that was also a critical is both, and the SKILLS tab is a record of
+		// what you did rather than of what got announced.
+		//
+		// Here because this is the ONE place a shot's states are resolved and
+		// paid for; counting at the callout would miss everything the throttle
+		// silenced.
+		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++)
+		{
+			if(shotFlags & CSH_ShotStates.TierAt(i)) sc.tier[i]++;
+		}
+
 		// The chain itself is advanced by RegisterHit on every landed shot;
 		// this only pays out the bonus for the states that shot matched.
 		int gained = base * ComboMult(sc.combo);
@@ -1391,6 +1779,19 @@ class CSH_ScoreHandler : EventHandler
 	// execution animation runs for seconds, far longer than the ~1.4s chain
 	// window, so without this every glory kill would break the combo you were
 	// building and the two systems would fight each other.
+	// Raise one technique's counter by its BIT rather than by its index, so a
+	// caller outside the tier loop never has to know what position the bit
+	// happens to occupy.
+	private static void TallyTier(CSH_PlayerScore sc, int bit)
+	{
+		if(!sc) return;
+
+		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++)
+		{
+			if(CSH_ShotStates.TierAt(i) == bit) { sc.tier[i]++; return; }
+		}
+	}
+
 	void GloryKill(int pnum, Actor victim, int kind)
 	{
 		let sc = GetScore(pnum);
@@ -1405,6 +1806,12 @@ class CSH_ScoreHandler : EventHandler
 		sc.gkChain++;
 		sc.gkTimer = csh_gk_window;
 		if(sc.gkChain > sc.gkBest) sc.gkBest = sc.gkChain;
+
+		// CSH_GLORYKILL is never set into shotFlags - nothing ORs it in, and
+		// executions are priced here by csh_gk_score rather than by the tier
+		// table (hitlocation.txt:430-435). So the SKILLS counter for it has to
+		// be raised on this path or that one technique would always read zero.
+		TallyTier(sc, CSH_GLORYKILL);
 
 		// Each execution in the chain is worth more than the last.
 		double chainBonus = 1.0 + (csh_gk_chainbonus * (sc.gkChain - 1));
@@ -2395,10 +2802,20 @@ class CSH_ScoreHandler : EventHandler
 		tallyName.Clear();
 		tallyCount.Clear();
 		tallySprite.Clear();
+		tallyHealth.Clear();
+		tallyTook.Clear();
+		tallyResist.Clear();
+		bankedTallyCount.Clear();
+		bankedTallyTook.Clear();
+		bankedStyleKills.Clear();
+		runWritten = false;
+		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++) bankedTier[i] = 0;
 		for(int i = 0; i < CSH_EL_COUNT; i++) elemTotal[i] = 0;
 		for(int i = 0; i < CSH_ZONE_COUNT; i++) zoneTotal[i] = 0;
 		mapChampions = 0;
 		mapChampElite = 0;
+		mapInfights = 0;
+		mapOther = 0;
 		parMultSum = 0;
 
 		// Parsed once here rather than per frame in the HUD.
@@ -2421,6 +2838,7 @@ class CSH_ScoreHandler : EventHandler
 		{
 			tauntTic[i] = 0;
 			dashTic[i] = 0;
+			comicLeft[i] = 0;
 		}
 
 		setKey = CSH_Records.SetKeyNow();
@@ -2444,7 +2862,9 @@ class CSH_ScoreHandler : EventHandler
 	override void WorldUnloaded(WorldEvent e)
 	{
 		if(!csh_score_enabled) return;
+
 		SaveProgress();
+		MergeRun();
 	}
 
 	// WorldUnloaded alone is not enough. Quitting out of a map in progress
@@ -2457,7 +2877,12 @@ class CSH_ScoreHandler : EventHandler
 	// those; the throttle below is the third.
 	override void OnUnregister()
 	{
-		if(csh_score_enabled) SaveProgress();
+		if(csh_score_enabled)
+		{
+			SaveProgress();
+			MergeRun();
+		}
+
 		super.OnUnregister();
 	}
 
@@ -2503,6 +2928,62 @@ class CSH_ScoreHandler : EventHandler
 		if(e.Name == "csh_report")
 		{
 			CSH_Report.Run();
+			return;
+		}
+
+		// Raise a comic card on whatever you are looking at, without having to
+		// land a punch.
+		//
+		// This exists because the card is the one feature in the mod that
+		// cannot be checked by reading a console line: it is a graphic,
+		// anchored to a specific monster, and the only way to know it sits
+		// where it should is to look at it. Landing a real punch to find out
+		// means getting a fists combo onto a live monster every time a number
+		// in cvarinfo moves. A ThinkerIterator here is fine - the rule against
+		// them is per actor per tic, and this runs once, from a console
+		// command.
+		if(e.Name == "csh_comic_test")
+		{
+			if(e.Player < 0 || e.Player >= MAXPLAYERS) return;
+
+			let pawn = players[e.Player].mo;
+			if(!pawn) return;
+
+			Actor best = null;
+			double bestD = 2048.0;
+
+			let it = ThinkerIterator.Create("Actor");
+			Actor mo;
+
+			while(mo = Actor(it.Next()))
+			{
+				if(mo == pawn || mo.health <= 0) continue;
+				if(!mo.bIsMonster && !mo.bCountkill) continue;
+
+				double d = pawn.Distance3D(mo);
+				if(d >= bestD) continue;
+
+				// In front, loosely - this is an aim, not a trace.
+				if(pawn.AbsAngle(pawn.angle, pawn.AngleTo(mo)) > 45.0) continue;
+
+				bestD = d;
+				best = mo;
+			}
+
+			if(!best)
+			{
+				Console.Printf("\cdcsh comic\c-: no monster within 2048 ahead.");
+				return;
+			}
+
+			Console.Printf("\cdcsh comic\c-: test card on %s at %.0f units.",
+						   best.GetClassName(), bestD);
+
+			// Past the throttle, so repeated presses always draw. The throttle
+			// is about one punch not raising four cards, and there is exactly
+			// one hit here.
+			best.TakeInventory("csh_ComicGuard", 1);
+			CSH_Comic.Card(pawn, best, null);
 			return;
 		}
 
@@ -2688,17 +3169,60 @@ class CSH_ScoreHandler : EventHandler
 		return CSH_TallyArt.FromClass(mo.GetClass());
 	}
 
+	// What a monster resists, measured off the monster.
+	//
+	// ApplyDamageFactor (actor.zs:761) runs the engine's real lookup for a
+	// damage type against this actor's class - inheritance, every pk3's
+	// replacements and PB's own overrides already resolved. A parser over the
+	// archives would have to reproduce all of that and would still be guessing
+	// which of four loaded pk3s won.
+	//
+	// It needs an INSTANCE, which is why this is taken here: at a kill there is
+	// a monster to ask, and at the intermission there is neither an actor nor
+	// the scope to touch one.
+	//
+	// One representative damage type per element plus one alternate, keeping
+	// whichever deviates further from 1.0. PB declares its factors on whichever
+	// spelling the attack that carries it uses - 'Fire' on one monster,
+	// 'Flames' on another - so a single name would report "no resistance" for
+	// half the roster.
+	private static int ResistPct(Actor mo, Name primary, Name alt)
+	{
+		if(!mo) return 100;
+
+		// 1000 in, so an integer return keeps one decimal place of the factor.
+		int a = mo.ApplyDamageFactor(primary, 1000);
+		int b = mo.ApplyDamageFactor(alt, 1000);
+
+		return (abs(a - 1000) >= abs(b - 1000)) ? a / 10 : b / 10;
+	}
+
+	private void ProbeResist(Actor mo, int base)
+	{
+		tallyResist[base + CSH_EL_FIRE]  = ResistPct(mo, 'Fire', 'Flames');
+		tallyResist[base + CSH_EL_ICE]   = ResistPct(mo, 'Ice', 'Freeze');
+		tallyResist[base + CSH_EL_ELEC]  = ResistPct(mo, 'Plasma', 'Electric');
+		tallyResist[base + CSH_EL_ACID]  = ResistPct(mo, 'Disintegrate', 'Slime');
+		tallyResist[base + CSH_EL_BLAST] = ResistPct(mo, 'ExplosiveImpact',
+													 'Explosive');
+	}
+
 	private void AddTally(Actor mo, csh_Brain brain)
 	{
 		if(!mo || csh_tally_page == 0) return;
 
 		String n = TallyNameFor(mo);
 
+		// What this one cost. Taken before the species lookup so both the
+		// existing row and the new row use the same value.
+		int took = brain ? brain.tookFromPlayer : 0;
+
 		for(int i = 0; i < tallyName.Size(); i++)
 		{
 			if(tallyName[i] == n)
 			{
 				tallyCount[i]++;
+				tallyTook[i] += took;
 
 				// A later kill can carry a sprite the first one did not, so
 				// the first usable one wins rather than the first one seen.
@@ -2712,13 +3236,151 @@ class CSH_ScoreHandler : EventHandler
 		tallyName.Push(n);
 		tallyCount.Push(1);
 		tallySprite.Push(TallyArtFor(mo, brain));
+		tallyTook.Push(took);
+
+		// Spawn health, not current: by now this one is at or below zero.
+		let def = GetDefaultByType(mo.GetClass());
+		tallyHealth.Push(def ? def.health : 0);
+
+		// Grown in lockstep with the row, so species i always owns the slice
+		// at i * CSH_EL_COUNT whatever order the rows arrived in.
+		int base = (tallyName.Size() - 1) * CSH_EL_COUNT;
+		for(int e = 0; e < CSH_EL_COUNT; e++) tallyResist.Push(100);
+
+		ProbeResist(mo, base);
 	}
 
-	// Top types by count, packed "SPRITE;NAME;n|SPRITE;NAME;n" into an archived
-	// cvar. The intermission runs after this handler has been destroyed, so a
-	// cvar is the only way to hand it anything at all. The sprite is first
+	// ---------------------------------------------------------- the bestiary
+	//
+	// Every species this player has ever killed, merged at the end of each map.
+	// The tally is one map; this is the campaign, and it is what the results
+	// grid draws when it is switched to the lifetime view.
+	//
+	// Rows are EXACTLY a tally row - "SPRITE;NAME;count;HP;TOOK;f:f:f:f:f" -
+	// with lifetime numbers in the count and damage fields. That is the whole
+	// design: the grid, the cell renderer and the profile card then work on
+	// either source without knowing which one they were handed, and a species
+	// killed six maps ago still draws and still has a card.
+	//
+	// It has to carry the art and the stats because by the time it is read
+	// there is no actor left anywhere to ask - see csh_Brain.artSprite and
+	// AddTally's resistance probe for why those can only be taken at a kill.
+	//
+	// nosave, which is CVAR_CONFIG_ONLY: archived to the ini, kept out of
+	// savegames and replication. Same persistence pattern as the record table,
+	// and for the same reason - a bestiary that reset when you loaded a save
+	// would never fill up.
+	// 400 species. The loaded stack is 312 distinct identities, so this keeps
+	// every one of them and still bounds a stack that ships more. Counted in
+	// ROWS, which is a number you can check against a roster - the old cap was
+	// 20,000 CHARACTERS, a guess that nobody could evaluate.
+	const BESTIARY_ROWS = 400;
+
+	// This map's tally, folded into the lifetime roster.
+	//
+	// Through CSH_Table - see csh_classes/store.txt. What was here before was
+	// a hand-rolled find-merge-pack with THREE helpers around it, and it had
+	// two separate defects at once:
+	//
+	//   it reused one Array<String> across the search loop, and Split appends
+	//   rather than clears, so only rows[0] was ever compared and every other
+	//   species had a duplicate pushed beside it - 8 species became 15
+	//
+	//   it added the map's RUNNING TOTAL on every SaveProgress pass instead of
+	//   the difference, because it was the one lifetime figure not banked
+	//
+	// Find is now one implementation and the deltas are still banked here, in
+	// the open, against bankedTallyCount.
+	private void MergeBestiary()
+	{
+		if(csh_tally_page == 0 || tallyName.Size() == 0) return;
+
+		let t = CSH_Table.Open('csh_bestiary',
+							   "SPRITE;NAME;KILLS;HP;TOOK;RESIST");
+
+		int cSprite = t.ColOf("SPRITE");
+		int cName = t.ColOf("NAME");
+		int cKills = t.ColOf("KILLS");
+		int cHP = t.ColOf("HP");
+		int cTook = t.ColOf("TOOK");
+		int cRes = t.ColOf("RESIST");
+
+		// A species first seen since the last merge has nothing banked yet, so
+		// its whole count is the delta.
+		while(bankedTallyCount.Size() < tallyName.Size())
+		{
+			bankedTallyCount.Push(0);
+			bankedTallyTook.Push(0);
+		}
+
+		for(int i = 0; i < tallyName.Size(); i++)
+		{
+			int dCount = tallyCount[i] - bankedTallyCount[i];
+			int dTook = tallyTook[i] - bankedTallyTook[i];
+
+			bankedTallyCount[i] = tallyCount[i];
+			bankedTallyTook[i] = tallyTook[i];
+
+			if(dCount <= 0 && dTook <= 0) continue;
+
+			int r = t.FindOrAdd(cName, tallyName[i]);
+
+			t.Bump(r, cKills, dCount);
+			t.Bump(r, cTook, dTook);
+
+			// Art and the fixed facts are filled in only when missing: the
+			// stored row was written at a kill and the live one may have no
+			// sprite at all (a PB spawner, a TNT1A0 frame).
+			if(t.Get(r, cSprite).Length() == 0)
+				t.Set(r, cSprite, tallySprite[i]);
+
+			if(t.GetInt(r, cHP) <= 0) t.SetInt(r, cHP, tallyHealth[i]);
+
+			if(t.Get(r, cRes).Length() == 0)
+			{
+				String res = "";
+				int base = i * CSH_EL_COUNT;
+
+				for(int e = 0; e < CSH_EL_COUNT; e++)
+				{
+					if(e > 0) res = res .. ":";
+					res = res .. tallyResist[base + e];
+				}
+
+				t.Set(r, cRes, res);
+			}
+		}
+
+		// Sorted by count so the view opens on what the player has fought
+		// most, and so Trim keeps those rather than whatever was written last.
+		t.SortByInt(cKills);
+		t.Trim(BESTIARY_ROWS);
+		t.Save();
+	}
+
+	// Every type by count, packed into an archived cvar as
+	// "SPRITE;NAME;n;HP;TOOK;f:f:f:f:f" per species, joined by "|".
+	//
+	// The intermission runs after this handler has been destroyed, so a cvar is
+	// the only way to hand it anything at all. The sprite is first
 	// because it is what the page draws; the name is the fallback for a
 	// monster whose spawn frame has no usable art.
+	// 200 rows. A single map cannot field more distinct species than the
+	// loaded roster holds - 312 in this stack - so this never fires in
+	// practice. It exists because the alternative was NO cap at all: this was
+	// the last unbounded string the mod wrote, and one row per species with
+	// nothing stopping it is how a config quietly becomes a problem on a
+	// stack nobody tested with.
+	//
+	// Sorted by count first, so if it ever does fire it keeps the species the
+	// player actually fought.
+	const TALLY_ROWS = 200;
+
+	// This map's tally, for the results grid.
+	//
+	// Same columns as the lifetime bestiary on purpose - one row format, one
+	// renderer, one card (UI.md). Switching the PDA between THIS MAP and
+	// BESTIARY changes which table is opened and nothing else.
 	private void CaptureTally()
 	{
 		let c = CVar.FindCVar('csh_last_tally');
@@ -2730,57 +3392,49 @@ class CSH_ScoreHandler : EventHandler
 			return;
 		}
 
-		// 40, matching the menu slider and the cvar. These three disagreed:
-		// the slider offered 24, the cvar defaulted to 16, and this capped at
-		// 12 - so the setting silently did nothing above 12 and the default
-		// was unreachable. The grid scrolls now, so the cap is about how much
-		// is worth carrying in a cvar, not how much fits on screen.
-		int rows = clamp(csh_tally_rows, 1, 40);
+		// Rebuilt from scratch each pass, NOT accumulated: this is the current
+		// map's state, so SaveProgress running every 20 seconds should
+		// overwrite it. That is the opposite of MergeBestiary, which banks
+		// deltas - and the reason the two cannot share a writer.
+		c.SetString("");
 
-		Array<bool> taken;
-		for(int i = 0; i < tallyName.Size(); i++) taken.Push(false);
+		let t = CSH_Table.Open('csh_last_tally',
+							   "SPRITE;NAME;KILLS;HP;TOOK;RESIST");
 
-		String packed = "";
-		int shown = 0;
+		int cSprite = t.ColOf("SPRITE");
+		int cName = t.ColOf("NAME");
+		int cKills = t.ColOf("KILLS");
+		int cHP = t.ColOf("HP");
+		int cTook = t.ColOf("TOOK");
+		int cRes = t.ColOf("RESIST");
 
-		// Selection sort by count: a dozen picks from a few dozen, once a map.
-		for(int n = 0; n < rows; n++)
+		for(int i = 0; i < tallyName.Size(); i++)
 		{
-			int best = -1;
+			if(tallyCount[i] <= 0) continue;
 
-			for(int i = 0; i < tallyName.Size(); i++)
+			int r = t.AddRow();
+
+			t.Set(r, cSprite, tallySprite[i]);
+			t.Set(r, cName, tallyName[i]);
+			t.SetInt(r, cKills, tallyCount[i]);
+			t.SetInt(r, cHP, tallyHealth[i]);
+			t.SetInt(r, cTook, tallyTook[i]);
+
+			String res = "";
+			int base = i * CSH_EL_COUNT;
+
+			for(int e = 0; e < CSH_EL_COUNT; e++)
 			{
-				if(taken[i]) continue;
-				if(best < 0 || tallyCount[i] > tallyCount[best]) best = i;
+				if(e > 0) res = res .. ":";
+				res = res .. tallyResist[base + e];
 			}
 
-			if(best < 0) break;
-			taken[best] = true;
-
-			if(packed.Length() > 0) packed = packed .. "|";
-			packed = packed .. tallySprite[best] .. ";" .. tallyName[best]
-						   .. ";" .. tallyCount[best];
-
-			shown += tallyCount[best];
+			t.Set(r, cRes, res);
 		}
 
-		// Whatever the row cap left out, as one cell. Without this the grid
-		// showed six types out of forty and nothing on screen admitted it, so
-		// the counts looked wrong rather than partial.
-		int all = 0;
-		for(int i = 0; i < tallyCount.Size(); i++) all += tallyCount[i];
-
-		if(all > shown)
-		{
-			// Carries its own art like any other cell rather than being
-			// special-cased in the UI: it is the only row with no species
-			// behind it, so the icon is what it IS, not a fallback.
-			if(packed.Length() > 0) packed = packed .. "|";
-			packed = packed .. "Graphics/cshicon/csh_others.png;OTHERS;"
-						   .. (all - shown);
-		}
-
-		c.SetString(packed);
+		t.SortByInt(cKills);
+		t.Trim(TALLY_ROWS);
+		t.Save();
 	}
 
 	// The full damage-source breakdown, packed "SHOTGUN;23|ROCKET;11" into an
@@ -2939,10 +3593,22 @@ class CSH_ScoreHandler : EventHandler
 
 		// Fields 21/22 are the damage this run's counters prevented and the
 		// single biggest one; 23/24 are shots taken through a scope and down
-		// the sights. Appended, like every field before them, so a summary
+		// the sights; 25 is monsters killed by other monsters.
+		//
+		// 26 is deaths the map caused, which completes the attribution:
+		// kills + infighting + environment is every monster that died, from one
+		// resolution, with no overlap.
+		//
+		// 27 is the ENGINE's monster count, not mapMonsters. mapMonsters counts
+		// spawn events and over-counts a stack whose monsters arrive through
+		// replacement chains - 55 against the engine's 38 on MAP01 - which is
+		// what made CLEARED unreachable. Nothing draws it yet; it is here
+		// because it is the only honest population figure crossing the seam,
+		// and the monster cards will want it.
+		// Appended, like every field before them, so a summary
 		// written by an older build simply has no row for them - readers must
 		// keep checking Size().
-		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%d|%d|%d",
+		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d",
 								  level.MapName, sc.score, int(EffectivePar()),
 								  GradeFor(pnum),
 								  sc.kills, sc.headshots, sc.specials,
@@ -2954,7 +3620,8 @@ class CSH_ScoreHandler : EventHandler
 								  setBest, setScored > 0 ? setRankSum / setScored : 0,
 								  int(round(Cleared(pnum) * 100)),
 								  sc.denied, sc.deniedBest,
-								  sc.scoped, sc.sighted));
+								  sc.scoped, sc.sighted,
+								  mapInfights, mapOther, level.total_monsters));
 	}
 
 	// Lines are "LABEL	VALUE", joined by newlines; the HUD splits them. Built
@@ -3073,9 +3740,158 @@ class CSH_ScoreHandler : EventHandler
 
 		CaptureResults(pnum);
 		CaptureTally();
+		MergeBestiary();
+		MergeSkills(sc);
+		MergeArmory();
 		CaptureElements();
 		CaptureSources();
 		CaptureZones();
+	}
+
+
+	// ------------------------------------------------------ lifetime tables
+	//
+	// Both of these bank their deltas, for the reason bankedTallyCount
+	// carries: SaveProgress runs on a clock, not once at the end.
+
+	// Lifetime technique counts, positional in CSH_ShotStates.TierAt order.
+	//
+	// Append-only, like every archived string this mod writes: a saved value
+	// from before a tier existed is simply short, and the missing entries read
+	// as zero rather than as corruption.
+	private void MergeSkills(CSH_PlayerScore sc)
+	{
+		if(!sc) return;
+
+		let c = CVar.FindCVar('csh_skills');
+		if(!c) return;
+
+		Array<String> have;
+		c.GetString().Split(have, ":");
+
+		String packed = "";
+		bool any = false;
+
+		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++)
+		{
+			int was = i < have.Size() ? have[i].ToInt() : 0;
+			int add = sc.tier[i] - bankedTier[i];
+
+			bankedTier[i] = sc.tier[i];
+
+			int total = max(0, was + max(0, add));
+
+			if(i > 0) packed = packed .. ":";
+			packed = packed .. total;
+
+			if(total > 0) any = true;
+		}
+
+		// An all-zero string is the same information as an empty one and
+		// costs a reader a parse to find that out.
+		c.SetString(any ? packed : "");
+	}
+
+	// One row per completed map: the history the totals cannot tell you.
+	//
+	// Every other table here is a RUNNING TOTAL - how many imps ever, how much
+	// score on this map at best. None of them can answer "how have I been
+	// doing lately", because each new result is folded into a number that
+	// forgets. This one keeps the results themselves.
+	//
+	// Newest first, so Trim keeps RECENT runs rather than the first 500 a
+	// profile ever recorded.
+	//
+	// Written only at map end, guarded: WorldUnloaded and OnUnregister can
+	// both fire for one map.
+	private void MergeRun()
+	{
+		if(runWritten) return;
+
+		int pnum = -1;
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(playeringame[i]) { pnum = i; break; }
+		}
+		if(pnum < 0) return;
+
+		let sc = GetScore(pnum);
+		if(!sc || sc.score <= 0) return;
+
+		runWritten = true;
+
+		let t = CSH_Table.Open('csh_runs',
+							   "MAP;TITLE;SCORE;RANK;KILLS;TIME;SET;WHEN");
+
+		int r = t.InsertRow(0);
+
+		t.Set(r, t.ColOf("MAP"), level.MapName);
+		t.Set(r, t.ColOf("TITLE"), CSH_Records.RecordTitle());
+		t.SetInt(r, t.ColOf("SCORE"), sc.score);
+		t.Set(r, t.ColOf("RANK"), GradeFor(pnum));
+		t.SetInt(r, t.ColOf("KILLS"), sc.kills);
+		t.SetInt(r, t.ColOf("TIME"), Thinker.Tics2Seconds(level.maptime));
+		t.Set(r, t.ColOf("SET"), setKey);
+
+		// The wall clock, bridged from ui scope by CSH_MouseProbe because
+		// SystemTime.Now() cannot be called from here (base.zs:778). Zero on a
+		// session where no ui tick has run yet, which reads as "undated"
+		// rather than as a wrong date.
+		let clk = CVar.FindCVar('csh_clock');
+		t.SetInt(r, t.ColOf("WHEN"), clk ? clk.GetInt() : 0);
+
+		t.Trim(clamp(csh_runs_max, 1, 20000));
+		t.Save();
+	}
+
+	// Lifetime kills per damage source.
+	//
+	// CSH_Table, not a hand-rolled parser - see csh_classes/store.txt for why
+	// that matters. What used to be sixty lines of find-merge-pack, with its
+	// own copy of the Split bug, is now six: FindOrAdd is the lookup, Bump is
+	// the accumulate, and both exist once.
+	//
+	// The old hand-packed string (";NAME;count|...") is not readable as this
+	// format and is correctly discarded rather than misparsed: its first
+	// "|"-field is ";NAME" whose ToInt is 0, which is not FORMAT, so Open
+	// treats the table as absent. That is the version branch earning its one
+	// character.
+	//
+	// 200 rows. A damage source is a damage type plus an inflictor class, so a
+	// long-lived profile across PB and a monster pack collects a few hundred;
+	// this keeps the ones that actually killed things.
+	const ARMORY_ROWS = 200;
+
+	private void MergeArmory()
+	{
+		if(styleMap.Size() == 0) return;
+
+		while(bankedStyleKills.Size() < styleMap.Size())
+			bankedStyleKills.Push(0);
+
+		let t = CSH_Table.Open('csh_armory', "NAME;KILLS");
+
+		// Resolved once, per store.txt: a column lookup is a string compare.
+		int cName = t.ColOf("NAME");
+		int cKills = t.ColOf("KILLS");
+
+		for(int i = 0; i < styleMap.Size(); i++)
+		{
+			int add = styleKills[i] - bankedStyleKills[i];
+			bankedStyleKills[i] = styleKills[i];
+
+			if(add <= 0) continue;
+
+			String nm = SourceName(styleMap[i]);
+			if(nm.Length() == 0) continue;
+			if(nm.Length() > 18) nm = nm.Left(18);
+
+			t.Bump(t.FindOrAdd(cName, nm), cKills, add);
+		}
+
+		t.SortByInt(cKills);
+		t.Trim(ARMORY_ROWS);
+		t.Save();
 	}
 
 	// Write the current map's record out and flush it to the config.

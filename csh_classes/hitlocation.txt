@@ -55,6 +55,11 @@ enum CSH_ShotState
 	CSH_RETURNED	= 1 << 16,
 	CSH_PARRYKILL	= 1 << 17,
 	CSH_SOULPUNT	= 1 << 18,
+
+	// A fist. Identified from the inflictor's class name alone - see
+	// CSH_ScoreHandler.PunchFlags for why neither the damage type nor a
+	// substring of the class name can be used.
+	CSH_PUNCH		= 1 << 19,
 }
 
 // ----------------------------------------------------------------- hit zones
@@ -250,11 +255,19 @@ class CSH_ShotStates
 	//
 	// This is a switch rather than a static const array because ZScript will
 	// not read a static const array from inside a static function.
-	const TIER_COUNT = 19;
+	const TIER_COUNT = 20;
 
 	// The three melee moves slot in above HEADSHOT, which keeps every existing
 	// tier in its existing relative order. A kick to the head announces KICK,
 	// because the kick is the interesting half.
+	//
+	// PUNCH goes directly above KICK, so a punch outranks everything a punch
+	// routinely lands alongside - POINT BLANK on every one of them, and
+	// CRITICAL or HEADSHOT often - and is outranked only by the six states
+	// that are rarer events than "you hit it with your fist". That is what
+	// decides whether the comic card is raised: it replaces the callout when
+	// the punch is the loudest thing about the hit, and stands aside for a
+	// glory kill or a backstab, which have announcements of their own.
 	//
 	// The parry family sits together: the two outcomes that are rarer than the
 	// catch above it, the flourish below. Inserting rather than appending keeps
@@ -274,20 +287,21 @@ class CSH_ShotStates
 			case 7: return CSH_OVERKILL;
 			case 8: return CSH_THROWN;
 			case 9: return CSH_KNIFE;
-			case 10: return CSH_KICK;
-			case 11: return CSH_HEADSHOT;
-			case 12: return CSH_CRITICAL;
-			case 13: return CSH_REVENGE;
-			case 14: return CSH_AIRSHOT;
-			case 15: return CSH_LONGSHOT;
-			case 16: return CSH_POINTBLANK;
+			case 10: return CSH_PUNCH;
+			case 11: return CSH_KICK;
+			case 12: return CSH_HEADSHOT;
+			case 13: return CSH_CRITICAL;
+			case 14: return CSH_REVENGE;
+			case 15: return CSH_AIRSHOT;
+			case 16: return CSH_LONGSHOT;
+			case 17: return CSH_POINTBLANK;
 
 			// Quietest, deliberately. A scoped headshot should announce HEADSHOT -
 			// the scope is how you did it, not what you did - so this only speaks
 			// when nothing louder matched. Appending also leaves every existing
 			// tier in its existing relative order.
-			case 17: return CSH_SCOPED;
-			case 18: return CSH_ADS;
+			case 18: return CSH_SCOPED;
+			case 19: return CSH_ADS;
 		}
 		return CSH_NONE;
 	}
@@ -373,6 +387,7 @@ class CSH_ShotStates
 			case CSH_POINTBLANK:	return "POINT BLANK!";
 			case CSH_SCOPED:		return "SCOPED!";
 			case CSH_ADS:			return "SIGHTED!";
+			case CSH_PUNCH:			return "PUNCH!";
 			case CSH_KICK:			return "KICK!";
 			case CSH_KNIFE:			return "KNIFE!";
 			case CSH_THROWN:		return "THROWN!";
@@ -400,6 +415,7 @@ class CSH_ShotStates
 			case CSH_ADS:			return Font.CR_TEAL;
 			case CSH_LONGSHOT:		return Font.CR_BLUE;
 			case CSH_POINTBLANK:	return Font.CR_GREEN;
+			case CSH_PUNCH:			return Font.CR_FIRE;
 			case CSH_KICK:			return Font.CR_YELLOW;
 			case CSH_KNIFE:			return Font.CR_ICE;
 			case CSH_THROWN:		return Font.CR_TEAL;
@@ -430,6 +446,7 @@ class CSH_ShotStates
 			case CSH_THROWN:		return max(0, csh_val_thrown);
 			case CSH_KNIFE:			return max(0, csh_val_knife);
 			case CSH_CRITICAL:		return max(0, csh_val_critical);
+			case CSH_PUNCH:			return max(0, csh_val_punch);
 			case CSH_KICK:			return max(0, csh_val_kick);
 			case CSH_HEADSHOT:		return max(0, csh_val_headshot);
 			case CSH_AIRSHOT:		return max(0, csh_val_airshot);
@@ -475,6 +492,10 @@ class CSH_ShotStates
 
 	// Per-state sting. The two original sounds stay on the two original
 	// states; everything else gets its own patch from the generated set.
+	//
+	// There is no CSH_PUNCH row. The comic word plays its own sting from
+	// CSH_Comic.Card, so the two are raised together - on this path a punch
+	// the throttle refused would have made a noise with no word behind it.
 	clearscope static Sound GetSting(int bit)
 	{
 		switch(bit)
@@ -523,6 +544,7 @@ class CSH_ShotStates
 			case CSH_POINTBLANK:	return Color(70, 60, 255, 150);
 			case CSH_SCOPED:		return Color(70, 80, 255, 140);
 			case CSH_ADS:			return Color(65, 110, 230, 190);
+			case CSH_PUNCH:			return Color(85, 255, 150, 40);
 			case CSH_KICK:			return Color(85, 255, 214, 0);
 			case CSH_KNIFE:			return Color(75, 215, 235, 255);
 			case CSH_THROWN:		return Color(80, 0, 220, 190);
@@ -549,6 +571,7 @@ class CSH_ShotStates
 			case CSH_AIRSHOT:		return 1.4;
 			case CSH_THROWN:		return 1.7;
 			case CSH_KNIFE:			return 1.6;
+			case CSH_PUNCH:			return 1.7;
 			case CSH_KICK:			return 1.6;
 		}
 		return 1.25;

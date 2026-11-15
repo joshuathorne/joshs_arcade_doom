@@ -40,6 +40,8 @@ OptionMenu "csh_Menu"
 
 	Submenu "Features",					"csh_Features"
 	Submenu "What Scores",				"csh_Shots"
+	Submenu "Batman Beatdowns",			"csh_Batman"
+	Submenu "Incoming",					"csh_Threat"
 	Submenu "Screen & Sound",			"csh_Screen"
 	Submenu "Score HUD",				"csh_ScoreHUD"
 	Submenu "Results & Records",		"csh_Records"
@@ -74,6 +76,10 @@ OptionMenu "csh_Features"
 	StaticText "Needs the Parryable Projectiles mod; inert without it.", "gold"
 	StaticText " "
 	option "Practice Range Support",	"csh_range_enabled",		"OnOff"
+	StaticText " "
+	option "Instant Replays",			"csh_replay_enabled",		"OnOff"
+	StaticText "Picks big chains and damage bursts as highlights. Needs the", "gold"
+	StaticText "Second Take mod; inert without it.", "gold"
 	}
 
 // ------------------------------------------------------------- what scores
@@ -91,6 +97,36 @@ OptionMenu "csh_Shots"
 	option "Overkills",					"csh_overkill_enabled",		"OnOff"
 	option "Revenge",					"csh_revenge_enabled",		"OnOff"
 	option "Magnified Shots",			"csh_scoped_enabled",		"OnOff"
+	}
+
+// ------------------------------------------------------- batman beatdowns
+// The comic word and everything that rides with it. Its own page rather than
+// two lines under "What Scores": a punch is not a shot type, and the feature
+// has a sound, a phrase layer and a test command of its own.
+OptionMenu "csh_Batman"
+	{
+	Title "Batman Beatdowns"
+
+	StaticText "Hit something with your fists and a 1966 fight-card word", "gold"
+	StaticText "hangs in the air behind it. Needs Project Brutality's fists.", "gold"
+	StaticText " "
+
+	option "Comic Word On Punches",		"csh_comic_enabled",		"OnOff"
+	StaticText "Replaces the callout popup on that hit.", "gold"
+	StaticText " "
+
+	option "Chain Them Into Phrases",	"csh_comic_phrases",		"OnOff",	"csh_comic_enabled"
+	StaticText "A sustained beating spells something out, one word per", "gold"
+	StaticText "punch, instead of a different noise every time.", "gold"
+	StaticText " "
+
+	Slider "Sting Volume",				"csh_comic_vol",		0.0, 2.0, 0.05, 2,	"csh_comic_enabled"
+	StaticText "Its own volume, on top of the general callout stings.", "gold"
+	StaticText " "
+
+	SafeCommand "Try One Now",			"netevent csh_comic_test"
+	StaticText "Puts a word behind the monster you are looking at, and", "gold"
+	StaticText "plays the sting, without needing to land a punch.", "gold"
 	}
 
 // ---------------------------------------------------------- screen & sound
@@ -119,6 +155,26 @@ OptionMenu "csh_Screen"
 	Slider "Callout Stings",			"csh_sting_vol",		0.0, 1.0, 0.05, 2
 	}
 
+// ----------------------------------------------------------- threat panel
+// Three rows at the top naming what is in the air and how long you have.
+// Three is measured, not chosen - see csh_classes/threat.txt.
+OptionMenu "csh_Threat"
+	{
+	Title "Incoming"
+
+	StaticText "Names the damaging shots closing on you, soonest first.", "gold"
+	StaticText "Never more than three at once - that is measured, not a cap.", "gold"
+	StaticText " "
+
+	option "Threat Panel",				"csh_threat_panel",		"OnOff"
+	option "Count Who Is Aiming",		"csh_threat_aimed",		"OnOff",	"csh_threat_panel"
+	Slider "Panel Size",				"csh_threat_scale",	0.4, 2.0, 0.05, 2,	"csh_threat_panel"
+	Slider "Nudge Down",				"csh_threat_y",		0, 400, 10, 0,		"csh_threat_panel"
+	StaticText " "
+	StaticText "Shot names come from the Parryable Projectiles mod's measured", "gold"
+	StaticText "list. Without it, smoke trails may be named too.", "gold"
+	}
+
 // ----------------------------------------------------------------- the HUD
 OptionMenu "csh_ScoreHUD"
 	{
@@ -141,7 +197,13 @@ OptionMenu "csh_Records"
 
 	option "Results Screen",			"csh_results_enabled",		"OnOff"
 	StaticText " "
-	option "Show The Kill Tally",		"csh_tally_page",			"cshTallyPage"
+	option "Results Screen Mode",		"csh_tally_page",			"cshResultsPage"
+	StaticText "Instead of: the arcade screen IS the end-level screen, with", "gold"
+	StaticText "the engine's own figures on it, and the next map follows.", "gold"
+	Slider "Darken The Backdrop",		"csh_tally_dim",	0.0, 1.0, 0.02, 2
+	option "Console Look",				"csh_pda_chrome",	"OnOff"
+	StaticText "0 leaves the level's own intermission picture alone; 1 is a", "gold"
+	StaticText "black card.", "gold"
 	option "Show The Source Chart",		"csh_sources_page",			"cshTallyPage"
 	StaticText " "
 	option "Save Records",				"csh_record_autosave",		"OnOff"
@@ -184,10 +246,14 @@ OptionMenu "csh_Diagnostics"
 	StaticText " "
 	option "Damage Types",				"csh_debug_elements",		"OnOff"
 	option "Hit Zones",					"csh_debug_hitzones",		"OnOff"
+	option "Comic Cards",				"csh_debug_comic",			"OnOff"
+	option "Threat Panel",				"csh_debug_threat",			"OnOff"
+
 	option "Finishers",					"csh_debug_finishers",		"OnOff"
 	option "Style Sources",				"csh_debug_style",			"OnOff"
 	option "Slow Motion",				"csh_debug_slowmo",			"OnOff"
 	option "Duplicate Damage Passes",	"csh_debug_passes",			"OnOff"
+	option "Stateless Weapon Layers",	"csh_debug_psprites",		"OnOff"
 	option "Tally Art",					"csh_debug_tallyart",		"cshTallyArt"
 	option "Record Saving",				"csh_commit_debug",			"OnOff"
 	}
@@ -294,6 +360,17 @@ optionValue "cshTallyPage"
 	0, "Off"
 	1, "Before the level tally"
 	2, "After the level tally"
+	}
+
+// Its own list, not cshTallyPage's. The results page gained a mode that the
+// source chart has no meaning for - and that one reads its cvar as a bool
+// anyway (score.txt:3047), so sharing a list would mislabel both.
+optionValue "cshResultsPage"
+	{
+	0, "Off"
+	1, "Instead of the level tally"
+	2, "After the level tally"
+	3, "Before the level tally"
 	}
 
 optionValue "cshSelfTest"

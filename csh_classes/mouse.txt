@@ -1,0 +1,182 @@
+// ============================================================================
+//  Input for the results page
+// ============================================================================
+//
+// CSH_StatusScreen cannot read a mouse. It is UI scope - StatusScreen derives
+// from ScreenJob, declared `class ScreenJob : Object UI` (screenjob.zs:2) - and
+// the only input it is ever handed is a raw InputEvent from ScreenJobResponder.
+// An InputEvent carries no cursor position: motion reaches it as nothing at
+// all, and buttons reach it as KeyDown with Key_Mouse1..8.
+//
+// So the page is given input by something else. Two files do it:
+//
+//   CSH_TallyMenu   a menu that draws nothing and exists to be OPEN, because
+//                   of what the engine does differently when one is.
+//   CSH_MouseProbe  a mailbox between them. The menu writes, the page reads.
+//
+// ---------------------------------------------------- why a menu, of all things
+//
+// The obvious route is a StaticEventHandler with IsUiProcessor and RequireMouse
+// set, which is how a mod normally gets UiEvent.MouseX/MouseY. It was built
+// that way first and it does not work, for a reason no amount of care in the
+// handler can fix:
+//
+//     else if (ev->type == EV_GUI_Event && ev->subtype == EV_GUI_LButtonDown
+//              && ConsoleState != c_down && gamestate != GS_LEVEL
+//              && m_use_mouse)
+//     {
+//         M_StartControlPanel(true);
+//         M_SetMenu(NAME_Mainmenu, -1);                  (menu.cpp:784-790)
+//     }
+//
+// That is the title-screen rule - click anywhere, get the menu - and the
+// intermission is GS_CUTSCENE, so it qualifies the moment anything turns GUI
+// capture on. Reported from play as "when I click on the monster panel, the
+// game options come up".
+//
+// It cannot be headed off downstream: M_Responder runs BEFORE G_Responder
+// (d_event.cpp:96-101) and mod handlers are only reached through the latter, so
+// the menu is already open before UiProcess could swallow the click. And every
+// term in that condition is out of a mod's reach - m_use_mouse is refused by
+// the VM ("Attempt to change CVAR 'm_use_mouse' outside of menu code", measured
+// at a probe run's first intermission), M_EnableMenu has no ZScript binding
+// (menu.h:305), ConsoleState and gamestate are not writable.
+//
+// Being a menu is the only way past it, and it is better on every other count
+// too:
+//
+//   - M_Responder takes its FIRST branch instead (CurrentMenu != nullptr &&
+//     menuactive != MENU_Off, menu.cpp:619), so :784 is never reached.
+//   - GUI capture follows menuactive rather than IsUiProcessor. The handler
+//     route had to take the mouse away from GAMEPLAY to work - while any
+//     handler sets IsUiProcessor the engine blocks every mouse motion and
+//     every button from propagating (events.cpp:881-886) - and then give it
+//     back on every exit path without ever missing one. None of that exists
+//     now.
+//   - MouseEvent arrives with absolute screen coordinates for free
+//     (menu.zs:226-259).
+//   - The wheel keeps working. Under GUI capture the Windows hook posts
+//     EV_GUI_WheelUp/WheelDown (win32/i_input.cpp:292-306) rather than a
+//     KeyDown carrying KEY_MWHEELUP, so the page's own Key_MWheelUp cases stop
+//     firing either way; the menu picks the wheel up and forwards it.
+//
+// What it costs is in CSH_TallyMenu's own comment: a menu holds `paused`.
+
+// ----------------------------------------------------------------------------
+//  The mailbox
+// ----------------------------------------------------------------------------
+//
+// A StaticEventHandler purely because it OUTLIVES THE LEVEL. The score handler
+// is destroyed before the intermission runs; this is not, so the menu and the
+// page can both find it while the page is up.
+//
+// Every field is `ui`. The class is play scope (events.zs:145) but both parties
+// are ui - a Menu and a StatusScreen - and ui code cannot write play state.
+class CSH_MouseProbe : StaticEventHandler
+{
+	// Where the cursor is, in real screen pixels - the same space
+	// Screen.GetWidth/GetHeight report, so the page can test them against the
+	// rectangles it just drew without converting anything.
+	ui int curX, curY;
+
+	// Counters, not flags.
+	//
+	// The page has no callback - it is not an event handler - so it polls these
+	// from its Drawer and subtracts what it last saw. A flag would have to be
+	// cleared by the reader, which makes the reader's timing part of the
+	// contract; a counter means nothing is ever consumed, so a frame dropped
+	// during the reveal costs a wheel notch rather than desynchronising the
+	// two sides.
+	ui int moveSeq;
+	ui int clickSeq;
+	ui int wheelNet;		// signed: down positive, matching ScrollView
+	ui int navX, navY;
+
+	// Which tab the player asked for, or -1. Set by a click on the rail; the
+	// page picks it up and clears it. TAB still cycles, and that arrives as
+	// viewSeq - the two are different questions: "the next one" and "that one".
+	ui int wantTab;		// arrow-key travel, same drain-by-subtraction rule
+
+	// Whether anything has been written yet, so a coordinate left over from a
+	// previous map cannot move this map's cursor.
+	ui bool live;
+
+	// A wall clock for play scope, which cannot have one of its own.
+	//
+	// SystemTime.Now() is `native static ui int` (base.zs:778). The run
+	// history is written at map end by CSH_ScoreHandler, which is play scope,
+	// so without a bridge a run can be ordered but never dated. This handler is
+	// always registered and already exists to be a mailbox, so it republishes
+	// the epoch into csh_clock once a second - cheap, and nothing else in the
+	// stack can do it at all.
+	ui int clockTic;
+
+	// The menu's own tick count, and the reason it has one.
+	//
+	// An open menu holds the engine's `paused`, which stops the screen job's
+	// ticker (screenjob.zs:478) - so while this menu is up the page's pageTic
+	// stands still and its reveal would stall half-finished. A Menu's Ticker,
+	// though, runs regardless of pause. So the menu becomes the page's clock
+	// for as long as it owns the screen, and the page adds this to pageTic to
+	// get the time the reveal should actually be at.
+	ui int tics;
+
+	// Bumped when the player asks for the other view. A counter, not a bool,
+	// for the same reason as the rest: the page toggles on a change and never
+	// has to clear anything.
+	ui int viewSeq;
+
+	// Set by the menu as it closes, cleared by the page once it has acted.
+	//
+	// The page cannot see it until the menu is GONE: a menu holds the engine's
+	// `paused` and the screen job's ticker does not run while it is held
+	// (screenjob.zs:478). That is exactly why the menu closes itself in the
+	// same breath as setting this.
+	ui bool dismiss;
+
+	// Set by the page as it is destroyed, cleared by the status screen as it
+	// opens one. The status screen cannot ask whether a menu is still up from
+	// inside its own ticker - that ticker does not run while one IS up - so
+	// the page says so on the way out.
+	ui bool menuGone;
+
+	// StaticEventHandler.Find, NOT EventHandler.Find.
+	//
+	// Two different natives over two different lists, and the name gives no
+	// hint of it:
+	//
+	//   EventHandler.Find        currentVMLevel->localEventManager  (events.cpp:1638)
+	//   StaticEventHandler.Find  staticEventManager                 (events.cpp:1649)
+	//
+	// This class is static, so it lives in the second list and the first one
+	// returns null for it forever. It compiles clean either way, and the only
+	// symptom is a feature that never happens - measured as found=0 on every
+	// tic of a full level transition before the call was corrected.
+	clearscope static CSH_MouseProbe Get()
+	{
+		return CSH_MouseProbe(StaticEventHandler.Find("CSH_MouseProbe"));
+	}
+
+	// A page starting fresh must not read the last one's travel as a delta.
+	ui void Rearm()
+	{
+		live = false;
+		dismiss = false;
+		navX = 0;
+		navY = 0;
+		tics = 0;
+		viewSeq = 0;
+		wantTab = -1;
+	}
+	// Once a second, not every tic: this is a date stamp, not a timer, and a
+	// cvar write per frame would be sixty times the cost for no extra truth.
+	override void UiTick()
+	{
+		if(--clockTic > 0) return;
+
+		clockTic = 35;
+
+		let c = CVar.FindCVar('csh_clock');
+		if(c) c.SetInt(SystemTime.Now());
+	}
+}

@@ -1,4 +1,558 @@
-# Session handoff — 2026-11-07, extended 2026-11-08 and 2026-11-09
+# 2026-11-14, latest — the PDA is its own mod — read this first
+
+> **An audit brief for this session's work is at**
+> `Addons/CUSTOM/AUDIT-BRIEF-2026-11-14.md`. It carries the claims with the
+> evidence for each, what is explicitly unverified, the places to look first,
+> and the mistakes I made so the repairs can be checked rather than trusted.
+
+`Addons/CUSTOM/pda` -> `Addons/GAMEPLAY/pda.pk3`, 22 KB. **It must load BEFORE
+joshs_arcade_doom.pk3.** The player's ZDL config has been updated (pda is
+file27, arcade file28); a backup of the original is at
+`E:/tmp/Project Brutality.zdl.backup`.
+
+What moved, as a FILE MOVE: PDA_Grid, PDA_Tabs, PDA_Chrome, PDA_Text,
+PDA_Bridge, PDA_SavePanel, and CSH_TextDraw -> PDA_TextDraw (the drawing
+primitive had to travel or the framework would depend on the mod). Arcade's 11
+call sites were renamed. pda.pk3 carries its own mapinfo registering
+PDA_Bridge.
+
+## Two load-order facts, both measured
+
+- A COPY is fatal: a second archive declaring PDA_Grid fails with
+  **"Class name PDA_Grid already exists"**.
+- ORDER matters: a consumer loaded first fails with **"Unable to resolve
+  PDA_Grid as a type"** / **"unknown base class"**, which says nothing about
+  load order. This bit the player's real launcher immediately.
+
+## Every harness had to be taught the prerequisite
+
+`shot.ps1`, `bank_run.ps1`, `stack_files.ps1`, `tools/port_matrix.ps1` (which
+gained a `-Before` parameter and reported **0 of 9 ports** until it had one),
+plus ~20 older scratch scripts in `E:/tmp`.
+
+**A bulk edit to do that went wrong twice**, both times because the Bash tool
+collapses backslashes in heredocs, so `[\/]` became `[/]` and every Windows
+path missed. It rewrote two `param()` defaults to point at the framework
+instead of the mod, and duplicated whole lines. `one_port.ps1` and
+`ver_check.ps1` were deleted (mangled, and superseded by `port_matrix.ps1`);
+`psp_ab.ps1` and `bank_run.ps1` were repaired.
+
+**Write regex-heavy scripts with the Write tool, never a heredoc.** The
+checker that found all this is
+`<scratchpad>/audit_harness.py` - it reports 0 now.
+
+## A probe lesson worth keeping
+
+The bank probe reported `map 33 kills | lifetime 31` and nothing was wrong:
+the per-map tally is LIVE, the lifetime tables only catch up when
+SaveProgress runs on its clock, and the monsters go on killing each other
+during the six seconds the probe waits before reporting. It now calls
+`h.SaveProgress()` immediately before comparing, which also made the test
+stronger - the kill count now varies run to run (20, 40, 36) instead of always
+being exactly the 20 the probe performed, and the invariant holds anyway.
+
+# 2026-11-14 — every table is on CSH_Table
+
+`csh_last_tally` was the last unbounded string this mod wrote: one row per
+species killed on the map, with nothing stopping it. Now a CSH_Table with the
+SAME COLUMNS as the lifetime bestiary, sorted by count and capped at 200 rows.
+
+A single map cannot field more distinct species than the loaded roster holds
+(312 in this stack), so the cap never fires in practice - it exists because
+"no cap at all" is how a config quietly becomes a problem on a stack nobody
+tested with.
+
+The shared columns are the point: THIS MAP and BESTIARY now differ by which
+cvar is opened and nothing else. `RosterSource` is three lines.
+
+Verified: the results grid renders 40 species with counts, scrollbar and
+profile card from the migrated table, and the bank probe still MATCHes.
+
+## What is still on an ad-hoc format, and why that is fine
+
+- **`csh_skills`** - positional, one count per `CSH_ShotStates.TierAt` index.
+  A fixed-length vector keyed by an index code already owns. A table would
+  store the technique NAME a second time; the names, art and colours are
+  already canonical in the tier table.
+- **`csh_last_sources` / `_zones` / `_elements`** - small, transient, already
+  bounded (sources clamps to 12 rows, the other two are fixed-size).
+
+**`csh_last_summary` IS a real candidate** and was left alone deliberately: it
+is one record of 28 POSITIONAL fields, and the readers are littered with
+`sum.Size() >= 23 && sum[21].ToInt()`. Named columns would make that safe and
+legible. It touches many call sites, so it is its own job, not a loose end.
+
+# 2026-11-14 — three tables migrated, run history added
+
+## On CSH_Table now
+
+`csh_armory`, `csh_bestiary`, `csh_score_table`. Every hand-rolled
+find-merge-pack in this mod is gone, and with it both bug classes that came
+out of them. `MergeBestiary` went from ~70 lines plus three helpers
+(`ParseBestiary`, `PackBestiary`, `RowCount`) to about ten; `records.txt` lost
+`FieldFor`, `EvictToFit`, `TableLength` and `CHAR_CEILING`.
+
+Caps are in ROWS now, with real numbers behind them: bestiary 400 (the loaded
+stack is 312 identities), records `csh_records_max` 200, armory 200.
+
+**`csh_skills` stays positional on purpose.** It is one count per shot state
+indexed by `CSH_ShotStates.TierAt` - a fixed-length vector keyed by an index
+code already owns, not a table. A row format would store the technique NAME a
+second time, and the names/art/colours are already canonical in the tier
+table. Convert it only if a technique ever needs a second number.
+
+## The runs table - per-map history
+
+`csh_runs`, columns `MAP;TITLE;SCORE;RANK;KILLS;TIME;SET;WHEN`, newest first,
+capped by `csh_runs_max` (500 ~ 30 KB). Written by `MergeRun` at map end only,
+guarded by `runWritten` because WorldUnloaded AND OnUnregister can both fire
+for one map.
+
+This is the thing the totals cannot do: every other table folds each result
+into a number that forgets. Nothing reads it yet - that is the next screen.
+
+**A wall clock had to be bridged.** `SystemTime.Now()` is
+`native static ui int` (base.zs:778), and the writer is play scope - so a run
+could be ordered but never dated. `CSH_MouseProbe.UiTick` republishes the
+epoch into `csh_clock` once a second; `MergeRun` reads it. Zero means undated,
+which is honest, rather than a wrong date.
+
+Verified live: `MAP01;Entryway;19136;SS;20;28;;1794713096`.
+
+## Task 4 is BLOCKED on a packaging decision, not on code
+
+Porting `ParryRange_Picker` onto `PDA_Grid` would make the parry mod depend on
+the arcade mod. Its README is explicit that it does not: *"Loads on bare
+GZDoom"*, *"Arcade Doom scores all of this if it is loaded. Without it,
+counters still work."*
+
+A copy is not an option - MEASURED, not assumed: loading a scratch pk3
+declaring `PDA_Grid` beside the arcade pk3 fails with
+**"Class name PDA_Grid already exists"**.
+
+So the choice is:
+
+1. **A shared `pda_framework.pk3`** both mods require. The thing UI.md always
+   said had to happen, and the only option that actually ends duplication.
+   Costs: one more pk3 in the load order, and parry stops being
+   single-file standalone.
+2. **A renamed copy** (`ParryPDA_Grid`). Avoids the collision, preserves
+   standalone, and is exactly the duplication the framework exists to prevent -
+   now with a canonical version AND a stale copy.
+3. **Leave the picker alone** until the framework moves.
+
+**Recommendation revised to 3 - leave it - after measuring the load-order
+cost.** A consumer loaded BEFORE the archive defining its base class fails with
+"Class FW_User has unknown base class FW_Base", which says nothing about load
+order. So option 1 is not "one more pk3": it is a third file, hard-required by
+both mods, that must load FIRST, failing obscurely when it does not.
+
+Against that, the framework is already proven against four consumers inside the
+arcade mod, the parry picker works, and the drift is cosmetic (132 vs 142 cell
+units). Do the move when something ELSE needs the framework too, so the
+packaging cost buys more than one port. Option 2 stays off the table for good.
+
+## Probe lessons from this round
+
+- The bank probe reported MISMATCH on the migrated bestiary: it counted the
+  new format's HEADER as a data row (six fields passes a ">= 3 fields" test).
+  The sum was right because the KILLS cell held the word KILLS, whose ToInt is
+  0 - exactly the kind of half-wrong a probe exists to catch. Any new reader
+  must skip BOTH the version and the header.
+- The run row lands at WorldUnloaded, AFTER the probe's own report, so it can
+  only be seen once the next map loads. The probe's MAP01 report used to print
+  the word the RUNNER stops on, so the process was killed before MAP02 existed.
+
+# 2026-11-14 — CSH_Table is in, ARMORY runs on it
+
+## The data layer exists
+
+`csh_classes/store.txt`. Read its header before adding a table; it carries
+every measurement and every citation.
+
+One table is one `nosave` cvar, self-describing:
+
+```
+1|SPRITE;NAME;KILLS|TROOA1;IMP;412|SPOSA1;ZOMBIEMAN;88
+^ ^header           ^rows
+version
+```
+
+`Open(cvar, columns)` parses; `ColOf` resolves a column name to an index ONCE;
+`Find` / `FindOrAdd` / `Bump` / `SortByInt` / `Trim` / `Save`. The three data
+bugs this session all came from three hand-written copies of that, so there is
+now one copy.
+
+Four decisions worth not re-litigating:
+
+- **Columns resolve by NAME**, and a canonical column the stored data lacks is
+  appended empty on open. That IS the migration story - adding or reordering a
+  column costs nothing and there is no migration code.
+- **The version is branched on**: an unrecognised one is treated as an empty
+  table, never parsed as if it were this format. Proven on the armory, whose
+  old hand-packed string was discarded rather than misread.
+- **Arity check on read**: a row whose field count differs from the header is
+  DROPPED, not padded. A stray delimiter shifts every later field, and padding
+  would hand back one column's value for another's.
+- **`Sanitize` strips only `|`, `;` and newlines.** `:` and `=` are legal
+  inside a field - the old scattered strippers removed them for no reason.
+
+## There is deliberately no Flush()
+
+It had one, calling `CVar.SaveConfig()` - measured at 3 ms even on a 1.4 MB
+config - so tables reached disk at map end instead of only on a clean exit.
+
+**That native is GZDoom 4.14.0+.** `tools/port_matrix.ps1` caught it the first
+time it ran after store.txt was added: 4.12.2, 4.13.1 AND VKDoom all failed
+with "Unknown function SaveConfig", silently taking the floor from 4.12 to
+4.14. There is no conditional compilation in ZScript, so calling it at all is
+the whole cost.
+
+Kept at 4.12 on purpose. The symptom that motivated flushing - an empty
+lifetime bestiary - turned out to be a STALE SHIPPED PK3 that did not contain
+`csh_bestiary` at all, so the case for it was never as strong as it looked.
+If the floor ever rises to 4.14 the flush is four lines, at map end only.
+
+## ARMORY is migrated, as the proof
+
+`MergeArmory` went from ~60 lines of find-merge-pack, with its own copy of the
+Split bug, to six. `CSH_ArmoryPanel.Build` reads through the same table, so
+reader and writer cannot drift.
+
+Verified end to end, not just compiled:
+
+- the bank probe still banks deltas across several SaveProgress passes -
+  `1|NAME;KILLS|NONE;20` after 20 kills, and the bestiary invariant still
+  MATCHes
+- the ARMORY tab renders identically from the new format in a capture
+
+## Still on the old parsers
+
+`csh_bestiary`, `csh_score_table`, `csh_skills`, and the five `csh_last_*`.
+Migrate them one at a time, compiling and capturing each - that is how this
+one went and it caught the version-branch behaviour on the way.
+
+`csh_skills` is the odd one: it is POSITIONAL (one count per tier index), not
+row-shaped. It is honestly fine as it is, and forcing it into a table would be
+ceremony. Leave it unless it grows a second field.
+
+# 2026-11-14 — the version floor and the data review
+
+## The mod did not run on the versions its README promised
+
+`README.md` has always said **"Needs GZDoom 4.12 or newer"**. It did not. A
+`WorldHitscanFired` override in `csh_classes/commit.txt` required **4.14.0**,
+and 4.12 / 4.13 failed to load with *"Attempt to override non-existent virtual
+function"* - a message that neither names the mod's requirement nor tells the
+player to upgrade. This was a regression against a documented promise, not a
+decision.
+
+That override incremented **one debug counter** behind `csh_commit_debug`,
+printing one number in one `Console.Printf`. It is gone. Hitscans are no longer
+observed at all; projectiles still come from `WorldThingSpawned` and melee from
+`WorldThingDamaged`, both old API.
+
+**Measured floor now: GZDoom 4.12.2.** 7 of 9 installed ports load, VKDoom
+included. 4.11.3 and 4.10.0 refuse on the version directive, which is correct -
+`VisualThinker` is 4.12+ and the comic word system is built on it. Going below
+4.12 would cost that feature, and ZScript has no conditional compilation, so
+the choice is binary.
+
+**`tools/port_matrix.ps1`** compiles the mod against every installed port and
+reports this. Run it after touching anything that overrides an engine virtual,
+derives from an engine class, or calls a recent native - a declared version and
+a required version are different numbers and nothing else checks they agree.
+It takes `-Target` so it can check the shipped pk3 as well as the tree.
+
+Harness note: a version-directive refusal reaches **neither** redirected
+stream - the engine writes it to its own console window - so a FAIL with no
+reason is almost always that. Two earlier versions of this check reported
+refusing ports as OK for exactly that reason.
+
+## The expert review: the P0 is FIXED
+
+`server` string cvars are **broadcast in full on every write**.
+`FBaseCVar::SetGenericRep` routes any `CVAR_SERVERINFO` change through
+`D_SendServerInfoChange` (`c_cvars.cpp:291`, `d_netinfo.cpp:654`), which does
+`Net_WriteString(value.String)` into the shared net/demo command stream. The
+packet buffer is `MAX_MSGLEN = 14000` (`i_net.h:23`) and overflowing it is
+`I_FatalError("Netbuffer overflow!")` (`i_net.cpp:231`).
+
+**`csh_last_tally`, `csh_last_summary`, `csh_last_sources`, `csh_last_zones`
+and `csh_last_elements` are declared `server`**, rewritten every ~20 s by
+`SaveProgress`, and `csh_last_tally` is uncapped by its own comment. In a
+netgame that is a crash; in co-op a non-host client also hits the "Only setting
+controllers can change server CVAR" branch, so the write is dropped and the
+console spammed every 20 seconds.
+
+**Fixed.** All five are `nosave` now, which sets CVAR_CONFIG_ONLY and strips
+CVAR_SERVERINFO (`d_main.cpp:1698-1702`), so nothing is transmitted and nothing
+is serialised into a savegame - also correct, since loading a save should not
+restore the last map's tally. Nothing about these was ever server state: they
+are a play-to-UI channel read by a menu that cannot reach play scope.
+
+**A sixth was found by the audit, not by me**: `csh_selftest`, a `server int`
+that MaybeRun DISARMS by writing 0 from play scope (`selftest.txt:33`). In
+co-op a non-host client's write is refused, so mode 1 would stay armed and the
+self-test would run on every map load forever. Also `nosave` now.
+
+**`tools/audit_store.py`** holds the line: every cvar this mod writes at
+runtime must be `nosave`. 275 declared, 15 written, 0 wrong. Run it whenever a
+table is added - the failure mode is a crash in somebody else's netgame, so it
+is worth over-reporting, and it does (a FindCVar within 25 lines of any Set* is
+treated as a write).
+
+Verified after the change, because a scope change that silently stopped the
+writes would look exactly like success at compile time:
+
+- the play-scope writes still land - `csh_last_tally` 477 chars,
+  `csh_last_summary` 76, `csh_last_sources` 7 on a real 20-kill map
+- bare-identifier READS still compile and work; `nosave` binds the same way
+  `server` did, which `csh_bestiary` already demonstrated
+- the whole results page still renders in a capture, mapset context included
+
+## What the config can actually take
+
+Measured, because every persistence decision rests on it and nobody had:
+
+| | |
+|---|---|
+| File I/O in ZScript | none - no FileReader/Writer/socket/stream anywhere in the engine pk3 |
+| One archived cvar | **>= 1,400,000 chars**, exact round trip, on UZDoom 5.0.3 / 4.14.3 and GZDoom 4.14.2 |
+| `CVar.SaveConfig()` | script-callable (`base.zs:720`), **3 ms** at 1.4 MB |
+| Startup cost of a 1.4 MB ini | none measurable (902-942 ms either way) |
+| 10,000-row table (399 KB) | build 4 ms, split 0 ms, all 60,000 fields 1 ms, 100 linear finds 0 ms |
+| Current real usage | 7 KB in a 243 KB config |
+
+So capacity is not a constraint and the existing caps (20,000 / 8,000 / 4,000
+chars) are guesses about two orders of magnitude too small. **But that ceiling
+only holds for `nosave`** - the same payload on a `server` cvar is the P0 above.
+
+Two further engine facts worth keeping:
+
+- **The config write is NOT atomic.** `FConfigFile::WriteConfigFile`
+  (`configfile.cpp:781`) opens the real path and truncates in place - no temp
+  file, no rename. A crash mid-write costs the player their whole config, not
+  just this mod's data. Flush at quiet moments, never on a per-kill path.
+- `SaveConfig` rewrites the ENTIRE file and walks every cvar in the game
+  (`m_misc.cpp:267`), so cost is O(whole config), not O(changed data). Only
+  flush when something is actually dirty, and check the return - failure is
+  currently silent.
+
+## The data layer, designed but NOT built
+
+One `CSH_Store` owning every data cvar; one self-describing table per cvar
+(`version | column header | rows`) with columns resolved by name; `Find`,
+`Bump`, `SortBy`, `Trim`, `Flush`. The point is not capacity, it is that ten
+bespoke parsers across five files produced all three of this session's bugs.
+Review notes to honour when building it: resolve column names to indices ONCE
+per open; make the version an actual branch or drop it; cap in ROWS not chars;
+and add an audit asserting no data cvar is ever `server`.
+
+# 2026-11-14, later still — seven of eight destinations
+
+The PDA now has **seven working destinations** out of eight: THIS MAP,
+PROGRESS, BESTIARY, ARMORY, SKILLS, SAVE, LOAD. Only LORE is a placeholder. The rail is `THIS MAP, PROGRESS, BESTIARY, ARMORY,
+SKILLS, LORE, SAVE, LOAD` — reference destinations first, housekeeping last.
+TUTORIAL is gone; ARMORY and SKILLS are new placeholders.
+
+Gate green: compile 57 standalone, `stack_compile -Mode src` EXIT=1337 with the
+baseline 9 errors and 5 warnings, and all four audits pass.
+
+## What got built
+
+- **`PDA_SavePanel`** (`csh_classes/ui/savepanel.txt`) — the PDA's own save and
+  load screen on `SavegameManager`. Slot list left, thumbnail + engine comment
+  right. Read UI.md's save section before touching it; the flag table there is
+  the contract and every row of it is a way to lose a player's data.
+- **`PDA_Grid.CreateList`** — a list is the grid with `colsMax=1, stretch`.
+- **`PDA_Chrome.Panel`** — a sunken well. The first two panels were a bare dim
+  of near-black and were INVISIBLE over this mod's backdrop.
+- **BESTIARY has its own heading and figure column** — the defect the last
+  capture found. Headline is KILLS summed from the roster, not the lifetime
+  score: the score already headlines THIS MAP, and a lifetime counter reads 0
+  on a profile that has never banked a run.
+
+## Two structural fixes, both found by looking rather than by reasoning
+
+- **The shell now owns the tail.** The `Built()` gate returned straight out of
+  the draw, so the placeholder tabs had no CONTINUE panel, no seeker lines and
+  no way to click out. `DrawBody` is split out; the transition, the continue
+  panel and `pageSpan` live outside it.
+- **`DrainInput()` runs last, every frame.** The probe's counters are running
+  totals drained by subtraction. A tab that reads none of them hands the next
+  one the whole backlog. Backstop, not the drain — the real readers still act.
+
+## The engine refuses to save between maps
+
+`gamestate == GS_LEVEL` or `G_SaveGame` writes nothing and prints
+`TXT_NOTINLEVEL` (`g_game.cpp:2203`). The PDA opens at the intermission, so the
+SAVE tab CANNOT WRITE THERE and says so on screen. Everything else about the
+tab works. It starts working the day the PDA opens in-game, with no change.
+**Do not "fix" this by calling DoSave anyway** - it is silent, not an error.
+
+## The harness was lying, and now is not
+
+`shot.ps1` gained `+set vid_activeinbackground 1` and
+`+set i_pauseinbackground 0`. Without them an unfocused engine stops ticking
+and rendering, and `PrintWindow` keeps handing back the SAME composited frame:
+two frames four seconds apart came back pixel-identical, mouse highlight
+included, and a tab-walk that was working looked like a hook that never fired.
+A sandboxed session can never win the foreground, so this is permanent.
+
+Also: **`frames: N` from `shot.ps1` is not the frame index.** Early polls
+before the window exists write nothing, so the files are `f21..f79` while the
+count says 59. That is not a crash.
+
+And the old trap again, with its real mechanism: `E:/tmp/inspect.py` shadows
+the stdlib for any script **stored in `E:/tmp`**, whatever the working
+directory is - it is the SCRIPT'S directory that goes on `sys.path`. Analysis
+scripts live in the scratchpad now.
+
+## Measured, not assumed
+
+- The save thumbnails render black because the **savepics are black**:
+  `auto00.zds` mean luminance 2.7 of 255, `thvsavetest.zds` 42.2 with a max of
+  244. Read straight out of the `.zds` (they are zips, `savepic.png` inside).
+  Not a panel bug.
+- Font Awesome 6 **Free** has no gun. `f507` is Pro, and in the free OTF it
+  renders as an unrelated person-and-tag glyph. ARMORY is `person-rifle`
+  (`e54e`), the only armed figure in the free set; SKILLS is `hand-fist`
+  (`f6de`), because `ranking-star` reads as PROGRESS. Both picked by
+  rasterising candidates and LOOKING, which is the only way - a render test
+  cannot tell a real glyph from `.notdef`.
+
+## PROGRESS is built
+
+`CSH_ProgressPanel` (`csh_classes/progress.txt`). Every map in the current
+mapset with a record, best score and grade, sorted by map name. Heading is the
+set total over `n / m MAPS` with BEST and AVG grades.
+
+CSH_ prefixed, not PDA_: the widgets are framework, the data is this mod's.
+
+**Where this data lives is the thing to understand before touching it.**
+`csh_score_table` is `nosave`, which in the CVARINFO parser sets
+CVAR_CONFIG_ONLY and strips CVAR_SERVERINFO (`d_main.cpp:1677-1702`), and a
+savegame serialises exactly the CVAR_SERVERINFO set (`g_game.cpp:2144`). So the
+board is NOT in savegames and loading one does not rewind it - which is the
+point: records are facts about the player, not about a playthrough. The full
+consequence list (it is global, it reaches disk on clean exit, it is capped at
+`csh_records_max` and evicts lowest-score-first) is in the file's header.
+
+A per-playthrough campaign tracker would be a different feature with different
+storage - a serialised Thinker, not a cvar.
+
+## ARMORY and SKILLS are built, on new lifetime banking
+
+They were not drawing jobs: nothing banked per-weapon or per-technique totals.
+Two new `nosave` cvars and two merges in `SaveProgress` fixed that for both.
+
+- **`csh_skills`** - one count per shot state, in `CSH_ShotStates.TierAt`
+  order, joined by ":". Positional rather than named because the tier table is
+  already the canonical list of techniques (a name, a value and a piece of
+  callout art each) and a name would be a second copy of it. Counted in
+  `AwardShot`, which is the ONE place a shot's states are resolved - counting
+  at the callout would miss everything the throttle silenced. `CSH_GLORYKILL`
+  comes in by its own door in `GloryKill()`, because nothing ever ORs it into
+  `shotFlags` (`hitlocation.txt:430-435`).
+- **`csh_armory`** - lifetime kills per damage source, in the SHARED row format
+  with an empty sprite field (`;NAME;count`).
+
+**SKILLS draws through `DrawKilled`**, the roster's own cell renderer, because
+its rows ARE the shared row format and the callout art is already one icon per
+technique. That is the row format earning its keep - one string is the whole
+difference between the tabs (`RosterSource`).
+
+**ARMORY is a list with a share bar**, not a grid: a weapon has no art, and
+resolving a class to a sprite is impossible from ui scope at the intermission.
+It would have to be captured at the kill like the monster tally does.
+
+## The duplicate-species bug, found and fixed
+
+**This is the thing the whole project started with**: "the same sprite will be
+listed for multiple monster groups". The cause is one line.
+
+**`FString::Split` PUSHES. It does not clear** (`zstring.cpp:1265-1291`). A
+search loop that reuses one array therefore keeps growing it, so after the
+first row `old[1]` is that row's name for the rest of the loop - and the test
+can only ever match `rows[0]`. Every other species failed to find its own entry
+and had a DUPLICATE pushed beside it.
+
+Measured: with the fix removed as a control, 8 species became **15 lifetime
+rows**. With it, 8 and 8.
+
+Note the failure mode: it does NOT inflate the totals, it FRAGMENTS them. A
+species with 11 kills shows up as 4 + 4 + 3 in three separate cells, each with
+its own sprite. That is exactly what was reported.
+
+Both sites in this mod had it - `MergeBestiary` (pre-existing) and
+`MergeArmory` (mine, written to the same pattern). A sweep of every `Split`
+called inside a loop over an array declared outside it found those two and
+nothing else; the detector is worth re-running after any new table parser.
+
+## A second defect in the same function
+
+**`MergeBestiary` was also double-counting.** `SaveProgress` runs on a clock - every
+`csh_record_autosave` seconds, not once at the end - and the merge was adding
+the map's RUNNING TOTAL on every pass. A five-minute map merged fifteen times,
+so ten kills could bank as a hundred, and the lifetime roster drifted further
+from the truth the longer a map ran. Every other lifetime figure in
+`SaveProgress` was already banked against exactly this; the roster was the one
+that was not. Fixed with `bankedTallyCount` / `bankedTallyTook`, and the two
+new tables bank the same way.
+
+**Existing `csh_bestiary` values in anyone's config are inflated** and there is
+no way to tell by how much. It corrects itself only by being cleared.
+
+## The banking IS verified, by playing
+
+`E:/tmp/bank_probe` + `E:/tmp/bank_run.ps1`. It plays MAP01 for real, pins
+`csh_record_autosave` to its 5-second floor, and does 20 kills over 20 seconds
+so they STRADDLE four or five merge passes - a single-pass run would have
+passed before any of these fixes.
+
+**The invariant it checks**: the lifetime tables start empty, so afterwards
+they must hold exactly what the per-map tally holds, same totals and same
+number of species. Raw sums are NOT comparable between runs - how many
+monsters kill each other varies - which is why the test is map-vs-lifetime
+within one run.
+
+Result: MATCH on five consecutive runs, across species counts of 8, 9 and 10.
+Control with the fix removed: MISMATCH. The test can fail.
+
+Two traps it cost real time to find, both worth knowing before writing another
+probe like it:
+
+- **A player death RESTARTS the level**, so the probe began again from tic 1
+  and never reached its report. `CF_GODMODE | CF_NOTARGET`.
+- **PB class names resolve through a SPAWNER on a later tic.** Spawning
+  `DoomImp` and damaging it the same tic kills the spawner, which has no
+  health and counts as nothing: the per-map tables came back empty with no
+  error anywhere. Spawn one, kill a different one.
+
+## Still not built
+
+LORE. It is the only destination left, and the only one with no data source at
+all - PB ships no published lore, which is where this started.
+
+## Not verified
+
+- **The PROGRESS set filter is proven, the set KEY path is not.** The probe
+  declares `maptitles_setkey`/`maptitles_mapcount` itself, because the harness
+  does not load the map-library mod. That exercises the filter - a row tagged
+  to set AAAA with a 9,999,999 OMEGA score is correctly absent from the board -
+  but the real `maptitles` cvars have never driven it. **The probe's CVARINFO
+  must never be loaded next to the real map-titles mod**: two archives
+  declaring one cvar is fatal (`d_main.cpp:1639`).
+- **Nothing in the save screen has been exercised by a real keypress.** The
+  list, the thumbnails, the comment, the flags and both notices are confirmed
+  in a capture. Loading a save, naming a save, the delete confirmation and the
+  TextEnterMenu round-trip are NOT - the harness cannot inject keys.
+  That is the next thing a human should sit down and do.
+- `bOldVersion` / `bMissingWads` colouring has never been seen, because no such
+  save exists on this machine.
+
+# Session handoff — 2026-11-07, extended through 2026-11-14
 
 Read `CLAUDE.md` first (ways of working), then `AGENTS.md` (per-mod state).
 This file is **session state only**: what shipped today, what is broken, and the
@@ -6,7 +560,565 @@ exact next diagnostic for each open problem. Delete entries as they are closed.
 
 ---
 
-# 2026-11-09 — read this part first
+# 2026-11-14, earlier today — the PDA framework
+
+This session turned the results page into a **PDA**: a tabbed, mouse-driven
+console that owns the whole screen. The framework is real and shared; five of
+its seven destinations are not built yet.
+
+Gate green throughout: compile 57 standalone AND on the PB stack,
+`audit_grid`, `audit_statscreen_bounds`, `audit_dials`, `audit_dependencies`
+all pass. **Read `UI.md` before touching any of this** — it is the contract,
+not a description.
+
+## The architecture, and the one rule
+
+`UI.md`: **every navigable screen is a `GenericMenu`.** Not a `StatusScreen`,
+not a `ListMenu`, not a HUD overlay. That is not style — it is the only
+surface that can take a mouse at the intermission AND exist in-game, and the
+file carries the engine citations for why.
+
+What exists now, all `PDA_`-prefixed and framework-level:
+
+| Class | File | Owns |
+|---|---|---|
+| `PDA_Grid` | `csh_classes/ui/grid.txt` | layout, cursor, scroll, hit-test |
+| `PDA_Tabs` | `csh_classes/ui/tabs.txt` | the vertical rail |
+| `PDA_Chrome` | `csh_classes/ui/chrome.txt` | scanlines, chassis, UAC header, flares, transition |
+| `PDA_Text` | `csh_classes/ui/text.txt` | outlined text + ring maths |
+| `PDA_Bridge` | `csh_classes/ui/bridge.txt` | the engine figures a menu cannot reach |
+
+And the two halves of the page:
+
+- **`CSH_ResultsPage : GenericMenu`** (`csh_classes/resultspage.txt`) — the
+  clock, all drawing, all input.
+- **`CSH_StatusScreen`** (`csh_classes/statscreen.txt`) — ~200 lines. Only what
+  a StatusScreen can do: publish `wbs`/`Plrs`, own `acceleratestage`, run the
+  three `csh_tally_page` mode exits.
+
+They agree about exactly two booleans on the bridge: `skip` and `revealDone`.
+
+## Things that will bite, all measured
+
+- **`wbs` and `Plrs[]` are instance fields on `StatusScreen`**
+  (`statscreen.zs:87-88`). No mutable statics in ZScript, so a menu can NEVER
+  read them. That is what `PDA_Bridge` is for, and why the split exists at all.
+- **An open menu holds `paused`**, so the screen job's ticker stops
+  (`screenjob.zs:478`). The page therefore carries its OWN clock in
+  `Menu.Ticker()`. `EffTic` is gone — do not reintroduce it.
+- **`EventHandler.Find` ≠ `StaticEventHandler.Find`** (`events.cpp:1638` vs
+  `:1649`). A static handler is invisible to the first. Compiles clean, feature
+  silently never happens.
+- **Do not turn on GUI capture to get a mouse.** Every left-click then opens
+  the main menu (`menu.cpp:784`) and NOTHING in script can stop it -
+  `m_use_mouse` is refused by the VM, `M_EnableMenu` has no binding. Being a
+  menu is the only way past it. Full autopsy at the top of `mouse.txt`.
+- **`out` is a reserved identifier**; ZScript has **no bool constants**;
+  `GetClassName()` returns a Name so a ternary against a string literal fails.
+
+## Scale and responsiveness
+
+`u = min(H / DESIGN_H, W / DESIGN_W)` — **fit-scale, not height-scale.** It was
+height-only, which is exactly backwards in portrait: a 1080x1920 phone gave
+`u = 1.78`, drawing everything 1.78x LARGER on a screen narrower than 1080p.
+
+`audit_statscreen_bounds.py` now runs **12 resolutions** including portrait and
+ultrawide, and has two checks beyond overflow:
+
+- `figure_column` — does the LABEL+VALUE column still fit its widest row?
+  Portrait did not overflow, it COLLAPSED, and the old audit passed it.
+- `tab_rail` — is there content width left beside the rail?
+
+Measured before/after on 1080x1920: needed 653px with 398 available; now needs
+207 with 461.
+
+## The look
+
+Settles, per the decision: motion on ARRIVAL and on CHANGE, stillness at rest.
+
+- Scanlines (8 design units), chassis rules, corner brackets, **UAC header**.
+- The **rail is flush left and OUTSIDE the chrome** — it is the device's edge,
+  the glass starts where it ends.
+- **Flares** on selection change and tab switch. The loud half, because a flash
+  that means something beats one that means the page exists.
+- **Transition**: content flashes away, two seeker lines hunt across and down
+  and cross at a bright node, content flashes back. 20 tics. Folded into
+  `LabelAlpha`, so **no call site knows a transition exists** — a new tab gets
+  it free.
+- The chassis uses `RevealAlpha` (no transition dip) so the rail and header
+  hold steady. A PDA whose casing blinks on every tab change is rebooting.
+- `csh_pda_chrome` toggles it; `csh_tally_animate` off skips the sweep but
+  keeps the look.
+
+## Safety rules the page now follows
+
+- **Clicking continues ONLY on the CONTINUE panel.** It used to continue on any
+  click off the grid, which made the whole page a minefield.
+- **Esc BACKS UP** to the map view; only from the map view does it continue. So
+  there is never a state with no way out.
+
+## NOT BUILT — five of seven destinations
+
+The rail shows `THIS MAP, PROGRESS, BESTIARY, SAVE, LOAD, LORE, TUTORIAL`.
+Only **THIS MAP** and **BESTIARY** are real. The rest draw an honest
+"NO DATA - THIS PANEL IS NOT BUILT YET" panel via `DrawComingSoon`, gated by
+`Built(view)`.
+
+That gate sits **above the heading** deliberately. Below it, the map name,
+score and grade drew on every tab - TUTORIAL showed this map's result with a
+"not built" panel under it, which is a worse lie than an empty screen.
+
+**PROGRESS is the cheapest to make real**: `csh_score_table` already holds
+per-map outcomes keyed by mapset.
+
+## Save/load is OURS to build
+
+`SavegameManager` is a fully exposed native `ui` struct
+(`loadsavemenu.zs:46-70`): `ReadSaveStrings`, `SavegameCount`, `GetSavegame`,
+`LoadSavegame`, `DoSave`, `RemoveSaveSlot`, `DrawSavePic(x,y,w,h)`,
+`ExtractSaveData`, `SaveCommentString`. The stock menu has NO privileged
+access. `TextEnterMenu.OpenTextEnter(...)` gives the name field.
+
+Honour these or you lose player data: `bMissingWads`, `bOldVersion`,
+`bNoDelete`, netgame blocking, and a delete confirmation.
+
+## Settings search — researched, feasible, one wrinkle
+
+- `MenuDescriptor.GetDescriptor(Name)` fetches any options page (`menu.zs:377`).
+- `OptionMenuDescriptor.mItems` is a readable native array (`optionmenu.zs:49`);
+  each item's `mLabel` is public.
+- **Wrinkle:** `mAction` — the cvar/submenu target — is `protected native Name`
+  (`menuitembase.zs:10`), so external code cannot read it. Discovery has to
+  come from parsing MENUDEF lumps with `Wads` (every loaded mod's, PB's
+  included); `GetDescriptor`/`mItems` then gives live labels and values.
+
+## Verified in a capture, 80 frames
+
+A temporary hook in `Ticker()` walked the rail through `mp.wantTab` - the SAME
+path a click takes - one destination every 40 tics, deliberately out of step
+with the 450ms capture interval so frames landed at every phase of the 20-tic
+transition. The hook was reverted; compile and all four audits re-run after.
+
+- **The chassis holds.** Mean luminance of the rail strip stayed between 18.27
+  and 20.39 across all 80 frames, and what movement there is tracks WHICH tab
+  is filled, not alpha. The UAC header sat on 35.80 in 76 of 80 frames; the
+  four exceptions are 49-73, i.e. UPWARD - the flare. A dip would have been the
+  bug, and there is none. Content over the same frames swung 15.5 to 59.
+- **The `Built()` gate is right.** TUTORIAL draws chrome, rail, header and the
+  NO DATA panel. No map name, no score, no grade.
+- **The transition is now verified on the real path**, not a stand-in trigger.
+
+## Unverified
+
+- Anything about the five placeholder tabs beyond "it draws the panel".
+- **BESTIARY still shows THIS MAP's heading and figure column** - the map name,
+  score, grade, NEW RECORD and all 20 figure rows draw unchanged while the grid
+  shows lifetime data. That is the same class of lie the `Built()` gate just
+  fixed for unbuilt tabs, and it is the next correctness job on the page.
+
+## Harness
+
+- `E:/tmp/shot.ps1 -Src -Settle N -Interval N` — working tree, not the pk3.
+- **The harness sets `csh_tally_animspeed 0.25`**, stretching the reveal to
+  ~19s. Frames before that look like MISSING CONTENT and are not. This cost a
+  false "regression" report once - check the clock before calling one.
+- `E:/tmp/account_probe`, `arm_probe`, `bestiary_probe`, `csh_probe`.
+- **Extend `csh_probe`'s payload whenever a summary or tally field is added.**
+- `audit_dials.py` must run **from the repo root**; a new player-facing cvar
+  must be added to its `PLAYER` set on purpose.
+- Icons come from `tools/make_icons.py` (Font Awesome). Run it with
+  `PYTHONPATH=E:/tmp/pylibs`.
+- `E:/tmp/inspect.py` shadows the stdlib — run Python from anywhere but
+  `E:/tmp`.
+
+## Next
+
+1. Look at the two unverified fixes above.
+2. **PROGRESS** — the cheapest real destination, data already exists.
+3. **SAVE/LOAD** — the API is fully open; it is the piece that makes this a
+   front end rather than a results screen.
+4. Port `ParryRange_Picker` onto `PDA_Grid` — the first real test of the
+   abstraction against a second consumer.
+5. The framework must eventually MOVE to a shared pk3, as a file move, not a
+   copy: two archives declaring one class is fatal, like two declaring one cvar
+   (`d_main.cpp:1639`).
+
+---
+
+# 2026-11-14 — earlier session (the tally screen)
+
+The tally screen session. Compiles clean alone and on the real PB stack
+(exit 57 both). `audit_statscreen_bounds` and `audit_dependencies` green.
+
+## What shipped
+
+**The kill account closes.** `SlayerOf` in `score.txt` resolves the killer ONCE
+from the lethal blow's own `DamageSource` and buckets every monster death into
+exactly one of KILLS / INFIGHTING / ENVIRONMENT. Measured with
+`E:/tmp/account_probe`: three identical victims, all pointed at the player on
+the tic they died, land 1/1/1 with `bucketed=3 deaths=3`.
+
+**CLEARED was unreachable and is fixed.** It divided `sc.kills` by
+`mapMonsters`; `mapMonsters` counts *spawn events*, and PB's replacement chains
+raise several per eventual monster. Measured MAP01: `mapMonsters 79` against the
+engine's `total_monsters 45`, with a census showing only ONE living actor the
+two predicates disagreed about — so the gap is transient spawns, not monsters
+standing anywhere. `Cleared()` now uses `level.killed_monsters /
+level.total_monsters`, the same figure the MONSTERS n/total row prints. A full
+player clear measures 100% where it used to read 57%.
+
+**Consequence worth knowing: this unlocked the top seven ranks.** The gate is
+`csh_rank_clearreq 0.75` and below it `csh_rank_clearcap 7` caps the grade at
+rank 7 of 14. A perfect clear topped out near 0.60, so the cap fired on EVERY
+map and ranks 8-14 were unreachable. Note also that `Cleared()` now counts every
+death, not only the player's — a map cleared partly by infighting satisfies the
+gate. One line to change if that is not wanted.
+
+**Grid cells are labelled, always.** Two rows showing the same sprite is
+CORRECT: identity is the default tag, art is a captured sprite *name* carrying
+no translation, and PB/GK build families off one base sprite. The label is what
+makes that readable.
+
+**Monster profile card** under the grid — HP, damage dealt, average, and only
+non-neutral resistances. Every figure is taken off the monster as it dies;
+`ApplyDamageFactor` (actor.zs:761) runs the engine's real lookup, so inheritance
+and all four pk3s are already resolved. No parser needed, and nothing published
+online carries this data (checked — only prose and videos).
+
+**Reveal is parallel.** The grid used to wait for every figure row, because
+`Reveal()` hands out slots from one cursor in draw order. Two tracks now.
+
+**The grid is navigable from its first cell**, not from the end of the reveal.
+Both `pageFull` guards are gone.
+
+## The mouse: why it is a Menu and must stay one
+
+A `StaticEventHandler` with `IsUiProcessor`/`RequireMouse` is the obvious route.
+It cannot work, and the reason is not fixable from a handler:
+
+```
+else if (ev->type == EV_GUI_Event && ev->subtype == EV_GUI_LButtonDown &&
+         ConsoleState != c_down && gamestate != GS_LEVEL && m_use_mouse)
+{ M_StartControlPanel(true); M_SetMenu(NAME_Mainmenu, -1); }   menu.cpp:784-790
+```
+
+The title-screen rule. The intermission is `GS_CUTSCENE`, so it fires on every
+left-click once anything turns GUI capture on — reported from play as "when I
+click on the monster panel, the game options come up".
+
+- It cannot be swallowed downstream: `M_Responder` runs BEFORE `G_Responder`
+  (`d_event.cpp:96-101`) and mod handlers are only reached through the latter.
+- Every term is out of reach: `m_use_mouse` is refused by the VM ("Attempt to
+  change CVAR 'm_use_mouse' outside of menu code"), `M_EnableMenu` has no
+  ZScript binding (`menu.h:305`), `ConsoleState`/`gamestate` are not writable.
+
+So `CSH_TallyMenu` is a menu that draws nothing and exists to be OPEN. It also
+removes the whole hazard the handler route needed: GUI capture follows
+`menuactive`, so gameplay never loses the mouse and no teardown can be missed.
+
+**An open menu freezes the page's ticker.** The reveal stalled half-drawn. The
+menu now carries the clock (`Menu.Ticker` runs regardless of pause) and the page
+reads `EffTic()` instead of `pageTic`. Measured: `pageTic` frozen at 455 with
+`full=1 menuUp=1`.
+
+## NOT VERIFIED — do not promote this
+
+**Hover has never been seen working on the menu route.** The harness cannot give
+the game window focus (`foreground: False`, even with the `AttachThreadInput`
+workaround — this session has no input desktop), so Windows sends the game no
+mouse messages and zero UI events arrive. The menu is proven to open
+(`current=CSH_TallyMenu`) and the clock is proven to work. The pointer path is
+not. Indicative only: under the OLD probe route two captures showed the
+selection on cells 10 and 31 with no key input.
+
+**Everything else about clicking is unverified too** — that clicking no longer
+opens options, that the wheel still scrolls, that Enter/Esc still dismisses.
+
+## Traps hit this session
+
+- **`EventHandler.Find` and `StaticEventHandler.Find` are different natives over
+  different lists** (`events.cpp:1638` vs `:1649`). A static handler is
+  invisible to the first. Compiles clean; measured `found=0` for a whole level
+  transition before it was corrected.
+- **`Die` sets `target = source` immediately before firing `WorldThingDied`**
+  (`p_interaction.cpp:388-391`). So `e.Thing.target` IS the killer when there is
+  a source, and is the victim's stale target when there is not. An earlier claim
+  this session that KILLS and INFIGHTING overlapped was WRONG for that reason;
+  the probe caught it.
+- **Under GUI capture the wheel changes channel** — `EV_GUI_WheelUp/Down`
+  (`win32/i_input.cpp:292-306`) instead of `KEY_MWHEELUP`, so `Key_MWheelUp`
+  cases silently stop firing.
+- `out` is a reserved identifier; the error lands on the NEXT statement.
+- ZScript has no bool constants — `const X = false` is "Bad type for constant
+  definiton".
+- `GetClassName()` returns a Name; a ternary against a string literal is
+  "Incompatible types for ?: operator".
+- **At low `csh_tally_animspeed` the reveal outlives the engine's `StatCount`
+  state that hosts the page's ticker.** At 0.25 the span is 656 tics (~19s) and
+  `pageTic` froze one tic short of completing, permanently. The menu's clock
+  masks it; it is still real when no menu is open.
+
+## Harness
+
+- `E:/tmp/shot.ps1` gained `-Src` (load the working tree, not the pk3),
+  `-Settle` and `-Interval` — the default 20s settle is long past the reveal.
+- `E:/tmp/account_probe` — the three kill buckets, with a counterfactual that
+  reproduces the OLD credit chain read-only, so one run is a before/after.
+- `E:/tmp/arm_probe` — watches the mouse flags across a level transition.
+  **Load it BEFORE arcade**: `WorldUnloaded` walks the handler list backwards
+  (`events.cpp:669`), so loading it after made it report a feature that was
+  about to work as dead.
+- `E:/tmp/bestiary_probe` — counts the roster. 312 distinct identities.
+- `E:/tmp/csh_probe` payload now has 28 summary fields and 6-field tally rows.
+  **Extend it whenever a field is added.**
+- `E:/tmp/inspect.py` shadows the stdlib and breaks PIL for anything run with
+  cwd `E:/tmp`. Run Python from elsewhere.
+- `audit_dials.py` must be run **from the repo root** - its paths are relative
+  and it raises FileNotFoundError from anywhere else.
+- `audit_statscreen_bounds.py` now reads the cell geometry from the file and
+  models the cell's VERTICAL stack. It previously carried a hardcoded name scale
+  that had already drifted, and only ever checked horizontal overflow.
+
+## Next
+
+1. **Verify the mouse in play** — the four things above. Nothing should be built
+   on it until that is known.
+2. **The bestiary - BUILT.** TAB switches the grid between this map and the
+   lifetime roster. Captured working: heading `BESTIARY 68 SPECIES`, hint
+   flipped to `TAB THIS MAP`, scrollbar `1-15 OF 68`, sorted by lifetime count,
+   and the profile card rendering off a lifetime row unchanged.
+
+   **The row format is the whole design.** `csh_bestiary` rows are EXACTLY
+   tally rows - `SPRITE;NAME;count;HP;TOOK;f:f:f:f:f` - with lifetime numbers
+   in the count and damage fields. So `DrawKilled`, the cell renderer, the
+   scrollbar, the cursor and `DrawCard` are all unaware there are two sources;
+   switching view swaps one string. The first version stored
+   `NAME;count;SPRITE` and would have needed a second parser and a second
+   card - do not "tidy" it back.
+
+   Scroll and cursor are stowed per view, so a trip to the bestiary and back
+   lands where you left off. The view always opens on VIEW_MAP: a page that
+   opened on the bestiary would bury the result just earned.
+
+   **Still open:** species never killed do not appear at all - there is no
+   locked/unseen state, because that needs a roster lump the mod does not
+   have (312 identities; art and stats are class properties, so generate it
+   offline and read it with `Wads.ReadLump`, which also dodges the UI-scope
+   problem). And 68 species is already 5 pages; the real roster is ~21, which
+   wants filtering or sorting.
+
+   Superseded notes on the data layer: `csh_bestiary`
+   (nosave, so archived to the ini and out of savegames) holds
+   "NAME;count;SPRITE" rows merged at every level end by
+   `CSH_ScoreHandler.MergeBestiary`. Deliberately the same row shape as the
+   tally, so one parser and one cell renderer serve both. Verified across two
+   maps in one run: empty at MAP01, `243 chars, 11 species` at MAP02, sorted by
+   lifetime count - `IMP;16;TROSA1`, `ZOMBIE MAN;14;PSSSA1`, and so on. That
+   extrapolates to roughly 7,000 characters for the full roster against a
+   20,000 backstop, so the cap should never fire.
+
+   **What is left is the VIEW**, and it needs the mouse verified first because
+   it is the same grid: a way to switch between "this map" and "lifetime",
+   locked/unseen entries for species never killed, and - since 312 cells is
+   about 16 pages - some way to filter. Species never killed have no art and no
+   stats, which is what an offline-generated roster lump would be for; that is
+   still unbuilt.
+
+   Original sizing: 312 identities; progress (name+count)
+   packs to ~5,990 chars, under the records table's 8,000 ceiling. Art and stats
+   must NOT go in a cvar (8,486 / 17,846) — they are class properties, so they
+   belong in an offline-generated lump read with `Wads.ReadLump`, which also
+   dodges the UI-scope problem. The grid, cells, selection and card are already
+   the renderer a bestiary needs; what is new is a lifetime data source,
+   locked/unseen entries, and that 312 cells is ~16 pages, which wants
+   filtering.
+3. **The module split** — still not yet. Decide after the bestiary's data shape
+   settles, because that is what crosses the seam.
+
+---
+
+# 2026-11-14 — earlier session
+
+Session of 2026-11-12 to 11-14. Everything below shipped and is in
+`Addons/GAMEPLAY/joshs_arcade_doom.pk3`. Full gate green throughout: eight
+audits pass, and the real four-pack stack compiles to the documented baseline
+of **9 script errors and 5 warnings** (8 droplets + 1 PB translation). Anything
+above either number is yours.
+
+**The next topics are at the bottom of this section**, seeded with what this
+session already measured about them.
+
+## What shipped
+
+**Batman Beatdowns** (`csh_classes/comic.txt`, `comic_words.txt`,
+`comic_stings.txt`, `tools/make_comic.py`, `tools/make_stings.py`). A fist
+landing hangs a 1966 fight-card word in the world BEHIND the monster. Own menu
+page. `CSH_PUNCH` is a real shot state at tier 10.
+
+**The threat panel** (`csh_classes/threat.txt`). Three rows at the top naming
+the damaging projectiles closing on you, over a bar for how many monsters are
+aimed at you. Three is a measured ceiling, not a budget.
+
+**The results screen is now THE end-level screen.** `csh_tally_page` mode 1
+means instead of the engine tally: the page carries the engine's own figures,
+and dismissing it calls `End()` so the next map loads with no tally between.
+
+**The kill grid carries every species.** The `csh_tally_rows` cap and the
+OTHERS skull are gone, along with the cvar and the icon.
+
+**INFIGHTING** is tracked (`CSH_ScoreHandler.mapInfights`, summary field 25)
+and shown on the results screen.
+
+Each has its own section in `AGENTS.md` (6r, 6s, 6e) with the measurements and
+the reasoning. **Read those before changing any of it** - most carry a "this
+was tried and removed, do not re-add it" note.
+
+## What is NOT verified
+
+State these as unverified if you report on them; do not quietly promote them.
+
+- **The infighting melee branch.** Four probe runs produced only projectile
+  kills; a weakened `PB_Demon` pair still outlasted the harness window. The
+  melee resolution is derived from engine source
+  (`DamageMobj(self, self, ...)`), not observed firing. **Land this case before
+  trusting the figure.**
+- **A real fists combo.** Everything about the comic word was driven through
+  `DamageMobj` from a probe, because keyboard injection does not reach this
+  engine. Nobody has watched a live punch combo.
+- **The GloryKills blood-punch path** (`BloodPunchPuff`, `BPImpactPuff`).
+- **How often the comic word is clipped by a wall in real play.**
+
+## Harness changes - these bit, and they will bite again
+
+`E:/tmp/shot.ps1` (intermission capture) had **three** faults, all fixed:
+
+1. It used the stale `Start-Process -PassThru` handle and reported "no window"
+   for 60 polls against a healthy game. Re-acquire with `Get-Process -Id`.
+2. It loaded PB from `Repos/Project_Brutality` as a DIRECTORY - 60833 lumps -
+   leaving the engine in `Texman.Init` after 68 seconds. Use the staging pk3.
+3. **It never deleted its ini.** A `wi_autoadvance` passed once stayed
+   archived, so a capture meant to HOLD the results page silently skipped to
+   the next map. It now takes `-Advance N` and deletes its ini every run.
+
+`E:/tmp/comic_run.ps1` passed `-nosound`, which makes `IsActorPlayingSound`
+return false for EVERYTHING - a run read as "the new stings do not load" while
+a known-good generated WAV was reading 0 in the same line. It now runs with
+sound enabled and `snd_mastervolume 0`.
+
+Two audits were dead and are fixed:
+
+- `audit_dependencies.py` used a case-SENSITIVE regex and missed 50 engine
+  classes declared as `Class`, including `VisualThinker` - which it then
+  reported as a hard dependency on another mod.
+- `audit_headshot_balance.py` had been broken since the cvars were split: its
+  regex could not match `server noarchive float`, and it still named
+  `csh_critical_factor` / `csh_perfect_bonus`, which the counter system took
+  over.
+
+**The capture probe's payload was stopping at field 20**, so it had never
+exercised DAMAGE DENIED, BIGGEST SAVE, the scope counts or INFIGHTING. Extended
+to 26. **Extend it whenever you add a summary field**, or the new row is drawn
+by nobody and tested by nothing.
+
+## ZScript traps hit this session
+
+- A local named `out` is reserved, and the error lands on the NEXT statement as
+  `Unexpected 'out'`.
+- A method `Damaging()` collides with a field `damaging` - identifiers are
+  case-insensitive - reported as `Attempt to redefine`.
+- `const` is not allowed inside a function body.
+- `String.Length()` is unsigned; comparing an `int` against it warns.
+- `GetClassName()` returns a `Name`; a ternary against a String literal is
+  `Incompatible types for ?: operator`.
+- `Actor.Spawn` with a String that does not resolve does NOT return null - it
+  aborts the VM with "tried to read from address zero in parameter type".
+  Resolve to `Class<Actor>` and null-check first.
+
+---
+
+# NEXT: the three topics this hands off to
+
+## 1. End screen accuracy
+
+The screen now shows two kill figures that legitimately disagree, and nothing
+explains the gap to the player:
+
+- `MONSTERS n / total` - the engine's, `Plrs[me].skills` against `wbs.maxkills`
+- `KILLS n` - arcade's `sc.kills`, incremented only when the killer resolves to
+  a `PlayerPawn` (the gate above `AddTally`)
+
+`INFIGHTING` now accounts for part of that gap. **The open question is whether
+`MONSTERS - KILLS - INFIGHTING` is exactly the environmental kills** (crushers,
+slime, telefrags, barrels with no player owner) or whether something is being
+lost. That is one probe run away, and it would turn three loosely-related
+numbers into an account that closes.
+
+Also worth checking, in rough order of suspicion:
+
+- `CLEARED %` comes from `Cleared(pnum)`, which divides `sc.kills` by
+  `mapMonsters` - a DIFFERENT denominator from the engine's `wbs.maxkills`. Two
+  completion figures on one screen that disagree is exactly the class of defect
+  this mod has been cleaning up.
+- `tools/audit_statscreen_bounds.py` passed throughout a visible layout
+  collision (`SET AVERAGE` drawn on `HIT ZONES`). It does not model the
+  full-payload column. The collision is fixed by `leftFit`, but the audit still
+  cannot see that class of fault.
+- The engine figures are drawn only in mode 1, deliberately - in modes 2 and 3
+  the engine's own screen still runs. Do not "fix" that into always-on without
+  re-reading 6e on stating a figure twice.
+
+## 2. Monster card profiles
+
+The grid cells today are a sprite and a count. Everything needed to make them
+real profiles exists but is thrown away at the wrong moment:
+
+- **Art**: `csh_Brain.artSprite`, captured from the monster's LIVE rendered
+  frame in `DoEffect` (`CSH_TallyArt.FromLive`), because a state walk infers
+  the wrong branch on this stack. A cell with no sprite falls back to its name
+  as text.
+- **Identity**: `TallyNameFor` keys on the class's DEFAULT TAG - researched and
+  documented at `score.txt:2824`, including why species over-collapses (the GK
+  packs share one species across whole groups) and why the live tag is no good
+  (PB names former humans individually).
+- **The data a card would want is already on `csh_Brain` per monster** -
+  `elemDamage[]` per element, the zone tallies, `srcIndex` for what finished
+  it - and it dies with the monster. Capturing a per-SPECIES rollup into the
+  tally at `AddTally` time is the obvious move, and nothing currently does it.
+
+The grid scrolls and has no cap, so there is room for richer cells. The
+constraint is the cvar handoff below, not the screen.
+
+## 3. Should the end screen be its own module?
+
+`csh_classes/statscreen.txt` is **1290 lines** and now owns the engine's
+figures as well as the mod's. The case for splitting is real. Two facts decide
+how it can be done:
+
+**There is already a module boundary, and it is the cvar handoff.** The score
+handler is DESTROYED before the intermission runs, so every figure crosses as
+an archived string: `csh_last_summary` (26 fields), `csh_last_tally`,
+`csh_last_sources`, `csh_last_zones`, `csh_last_elements`. That contract is the
+seam. It is also why field order can only ever be APPENDED to - readers check
+`Size()` before reaching for later fields.
+
+**A separate pk3 cannot carry its own CVARINFO.** `d_main.cpp:1639` loops
+`FindLump("CVARINFO")` over every lump in the filesystem, so a nested
+`cvarinfo.txt` is parsed whenever anything loads it, and two archives declaring
+one cvar is a hard failure. This is why `intent_sim` lives outside the mod's
+`tools/` despite `pack.py` excluding that directory. Any split keeps ONE
+cvarinfo.
+
+So the realistic options are a file split inside the same pk3 (cheap, keeps one
+CVARINFO, buys only readability) or a genuine second mod that reads the cvar
+contract and ships no cvars of its own (buys independence, costs a documented
+wire format and a version-skew risk the parry/GK pairing already demonstrates).
+
+Worth deciding BEFORE the monster-card work above, because richer cards mean
+more fields crossing that seam, and the seam is the thing under question.
+
+---
+
+# 2026-11-09 — earlier session (superseded where it overlaps)
 
 Companion docs, all current: `PLAN.md` (forward plan, dependency order),
 `AUDIT-SCALING.md` (damage scaling, the measurement and the principle),

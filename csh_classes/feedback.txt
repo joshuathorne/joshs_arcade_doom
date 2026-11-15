@@ -31,72 +31,6 @@ class CSH_Art
 	}
 }
 
-class CSH_TextDraw
-{
-	// Draw centred text at `pos` inside a virtual canvas of `canvas` units,
-	// scaled by `scl`. Scaling is done by shrinking the canvas rather than with
-	// scale tags, which keeps centring exact at any resolution.
-	ui static void Centered(Font fnt, String text, vector2 pos, vector2 canvas,
-							int color, double alpha, double scl)
-	{
-		if(!fnt || text.Length() == 0 || scl <= 0) return;
-
-		double vw = canvas.x / scl;
-		double vh = canvas.y / scl;
-		double w  = fnt.StringWidth(text);
-
-		Screen.DrawText(fnt, color,
-			(pos.x / scl) - (w * 0.5),
-			(pos.y / scl),
-			text,
-			DTA_VirtualWidthF, vw,
-			DTA_VirtualHeightF, vh,
-			DTA_KeepRatio, true,
-			DTA_Alpha, alpha
-		);
-	}
-
-	// Same, with a heavy black outline underneath.
-	//
-	// The CSHARCADE glyphs are deliberately solid white with no baked outline:
-	// baking one in would make GZDoom's colour translation tint it along with
-	// the fill, turning black into dark brown on a gold string. Drawing the
-	// ring here in CR_BLACK keeps it pure at any colour.
-	ui static void Outlined(Font fnt, String text, vector2 pos, vector2 canvas,
-							int color, double alpha, double scl,
-							int thickness = 2, bool center = true)
-	{
-		if(!fnt || text.Length() == 0 || scl <= 0) return;
-
-		double vw = canvas.x / scl;
-		double vh = canvas.y / scl;
-		double w  = center ? fnt.StringWidth(text) * 0.5 : 0;
-		double x  = (pos.x / scl) - w;
-		double y  = (pos.y / scl);
-
-		for(int i = 0; i < 8; i++)
-		{
-			double ox = (i == 0 || i == 4 || i == 5) ? -thickness
-					  : (i == 1 || i == 2 || i == 6) ?  thickness : 0;
-			double oy = (i == 2 || i == 3 || i == 4) ? -thickness
-					  : (i == 0 || i == 6 || i == 7) ?  thickness : 0;
-
-			Screen.DrawText(fnt, Font.CR_BLACK, x + ox, y + oy, text,
-				DTA_VirtualWidthF, vw,
-				DTA_VirtualHeightF, vh,
-				DTA_KeepRatio, true,
-				DTA_Alpha, alpha
-			);
-		}
-
-		Screen.DrawText(fnt, color, x, y, text,
-			DTA_VirtualWidthF, vw,
-			DTA_VirtualHeightF, vh,
-			DTA_KeepRatio, true,
-			DTA_Alpha, alpha
-		);
-	}
-}
 
 // Base for the timed effects below. Life is counted in play scope so the
 // timing is frame-rate independent and does not stall while the console is up;
@@ -190,14 +124,14 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 
 		if(tagMult.Length() > 0)
 		{
-			CSH_TextDraw.Outlined(fnt, tagMult,
+			PDA_TextDraw.Outlined(fnt, tagMult,
 								  (at.x + (88.0 * total), at.y - (52.0 * total)),
 								  canvas, tagColor, alpha, 0.62 * total, 2);
 		}
 
 		if(tagScore.Length() > 0)
 		{
-			CSH_TextDraw.Outlined(fnt, tagScore,
+			PDA_TextDraw.Outlined(fnt, tagScore,
 								  (at.x, at.y + (56.0 * total)),
 								  canvas, Font.CR_GOLD, alpha, 0.70 * total, 2);
 		}
@@ -208,7 +142,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 		// stacked lines - nothing stacks here, so there is nothing to overlap.
 		if(tagName.Length() > 0)
 		{
-			CSH_TextDraw.Outlined(fnt, tagName,
+			PDA_TextDraw.Outlined(fnt, tagName,
 								  (at.x, at.y - (58.0 * total)),
 								  canvas, Font.CR_TAN, alpha, 0.52 * total, 2);
 		}
@@ -263,7 +197,7 @@ class CSH_Effect_MultPop : CSH_TimedEffect
 		Font fnt = CSH_Art.Arcade();
 		if(!fnt) return;
 
-		CSH_TextDraw.Outlined(fnt, text, at,
+		PDA_TextDraw.Outlined(fnt, text, at,
 							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
 							  textColor, alpha, baseScale * s, 3);
 	}
@@ -306,7 +240,7 @@ class CSH_Effect_RankPop : CSH_TimedEffect
 		vector2 at = (prop.pos.x, prop.pos.y - (t * 30.0));
 
 
-		CSH_TextDraw.Outlined(fnt, text, at,
+		PDA_TextDraw.Outlined(fnt, text, at,
 							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
 							  textColor, alpha, scl, 3);
 	}
@@ -361,7 +295,7 @@ class CSH_Effect_Callout : CSH_TimedEffect
 		double scl = prop.scale.x * (0.5 + 0.5 * pop);
 		double alpha = (t > 0.65) ? (1.0 - ((t - 0.65) / 0.35)) : 1.0;
 
-		CSH_TextDraw.Outlined(fnt, text,
+		PDA_TextDraw.Outlined(fnt, text,
 							  (prop.pos.x, prop.pos.y - (t * 40.0)),
 							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
 							  textColor, clamp(alpha, 0.0, 1.0), scl, 2);
@@ -419,7 +353,7 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 		// Sideways drift, so a burst of numbers fans out rather than stacking.
 		spos.x += drift * rise;
 
-		CSH_TextDraw.Outlined(fnt, text, spos,
+		PDA_TextDraw.Outlined(fnt, text, spos,
 							  (Screen.GetWidth(), Screen.GetHeight()),
 							  textColor, clamp(alpha, 0.0, 1.0), scl, 2);
 	}
@@ -569,7 +503,7 @@ class CSH_Effect_ElemPip : UIEffect
 			Font fnt = CSH_Art.Arcade();
 
 			if(fnt && fnt.GetHeight() * textScl >= PIP_NUM_MINPX)
-				CSH_TextDraw.Outlined(fnt, String.Format("%d", dmg),
+				PDA_TextDraw.Outlined(fnt, String.Format("%d", dmg),
 									  (x, y + iconH * 0.55),
 									  (Screen.GetWidth(), Screen.GetHeight()),
 									  col, a, textScl, 2);
@@ -720,7 +654,7 @@ class CSH_Effect_CounterMark : UIEffect
 		int bit = perfect ? CSH_PERFECT : CSH_CRITICAL;
 		double scl = clamp(boxH / 320.0, 0.30, 0.85);
 
-		CSH_TextDraw.Outlined(fnt, CSH_ShotStates.GetName(bit),
+		PDA_TextDraw.Outlined(fnt, CSH_ShotStates.GetName(bit),
 							  (cx, y0 - fnt.GetHeight() * scl - 4.0),
 							  (Screen.GetWidth(), Screen.GetHeight()),
 							  CSH_ShotStates.GetColor(bit), a, scl, 2);

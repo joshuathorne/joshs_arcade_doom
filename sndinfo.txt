@@ -44,3 +44,32 @@ csh/ctrlate						"sounds/arcade/arcade_ctrlate.wav"
 $limit csh/ctrtick 2
 $limit csh/ctrnow 2
 $limit csh/ctrlate 1
+
+// The comic word's sting. NOT from make_sounds.py - these three are real
+// recordings the player supplied, and a synthesised square-wave hit was never
+// going to be a brass stab. $random picks one per word, so a punching combo
+// does not repeat the same half-second three times.
+//
+// Conditioned by tools/make_stings.py, which is not optional. As supplied they
+// measured 7 dB below the generated set in RMS at the same PEAK - a transient
+// at full scale over a body 20 dB down - and under PB's punch audio they were
+// inaudible. They also carried 45-85 ms of leading silence, which landed the
+// sting two or three tics after the punch.
+//
+// Two WEIGHTS of each, and which one plays is decided by the punch rather than
+// by chance: a jab gets light, a berserk smash or a charged fist gets heavy.
+// make_stings.py builds both from the same recording - light is the stab
+// trimmed to 0.34 s, heavy is the whole decay with a synthesised low thud
+// under the front of it.
+//
+// No $random alias. That picks uniformly and so repeats about a third of the
+// time with three sounds; CSH_ScoreHandler.NextSting picks from the ones it
+// did not just play instead. Adding a fourth source means two lines here AND
+// an entry in make_stings.py's SOURCES - that generator writes the table the
+// code reads.
+csh/punchlight1					"sounds/comic/csh_punchlight1.wav"
+csh/punchlight2					"sounds/comic/csh_punchlight2.wav"
+csh/punchlight3					"sounds/comic/csh_punchlight3.wav"
+csh/punchheavy1					"sounds/comic/csh_punchheavy1.wav"
+csh/punchheavy2					"sounds/comic/csh_punchheavy2.wav"
+csh/punchheavy3					"sounds/comic/csh_punchheavy3.wav"

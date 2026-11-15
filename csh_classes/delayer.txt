@@ -75,6 +75,22 @@ class csh_ComboGuard : csh_Delayer
 		}
 	}
 
+// The comic-card throttle.
+//
+// One punch is not one damage event. PB_Fists fires a jab as a single
+// MeleeStrike1 but a hook as three at 0, -25 and +25 degrees, and an uppercut
+// as four (MELEE.dec, the LeftHook / LeftUpperCut branches) - so without this
+// one uppercut raises four cards on the same monster. Its age is overwritten
+// from csh_comic_guard when it is given, like csh_ChainGuard.
+class csh_ComicGuard : csh_Delayer
+	{
+	default
+		{
+		csh_Delayer.lifeSpan 12;
+		inventory.MaxAmount 1;
+		}
+	}
+
 class csh_Hitmarker : csh_Delayer // maybe for 1.9
 	{
 	default

@@ -36,6 +36,40 @@ class csh_Brain : inventory
 	int		finisherTic;
 	Actor	finisherBy;
 
+	// ---------------------------------------------------------- who killed it
+	// The source of the last damaging blow, and the tic it landed on.
+	//
+	// This is the ONE place a monster's killer is actually knowable, and the
+	// reason is an ordering in the engine. A lethal blow fires
+	// WorldThingDamaged and then Die from the same DamageMobj call
+	// (p_interaction.cpp:1512, then :1515), and of the two events only
+	// WorldThingDamaged carries DamageSource - WorldThingDied populates Thing
+	// and Inflictor and nothing else. So the source recorded here on the tic a
+	// monster dies IS its killer, with nothing inferred from geometry, targets
+	// or class names.
+	//
+	// A null `lastHurtBy` on the death tic is a real answer rather than a
+	// missing one: crushers, slime and Massacre pass no source, so "the map
+	// killed it" is exactly what null means. lastHurtTic is what separates
+	// that from never having been hit, which is why it initialises to -1.
+	//
+	// `owner.target` is NOT a substitute, even though Die sets it to the
+	// source just before the death event (p_interaction.cpp:388-391). That
+	// assignment is skipped when there is no source, so a target pointer
+	// cannot distinguish the map killing a monster from the monster having
+	// been chasing someone - and those are different rows on the results page.
+	Actor	lastHurtBy;
+	int		lastHurtTic;
+
+	// Damage the PLAYER put into this monster over its whole life, for the
+	// per-species rollup on the results card.
+	//
+	// elemDamage above cannot stand in for it: that counts only damage with an
+	// element, so a monster killed with plain bullets reads zero there. This
+	// counts every damaging hit the player landed, element or not, which is
+	// what "how much did this thing cost me" means.
+	int		tookFromPlayer;
+
 	// ------------------------------------------------------ results portrait
 	// The texture this monster was actually drawing while it was alive, for
 	// the results grid. Captured here because nothing else can be trusted to
@@ -80,6 +114,7 @@ class csh_Brain : inventory
 		lastCounterTic = -1;
 		finisherKind = CSH_FIN_NONE;
 		srcIndex = -1;
+		lastHurtTic = -1;
 	}
 
 	// Stacks bleed off once an element stops being applied, so a status is a
@@ -478,6 +513,15 @@ class csh_Brain : inventory
 		// strings on every damaging hit, twice per PB bullet, per pellet.
 		if(csh_style_moves && sc)
 			shotFlags |= sc.StyleMoveFlags(damageType, inflictor);
+
+		// ------------------------------------------------------------- fists
+		// Its own test rather than a fourth branch of StyleMoveFlags, because
+		// it answers a different question off a different key: that one asks
+		// the damage type "is this a kick" and the class name "does it contain
+		// knife or thrown", and neither shape can identify a punch. See
+		// CSH_ScoreHandler.PunchByName.
+		if(csh_comic_enabled && sc)
+			shotFlags |= sc.PunchFlags(inflictor);
 
 		// ---------------------------------------------------------- parries
 		// The parry mod leaves a Parry_Mark item on every projectile it throws
@@ -905,6 +949,24 @@ class csh_Brain : inventory
 					 ? sc.AwardShot(pnum, monster, freshFlags, shotMult) : 0;
 
 		AnnounceSound(source, topState);
+
+		// A punch gets the comic card INSTEAD of the scattered popup. The two
+		// say the same thing about the same hit, and the popup deliberately
+		// sits away from the crosshair while the card sits on the monster, so
+		// showing both puts two words on screen for one punch and points them
+		// in different directions.
+		//
+		// Only when the punch is the loudest state. A backstab or a glory kill
+		// that happens to be delivered with a fist is a rarer event than the
+		// fist, and keeps its own announcement.
+		// No csh_comic_enabled test: CSH_PUNCH is only ever set a few lines
+		// up, under that same cvar, so reaching here IS the cvar being on.
+		if(topState == CSH_PUNCH)
+		{
+			CSH_Comic.Card(source, monster, inflictor);
+			return;
+		}
+
 		// The attack name rides the callout only when the loudest state IS the
 		// counter. On a counter that also headshot, HEADSHOT speaks and naming
 		// the cancelled attack under it would describe the wrong half.

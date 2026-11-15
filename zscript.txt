@@ -2,6 +2,9 @@ version "4.12"
 
 // Hit resolution and shot-state tables. These come first because core.txt
 // builds on them.
+// The persistent data layer. First, because anything may read a table.
+#include "csh_classes/store.txt"
+
 #include "csh_classes/profiles.txt"
 #include "csh_classes/hitlocation.txt"
 #include "csh_classes/powerups.txt"
@@ -23,10 +26,36 @@ version "4.12"
 #include "csh_classes/slowmo.txt"
 #include "csh_classes/selftest.txt"
 #include "csh_classes/feedback.txt"
+#include "csh_classes/comic_words.txt"
+#include "csh_classes/comic_stings.txt"
+#include "csh_classes/comic.txt"
+#include "csh_classes/threat.txt"
 #include "csh_classes/records.txt"
 #include "csh_classes/report.txt"
 #include "csh_classes/score.txt"
+
+// Chooses which moments are worth a replay, and tells Second Take so.
+// Loads unchanged with that mod absent.
+#include "csh_classes/replay.txt"
+
+// Runs last of every handler on purpose; see the header of the file.
+#include "csh_classes/pspguard.txt"
 #include "csh_classes/score_hud.zsc"
+// The PDA UI framework now ships as its own mod - Addons/CUSTOM/pda,
+// pda.pk3 - and MUST BE LOADED BEFORE THIS ONE. ZScript resolves a base
+// class only against archives already loaded, so the wrong order fails with
+// "unknown base class", which says nothing about order. Measured.
+//
+// What moved: PDA_TextDraw, PDA_Text, PDA_Grid, PDA_Tabs, PDA_Chrome,
+// PDA_Bridge, PDA_SavePanel. A FILE MOVE, never a copy - two archives
+// declaring one class is a fatal load error.
+
+// The two panels that are this mod's own screens, not framework.
+#include "csh_classes/progress.txt"
+#include "csh_classes/armory.txt"
+
+#include "csh_classes/mouse.txt"
+#include "csh_classes/resultspage.txt"
 #include "csh_classes/statscreen.txt"
 
 #include "csh_classes/compat/projectmsx.txt"

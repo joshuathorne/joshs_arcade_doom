@@ -65,7 +65,14 @@ def engine_classes(root):
                             errors="replace").read()
             except OSError:
                 continue
-            for m in re.finditer(r"^\s*(?:class|struct)\s+(\w+)", t, re.M):
+            # re.I because ZScript keywords are case-insensitive and the
+            # engine tree uses both spellings. Without it this missed 50
+            # engine classes declared as `Class` - among them VisualThinker,
+            # which the comic word inherits from - and reported each as a
+            # HARD DEPENDENCY on another mod. The whole point of this audit is
+            # telling an engine class from a foreign one, so a miss here is
+            # a false accusation, not a gap.
+            for m in re.finditer(r"^\s*(?:class|struct)\s+(\w+)", t, re.M | re.I):
                 names.add(m.group(1).lower())
     return names
 

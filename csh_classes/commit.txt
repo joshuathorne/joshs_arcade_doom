@@ -6,8 +6,9 @@
 //   projectile  WorldThingSpawned - the missile carries its class, Speed and
 //               target the instant it exists, so time to impact is
 //               distance/Speed, exactly, with nothing stored
-//   hitscan     WorldHitscanFired - AttackPos and DamagePosition, so a shot
-//               that has just been taken is visible (events.cpp:722)
+//   hitscan     NOT OBSERVED. WorldHitscanFired would show it, but that event
+//               is GZDoom 4.14.0+ and overriding it is a hard load failure
+//               below that - see the note where the override used to be.
 //   melee       WorldThingDamaged, which the rest of the mod already reads
 //
 // DAMAGE is the exception, and it was worth finding out the hard way: PB
@@ -72,7 +73,7 @@ class csh_CommitWatch : StaticEventHandler
 
 	const FLIGHT_MAX = 128;
 
-	int watched, ignored, hitscans;	// instrumentation, as everything here reports
+	int watched, ignored;			// instrumentation, as everything here reports
 
 	override void WorldLoaded(WorldEvent e)
 	{
@@ -139,16 +140,21 @@ class csh_CommitWatch : StaticEventHandler
 			flight.Push(mo);
 	}
 
-	// A hitscan shot has been taken. Nothing is in flight to report - it has
-	// already landed - so this is only counted, to show how much of a stack's
-	// incoming fire the flight list can never cover.
-	override void WorldHitscanFired(WorldEvent e)
-	{
-		if (!csh_commit_watch || !e.Thing || !e.Thing.bISMONSTER)
-			return;
-
-		hitscans++;
-	}
+	// There was a WorldHitscanFired override here, counting hitscan shots taken
+	// so the debug line could say how much of a stack's incoming fire the
+	// flight list can never cover.
+	//
+	// REMOVED FOR THE VERSION FLOOR. That event arrived in GZDoom 4.14.0 and
+	// overriding it is a hard load failure below that - measured, 4.12.2 and
+	// 4.13.1 both refuse with "Attempt to override non-existent virtual
+	// function". It bought one number in one Console.Printf behind a debug
+	// cvar, and it cost every player on 4.12 or 4.13 the entire mod. There is
+	// no conditional compilation in ZScript, so the choice is binary and this
+	// is the cheap side of it.
+	//
+	// Nothing else in this file needs it: projectiles come from
+	// WorldThingSpawned and melee from WorldThingDamaged, both of which are
+	// old API.
 
 	// Published as our own cvars, distinct from the chain's csh_intent_tics so
 	// a reader can tell "seen" from "expected" without having to trust us
@@ -216,9 +222,8 @@ class csh_CommitWatch : StaticEventHandler
 			return;
 
 		Console.Printf("\cdcommit\c- t%d: %d shots watched, %d cosmetic "
-					   "ignored, %d hitscans (no flight to watch), %d in flight "
-					   "now, soonest %d tics for %d",
-					   level.maptime, watched, ignored, hitscans, flight.Size(),
+					   "ignored, %d in flight now, soonest %d tics for %d",
+					   level.maptime, watched, ignored, flight.Size(),
 					   soonest, soonestDmg);
 	}
 }

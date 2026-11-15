@@ -53,6 +53,17 @@ server bool  	csh_backstab_enabled 	= false;
 // game. UNPLAYTESTED: this is arithmetic over the defaults, not a
 // measurement of feel. E:\tmp\scaling_live.py prints the table.
 server bool		csh_debug_hitzones		= false;
+// What the comic card saw. The whole feature rests on Project Brutality's
+// class NAMES - PunchByName matches seven of them exactly, because neither the
+// damage type nor a substring of the name can tell a punch from a kick in that
+// stack - so there has to be a way to see what is actually arriving rather
+// than what this mod assumes. Prints every punch the allow-list admitted and
+// the card geometry it produced.
+server bool		csh_debug_comic			= false;
+// What the threat panel sees: how many are aimed at you, what is in the air,
+// and the soonest time to contact. Also reports whether the parry mod's
+// damaging-projectile list was found, which is what keeps smoke trails out.
+server bool		csh_debug_threat		= false;
 server bool		csh_debug_elements		= false;
 // Name the attack that is ABOUT to hit you, on the score HUD.
 //
@@ -83,6 +94,47 @@ server bool		csh_slowmo_enabled		= true;
 // that should have changed is the one thing holding still. Both the brackets
 // and the light name the monster you actually countered.
 server bool		csh_mark_enabled		= true;
+// ----------------------------------------------------------- the comic card
+// A fist landing hangs a 1966 fight-card word in the world behind the monster
+// it hit, so the monster stands in front of it and the word shows above and to
+// the sides.
+//
+// A world sprite, not a HUD draw, because behind is the point and the 2D layer
+// is composited over the finished scene - a screen-space graphic can only ever
+// be in front. The cost is that world sprites are depth-tested against the
+// level, so a word behind a monster backed into a wall is clipped by it. That
+// is what csh_comic_depth is kept small for.
+//
+// Off switches the whole feature INCLUDING the CSH_PUNCH shot state, so a
+// punch stops scoring as a punch too. That is on purpose: the state exists to
+// raise the card.
+// ------------------------------------------------------- the threat panel
+// Three rows at the top of the screen naming what is in the air and how long
+// you have, over a bar for how many monsters are aimed at you.
+//
+// THREE is measured, not chosen. On MAP01 with 100 monsters from 25 classes
+// all aggroed, the number of DISTINCT damaging attack types closing on the
+// player peaked at 3 and was 0 for 60% of tics. It looks like twenty because
+// 105 classes of smoke trail, tracer and gore are in the air with them.
+server bool		csh_threat_panel		= true;
+// The "N AIMED AT YOU" bar under the rows.
+server bool		csh_threat_aimed		= true;
+server float		csh_threat_scale		= 1.0;
+server int		csh_threat_y			= 0;
+
+server bool		csh_comic_enabled		= true;
+// Chain the words into phrases. Instead of a different noise every punch, a
+// sustained beating sometimes spells something out one word per hit - OH, HI,
+// MARK - and goes back to singles when it runs out or you stop punching.
+server bool		csh_comic_phrases		= true;
+// How loud the comic sting is, multiplying csh_sting_vol.
+//
+// Its own knob, and above 1.0 by default, because this is the only sting that
+// fires at the exact moment Project Brutality plays its own punch audio - and
+// on this stack a sound replacement pack on top of that. The conditioned files
+// sit at the same RMS as the rest of the generated set; the problem is what is
+// playing next to them, not the files.
+server float		csh_comic_vol			= 1.25;
 // ------------------------------------------------------------------- style
 // Variety, rather than a list of another mod's moves.
 //
@@ -111,7 +163,27 @@ server bool		csh_style_enabled		= true;
 // Inert without Champions: the token classes resolve to null and nothing fires.
 server bool		csh_champ_enabled		= true;
 server bool		csh_sources_page		= true;
-server string	csh_last_sources		= "";
+// WRITTEN FROM PLAY SCOPE EVERY ~20 SECONDS, SO NOT `server`.
+//
+// A `server` cvar carries CVAR_SERVERINFO, and every change to one is routed
+// through D_SendServerInfoChange (c_cvars.cpp:291, d_netinfo.cpp:654), which
+// writes the WHOLE VALUE into the shared net and demo command stream with
+// Net_WriteString. The packet buffer is MAX_MSGLEN = 14000 (i_net.h:23) and
+// overflowing it is I_FatalError("Netbuffer overflow!") (i_net.cpp:231) - the
+// engine's own source carries a FIXME admitting the check lands after the
+// overrun. csh_last_tally has no cap and is one row per species killed.
+//
+// In co-op it fails a second way: a non-host client hits the "Only setting
+// controllers can change server CVAR" branch, so the write is DROPPED and the
+// console is spammed every 20 seconds.
+//
+// None of these is server state. They are a play-to-UI channel, read by a menu
+// that cannot reach play scope (UI.md), and every client computing its own is
+// correct. `nosave` sets CVAR_CONFIG_ONLY and strips CVAR_SERVERINFO
+// (d_main.cpp:1698-1702), so nothing is transmitted and nothing is serialised
+// into savegames - which is also right, since loading a save should not
+// restore the last map's tally.
+nosave string	csh_last_sources		= "";
 server bool		csh_style_callouts		= true;
 server bool		csh_airshot_enabled		= true;
 server bool		csh_range_enabled		= true;
@@ -177,7 +249,7 @@ server bool		csh_elem_pips			= true;
 server float	csh_elem_pipscale		= 0.5;
 // Count the damage each element actually deals and show it: on the combo
 // callout for the monster in front of you, and per type at the level end.
-server string	csh_last_elements		= "";
+nosave string	csh_last_elements		= "";
 // --------------------------------------------------------------- hit zones
 // Project Brutality decides where a bullet landed before the damage ever
 // reaches us: GetLimbDamage (MathNMixins.zsc:432) reads the monster's own
@@ -187,7 +259,7 @@ server string	csh_last_elements		= "";
 // Inert without PB, or with any weapon that is not one of its bullet
 // projectiles - the mod's own geometric head band still covers those.
 server bool		csh_zone_enabled		= true;
-server string	csh_last_zones			= "";
+nosave string	csh_last_zones			= "";
 // ------------------------------------------------------------- glory kills
 // Hooked off the "Execution" damage type, which both Project Brutality's native
 // fatalities and the GloryKills add-on use. Inert if neither is loaded.
@@ -213,6 +285,46 @@ nosave int		csh_stat_bestcombo		= 0;
 nosave int		csh_stat_scoped			= 0;
 nosave int		csh_stat_sighted		= 0;
 nosave string	csh_score_table			= "";
+// Every species this player has ever killed, merged at the end of each map as
+// "NAME;count;SPRITE" rows joined by "|". The lifetime half of the results
+// grid: the tally shows one map, this shows the whole campaign.
+//
+// Measured ceiling, not a guess - the full roster of the loaded stack is 312
+// distinct identities (keyed on the default tag, the same key the tally uses),
+// which packs to about 8,500 characters with art. The backstop in
+// MergeBestiary is set well above that and should never fire.
+nosave string	csh_bestiary			= "";
+// Lifetime technique counters, for the PDA's SKILLS tab. One count per shot
+// state, in CSH_ShotStates.TierAt order, joined by ":".
+//
+// Positional rather than named because the tier table is already the
+// canonical list and a name would be a second copy of it. Append-only: a
+// reader checks Size() and a string written before a tier was added is simply
+// short, which reads as zero.
+nosave string	csh_skills				= "";
+// Lifetime kills per damage source, for the PDA's ARMORY tab, in the shared
+// row format with an empty sprite field: ";NAME;count" joined by "|".
+//
+// Shared format on purpose - see UI.md. It costs a leading semicolon and buys
+// the option of drawing this through the same cell renderer the roster uses
+// the day weapon art exists to put in it.
+nosave string	csh_armory				= "";
+
+// Per-run history: one row per completed map. See CSH_ScoreHandler.MergeRuns.
+nosave string	csh_runs				= "";
+// Rows kept. 500 at ~60 characters is about 30 KB of config - a real figure,
+// unlike the character caps this replaced. Measured headroom is far above it:
+// one cvar round-tripped 1.4 MB and a 10,000-row table parses in about a
+// millisecond (csh_classes/store.txt). This is a politeness limit, not a
+// technical one.
+server noarchive int	csh_runs_max = 500;
+// Wall-clock epoch, republished once a second by CSH_MouseProbe.
+//
+// SystemTime.Now() is declared `native static ui int` (base.zs:778), so PLAY
+// SCOPE CANNOT CALL IT - and the run history is written from play scope at map
+// end. A ui-scope ticker is the only way across, and a cvar is the only
+// mailbox between the two (UI.md).
+nosave noarchive int	csh_clock = 0;
 server int		csh_record_autosave		= 20;
 // Scope a record to the map it was set on, not just to its lump name. Every
 // mapset ships a MAP01, so without this one record is shared by every MAP01
@@ -230,7 +342,26 @@ server bool		csh_records_permapset	= true;
 // Earlier attempts, for the record: a card over the next map (unreadable, the
 // level had started) and a column in the engine's tally (every figure stated
 // twice, in the engine's font).
-server int		csh_tally_page			= 1;	// 0 off, 1 first, 2 after
+// 0 off, 1 INSTEAD of the level tally, 2 after it, 3 before it.
+//
+// 1 has now been redefined TWICE, both times for the same reason: the cvar is
+// archived and already reads 1 in a config that has launched the game, so a
+// new default cannot reach anybody. Giving 1 the newly-wanted behaviour
+// delivers it with no action from the player; the old meaning moved to 3.
+//
+// In mode 1 this page carries the engine's own figures - monsters, items,
+// secrets, time, par, total - because nothing else is going to show them.
+server int		csh_tally_page			= 1;
+// How far the results page darkens the engine's intermission backdrop.
+//
+// 0 leaves the backdrop untouched and the page floats on it; 1 is a black
+// card. 0.72 keeps the level's own background legible underneath - the point
+// of mode 1 is that this IS the end-level screen, not a page covering one.
+server float		csh_tally_dim			= 0.72;
+// The console look on the results page: scanlines, corner brackets and the
+// sweep that runs once when it opens. Background texture, not information, so
+// it is a toggle rather than a slider.
+server bool		csh_pda_chrome			= true;
 // Tics the results page ignores input for after it has finished counting.
 //
 // Reported as "any interaction dismisses the screen, even touching the
@@ -238,14 +369,14 @@ server int		csh_tally_page			= 1;	// 0 off, 1 first, 2 after
 // treats ANY key-down as "advance" - and a mouse button and both wheel
 // directions are key-downs. The fire button still held from the last kill of
 // the level therefore ate the card. 25 tics is about 0.7s.
-server string	csh_last_tally			= "";
+nosave string	csh_last_tally			= "";
 // ----------------------------------------------------------- results screen
 server bool		csh_results_enabled		= true;
 // The last run, packed into one archived string. The score handler is a
 // non-static EventHandler and is destroyed at the level end, so the summary
 // cannot simply live in a field: it has to outlive the level to be shown on
 // the next one.
-server string	csh_last_summary		= "";
+nosave string	csh_last_summary		= "";
 // --------------------------------------------------------------- diagnostics
 // Glory kills depend entirely on another mod's damage types, which is exactly
 // the case that needs a readout rather than an assumption.
@@ -256,7 +387,12 @@ server bool		csh_debug_style			= false;
 // Self-test. Writes its findings into csh_selftest_result, which is archived,
 // so the result can be read back out of the ini without needing the console.
 //   0 off  1 on next map load  2 every map load
-server int		csh_selftest			= 0;
+// `nosave`, not `server`: MaybeRun DISARMS it by writing 0 from play scope,
+// and a write to a CVAR_SERVERINFO cvar goes into the net and demo command
+// stream and is refused outright for a non-host co-op client. The disarm must
+// not be the thing that fails - a refused write leaves mode 1 armed, so the
+// self-test would run on every map load forever. See tools/audit_store.py.
+nosave int		csh_selftest			= 0;
 nosave string	csh_selftest_result		= "";
 // Results-grid portrait coverage across every monster class in the stack.
 //   0 off  1 counts  2 counts and the classes that still resolve nothing
@@ -280,6 +416,12 @@ server bool		csh_commit_debug		= false;
 // p_interaction.cpp:1179) - if so every bonus here lands twice. Prints only
 // when the count exceeds 1.
 server bool		csh_debug_passes		= false;
+
+// Report when the psprite guard catches a stateless weapon layer. Off by
+// default because the guard is silent and automatic; turn it on to find out
+// WHICH layer and WHICH caller, which is the thing a crash log cannot tell
+// you once the VM has already aborted.
+server bool		csh_debug_psprites		= false;
 
 
 // ==========================================================================
@@ -504,6 +646,7 @@ server noarchive int	csh_val_overkill = 150;
 server noarchive int	csh_val_thrown = 140;
 server noarchive int	csh_val_knife = 130;
 server noarchive int	csh_val_critical = 120;
+server noarchive int	csh_val_punch = 115;
 server noarchive int	csh_val_kick = 110;
 server noarchive int	csh_val_headshot = 100;
 server noarchive int	csh_val_airshot = 90;
@@ -955,6 +1098,82 @@ server noarchive int	csh_sources_rows = 8;
 // archived in any config that has been played, so their defaults reach nobody.
 server noarchive int	csh_fx_max = 8;
 server noarchive int	csh_burst_window = 6;
+
+// ----------------------------------------------------------- the comic card
+// How long the word holds, in tics. The shape inside that is fixed: in past
+// full size over the first 10%, back by 22%, hold, swell and fade from 75%.
+server noarchive int	csh_comic_time = 38;
+// Tics before the same monster may raise another word.
+//
+// This is NOT the same throttle as csh_burst_window, which collapses the
+// pellets of one shot. One PUNCH is several projectiles: PB_Fists throws a jab
+// as a single MeleeStrike1, a hook as three at 0 / -25 / +25 degrees, and an
+// uppercut as four (MELEE.dec, the LeftHook and LeftUpperCut branches). At 12
+// a jab-hook-uppercut combo gives two or three words rather than nine.
+server noarchive int	csh_comic_guard = 12;
+// How far BEHIND the monster the word sits, in map units, measured along the
+// player's line to it.
+//
+// Small on purpose. The word is a world sprite so it is depth-tested against
+// the level: the further back it goes, the more often it is inside the wall
+// the monster is standing against and gets clipped away. This only has to be
+// far enough to sort behind the monster's own sprite.
+server noarchive float	csh_comic_depth = 20.0;
+// Word width as a multiple of the victim's height, so the word behind an
+// Archvile is not the word behind a zombie.
+server noarchive float	csh_comic_size = 2.2;
+// Where the word's centre sits up the victim, as a fraction of its height.
+// Above 1.0 is over its head.
+server noarchive float	csh_comic_rise = 0.95;
+// How far the word may be shrunk to fit the room it is in, as a fraction of
+// its intended width. The word is placed in the world, so the level clips it;
+// three traces measure the space first and the word shrinks into it.
+//
+// 1.0 means never shrink - the old behaviour, which let a word vanish into the
+// wall a monster was backed against. 0.0 means shrink however far the geometry
+// says, which measured 40% of size on an ordinary Mancubus in MAP01. The floor
+// lets the ENDS enter the wall once the word would otherwise get too small,
+// which is the least damaging place to lose one.
+server noarchive float	csh_comic_minsize = 0.65;
+// How far the sting's pitch wanders, either way, as a fraction.
+//
+// 0.06 - a few percent is enough that the same recording twice does not land
+// identically, and past about 0.15 a brass stab stops sounding like the same
+// instrument and starts sounding like a tape slowing down.
+server noarchive float	csh_comic_pitch = 0.06;
+
+// ------------------------------------------------------- the threat panel
+// How many rows the panel may show. The measured ceiling of distinct attack
+// types in the air is 3, so this is the measurement, not a budget - raising it
+// buys empty rows.
+server noarchive int	csh_threat_rows = 3;
+// Tics between scans. This is a full actor sweep, and a readout nobody can
+// read at 35Hz does not need rebuilding at 35Hz.
+server noarchive int	csh_threat_rate = 3;
+// How far out a projectile is worth naming, in map units.
+server noarchive float	csh_threat_range = 1400.0;
+// Tics of warning below which a shot is not worth naming.
+//
+// 7 (0.2s). Measured live: in a close brawl the soonest shot is almost always
+// a rifle bullet at 0.05-0.09s, because bullets move 60 units a tic and the
+// thing firing one is 220 units away. A countdown that has expired before it
+// can be read is noise. A shot from across a room still counts down through
+// this floor; one fired point blank simply never gets a row.
+//
+// 0 shows everything, which is what the panel did before this was measured.
+server noarchive float	csh_threat_minlead = 7.0;
+// Percent chance that a punch with no phrase running starts one.
+//
+// Low on purpose. A phrase is the surprise, not the default: at 25 roughly one
+// punch in four opens one, and because the opener consumes that punch the
+// singles still carry most hits.
+server noarchive int	csh_comic_phrasechance = 25;
+// Tics a phrase will wait for the next punch before giving up on itself.
+//
+// 105, three seconds. Long enough to survive stepping around a monster or
+// switching targets, short enough that MARK! never arrives in a different room
+// with nothing in front of it.
+server noarchive int	csh_comic_phrasewindow = 105;
 // ------------------------------------------------------------------- records
 // How many map records to keep. The table is one archived string, so it cannot
 // grow without bound; the lowest-scoring records are dropped first.
@@ -963,10 +1182,6 @@ server noarchive int	csh_records_max = 200;
 // Needs the map_titles mod for the set fingerprint; silently does nothing
 // without it.
 server noarchive bool	csh_set_records = true;
-// Species shown on the results grid before the rest collapse into OTHERS.
-// Max 40, and the same 40 is in menudef.txt and CaptureTally - the grid
-// scrolls, so this is about how much is worth carrying in a cvar.
-server noarchive int	csh_tally_rows = 16;
 // The results screen counts its figures up rather than appearing complete,
 // which is most of why the engine's own stat screen reads as a reward. The
 // first keypress finishes the count, the next one leaves.
@@ -997,3 +1212,14 @@ server noarchive int	csh_results_time = 350;
 // stale. Separate from the chain on purpose: the chain WARNS and can be
 // wrong, this only ever reports something that has happened.
 server noarchive bool	csh_commit_watch = true;
+
+// ---------------------------------------------------------------- replays
+// Which moments are handed to Second Take as highlights. The engine decides
+// nothing here; it only shoots what it is told is worth shooting.
+server noarchive bool	csh_replay_enabled = true;
+server noarchive int	csh_replay_chain = 25;		// chain links per highlight tier
+server noarchive int	csh_replay_damage = 2000;	// damage in the window that counts as a burst
+server noarchive int	csh_replay_window = 70;		// tics the burst is measured over
+server noarchive int	csh_replay_interest = 8;	// interest sent per tier crossed
+server noarchive int	csh_replay_recheck = 70;	// tics between pushes to the engine
+server noarchive bool	csh_replay_debug = false;

@@ -11,7 +11,7 @@
 # question a config file cannot: is the number I edited actually in
 # effect, or is something overriding it?
 #
-# cvars|240
+# cvars|271
 csh_ads_zoom|float|const|1.10
 csh_airshot_enabled|bool|player|true
 csh_airshot_factor|float|const|1.5
@@ -45,6 +45,18 @@ csh_combo_rung6|int|const|25
 csh_combo_rung8|int|const|40
 csh_combo_window|int|const|50
 csh_combo_window_max|int|const|210
+csh_comic_depth|float|const|20.0
+csh_comic_enabled|bool|player|true
+csh_comic_guard|int|const|12
+csh_comic_minsize|float|const|0.65
+csh_comic_phrasechance|int|const|25
+csh_comic_phrases|bool|player|true
+csh_comic_phrasewindow|int|const|105
+csh_comic_pitch|float|const|0.06
+csh_comic_rise|float|const|0.95
+csh_comic_size|float|const|2.2
+csh_comic_time|int|const|38
+csh_comic_vol|float|player|1.25
 csh_commit_debug|bool|player|false
 csh_commit_dmg|int|runtime|0
 csh_commit_tics|int|runtime|0
@@ -61,13 +73,16 @@ csh_critical_sound|int|const|2
 csh_critical_vol|float|const|1.0
 csh_damage_curve|float|const|3.0
 csh_damage_maxmult|float|const|12.0
+csh_debug_comic|bool|player|false
 csh_debug_elements|bool|player|false
 csh_debug_finishers|bool|player|false
 csh_debug_hitzones|bool|player|false
 csh_debug_passes|bool|player|false
+csh_debug_psprites|bool|player|false
 csh_debug_slowmo|bool|player|false
 csh_debug_style|bool|player|false
 csh_debug_tallyart|int|player|0
+csh_debug_threat|bool|player|false
 csh_elem_comboguard|int|const|14
 csh_elem_combos|bool|player|true
 csh_elem_damage|bool|const|true
@@ -169,6 +184,13 @@ csh_rankpop_enabled|bool|const|true
 csh_record_autosave|int|player|20
 csh_records_max|int|const|200
 csh_records_permapset|bool|player|true
+csh_replay_chain|int|const|25
+csh_replay_damage|int|const|2000
+csh_replay_debug|bool|const|false
+csh_replay_enabled|bool|const|true
+csh_replay_interest|int|const|8
+csh_replay_recheck|int|const|70
+csh_replay_window|int|const|70
 csh_results_enabled|bool|player|true
 csh_results_time|int|const|350
 csh_revenge_enabled|bool|player|true
@@ -223,11 +245,19 @@ csh_tag_mult|bool|const|false
 csh_tag_points|bool|const|true
 csh_tally_animate|bool|const|true
 csh_tally_animspeed|float|const|1.0
+csh_tally_dim|float|player|0.72
 csh_tally_holdtics|int|const|25
 csh_tally_page|int|player|1
-csh_tally_rows|int|const|16
 csh_telegraph|bool|player|true
 csh_telegraph_hold|int|const|10
+csh_threat_aimed|bool|player|true
+csh_threat_minlead|float|const|7.0
+csh_threat_panel|bool|player|true
+csh_threat_range|float|const|1400.0
+csh_threat_rate|int|const|3
+csh_threat_rows|int|const|3
+csh_threat_scale|float|player|1.0
+csh_threat_y|int|player|0
 csh_val_ads|int|const|30
 csh_val_airshot|int|const|90
 csh_val_backstab|int|const|200
@@ -242,6 +272,7 @@ csh_val_parry|int|const|220
 csh_val_parrykill|int|const|260
 csh_val_perfect|int|const|250
 csh_val_pointblank|int|const|40
+csh_val_punch|int|const|115
 csh_val_returned|int|const|300
 csh_val_revenge|int|const|80
 csh_val_scoped|int|const|50

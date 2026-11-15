@@ -1,35 +1,37 @@
 // ============================================================================
-//  The arcade results screen
+//  CSH_StatusScreen - the intermission's half of the results page
 // ============================================================================
 //
-// One screen, in this mod's own font, before the engine's level tally.
+// The page itself is CSH_ResultsPage, a menu. This is what is left behind: the
+// things only a StatusScreen can do, and the handshake between them.
+//
+// Why there are two objects at all. A StatusScreen is handed an InputEvent,
+// which carries no cursor position, and anything that turns on GUI capture to
+// get one makes every left-click open the main menu (menu.cpp:784). A menu is
+// the only surface that can be pointed at. But three things live ONLY on a
+// StatusScreen and cannot be reached from anywhere else:
+//
+//   wbs / Plrs[]        instance fields (statscreen.zs:87-88), and ZScript has
+//                       no mutable statics - so the engine's own MONSTERS /
+//                       ITEMS / SECRETS / TIME / PAR figures are published to
+//                       PDA_Bridge here, at initStats, or no menu ever sees
+//                       them.
+//   acceleratestage     how the engine reports "the player pressed something".
+//   End() / initShowNextLoc()
+//                       how an intermission finishes, and the three
+//                       csh_tally_page modes finish differently.
+//
+// So the split is: the MENU owns the clock, the drawing and the input; this
+// owns dismissal and the exit. They agree about exactly two booleans on
+// PDA_Bridge - `skip` and `revealDone` - and nothing else.
 //
 // A subclass, not an overlay: RenderOverlay comes from
 // DBaseStatusBar::DrawTopStuff (shared_sbar.cpp:1226) and only runs while the
 // status bar draws. The intermission is a scriptable class instead, picked by
 // the gameinfo key statscreen_single (gi.cpp:477).
-//
-// The numbers arrive through cvars because CSH_ScoreHandler dies with the
-// level, before this screen is built.
-//
-// Two earlier attempts are worth not repeating. It began as a card drawn over
-// the *next* map for ten seconds - the one screen that should have been a
-// results screen, on top of a level already in progress. Then it was a column
-// in the spare half of the engine's tally, in the engine's stone font, which
-// said every figure twice across two screens.
-//
-// Drawn in real pixels, not the 320x200 clean canvas the engine's own stat
-// screen uses: CSHARCADE's glyphs are 65px tall, so they have to be scaled,
-// and sprite cells have to be measured. Everything is positioned from the
-// screen's own dimensions against a 1080-high design space and centred, so it
-// holds on any aspect.
 
 class CSH_StatusScreen : DoomStatusScreen
 {
-	// Design space. u maps it onto the real screen.
-	const DESIGN_H  = 1080.0;
-	const HALF_W    = 860.0;	// content half-width, design units
-
 	// The page runs inside StatCount rather than as a fourth CurState. The
 	// base Ticker and Drawer both switch on CurState and send anything they do
 	// not recognise to drawNoState (statscreen.zs:839-900), so a new state
@@ -45,153 +47,102 @@ class CSH_StatusScreen : DoomStatusScreen
 
 	int cshPage;
 
-	// Count-up animation. pageTic runs while the page is open; pageFull means
-	// everything has arrived, either because it finished or because the player
-	// asked for it. pageSpan is how long the whole reveal takes, worked out
-	// while drawing because it depends on how many optional rows this map has.
-	int		pageTic;
-	int		pageSpan;
-	bool	pageFull;
+	// Whether CSH_ResultsPage has been opened for this intermission.
+	bool menuUp;
 
-	// The tic the page finished arriving on, so a dismiss can be ignored for
-	// a moment afterwards. -1 until then.
+	// csh_tally_page: 0 off, 1 INSTEAD of the level tally (default), 2 after
+	// it, 3 before it.
 	//
-	// This exists because the card was being dismissed by accident, reported
-	// as "any interaction dismisses the screen, even touching the mouse". It
-	// is not a figure of speech: ScreenJobResponder hands EVERY event to
-	// StatusScreen.OnEvent (screenjob.cpp:200-230), which sets accelerateStage
-	// on any Type_KeyDown at all (statscreen.zs:798-805) - and a mouse button
-	// and both mouse wheel directions arrive as KeyDown, not as Type_Mouse.
-	// So a wheel nudge, or the fire button still held from the last monster in
-	// the level, closes the results screen before it can be read.
-	int		fullTic;
-
-	// Tics before the next element starts arriving, and how long a figure
-	// takes to count up. The grid uses a shorter step - seventeen cells at the
-	// row spacing would make the screen outstay its welcome.
-	const ROW_STEP  = 5;
-	const CELL_STEP = 2;
-	const COUNT_TICS = 10;
-
-	// Where the next element starts, accumulated across one frame's draw.
-	int revealAt;
-
-	// Enemy-grid scrolling. A stacked map can kill forty species and the grid
-	// holds about twenty, so the tail needs somewhere to go other than the
-	// OTHERS cell. Both are written by DrawKilled, which is the only place
-	// that knows how many cells fit on this particular screen, and read by
-	// OnEvent.
-	int gridScroll;
-	int gridMaxScroll;
-
-	// Keyboard cursor over the grid. gridCursor is a cell index, not a row -
-	// the arrows move a selection and the view follows it, which is what makes
-	// the scrolling discoverable: you move, and the page moves with you.
-	//
-	// gridCells and gridCols are the shape of the last frame's layout, since
-	// only DrawKilled knows how many cells fit on this particular screen.
-	//
-	// The border is hidden until the player actually navigates. Before that
-	// the scrollbar is the affordance, and a highlight on a cell nobody chose
-	// would just be a thing to wonder about.
-	int gridCursor;
-	int gridCells;
-	int gridCols;
-	int gridVisRows;
-	bool gridCursorShown;
-
-	// csh_tally_page: 0 off, 1 before the level tally, 2 after it.
+	// 1 had its meaning swapped a second time, for the same reason it was
+	// swapped the first: the cvar is archived and already reads 1 in the
+	// user's config, so a new default would never reach them. The old
+	// behaviour of 1 - the page, then the engine tally - is now 3. See 6e.
 	override void initStats()
 	{
 		super.initStats();
 
-		cshPage = (csh_tally_page == 1 && HasRun()) ? PAGE_OPEN : PAGE_NONE;
+		// 1 and 3 both open the page up front. They differ only in what
+		// dismissing it does - see updateStats.
+		cshPage = ((csh_tally_page == 1 || csh_tally_page == 3) && HasRun())
+				  ? PAGE_OPEN : PAGE_NONE;
 
-		pageTic = 0;
-		pageSpan = 0;
-		pageFull = false;
-		fullTic = -1;
+		menuUp = false;
 
-		gridScroll = 0;
-		gridMaxScroll = 0;
-
-		gridCursor = 0;
-		gridCells = 0;
-		gridCols = 1;
-		gridVisRows = 1;
-		gridCursorShown = false;
+		// The engine's own figures, copied where a menu can read them.
+		//
+		// This is the ONLY object and the only moment that can see them. See
+		// the header, and UI.md.
+		let br = PDA_Bridge.Get();
+		if(br)
+			br.Publish(Plrs[me].skills, Plrs[me].sitems, Plrs[me].ssecret,
+					   Plrs[me].stime, wbs.maxkills, wbs.maxitems,
+					   wbs.maxsecret, wbs.partime, wbs.totaltime);
 	}
 
-	// Every path that finishes the count goes through here, so the grace
-	// period cannot be skipped by one of them forgetting to set it.
-	private void MarkFull()
+	// Hand the screen over to the page.
+	//
+	// Opened as soon as the page is wanted rather than once anything has
+	// finished: the menu carries the clock, so until it is up there is nothing
+	// animating the reveal at all.
+	private void OpenPage()
 	{
-		if(pageFull) return;
+		if(menuUp || cshPage != PAGE_OPEN || csh_tally_page == 0) return;
 
-		pageFull = true;
-		fullTic = pageTic;
-	}
+		menuUp = true;
 
-	// Is the page old enough to be dismissed on purpose?
-	private bool CanDismiss() const
-	{
-		if(!pageFull) return true;	// still counting: a press finishes it
+		let mp = CSH_MouseProbe.Get();
+		if(mp) mp.menuGone = false;
 
-		return fullTic < 0 || pageTic - fullTic >= max(0, csh_tally_holdtics);
+		let m = new("CSH_ResultsPage");
+		if(!m) return;
+
+		m.Init(null);
+		m.ActivateMenu();
 	}
 
 	override void updateStats()
 	{
 		if(cshPage == PAGE_OPEN)
 		{
-			pageTic++;
+			OpenPage();
+
+			let br = PDA_Bridge.Get();
+			let mp = CSH_MouseProbe.Get();
 
 			// Nobody is watching an autoadvance session, so do not hold it up
-			// for an animation either.
-			if(autoSkip()) MarkFull();
+			// for an animation either. gameinfo's intermissioncounter turns
+			// the engine's own count-up off; DoomStatusScreen reads it into
+			// this field at initStats, so honouring it keeps the two
+			// consistent.
+			if(br && (autoSkip() || intermissioncounter == 0
+					  || !csh_tally_animate))
+				br.skip = true;
 
-			// gameinfo's intermissioncounter turns the engine's own count-up
-			// off; DoomStatusScreen reads it into this field at initStats, so
-			// honouring it here costs nothing and keeps the two consistent.
-			if(intermissioncounter == 0 || !csh_tally_animate) MarkFull();
-
-			if(!pageFull)
+			// The page's dismissal, routed into acceleratestage rather than
+			// exiting directly, so the per-mode exit below stays the only
+			// place that knows how an intermission ends.
+			//
+			// This is seen only once the menu has CLOSED - while it is open it
+			// holds `paused` and this ticker does not run.
+			if(mp && mp.dismiss)
 			{
-				if(pageSpan > 0 && pageTic >= pageSpan + COUNT_TICS)
-				{
-					MarkFull();
-					PlaySound("intermission/nextstage");
-				}
-				else if(acceleratestage)
-				{
-					// The first press finishes the count; only the next one
-					// leaves. The engine's own screen works this way, and
-					// without it the keystroke that skips the animation would
-					// skip the whole screen with it.
-					acceleratestage = 0;
-					MarkFull();
-					PlaySound("intermission/nextstage");
-				}
-				else if(!(pageTic & 3))
-				{
-					PlaySound("intermission/tick");
-				}
-
-				return;
+				mp.dismiss = false;
+				menuUp = false;
+				acceleratestage = 1;
 			}
 
-			// autoSkip as well as a keypress. DoomStatusScreen never calls it -
-			// single-player vanilla waits at sp_state 10 too - but a page this
-			// mod added should not be the thing that holds up a wi_autoadvance
-			// session.
-			// acceleratestage can arrive without passing through OnEvent - the
-			// base sets it from nextStage(), and it can still be set from the
-			// keystroke that ended the level - so the grace period has to be
-			// enforced here as well, and a press that lands inside it is
-			// swallowed rather than banked for the moment it expires.
-			if(acceleratestage && !CanDismiss() && !autoSkip())
+			// acceleratestage can arrive without passing through the page at
+			// all - the base sets it from nextStage(), and it can still be set
+			// by the keystroke that ended the level.
+			if(!br || !br.revealDone)
 			{
-				acceleratestage = 0;
+				// Before the count has finished a press FINISHES it rather
+				// than leaving, which is how the engine's own screen behaves.
+				if(acceleratestage)
+				{
+					acceleratestage = 0;
+					if(br) br.skip = true;
+				}
 				return;
 			}
 
@@ -199,13 +150,23 @@ class CSH_StatusScreen : DoomStatusScreen
 			{
 				acceleratestage = 0;
 				cshPage = PAGE_DONE;
+				ClosePage();
 				PlaySound("intermission/paststats");
 
-				// Page 2 comes after the tally, so dismissing it is the end of
-				// the stat half - which is what the keypress that opened it
-				// would have done (statscreen_sp.zs:116-123). Page 1 comes
-				// first, so the tally simply starts counting now.
-				if(csh_tally_page == 2) initShowNextLoc();
+				// What dismissing it means, per mode:
+				//
+				//   1  this page WAS the intermission. End() sets
+				//      LeavingIntermission, which the job system reads as
+				//      finished (statscreen.zs:873) and is the same thing
+				//      updateNoState eventually calls - so the next map
+				//      starts loading with no engine tally in between.
+				//   2  the page came after the tally, so dismissing it is the
+				//      end of the stat half, which is what the keypress that
+				//      opened it would have done (statscreen_sp.zs:116-123).
+				//   3  the page came before the tally; the tally simply
+				//      starts counting now.
+				if(csh_tally_page == 1)      End();
+				else if(csh_tally_page == 2) initShowNextLoc();
 			}
 			return;
 		}
@@ -218,9 +179,7 @@ class CSH_StatusScreen : DoomStatusScreen
 		{
 			acceleratestage = 0;
 			cshPage = PAGE_OPEN;
-			pageTic = 0;
-			pageSpan = 0;
-			pageFull = false;
+			menuUp = false;
 			PlaySound("intermission/paststats");
 			return;
 		}
@@ -228,20 +187,31 @@ class CSH_StatusScreen : DoomStatusScreen
 		super.updateStats();
 	}
 
+	// An autoadvance session never presses anything, so the page can still be
+	// up when this screen decides to leave. Closing it from here is what stops
+	// a menu outliving the intermission it belongs to.
+	private void ClosePage()
+	{
+		if(!menuUp) return;
+
+		menuUp = false;
+
+		let cur = Menu.GetCurrentMenu();
+		if(cur is "CSH_ResultsPage") cur.Close();
+	}
+
+	// Nothing. CSH_ResultsPage is a menu and draws itself on top; drawing here
+	// as well would paint the page twice, once a frame behind.
 	override void drawStats(void)
 	{
-		if(cshPage == PAGE_OPEN)
-		{
-			DrawPage();
-			return;
-		}
+		if(cshPage == PAGE_OPEN) return;
 
 		super.drawStats();
 	}
 
 	// A map exited with no score has no page, and the intermission should then
 	// behave exactly as stock.
-	private static bool HasRun()
+	static bool HasRun()
 	{
 		Array<String> sum;
 		csh_last_summary.Split(sum, "|");
@@ -249,890 +219,11 @@ class CSH_StatusScreen : DoomStatusScreen
 		return sum.Size() >= 10 && sum[1].ToInt() > 0;
 	}
 
-	// ------------------------------------------------------------- text
-	// The outline is drawn in the shrunken virtual canvas, so a fixed
-	// thickness vanishes at small scales. 2.5 design units of ring at any
-	// size.
-	private static int Ring(double scl)
+	// StatusScreen's own PlaySound, kept because this class still makes the
+	// exit cues (statscreen.zs:783).
+	private static void PlaySound(Sound snd)
 	{
-		return max(2, int(2.5 / max(0.05, scl)));
-	}
-
-	private static void PText(Font f, String s, double x, double y, int col,
-							  double scl, bool center, double alpha = 1.0)
-	{
-		if(!f || s.Length() == 0 || alpha <= 0.01) return;
-
-		CSH_TextDraw.Outlined(f, s, (x, y),
-							  (Screen.GetWidth(), Screen.GetHeight()),
-							  col, clamp(alpha, 0.0, 1.0), scl, Ring(scl),
-							  center);
-	}
-
-	// Claim the next slot in the reveal and report how far along it is: 0 the
-	// moment before it starts, 1 once it has finished counting.
-	//
-	// Called exactly once per element per frame, in draw order, so the slot is
-	// simply the order things are drawn in. An optional row that is absent
-	// therefore pulls everything after it earlier, which is what you want.
-	private double Reveal(int step)
-	{
-		// Speed scales the gap between elements and the count itself together,
-		// so turning it up shortens the whole reveal rather than just spacing
-		// it differently.
-		double sp = clamp(csh_tally_animspeed, 0.25, 4.0);
-
-		int start = revealAt;
-		revealAt += max(1, int(round(step / sp)));
-
-		if(pageFull) return 1.0;
-
-		double len = max(1.0, COUNT_TICS / sp);
-
-		return clamp((pageTic - start) / len, 0.0, 1.0);
-	}
-
-	// A figure counting up from zero. This is most of why the engine's own
-	// stat screen reads as a reward rather than a readout.
-	private static String Count(int value, double p)
-	{
-		return String.Format("%d", int(round(value * clamp(p, 0.0, 1.0))));
-	}
-
-	// Labels snap in ahead of their number, so a row does not sit blank while
-	// it counts.
-	private static double LabelAlpha(double p)
-	{
-		return clamp(p * 5.0, 0.0, 1.0);
-	}
-
-	// ------------------------------------------------------------- the page
-	private void DrawPage()
-	{
-		Array<String> sum;
-		csh_last_summary.Split(sum, "|");
-		if(sum.Size() < 10) return;
-
-		Font f = Font.FindFont("CSHARCADE");
-		if(!f) f = BigFont;
-		if(!f) return;
-
-		// Draw order is the reveal order, so this restarts every frame.
-		revealAt = 0;
-
-		double W = Screen.GetWidth();
-		double H = Screen.GetHeight();
-		double u = H / DESIGN_H;
-		double cx = W * 0.5;
-
-		// Over the intermission background rather than instead of it: the base
-		// Drawer has already drawn it (statscreen.zs:884-888) and drawStats
-		// has no way to suppress that. Dark enough to read as its own screen.
-		Screen.Dim(Color(0, 0, 0), 0.88, 0, 0, int(W), int(H));
-
-		// Clamped to the screen, not just scaled by height. On 4:3 the design
-		// half-width exceeds half the screen - 860 design units at u=0.711 is
-		// 611px against a 512px half - and the left column ran off the edge.
-		double half  = min(HALF_W * u, W * 0.5 - 40 * u);
-		double left  = cx - half;
-		double right = cx + half;
-
-		// ---------------------------------------------------------- heading
-		double y = 58 * u;
-
-		double p = Reveal(ROW_STEP);
-		PText(f, sum[0], cx, y, Font.CR_GRAY, 0.44 * u, true, LabelAlpha(p));
-		y += f.GetHeight() * 0.44 * u + 10 * u;
-
-		// The score is the point of the screen, so it is the biggest thing on
-		// it, nothing else repeats it, and it gets the longest count.
-		p = Reveal(ROW_STEP * 3);
-		PText(f, Count(sum[1].ToInt(), p), cx, y, Font.CR_GOLD, 1.15 * u, true,
-			  LabelAlpha(p));
-		y += f.GetHeight() * 1.15 * u + 6 * u;
-
-		p = Reveal(ROW_STEP);
-		String grade = "GRADE " .. sum[3] .. "   PAR " .. sum[2];
-
-		// Completion is no longer inside the grade, so it has to be visible or
-		// a partial map would look identical to a cleared one.
-		if(sum.Size() >= 21) grade = grade .. "   CLEARED " .. sum[20] .. "%";
-		PText(f, grade, cx, y, Font.CR_WHITE, 0.40 * u, true, LabelAlpha(p));
-		y += f.GetHeight() * 0.40 * u + 8 * u;
-
-		if(sum[9].ToInt() != 0)
-		{
-			p = Reveal(ROW_STEP);
-			PText(f, "NEW RECORD", cx, y, Font.CR_FIRE, 0.52 * u, true,
-				  LabelAlpha(p));
-			y += f.GetHeight() * 0.52 * u;
-		}
-
-		y += 16 * u;
-		Screen.Dim(Color(120, 120, 120), 0.5,
-				   int(left), int(y), int(right - left), max(1, int(2 * u)));
-		y += 20 * u;
-
-		// ------------------------------------------- left column: the figures
-		double rowScl = 0.34 * u;
-		double lh = f.GetHeight() * rowScl + 7 * u;
-		double colSplit = cx - 40 * u;
-
-		double ly = y;
-		p = Reveal(ROW_STEP);
-		ly = Fig(f, left, colSplit, ly, lh, rowScl, "KILLS",
-				 Count(sum[4].ToInt(), p), Font.CR_WHITE, p);
-
-		p = Reveal(ROW_STEP);
-		ly = Fig(f, left, colSplit, ly, lh, rowScl, "HEADSHOTS",
-				 Count(sum[5].ToInt(), p), Font.CR_WHITE, p);
-
-		p = Reveal(ROW_STEP);
-		ly = Fig(f, left, colSplit, ly, lh, rowScl, "SPECIALS",
-				 Count(sum[6].ToInt(), p), Font.CR_WHITE, p);
-
-		p = Reveal(ROW_STEP);
-		ly = Fig(f, left, colSplit, ly, lh, rowScl, "BEST CHAIN",
-				 "X" .. Count(sum[7].ToInt(), p), Font.CR_GOLD, p);
-
-		if(sum[8].ToInt() > 0)
-		{
-			p = Reveal(ROW_STEP);
-			ly = Fig(f, left, colSplit, ly, lh, rowScl, "GLORY CHAIN",
-					 Count(sum[8].ToInt(), p), Font.CR_ORANGE, p);
-		}
-
-		// Field 14, appended after the mapset block, so an older summary
-		// written before it existed simply has no style row.
-		if(sum.Size() >= 15 && sum[14].ToInt() > 0)
-		{
-			p = Reveal(ROW_STEP);
-			ly = Fig(f, left, colSplit, ly, lh, rowScl, "STYLE",
-					 Count(sum[14].ToInt(), p), Font.CR_PURPLE, p);
-		}
-
-		// Field 16/17: the source that finished the most monsters here.
-		if(sum.Size() >= 18 && sum[16].Length() > 0 && sum[17].ToInt() > 0)
-		{
-			p = Reveal(ROW_STEP);
-			ly = Fig(f, left, colSplit, ly, lh, rowScl, "DEADLIEST",
-					 sum[16] .. " " .. Count(sum[17].ToInt(), p),
-					 Font.CR_ICE, p);
-		}
-
-		// Fields 21/22: damage the counters prevented.
-		//
-		// Only shown when there is some. The intent chain has to have watched
-		// an attack land before it knows what that attack costs, so on a short
-		// map, or with the chain off, this is legitimately zero - and a row
-		// reading DENIED 0 says nothing except that a feature exists.
-		if(sum.Size() >= 23 && sum[21].ToInt() > 0)
-		{
-			p = Reveal(ROW_STEP);
-			ly = Fig(f, left, colSplit, ly, lh, rowScl, "DAMAGE DENIED",
-					 Count(sum[21].ToInt(), p), Font.CR_SAPPHIRE, p);
-
-			// The single biggest one, which is the story the total cannot
-			// tell: cancelling one cyberdemon rocket is not the same run as
-			// cancelling thirty zombie punches.
-			if(sum[22].ToInt() > 0)
-			{
-				p = Reveal(ROW_STEP);
-				ly = Fig(f, left, colSplit, ly, lh, rowScl, "BIGGEST SAVE",
-						 Count(sum[22].ToInt(), p), Font.CR_SAPPHIRE, p);
-			}
-		}
-
-		// Field 15. Only shown when earned - a FLAWLESS row reading "NO" on
-		// every other map would be noise, not information.
-		if(sum.Size() >= 16 && sum[15].ToInt() != 0)
-		{
-			ly += lh * 0.3;
-			p = Reveal(ROW_STEP * 2);
-			PText(f, "FLAWLESS", left, ly, Font.CR_FIRE, rowScl * 1.15, false,
-				  LabelAlpha(p));
-			ly += lh;
-		}
-
-		// Fields 10-13 need map_titles for the set key. Missing is normal.
-		if(sum.Size() >= 14 && sum[10] != "-" && sum[12].ToInt() > 0)
-		{
-			ly += lh * 0.4;
-			p = Reveal(ROW_STEP);
-			ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET TOTAL",
-					 Count(sum[11].ToInt(), p), Font.CR_GOLD, p);
-
-			int done = sum[12].ToInt();
-			int all = sum[13].ToInt();
-
-			p = Reveal(ROW_STEP);
-			ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET MAPS",
-					 all > 0 ? String.Format("%d / %d", done, all)
-							 : String.Format("%d", done),
-					 Font.CR_WHITE, p);
-		}
-
-			// Fields 18/19: the campaign grades, worked out from the per-map
-			// table rather than stored, so they cannot drift from it.
-			if(sum.Size() >= 20)
-			{
-				int sbest = sum[18].ToInt();
-				int savg = sum[19].ToInt();
-
-				if(sbest > 0)
-				{
-					p = Reveal(ROW_STEP);
-					ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET BEST",
-							 CSH_Records.RankName(sbest), Font.CR_GOLD,
-							 p);
-				}
-
-				if(savg > 0)
-				{
-					p = Reveal(ROW_STEP);
-					ly = Fig(f, left, colSplit, ly, lh, rowScl, "SET AVERAGE",
-							 CSH_Records.RankName(savg), Font.CR_WHITE,
-							 p);
-				}
-			}
-
-		// The breakdown behind the DEADLIEST row above. Placed at the foot of
-		// the figures because it answers the same question in more detail, and
-		// it returns its own y so it simply takes the room it needs.
-		ly = DrawSources(f, left, colSplit, ly + lh * 0.6, u);
-
-		// -------------------------------------------- right column: the dead
-		DrawKilled(f, cx + 40 * u, right, y, u, sum[4].ToInt());
-
-		// ----------------------------------------------------------- footer
-		double fy = H - 112 * u;
-
-		DrawZones(f, left, H - 186 * u, u);
-		DrawElements(f, left, fy, u);
-
-		String context = MapsetContext();
-		if(context.Length() > 0)
-			PText(f, context, left, H - 54 * u, Font.CR_DARKGRAY, 0.26 * u,
-				  false);
-
-		// The hint only appears once there is something to move on from.
-		//
-		// Right-ALIGNED on the right margin, not drawn FROM it. Drawn from it
-		// the string ran off every aspect ratio there is - measured at
-		// 0.26*u scale against the real glyph widths, "PRESS A KEY" overran
-		// by 4px at 2560x1440 and by 45px at 1024x768, because the margin is
-		// clamped to 40*u from the screen edge and the string is wider than
-		// that gap at every size.
-		if(pageFull)
-		{
-			// Names the key, because "a key" stopped being true: the page now
-			// swallows everything except these so the arrows and the wheel can
-			// move it without closing it.
-			String hint = "ENTER OR ESC";
-			double hs = 0.26 * u;
-
-			PText(f, hint, right - f.StringWidth(hint) * hs, H - 54 * u,
-				  Font.CR_GRAY, hs, false);
-		}
-
-		// How long the whole reveal takes. Worked out here rather than up front
-		// because it depends on how many optional rows and cells this map
-		// actually has; updateStats reads it on the next tic.
-		pageSpan = revealAt;
-	}
-
-	// "LABEL            VALUE" across the left column.
-	private int Fig(Font f, double lx, double rx, double y, double lh,
-					double scl, String label, String value, int col,
-					double p = 1.0)
-	{
-		double a = LabelAlpha(p);
-
-		PText(f, label, lx, y, Font.CR_GRAY, scl, false, a);
-
-		// Right-aligned, so the values form a column. StringWidth is in font
-		// units, so it scales with the text.
-		PText(f, value, rx - f.StringWidth(value) * scl, y, col, scl, false, a);
-
-		return int(y + lh);
-	}
-
-	// ------------------------------------------------------- enemy history
-	// A grid of the monsters that died, by their own front-facing sprite, with
-	// a count under each. The sprite name is captured at the kill and carried
-	// in the cvar, because the intermission has no actors left to ask and
-	// resolving a class name to a sprite here would mean reaching into play
-	// scope from a UI class.
-	private void DrawKilled(Font f, double lx, double rx, double y, double u,
-							int total)
-	{
-		if(csh_last_tally.Length() == 0) return;
-
-		Array<String> rows;
-		csh_last_tally.Split(rows, "|");
-		if(rows.Size() == 0) return;
-
-		// The total goes in the heading. The grid is the top few species plus an
-		// OTHERS cell, so without the number to measure against, six rows of
-		// single digits out of three hundred kills just looked wrong.
-		double hp = Reveal(ROW_STEP);
-
-		String head = "KILLED";
-		if(total > 0) head = head .. "  " .. Count(total, hp);
-
-		PText(f, head, lx, y, Font.CR_GRAY, 0.30 * u, false, LabelAlpha(hp));
-		y += f.GetHeight() * 0.30 * u + 14 * u;
-
-		double cellW = 142 * u;
-		double cellH = 150 * u;
-		double artH  = 104 * u;
-
-		// The scrollbar gutter is reserved whether or not a bar is drawn. If
-		// it were taken only when scrollable, adding it could drop a column,
-		// which would add a row, which could make the grid scrollable - a
-		// layout that depends on its own outcome.
-		double barW = 22 * u;
-
-		int cols = max(1, int((rx - lx - barW) / cellW));
-
-		// How many rows of cells fit above the footer. Computed rather than
-		// discovered by drawing one off the bottom and breaking, so the count
-		// is known before anything is drawn and the scroll can be clamped
-		// against it.
-		double gridTop = y;
-		double limit = Screen.GetHeight() - 130 * u;
-		int visRows = max(1, int((limit - gridTop) / cellH));
-
-		// Cells with usable content, which is not rows.Size() - a malformed
-		// entry draws nothing and must not reserve a slot.
-		int cells = 0;
-		for(int i = 0; i < rows.Size(); i++)
-		{
-			if(rows[i].Length() == 0) continue;
-
-			Array<String> q;
-			rows[i].Split(q, ";");
-			if(q.Size() == 3) cells++;
-		}
-
-		int allRows = (cells + cols - 1) / cols;
-
-		// Published for OnEvent, which has no other way to know the shape of
-		// a grid that is laid out at draw time against the real screen.
-		gridMaxScroll = max(0, allRows - visRows);
-		gridScroll = clamp(gridScroll, 0, gridMaxScroll);
-
-		gridCells = cells;
-		gridCols = cols;
-		gridVisRows = visRows;
-		gridCursor = clamp(gridCursor, 0, max(0, cells - 1));
-
-		// The view follows the cursor rather than the other way round, so a
-		// move off the bottom row scrolls instead of stopping.
-		int curRow = gridCursor / cols;
-		if(curRow < gridScroll) gridScroll = curRow;
-		else if(curRow >= gridScroll + visRows) gridScroll = curRow - visRows + 1;
-
-		gridScroll = clamp(gridScroll, 0, gridMaxScroll);
-
-		int firstCell = gridScroll * cols;
-		int lastCell = firstCell + visRows * cols;
-
-		int shown = 0;
-
-		for(int i = 0; i < rows.Size(); i++)
-		{
-			if(rows[i].Length() == 0) continue;
-
-			Array<String> p;
-			rows[i].Split(p, ";");
-			if(p.Size() != 3) continue;
-
-			// Scrolled past, or below the fold. The slot is still consumed so
-			// the grid keeps its shape.
-			if(shown < firstCell || shown >= lastCell) { shown++; continue; }
-
-			int col = (shown - firstCell) % cols;
-			int row = (shown - firstCell) / cols;
-
-			double x = lx + col * cellW;
-			double cellY = y + row * cellH;
-
-			// One slot per cell, on the shorter step - seventeen of these at the
-			// row spacing would make the screen outstay its welcome.
-			double cp = Reveal(CELL_STEP);
-			if(cp <= 0.0) { shown++; continue; }
-
-			double midX = x + cellW * 0.5;
-			double baseY = cellY + artH;
-
-			// The cursor, under the art so it frames rather than covers.
-			if(gridCursorShown && shown == gridCursor)
-				CursorBox(x + 3 * u, cellY - 2 * u,
-						  cellW - 6 * u, cellH - 8 * u, u, LabelAlpha(cp));
-
-			TextureID tex = p[0].Length() > 0
-						  ? TexMan.CheckForTexture(p[0], TexMan.Type_Any)
-						  : TexMan.CheckForTexture("", TexMan.Type_Any);
-
-			if(tex.IsValid())
-			{
-				// Fitted into the cell and anchored centre-bottom, so every
-				// monster stands on one line whatever its own sprite offsets
-				// are. DTA_CenterBottomOffset is what overrides them
-				// (alt_hud.zs:105-108 does the same for its key icons).
-				vector2 sz = TexMan.GetScaledSize(tex);
-
-				if(sz.x > 0 && sz.y > 0)
-				{
-					double s = min(cellW * 0.82 / sz.x, artH / sz.y);
-
-					Screen.DrawTexture(tex, false, midX, baseY,
-									   DTA_DestWidth, int(sz.x * s),
-									   DTA_DestHeight, int(sz.y * s),
-									   DTA_CenterBottomOffset, 1,
-									   DTA_KeepRatio, true,
-									   DTA_Alpha, LabelAlpha(cp));
-				}
-			}
-			else
-			{
-				// No usable sprite - PB spawners and anything whose spawn
-				// frame is TNT1A0. The name is the fallback, not the plan.
-				//
-				// Shrunk to the cell, because a name is not bounded by one.
-				// CSH_ScoreHandler caps a tag at 18 characters, and 18 of the
-				// widest glyphs measure 1.11x the cell at every scale, so a
-				// fixed size put FRESH HORRORSPAWN through its neighbours.
-				double ns = 0.22 * u;
-				double fit = cellW * 0.92;
-				double nw = f.StringWidth(p[1]) * ns;
-
-				if(nw > fit && nw > 0) ns *= fit / nw;
-
-				PText(f, p[1], midX, baseY - artH * 0.5, Font.CR_DARKGRAY,
-					  ns, true, LabelAlpha(cp));
-			}
-
-			PText(f, "X" .. Count(p[2].ToInt(), cp), midX, baseY + 8 * u,
-				  Font.CR_WHITE, 0.28 * u, true, LabelAlpha(cp));
-
-			shown++;
-		}
-
-		// A grid that runs past the fold has to SAY so. A cut grid is
-		// otherwise indistinguishable from the end of the list - the same
-		// mistake the OTHERS cell exists to avoid.
-		if(gridMaxScroll > 0)
-			DrawScrollBar(f, rx - barW, gridTop, visRows * cellH, u,
-						  firstCell, min(lastCell, cells), cells);
-	}
-
-	// The affordance: a track with a thumb, a caret at each end that has
-	// somewhere to go, the range in words, and the keys that move it.
-	//
-	// The thumb is the part that says "scrollable" without being read - its
-	// length is the fraction visible and its position is where you are. The
-	// carets say which directions are live. The text says how, because
-	// nothing else on this screen has ever taken input and a player has no
-	// reason to try.
-	private void DrawScrollBar(Font f, double bx, double by, double h,
-							   double u, int first, int last, int cells)
-	{
-		double w = max(3.0, 5 * u);
-		double cx = bx + 11 * u;
-
-		// Carets sit outside the track, so the track length still maps
-		// linearly to the scroll range.
-		double caret = 20 * u;
-		double trackY = by + caret + 4 * u;
-		double trackH = max(caret, h - (caret + 4 * u) * 2);
-
-		Screen.Dim(Color(150, 150, 160), 0.22,
-				   int(cx - w * 0.5), int(trackY), max(1, int(w)),
-				   max(1, int(trackH)));
-
-		// Thumb length is the visible fraction, floored so it stays grabbable
-		// to the eye on a very long list.
-		int span = last - first;
-		double frac = cells > 0 ? double(span) / cells : 1.0;
-		double thumbH = clamp(trackH * frac, 14 * u, trackH);
-
-		double t = gridMaxScroll > 0 ? double(gridScroll) / gridMaxScroll : 0.0;
-		double thumbY = trackY + (trackH - thumbH) * t;
-
-		Screen.Dim(Color(230, 230, 240), 0.85,
-				   int(cx - w * 0.5), int(thumbY), max(1, int(w)),
-				   max(1, int(thumbH)));
-
-		Caret(cx, by + caret * 0.5, caret, "Graphics/cshicon/csh_caretup.png",
-			  gridScroll > 0);
-		Caret(cx, by + h - caret * 0.5, caret,
-			  "Graphics/cshicon/csh_caretdn.png", gridScroll < gridMaxScroll);
-
-		// Where you are, and how to move. Under the bar rather than beside it
-		// - there is no room beside it, and this is the one place on the page
-		// a player has to be told something rather than shown it.
-		String range = String.Format("%d-%d OF %d", first + 1, last, cells);
-
-		PText(f, range, cx - f.StringWidth(range) * 0.22 * u * 0.5,
-			  by + h + 2 * u, Font.CR_GRAY, 0.22 * u, false);
-
-		String keys = "WHEEL OR ARROWS";
-
-		PText(f, keys, cx - f.StringWidth(keys) * 0.20 * u,
-			  by + h + 2 * u + f.GetHeight() * 0.22 * u + 3 * u,
-			  Font.CR_DARKGRAY, 0.20 * u, false);
-	}
-
-	// The selected cell. Four edges rather than a filled panel, because the
-	// cell is a sprite on a dark page and a fill behind it would either hide
-	// the sprite or read as a second background.
-	//
-	// Screen.Dim takes rectangles only, so the box is four of them. It pulses
-	// so it reads as a cursor rather than as a property of that monster.
-	private void CursorBox(double x, double y, double w, double h, double u,
-						   double alpha)
-	{
-		if(alpha <= 0.01 || w <= 0 || h <= 0) return;
-
-		double t = 0.72 + 0.28 * sin(pageTic * 9.0);
-		double a = clamp(alpha, 0.0, 1.0) * t;
-
-		int th = max(2, int(3 * u));
-		Color c = Color(255, 54, 54);
-
-		int ix = int(x), iy = int(y), iw = max(1, int(w)), ih = max(1, int(h));
-
-		Screen.Dim(c, a, ix, iy, iw, th);					// top
-		Screen.Dim(c, a, ix, iy + ih - th, iw, th);			// bottom
-		Screen.Dim(c, a, ix, iy, th, ih);					// left
-		Screen.Dim(c, a, ix + iw - th, iy, th, ih);			// right
-	}
-
-	private static void Caret(double cx, double cy, double size, String tex,
-							  bool live)
-	{
-		TextureID t = TexMan.CheckForTexture(tex, TexMan.Type_Any);
-		if(!t.IsValid()) return;
-
-		Screen.DrawTexture(t, false, cx, cy,
-						   DTA_DestWidth, int(size),
-						   DTA_DestHeight, int(size),
-						   DTA_CenterOffset, 1,
-						   DTA_KeepRatio, true,
-						   DTA_Alpha, live ? 1.0 : 0.22);
-	}
-
-	// What the results page does with input.
-	//
-	// The base class turns EVERY Type_KeyDown into "advance the intermission"
-	// (statscreen.zs:798-805), and ScreenJobResponder feeds it everything
-	// (screenjob.cpp:200-230) - including both mouse wheel directions and
-	// every mouse button, which arrive as KeyDown and not as Type_Mouse. That
-	// is why the card was being dismissed by a nudge of the mouse, and why it
-	// could not be navigated: the keys meant to move it closed it instead.
-	//
-	// So the page claims input rather than filtering it. While it is open,
-	// ONLY the keys below dismiss it, and only after the grace period.
-	// Everything else is swallowed. The console and screenshot bindings are
-	// unaffected - ScreenJobResponder handles those before this is reached
-	// (screenjob.cpp:202-215).
-	override bool OnEvent(InputEvent evt)
-	{
-		if(cshPage != PAGE_OPEN) return super.OnEvent(evt);
-		if(evt.type != InputEvent.Type_KeyDown) return super.OnEvent(evt);
-
-		int dx = 0, dy = 0;
-		int jump = 0;			// -1 to the first cell, 1 to the last
-
-		switch(evt.KeyScan)
-		{
-			case InputEvent.Key_LeftArrow:  dx = -1; break;
-			case InputEvent.Key_RightArrow: dx =  1; break;
-
-			case InputEvent.Key_UpArrow:    dy = -1; break;
-			case InputEvent.Key_DownArrow:  dy =  1; break;
-
-			case InputEvent.Key_PgUp:       dy = -max(1, gridVisRows); break;
-			case InputEvent.Key_PgDn:       dy =  max(1, gridVisRows); break;
-
-			case InputEvent.Key_Home:       jump = -1; break;
-			case InputEvent.Key_End:        jump =  1; break;
-
-			// The wheel moves the VIEW, not the cursor - that is what a wheel
-			// does everywhere else, and it keeps working before the player
-			// has touched the keyboard at all.
-			case InputEvent.Key_MWheelUp:   return ScrollView(-1);
-			case InputEvent.Key_MWheelDown: return ScrollView(1);
-
-			// The only ways out.
-			case InputEvent.Key_Enter:
-			case InputEvent.Key_Space:
-			case InputEvent.Key_Escape:
-			case InputEvent.Key_Mouse1:
-			case InputEvent.Key_Mouse2:
-			case InputEvent.Key_Pad_A:
-			case InputEvent.Key_Pad_Start:
-				if(!CanDismiss()) return true;
-				return super.OnEvent(evt);
-		}
-
-		if(dx == 0 && dy == 0 && jump == 0)
-			return true;		// swallowed: not a dismissal, not a move
-
-		if(!pageFull || gridCells <= 0) return true;
-
-		int was = gridCursor;
-
-		if(jump != 0) gridCursor = jump < 0 ? 0 : gridCells - 1;
-		else if(dx != 0) gridCursor += dx;
-		else gridCursor += dy * max(1, gridCols);
-
-		gridCursor = clamp(gridCursor, 0, gridCells - 1);
-
-		// Shown from the first move, never before - see the field comment.
-		gridCursorShown = true;
-
-		if(gridCursor != was) PlaySound("intermission/tick");
-
-		return true;
-	}
-
-	// Move the view without moving the cursor, and drag the cursor along only
-	// if it would otherwise leave the screen - so the wheel never silently
-	// changes what is selected while it is still in sight.
-	private bool ScrollView(int step)
-	{
-		if(!pageFull || gridMaxScroll <= 0) return true;
-
-		int was = gridScroll;
-		gridScroll = clamp(gridScroll + step, 0, gridMaxScroll);
-
-		if(gridScroll == was) return true;
-
-		if(gridCursorShown && gridCols > 0)
-		{
-			int row = gridCursor / gridCols;
-
-			if(row < gridScroll)
-				gridCursor = gridScroll * gridCols + (gridCursor % gridCols);
-			else if(row >= gridScroll + gridVisRows)
-				gridCursor = (gridScroll + gridVisRows - 1) * gridCols
-						   + (gridCursor % gridCols);
-
-			gridCursor = clamp(gridCursor, 0, max(0, gridCells - 1));
-		}
-
-		PlaySound("intermission/tick");
-		return true;
-	}
-
-	// ------------------------------------------------------ damage sources
-	// What actually killed things this map, as bars.
-	//
-	// Horizontal bars because these are counts of one thing across several
-	// categories and their ORDER is the point - the longest bar is the answer,
-	// and the shape of the tail says whether you used one weapon or six. The
-	// DEADLIEST row in the figures says the first of those in a single line;
-	// this says the part a single line cannot.
-	//
-	// Returns the y it finished at, so the caller can carry on below it.
-	private double DrawSources(Font f, double lx, double rx, double y, double u)
-	{
-		if(csh_last_sources.Length() == 0) return y;
-
-		Array<String> rows;
-		csh_last_sources.Split(rows, "|");
-		if(rows.Size() == 0) return y;
-
-		// Scaled against the biggest bar, not against the total: the question
-		// is how the sources compare with each other, and against a total every
-		// bar on a map killed mostly one way would be a stub.
-		int top = 0;
-		for(int i = 0; i < rows.Size(); i++)
-		{
-			Array<String> kv;
-			rows[i].Split(kv, ";");
-			if(kv.Size() == 2) top = max(top, kv[1].ToInt());
-		}
-		if(top <= 0) return y;
-
-		double scl = 0.26 * u;
-		double lh = f.GetHeight() * scl + 9 * u;
-
-		// Never into the footer, which holds the zone and element strips.
-		double limit = Screen.GetHeight() - 200 * u;
-		if(y + lh * 2 > limit) return y;
-
-		double hp = Reveal(ROW_STEP);
-		PText(f, "DAMAGE SOURCES", lx, y, Font.CR_GRAY, 0.28 * u, false,
-				  LabelAlpha(hp));
-		y += f.GetHeight() * 0.28 * u + 12 * u;
-
-		double nameW = 150 * u;
-		double numW  = 60 * u;
-		double barMax = max(40 * u, (rx - lx) - nameW - numW);
-
-		for(int i = 0; i < rows.Size(); i++)
-		{
-			if(rows[i].Length() == 0) continue;
-			if(y + lh > limit) break;
-
-			Array<String> kv;
-			rows[i].Split(kv, ";");
-			if(kv.Size() != 2) continue;
-
-			int n = kv[1].ToInt();
-			if(n <= 0) continue;
-
-			double p = Reveal(CELL_STEP);
-			double a = LabelAlpha(p);
-
-			PText(f, kv[0], lx, y, Font.CR_WHITE, scl, false, a);
-
-			// The bar fills as the number counts, so the two arrive together
-			// rather than the chart appearing finished beside a rolling figure.
-			double w = barMax * (double(n) / top) * clamp(p, 0.0, 1.0);
-			double bh = max(2.0, f.GetHeight() * scl * 0.46);
-			double by = y + f.GetHeight() * scl * 0.28;
-
-			if(w >= 1.0 && a > 0.01)
-				Screen.Dim(Color(150, 195, 255), 0.6 * a, int(lx + nameW),
-						   int(by), max(1, int(w)), max(1, int(bh)));
-
-			PText(f, Count(n, p), lx + nameW + barMax + 10 * u, y, Font.CR_GOLD,
-					  scl, false, a);
-
-			y += lh;
-		}
-
-		return y;
-	}
-
-	// --------------------------------------------------------- hit zones
-	// Project Brutality's own verdict on where each shot landed, as a labelled
-	// strip.
-	//
-	// Four categories and no more, so a chart would weigh more than the data.
-	// There is deliberately no TORSO entry: PB only renames the damage type
-	// when a hit lands on the head or a limb, so a body shot is
-	// indistinguishable from any other hit and a bar for it would be invented.
-	private void DrawZones(Font f, double lx, double y, double u)
-	{
-		if(csh_last_zones.Length() == 0) return;
-
-		Array<String> zs;
-		csh_last_zones.Split(zs, "|");
-		if(zs.Size() == 0) return;
-
-		double hp = Reveal(ROW_STEP);
-		PText(f, "HIT ZONES", lx, y, Font.CR_GRAY, 0.24 * u, false,
-				  LabelAlpha(hp));
-
-		double scl = 0.28 * u;
-		double ty = y + f.GetHeight() * 0.24 * u + 6 * u;
-		double x = lx;
-
-		for(int i = 0; i < zs.Size(); i++)
-		{
-			if(zs[i].Length() == 0) continue;
-
-			Array<String> kv;
-			zs[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-
-			// Resolved through CSH_Zones rather than a second table of names
-			// here, so the strip cannot drift from what the play side counted.
-			int z = ZoneIndex(kv[0]);
-			if(z < 0) continue;
-
-			double p = Reveal(CELL_STEP);
-
-			String lab = kv[0] .. " " .. Count(kv[1].ToInt(), p);
-			PText(f, lab, x, ty, CSH_Zones.GetColor(z), scl, false, LabelAlpha(p));
-
-			x += f.StringWidth(lab) * scl + 34 * u;
-		}
-	}
-
-	private static int ZoneIndex(String label)
-	{
-		for(int z = 0; z < CSH_ZONE_COUNT; z++)
-		{
-			if(CSH_Zones.GetName(z) == label) return z;
-		}
-
-		return -1;
-	}
-
-	// The elemental damage as a strip of the same icons that floated over the
-	// monsters, rather than a second list of words.
-	private void DrawElements(Font f, double lx, double y, double u)
-	{
-		if(csh_last_elements.Length() == 0) return;
-
-		Array<String> els;
-		csh_last_elements.Split(els, "|");
-
-		double x = lx;
-		double icon = 44 * u;
-
-		for(int i = 0; i < els.Size(); i++)
-		{
-			if(els[i].Length() == 0) continue;
-
-			Array<String> kv;
-			els[i].Split(kv, "=");
-			if(kv.Size() != 2) continue;
-
-			// Resolved through CSH_Elements rather than a second table of
-			// names here, so the strip cannot drift from the pips.
-			int e = ElemIndex(kv[0]);
-			if(e < 0) continue;
-
-			TextureID tex = TexMan.CheckForTexture(CSH_Elements.GetIcon(e, false),
-												   TexMan.Type_Any);
-
-			double ep = Reveal(CELL_STEP);
-
-			if(tex.IsValid())
-				Screen.DrawTexture(tex, false, x, y,
-								   DTA_DestWidth, int(icon),
-								   DTA_DestHeight, int(icon),
-								   DTA_KeepRatio, true,
-								   DTA_Alpha, LabelAlpha(ep));
-
-			PText(f, Count(kv[1].ToInt(), ep), x + icon + 8 * u,
-				  y + icon * 0.28, Font.CR_WHITE, 0.28 * u, false,
-				  LabelAlpha(ep));
-
-			x += icon + 20 * u + f.StringWidth(kv[1]) * 0.28 * u + 40 * u;
-		}
-	}
-
-	private static int ElemIndex(String label)
-	{
-		for(int e = 0; e < CSH_EL_COUNT; e++)
-		{
-			if(CSH_Elements.DamageLabel(e) == label) return e;
-		}
-
-		return -1;
-	}
-
-	// "SET 1A2B - 32 MAPS", or empty without map_titles.
-	//
-	// Via FindCVar, not a global. A global for another mod's cvar resolves at
-	// compile time and would stop this mod loading without map_titles.
-	private static String MapsetContext()
-	{
-		let key = CVar.FindCVar('maptitles_setkey');
-		let count = CVar.FindCVar('maptitles_mapcount');
-
-		if(!key || !count) return "";
-		if(key.GetInt() == 0 || count.GetInt() <= 0) return "";
-
-		return String.Format("SET %04X - %d MAPS", key.GetInt(), count.GetInt());
+		S_StartSound(snd, CHAN_VOICE, CHANF_MAYBE_LOCAL | CHANF_UI, 1,
+					 ATTN_NONE);
 	}
 }

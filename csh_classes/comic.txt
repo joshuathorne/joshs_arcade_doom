@@ -1,0 +1,392 @@
+// ============================================================================
+//  The comic card - a 1966 fight-card word behind a punched monster
+// ============================================================================
+//
+// A fist landing puts one big onomatopoeia in the world BEHIND the monster it
+// hit, so the monster stands in front of the word and the word shows above and
+// to the sides of it. Art and word table from tools/make_comic.py.
+//
+// WHY THIS IS A WORLD SPRITE AND NOT A HUD DRAW.
+//
+// Behind is a hard requirement, and a HUD draw cannot be behind anything: the
+// 2D layer is composited over the finished scene, so a monster can only ever
+// be UNDER a screen-space graphic. The first build of this was a HUD draw with
+// a ray burst whose core was punched transparent, which let the monster show
+// through a hole - and a hole is not the same as being in front.
+//
+// The cost of being in the world is that the world clips you: a word placed
+// behind a monster standing against a wall is inside that wall, and the
+// renderer slices it. Keeping csh_comic_depth small helps and is not enough -
+// the quad is wide, so in a corridor the ENDS go into the side walls while the
+// middle is fine.
+//
+// So the word is measured into the space that is actually there before it is
+// spawned - how far back, how wide, how much headroom - and shrinks to fit.
+// The width is measured as a DISC, because a billboard turns with the viewer
+// and its ends sweep; see "fit to space" below. Shrinking is the right
+// failure: a smaller word that is whole reads, a full-size one with its middle
+// eaten does not.
+//
+// The word is PINNED to the monster, not to the spot the punch happened: a
+// punch throws its target, so a card left behind at the impact point gets
+// sailed out through. See CSH_ComicWord.Tick.
+//
+// VisualThinker rather than an Actor: it takes a raw TextureID, so the word is
+// addressed as "Graphics/comic/<x>.png" and never becomes a sprite lump with
+// an 8-character name to collide (48 files in this mod already shorten to a
+// name something else shortens to). It is also a bare Thinker - no blockmap,
+// no state machine, no inventory - for something that does nothing but hang in
+// the air and fade.
+
+class CSH_ComicWord : VisualThinker
+{
+	int		life, maxLife;
+	double	baseScale;
+
+	// What the word is pinned to, and how it sits relative to it.
+	//
+	// A punch THROWS the monster - PB's fists apply thrust - so a word left at
+	// the position the punch happened gets left behind, and the monster sails
+	// out through it. Following keeps the card on its subject.
+	//
+	// The offset is kept as a distance and a height rather than as a world
+	// vector, with the DIRECTION recomputed from the viewer each tic. That is
+	// what keeps it behind the monster rather than merely near it: a rigid
+	// world offset would swing out to the monster's side, and then in front of
+	// it, as the player circles. Recomputed, it holds the same screen position
+	// relative to the monster no matter where the player moves.
+	Actor	victim;
+	Actor	viewer;
+	double	back;
+	double	zoff;
+
+	// Tics of the pop-in. The word arrives past full size and snaps back; the
+	// hold is what is left, and the last quarter fades.
+	const POP = 4;
+
+	override void Tick()
+	{
+		// Follow by VELOCITY, never by writing Pos.
+		//
+		// Super.Tick does `Prev = Pos; Pos += Vel` (p_effect.cpp:1127-1133),
+		// so a direct write to Pos leaves Prev equal to the NEW position and
+		// the word stops interpolating - it would step once per tic instead of
+		// gliding, which at 35 tics against a free framerate is a visible
+		// stutter. Handing it a velocity lets the engine's own interpolation
+		// and portal handling do the work.
+		Vel = (0, 0, 0);
+
+		if(victim && viewer)
+		{
+			// Re-measured each tic, because the monster this is pinned to is
+			// being knocked backwards into whatever is behind it. One trace -
+			// the lateral fit stays as it was measured at spawn, since
+			// resizing the word mid-flight would read as pulsing.
+			double ang = viewer.AngleTo(victim);
+			double d = back;
+
+			FLineTraceData hit;
+			if(victim.LineTrace(ang, back + 8.0, 0, TRF_THRUACTORS, zoff,
+								data: hit))
+				d = clamp(hit.Distance - 4.0, 4.0, back);
+
+			vector3 want = victim.Vec3Angle(d, ang, zoff);
+
+			Vel = (want.x - Pos.x, want.y - Pos.y, want.z - Pos.z);
+		}
+
+		Super.Tick();
+
+		if(--life <= 0)
+		{
+			Destroy();
+			return;
+		}
+
+		double t = 1.0 - (life / double(maxLife));
+
+		double s;
+		if(t < 0.10)      s = 0.35 + (0.95 * (t / 0.10));
+		else if(t < 0.22) s = 1.30 - (0.30 * ((t - 0.10) / 0.12));
+		else              s = 1.0;
+
+		Alpha = (t > 0.75) ? (1.0 - (t - 0.75) / 0.25) : 1.0;
+
+		// Swells slightly as it goes, so it reads as leaving rather than as
+		// being switched off.
+		if(t > 0.75) s *= 1.0 + ((t - 0.75) / 0.25) * 0.15;
+
+		Scale = (baseScale * s, baseScale * s);
+	}
+}
+
+class CSH_Comic
+{
+	// Was this a BERSERK fist rather than an ordinary one?
+	//
+	// Off the inflictor's class name, like every other punch question here -
+	// the damage type cannot answer it, because `ExtremePunches` is carried by
+	// four kick classes as well (see CSH_ScoreHandler.PunchByName).
+	//
+	// PB_Fists throws MeleeStrike1 when the player has no PB_PowerStrength and
+	// MeleeStrike2Smash or MeleeStrikeSuperHook when it does - the berserk
+	// branch of every punch state (MELEE.dec:403-405 and the same `if` in each
+	// of the other seven). The GloryKills charged fist counts as heavy for the
+	// same reason: it is the wind-up punch, not the jab.
+	//
+	// Anything unrecognised is light, including a null inflictor - the test
+	// netevent has no projectile behind it.
+	clearscope static bool HeavyPunch(Actor inflictor)
+	{
+		if(!inflictor) return false;
+
+		switch(inflictor.GetClassName())
+		{
+			case 'MeleeStrike1Smash':
+			case 'MeleeStrike2Smash':
+			case 'MeleeStrikeSuperHook':
+			case 'BloodPunchPuff':
+			case 'BPImpactPuff':
+				return true;
+		}
+		return false;
+	}
+
+	// Put a word behind `victim`, as seen by `source`.
+	//
+	// Void, deliberately. An earlier shape returned whether a word went up so
+	// the caller could fall back to the ordinary popup, and that was wrong:
+	// the guard below is LONGER than the burst window that collapses a shot's
+	// pellets, so a second punch inside it would have been refused a word and
+	// handed a PUNCH! text popup instead - the feature failing open into the
+	// exact clutter it exists to prevent. The punch is announced by the word
+	// or not at all.
+	play static void Card(Actor source, Actor victim, Actor inflictor)
+	{
+		if(!source || !victim || !source.player) return;
+
+		// One word per punch, not one per projectile. PB_Fists throws a jab as
+		// a single MeleeStrike1 but a hook as three and an uppercut as four
+		// (MELEE.dec, the LeftHook / LeftUpperCut branches), all into the same
+		// monster in the same tic.
+		if(victim.CountInv("csh_ComicGuard"))
+		{
+			if(csh_debug_comic)
+				Console.Printf("\cdcsh comic\c-: %-22s on %-22s \cgguarded\c-",
+							   inflictor ? inflictor.GetClassName() : 'none',
+							   victim.GetClassName());
+			return;
+		}
+
+		victim.GiveInventory("csh_ComicGuard", 1);
+
+		let guard = csh_Delayer(victim.FindInventory("csh_ComicGuard"));
+		if(guard) guard.age = max(1, csh_comic_guard);
+
+		// A phrase first, if one is running or one starts here - a sustained
+		// beating spelling something out beats three unrelated noises. The
+		// sequence state is per PLAYER and lives on CSH_ScoreHandler with the
+		// rest of the per-player state; only the picking is here.
+		//
+		// random[] with its own named stream throughout, so choosing a word
+		// never perturbs the sequence the simulation draws from.
+		String art = "";
+
+		let sc = CSH_ScoreHandler(EventHandler.Find("CSH_ScoreHandler"));
+		if(sc) art = sc.NextPhraseArt(source.PlayerNumber());
+
+		bool phrase = art.Length() > 0;
+
+		if(!phrase)
+			art = CSH_ComicWords.Art(random[CSHComic](0, CSH_ComicWords.COUNT - 1));
+
+		if(art.Length() == 0) return;
+
+		TextureID tex = TexMan.CheckForTexture(art, TexMan.Type_Any);
+		if(!tex.IsValid()) return;
+
+		vector2 tsz = TexMan.GetScaledSize(tex);
+		if(tsz.x < 1) return;
+
+		// Behind, along the line the player is looking down - not behind in
+		// the monster's own facing, which has nothing to do with where the
+		// camera is. A monster turning on the spot would otherwise swing the
+		// word out from behind it.
+		double ang = source.AngleTo(victim);
+		double zoff = victim.height * clamp(csh_comic_rise, 0.0, 2.0);
+
+		// Sized off the victim, so a word behind an Archvile is not the word
+		// behind a zombie. Scale is a straight multiplier on the texture's own
+		// size in map units (hw_sprites.cpp:1683 scales the sprite rect by
+		// it), so this divides out the canvas to land on a real width.
+		double want = victim.height * clamp(csh_comic_size, 0.25, 8.0);
+
+		// ------------------------------------------------------- fit to space
+		//
+		// A world sprite is depth-tested against the level, so a word that
+		// does not fit the room gets sliced by it. Rather than accept that,
+		// the word is measured into the space that is actually there: three
+		// traces, once per word, which is nothing next to the throttle above.
+		//
+		// Shrinking is the right failure. A smaller word that is whole reads;
+		// a full-size one with its middle eaten by a wall does not.
+		double back = max(1.0, csh_comic_depth);
+
+		FLineTraceData hit;
+
+		// How far back there is room for. TRF_THRUACTORS so the monster
+		// standing in the way - or anything else in the fight - is not
+		// mistaken for the wall behind it.
+		if(victim.LineTrace(ang, back + 8.0, 0, TRF_THRUACTORS, zoff, data: hit))
+			back = clamp(hit.Distance - 4.0, 4.0, back);
+
+		vector3 at = victim.Vec3Angle(back, ang, zoff);
+
+		// How wide there is room for.
+		//
+		// Measured as a DISC around the anchor, not as a left/right pair.
+		// The word is a camera-facing billboard: it is pinned in the world but
+		// swings to face the viewer, so during the second it is alive the
+		// player turns and its ends sweep through whatever is around it. Two
+		// traces along the current view-perpendicular describe only the
+		// instant it spawned, and the first build of this fit perfectly at
+		// spawn and then slid into a wall as the player strafed.
+		//
+		// Eight directions at 45 degrees, take the narrowest. That is the
+		// radius of free space the word can rotate inside without ever
+		// entering geometry.
+		double half = want * 0.5;
+		double room = half;
+
+		// TRF_ABSOFFSET, and the offsets are the WORLD delta from the monster
+		// to the word. Without that flag offsetforward/offsetside are measured
+		// along the TRACE angle (p_map.cpp:5095), not the actor's - so passing
+		// `back` there would have started each trace displaced sideways and
+		// measured the wrong room entirely.
+		double dx = at.x - victim.pos.x;
+		double dy = at.y - victim.pos.y;
+
+		for(int i = 0; i < 8; i++)
+		{
+			if(victim.LineTrace(i * 45.0, half + 4.0, 0,
+								TRF_THRUACTORS | TRF_ABSOFFSET,
+								zoff, dx, dy, hit))
+				room = min(room, max(8.0, hit.Distance - 4.0));
+		}
+
+		// Floored, not followed all the way down. Below the floor the ends are
+		// allowed to enter the wall, which is the least damaging place to lose
+		// a word - the middle, the part you read, is still over open space.
+		// Without a floor, ordinary MAP01 geometry measured a Mancubus word
+		// down to 40% of size, and a word that small is its own kind of broken.
+		double floorW = want * clamp(csh_comic_minsize, 0.2, 1.0);
+
+		if(room * 2.0 < want) want = max(floorW, room * 2.0);
+
+		double scl = want / tsz.x;
+
+		// And how much headroom there is - slide the word out of the ceiling
+		// rather than shrinking it again.
+		//
+		// Measured on the LETTERING, not the canvas. tools/make_comic.py
+		// renders into a 200px square and centres a band at most 96px tall in
+		// it, so the ink reaches at most 0.24 of the canvas either side of
+		// centre and the rest is transparent. Using the full canvas half-height
+		// here made this inert: it asked for 141 units of headroom for a
+		// Mancubus word whose ink is 34, so in any room under 141 tall the
+		// guard below failed and nothing moved.
+		// A plain local, not a const: ZScript does not accept `const` inside a
+		// function body, and says so with "Unexpected 'const'".
+		double inkFrac = 0.25;
+
+		let sec = Level.PointInSector(at.xy);
+		if(sec)
+		{
+			double inkHalf = (tsz.y * scl) * inkFrac;
+			double ceil = sec.ceilingplane.ZatPoint(at.xy) - 2.0;
+			double flr  = sec.floorplane.ZatPoint(at.xy) + 2.0;
+
+			if(ceil - flr > inkHalf * 2.0)
+				at.z = clamp(at.z, flr + inkHalf, ceil - inkHalf);
+		}
+
+		let w = CSH_ComicWord(VisualThinker.Spawn("CSH_ComicWord", tex, at,
+												  (0, 0, 0), 1.0,
+												  SPF_ROLL | SPF_FULLBRIGHT,
+												  frandom[CSHComic](-11.0, 11.0),
+												  (scl, scl)));
+		if(!w) return;
+
+		// The sting, raised with the word rather than from AnnounceSound.
+		//
+		// ATTN_NONE, so it is flat and full volume wherever the punch landed.
+		// It is a title card, not a thing in the room, and every other reason
+		// it might be quiet - 3D falloff, the listener being fractionally off
+		// the pawn - goes away with the attenuation.
+		//
+		// Its own channel, so the general shot stings on 102 cannot cut it and
+		// it cannot cut them. No CHANF_OVERLAP: a second punch restarting the
+		// stab reads as rhythm, where three of them layered reads as mush.
+		//
+		// Its own volume on top of csh_sting_vol, because this one competes
+		// with PB's punch audio and a sound pack, which no other sting does.
+		// Never the same stab twice running - see CSH_ScoreHandler.NextSting -
+		// and the WEIGHT comes from what you threw rather than from chance.
+		int weight = HeavyPunch(inflictor) ? 1 : 0;
+
+		Sound sting = sc ? sc.NextSting(source.PlayerNumber(), weight)
+						 : CSH_ComicStings.At(weight, 0);
+
+		if(sting != "")
+		{
+			// Pitch jitter, so even the same file twice does not land
+			// identically. A_StartSound's pitch is a straight multiplier when
+			// it is above zero (s_sound.cpp:570), and a brass stab takes a few
+			// percent without sounding like a tape effect - much more and it
+			// stops being the same instrument.
+			double jit = clamp(csh_comic_pitch, 0.0, 0.3);
+			double pitch = 1.0 + frandom[CSHComic](-jit, jit);
+
+			// A heavy punch sits slightly lower on top of that, which is the
+			// same trick as the low layer in the file: weight reads as pitch.
+			if(weight == 1) pitch *= 0.94;
+
+			source.A_StartSound(sting, 114, 0,
+								csh_sting_vol * clamp(csh_comic_vol, 0.0, 2.0),
+								ATTN_NONE, pitch);
+		}
+
+		w.baseScale = scl;
+		w.maxLife = max(6, csh_comic_time);
+		w.life = w.maxLife;
+
+		// Pinned, so the monster cannot be knocked out through its own card.
+		w.victim = victim;
+		w.viewer = source;
+		w.back = back;
+		w.zoff = zoff;
+
+		// Fullbright via the flag above AND the light level, because the flag
+		// is the particle path's and LightLevel is what AdjustVisualThinker
+		// reads. A word that dims with the room is unreadable in exactly the
+		// corridors this mod is played in.
+		w.LightLevel = 255;
+
+		if(csh_debug_comic)
+			Console.Printf("\cdcsh comic\c-: %-20s on %-20s h=%.0f d=%.0f  "
+						   "back %.0f/%.0f  width %.0f/%.0f%s  %s",
+						   inflictor ? inflictor.GetClassName() : 'none',
+						   victim.GetClassName(), victim.height,
+						   source.Distance3D(victim),
+						   back, max(1.0, csh_comic_depth),
+						   want, victim.height * clamp(csh_comic_size, 0.25, 8.0),
+						   (want < victim.height * clamp(csh_comic_size, 0.25, 8.0) - 0.5)
+						   ? " \cgfit\c-" : "",
+						   phrase ? ("\cf" .. art .. "\c-") : art);
+
+		if(csh_debug_comic)
+			Console.Printf("\cdcsh comic\c-:   sting %s (%s) vol %.2f",
+						   sting, weight == 1 ? "heavy" : "light",
+						   csh_sting_vol * clamp(csh_comic_vol, 0.0, 2.0));
+	}
+}
