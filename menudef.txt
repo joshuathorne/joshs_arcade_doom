@@ -226,10 +226,6 @@ OptionMenu "csh_ScoreHUD"
 	option "$CSH_HUD_CORNER",				"csh_score_hudpos",			"cshHudPos",	"csh_score_hud"
 	option "$CSH_BACKGROUND_PANEL",			"csh_score_hudpanel",		"OnOff",		"csh_score_hud"
 	Slider "$CSH_HUD_SCALE",					"csh_score_hudscale",	0.4, 2.0, 0.05, 2,	"csh_score_hud"
-	StaticText " "
-
-	option "$CSH_NAME_THE_INCOMING_ATTACK",	"csh_telegraph",			"OnOff",		"csh_score_hud"
-	StaticText "$CSH_NEEDS_THE_COUNTER_SYSTEM_WARNS", "gold"
 	}
 
 // ------------------------------------------------------- results & records

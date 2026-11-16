@@ -10,7 +10,7 @@
 // can read straight out of the ini. The record table already works that way.
 //
 // It checks what fails silently because it depends on another mod or on the
-// engine: whether a counter window can open on this map's monsters, whether
+// engine: whether a cancel window can open on this map's monsters, whether
 // headshots are allowed on them, whether the glory-kill classes are loaded,
 // and what each grade costs here.
 //
@@ -383,7 +383,7 @@ class CSH_Diagnostics
 	//
 	// Bucket 2 is the trouble. SetState eats a zero-tic frame inside one call
 	// (p_mobj.cpp:616), so polling curState never sees it. Counting these is
-	// why Counter_Controller watches two signals instead of one.
+	// why Cancel_Controller watches two signals instead of one.
 	private clearscope static int WindowBucket(Actor mo)
 	{
 		State ms = mo.MissileState;

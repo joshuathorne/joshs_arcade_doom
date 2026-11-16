@@ -111,7 +111,7 @@ class csh_Brain : inventory
 	override void AttachToOwner(Actor other)
 	{
 		super.AttachToOwner(other);
-		lastCounterTic = -1;
+		lastCancelTic = -1;
 		finisherKind = CSH_FIN_NONE;
 		srcIndex = -1;
 		lastHurtTic = -1;
@@ -435,64 +435,64 @@ class csh_Brain : inventory
 			}
 		}
 
-		// ------------------------------------------------- critical / counter
-		// The counter system owns detection, the window, PERFECT and the stun.
+		// ------------------------------------------------- critical / cancel
+		// The cancel system owns detection, the window, PERFECT and the stun.
 		// This reads its published VERDICT and scores it. Nothing here decides
-		// what a counter IS, which is the entire point of the split - a copy of
+		// what a cancel IS, which is the entire point of the split - a copy of
 		// that decision living in two mods is a copy that drifts.
 		//
-		//   args[0]  0 not counterable, 1 counterable, 2 counterable + perfect
+		//   args[0]  0 not cancellable, 1 cancellable, 2 cancellable + perfect
 		//   args[1]  what the attack it cancelled would have cost
 		//
-		// The damage multiplier is gone from here entirely. The counter system
-		// applies its own; csh_counter_amp AUGMENTS that and defaults to 1.0, so
+		// The damage multiplier is gone from here entirely. The cancel system
+		// applies its own; csh_cancel_amp AUGMENTS that and defaults to 1.0, so
 		// an existing config's csh_critical_factor is not multiplied twice.
-		// Carried from the counter branch down to the callout: the attack the
-		// counter cancelled is only readable on the tic it landed, and the
+		// Carried from the cancel branch down to the callout: the attack the
+		// cancel cancelled is only readable on the tic it landed, and the
 		// callout is raised at the end of this function.
-		String counterMove = "";
+		String cancelMove = "";
 
 		// What the cancelled attack was going to cost, carried the same way.
-		int counterDenied = 0;
+		int cancelDenied = 0;
 
 		// And how the player earned it, carried for the same reason: both are
 		// only readable on the tic the cancel landed.
-		String counterRoute = "";
+		String cancelRoute = "";
 
 		int verdict, denied;
-		[verdict, denied] = CounterVerdict(monster);
+		[verdict, denied] = CancelVerdict(monster);
 
-		// One counter per tic. A shotgun lands several hitscans in the same tic
+		// One cancel per tic. A shotgun lands several hitscans in the same tic
 		// and the verdict does not change until the owner's next DoEffect, so
-		// without this every pellet scores the same counter. The old code got
+		// without this every pellet scores the same cancel. The old code got
 		// this for free from isStunned flipping inside the hit - that state now
-		// belongs to the counter system and is not ours to read.
-		if(verdict > 0 && lastCounterTic != level.maptime)
+		// belongs to the cancel system and is not ours to read.
+		if(verdict > 0 && lastCancelTic != level.maptime)
 		{
-			lastCounterTic = level.maptime;
+			lastCancelTic = level.maptime;
 
 			bool perfect = (verdict == 2);
 
 			// Read here, not at the callout: the name is stamped with this tic
-			// and the counter system has already moved on by then.
-			counterMove = CounterMoveName();
-			counterRoute = CancelRouteName();
-			counterDenied = denied;
+			// and the cancel system has already moved on by then.
+			cancelMove = CancelMoveName();
+			cancelRoute = CancelRouteName();
+			cancelDenied = denied;
 
 			shotFlags |= CSH_CRITICAL;
-			bonus += csh_counter_amp - 1.0;
+			bonus += csh_cancel_amp - 1.0;
 
 			if(perfect)
 			{
 				shotFlags |= CSH_PERFECT;
-				bonus += csh_counter_amp_perfect - 1.0;
+				bonus += csh_cancel_amp_perfect - 1.0;
 			}
 
 			// Here rather than at the callout: this is the branch that actually
 			// staggered the monster.
 			if(sc && pnum >= 0)
 			{
-				sc.RewardCounter(pnum, perfect);
+				sc.RewardCancel(pnum, perfect);
 				sc.NoteDenied(pnum, denied);
 			}
 
@@ -505,9 +505,9 @@ class csh_Brain : inventory
 
 			// Brackets on the monster itself. The callout is deliberately
 			// scattered away from the crosshair, so without this nothing on
-			// screen says which monster the counter landed on.
+			// screen says which monster the cancel landed on.
 			if(csh_mark_enabled)
-				CSH_Feedback.CounterMark(source, monster, perfect);
+				CSH_Feedback.CancelMark(source, monster, perfect);
 		}
 
 		// ------------------------------------------------------- stylish melee
@@ -954,13 +954,13 @@ class csh_Brain : inventory
 
 		int topState = CSH_ShotStates.Loudest(freshFlags);
 
-		// A counter is worth what it DENIED. Applied only when the counter is
-		// the loudest state: on a counter that also headshot the award is one
+		// A cancel is worth what it DENIED. Applied only when the cancel is
+		// the loudest state: on a cancel that also headshot the award is one
 		// pooled figure, and scaling it by the cancelled attack would weight
 		// the headshot too.
 		double shotMult = 1.0;
 		if(topState == CSH_CRITICAL || topState == CSH_PERFECT)
-			shotMult = DeniedWeight(counterDenied);
+			shotMult = DeniedWeight(cancelDenied);
 
 		// The conditions scale whatever the shot earned on its own merits.
 		// Read off the FULL set rather than freshFlags: an imager is up for
@@ -1004,12 +1004,12 @@ class csh_Brain : inventory
 		String label = "";
 		if(topState == CSH_CRITICAL || topState == CSH_PERFECT)
 		{
-			if(counterRoute.Length() > 0 && counterMove.Length() > 0)
-				label = counterRoute .. "  " .. counterMove;
-			else if(counterRoute.Length() > 0)
-				label = counterRoute;
+			if(cancelRoute.Length() > 0 && cancelMove.Length() > 0)
+				label = cancelRoute .. "  " .. cancelMove;
+			else if(cancelRoute.Length() > 0)
+				label = cancelRoute;
 			else
-				label = counterMove;
+				label = cancelMove;
 		}
 
 		// The loadout names the moment when nothing louder has claimed the
@@ -1049,12 +1049,12 @@ class csh_Brain : inventory
 							  points, label);
 	}
 
-	// How much a counter is worth for what it DENIED.
+	// How much a cancel is worth for what it DENIED.
 	//
-	// The counter system publishes what the cancelled attack was going to cost
+	// The cancel system publishes what the cancelled attack was going to cost
 	// (args[1]); until now that produced a results-screen line and nothing
 	// else. It is the only honest difficulty weight available: cancelling a
-	// Cyberdemon rocket and cancelling a zombie's pistol are the same counter
+	// Cyberdemon rocket and cancelling a zombie's pistol are the same cancel
 	// to every other measure this mod has.
 	//
 	// SQUARE ROOT, not linear, and the distribution is why. Measured over the
@@ -1063,9 +1063,9 @@ class csh_Brain : inventory
 	//
 	//     p50 30    p75 79    p90 206    p95 336    p99 1344    max 3485
 	//
-	// Linear against a p90 cap would put the MEDIAN counter at +7% and hand
+	// Linear against a p90 cap would put the MEDIAN cancel at +7% and hand
 	// almost all the variation to the top tenth. The root spreads it across
-	// the bulk: a median counter lands near +19% of the full weight, the cap
+	// the bulk: a median cancel lands near +19% of the full weight, the cap
 	// still pays the whole of it.
 	//
 	// Clamped, because this scales a score off another mod's number - the same
@@ -1073,34 +1073,34 @@ class csh_Brain : inventory
 	// attack", which must read as "no weight" rather than "no points".
 	clearscope static double DeniedWeight(int denied)
 	{
-		double w = max(0.0, csh_counter_denied_weight);
+		double w = max(0.0, csh_cancel_denied_weight);
 		if(w <= 0 || denied <= 0) return 1.0;
 
-		int cap = max(1, csh_counter_denied_cap);
+		int cap = max(1, csh_cancel_denied_cap);
 		double frac = sqrt(double(clamp(denied, 0, cap)) / cap);
 
 		return 1.0 + (w * frac);
 	}
 
-	// The name of the attack a counter just cancelled, or "" for none.
+	// The name of the attack a cancel just cancelled, or "" for none.
 	//
-	// Two cvars on the counter system's side, and BOTH are required: the name
+	// Two cvars on the cancel system's side, and BOTH are required: the name
 	// is only true for the tic it was stamped with. Without the tic test this
-	// labels a counter with whatever attack was countered last - which, with
-	// 16-19 monsters counterable at once, is usually a different monster's.
+	// labels a cancel with whatever attack was cancelled last - which, with
+	// 16-19 monsters cancellable at once, is usually a different monster's.
 	//
 	// Resolved with CVar.FindCVar, so it is simply null without that mod and
 	// costs no dependency. Not to be confused with csh_intent_move, which is
 	// published every tic and names the GLOBAL soonest attack - that one is a
 	// telegraph, not a verdict, and is read by the HUD instead.
-	clearscope static String CounterMoveName()
+	clearscope static String CancelMoveName()
 	{
-		if(!csh_counter_name) return "";
+		if(!csh_cancel_name) return "";
 
-		let ct = CVar.FindCVar('csh_counter_hitmove_tic');
+		let ct = CVar.FindCVar('csh_cancel_hitmove_tic');
 		if(!ct || ct.GetInt() != level.maptime) return "";
 
-		let cv = CVar.FindCVar('csh_counter_hitmove');
+		let cv = CVar.FindCVar('csh_cancel_hitmove');
 		if(!cv) return "";
 
 		return cv.GetString();
@@ -1111,13 +1111,13 @@ class csh_Brain : inventory
 	//
 	// The other half of the same answer the attack name gives, and the half
 	// that was missing: naming what you CANCELLED says nothing about what you
-	// DID, and the player's complaint was that a counter "just happens". Same
-	// stamped-tic contract as CounterMoveName, for the same reason - with
+	// DID, and the player's complaint was that a cancel "just happens". Same
+	// stamped-tic contract as CancelMoveName, for the same reason - with
 	// several monsters cancelable at once, an unstamped read labels this cancel
 	// with the last one.
 	clearscope static String CancelRouteName()
 	{
-		if(!csh_counter_name) return "";
+		if(!csh_cancel_name) return "";
 
 		let ct = CVar.FindCVar('csh_cancel_route_tic');
 		if(!ct || ct.GetInt() != level.maptime) return "";
@@ -1128,19 +1128,19 @@ class csh_Brain : inventory
 		return cv.GetString();
 	}
 
-	// The counter system's published verdict, and what the cancelled attack
+	// The cancel system's published verdict, and what the cancelled attack
 	// would have cost. (0, 0) when that mod is not loaded.
 	//
-	// Resolved by NAME, never by a cast. Naming Counter_Controller as a type
+	// Resolved by NAME, never by a cast. Naming Cancel_Controller as a type
 	// resolves it at COMPILE time and would refuse to load this mod without the
-	// counter system - the same trap FindInventory("LiteralName") sets. args[]
+	// cancel system - the same trap FindInventory("LiteralName") sets. args[]
 	// is a plain native int array on Actor, so the Inventory pointer
 	// FindInventory returns reaches it with no cast at all.
-	private int, int CounterVerdict(Actor monster)
+	private int, int CancelVerdict(Actor monster)
 	{
 		if(!monster) return 0, 0;
 
-		Name n = 'Counter_Controller';
+		Name n = 'Cancel_Controller';
 		let c = (class<Inventory>)(n);
 		if(!c) return 0, 0;
 
@@ -1150,10 +1150,10 @@ class csh_Brain : inventory
 		return inv.args[0], inv.args[1];
 	}
 
-	// Last tic a counter was scored on this monster. -1, not 0: maptime 0 is a
+	// Last tic a cancel was scored on this monster. -1, not 0: maptime 0 is a
 	// real tic, and a field that defaults to a meaningful value is this tree's
 	// standing bug.
-	int lastCounterTic;
+	int lastCancelTic;
 
 	// Diagnostic for the double-pass question above.
 	private int passTic, passCount;

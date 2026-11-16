@@ -60,6 +60,33 @@ class CSH_TallyArt
 		return n;
 	}
 
+	// A four-character sprite BASE to a real frame, or "".
+	//
+	// A base does not promise frame A: PB's ammo sprite switch hands back
+	// "FATB", whose only sprite in the archive is FATBD0, so "<base>A0"
+	// resolved to nothing. Tries the letters in order and takes the first
+	// that exists, which is also the first a Spawn state would show.
+	clearscope static String FrameOf(String base)
+	{
+		if(base.Length() == 0) return "";
+
+		// A local String, not a `static const` array: CLAUDE.md forbids
+		// reading one of those from a static function, and Mid() needs no
+		// array at all.
+		String letters = "ABCDEFGH";
+		int n = letters.Length();	// int, or the compare is signed/unsigned
+
+		for(int i = 0; i < n; i++)
+		{
+			String s = base .. letters.Mid(i, 1) .. "0";
+
+			if(TexMan.CheckForTexture(s, TexMan.Type_Any).IsValid())
+				return s;
+		}
+
+		return "";
+	}
+
 	// Walk a chain for the first frame that draws something. Bounded, because
 	// a chain loops by design.
 	//
@@ -156,7 +183,7 @@ class CSH_PlayerScore
 	int		scoped;
 	int		sighted;
 
-	// Damage this run's counters prevented, and the single biggest one.
+	// Damage this run's cancels prevented, and the single biggest one.
 	//
 	// Only the intent chain can produce this: PB decides an attack's damage
 	// inside action functions no consumer can read, so until the chain
@@ -520,7 +547,7 @@ class CSH_ScoreHandler : EventHandler
 	class<Inventory>	gkFlameReady;
 	class<Inventory>	gkIceReady;
 
-	// Counter payouts into other mods. Null without them, and every use is
+	// Cancel payouts into other mods. Null without them, and every use is
 	// guarded, so the payout quietly does not happen.
 	class<Inventory>	gkFlameCool;
 	class<Inventory>	gkIceCool;
@@ -559,7 +586,7 @@ class CSH_ScoreHandler : EventHandler
 	class<Actor>		btController;
 	bool				btRunning;
 
-	// Bullet Time X's own charge item, so a counter can fund the window it is
+	// Bullet Time X's own charge item, so a cancel can fund the window it is
 	// about to use instead of spending the player's bar.
 	class<Inventory>	btAdrenaline;
 
@@ -616,7 +643,7 @@ class CSH_ScoreHandler : EventHandler
 		gkFlameReady = FindOptionalInv('FlameBelchReady');
 		gkIceReady = FindOptionalInv('IceBombReady');
 
-		// Glory Kills meters its equipment with a plain Inventory counter that
+		// Glory Kills meters its equipment with a plain Inventory cancel that
 		// an ACS loop raises once a second until it reaches sv_Flamebelch_Cool,
 		// then grants the Ready token and plays its own sound
 		// (EquipmentLanucher.acs:36-57). One unit is one second, so handing a
@@ -624,7 +651,7 @@ class CSH_ScoreHandler : EventHandler
 		gkFlameCool = FindOptionalInv('CoolFlameBelch');
 		gkIceCool = FindOptionalInv('CoolIceBomb');
 
-		// The Crucible's charge, which is a plain Inventory counter with
+		// The Crucible's charge, which is a plain Inventory cancel with
 		// MaxAmount 3 that its world pickup grants one of (Crucible.txt:3,
 		// :26). So handing one over IS the reward, and GK's own cap stops it
 		// overflowing - no bookkeeping on this side.
@@ -1275,7 +1302,7 @@ class CSH_ScoreHandler : EventHandler
 
 	// How much of the map is dead, 0 to 1.
 	//
-	// The ENGINE's two counters, not this mod's. It used to be
+	// The ENGINE's two cancels, not this mod's. It used to be
 	// sc.kills / mapMonsters, and that could not reach 1.0 on this stack: a
 	// player who killed every monster on MAP01 was told CLEARED 55%, with
 	// nothing on the page to explain the missing 45%.
@@ -1897,7 +1924,7 @@ class CSH_ScoreHandler : EventHandler
 	// execution animation runs for seconds, far longer than the ~1.4s chain
 	// window, so without this every glory kill would break the combo you were
 	// building and the two systems would fight each other.
-	// Raise one technique's counter by its BIT rather than by its index, so a
+	// Raise one technique's cancel by its BIT rather than by its index, so a
 	// caller outside the tier loop never has to know what position the bit
 	// happens to occupy.
 	private static void TallyTier(CSH_PlayerScore sc, int bit)
@@ -1927,7 +1954,7 @@ class CSH_ScoreHandler : EventHandler
 
 		// CSH_GLORYKILL is never set into shotFlags - nothing ORs it in, and
 		// executions are priced here by csh_gk_score rather than by the tier
-		// table (hitlocation.txt:430-435). So the SKILLS counter for it has to
+		// table (hitlocation.txt:430-435). So the SKILLS cancel for it has to
 		// be raised on this path or that one technique would always read zero.
 		TallyTier(sc, CSH_GLORYKILL);
 
@@ -2008,7 +2035,7 @@ class CSH_ScoreHandler : EventHandler
 	// twenty, which scored nothing at all.
 	//
 	// `facts` is already counted by the caller - it is the only place that can
-	// see the shot's flags, the counter verdict and the victim together.
+	// see the shot's flags, the cancel verdict and the victim together.
 	//
 	// Enumerated rather than estimated (E:\tmp\elem_pair_sim.py, transcribed
 	// from ApplyElement): of the 25 ordered pairs, FOUR are named at the
@@ -2105,11 +2132,11 @@ class CSH_ScoreHandler : EventHandler
 		CSH_Feedback.PowerSpent(mo, t);
 	}
 
-	// A counter landed. Pay it out.
+	// A cancel landed. Pay it out.
 	//
 	// Called from csh_Brain.ModifyDamage at the moment the stagger is applied,
-	// so a counter refused by the anti-cheese guard pays nothing.
-	// Damage a counter prevented, from the intent chain. 0 when the chain has
+	// so a cancel refused by the anti-cheese guard pays nothing.
+	// Damage a cancel prevented, from the intent chain. 0 when the chain has
 	// not learned that attack yet, which is normal and simply does not count.
 	void NoteDenied(int pnum, int amount)
 	{
@@ -2172,7 +2199,7 @@ class CSH_ScoreHandler : EventHandler
 		pbMax = max(pbMax, share);
 	}
 
-	void RewardCounter(int pnum, bool perfect)
+	void RewardCancel(int pnum, bool perfect)
 	{
 		if(pnum < 0 || pnum >= MAXPLAYERS) return;
 
@@ -2180,21 +2207,21 @@ class CSH_ScoreHandler : EventHandler
 		let sc = GetScore(pnum);
 		if(!mo || !sc) return;
 
-		// Printed for every counter, not only the perfect ones. A readout that
+		// Printed for every cancel, not only the perfect ones. A readout that
 		// only speaks after a perfect cannot tell you that no perfect happened,
 		// which is the thing you actually need to know.
 		if(csh_debug_slowmo)
-			Console.Printf("csh counter: %s, fuel %.2fs",
+			Console.Printf("csh cancel: %s, fuel %.2fs",
 						   perfect ? "\cdPERFECT\c-" : "ordinary (no slowdown)",
 						   sc.slowFuel);
 
 		// ------------------------------------------------------- equipment
 		int secs = int(floor(max(0.0,
-						perfect ? csh_counter_equip_perfect : csh_counter_equip)));
+						perfect ? csh_cancel_equip_perfect : csh_cancel_equip)));
 
 		if(secs > 0)
 		{
-			// Only while it is still cooling. Padding the counter while the
+			// Only while it is still cooling. Padding the cancel while the
 			// Ready token is held banks the time instead of removing it, and
 			// the next use would come back almost instantly.
 			if(gkFlameCool && (!gkFlameReady || mo.CountInv(gkFlameReady) < 1))
@@ -2224,11 +2251,11 @@ class CSH_ScoreHandler : EventHandler
 											 : csh_slowmo_gain),
 						  max(0.0, csh_slowmo_maxfuel));
 
-		if(perfect || csh_slowmo_oncounter) TriggerSlowMo(pnum);
+		if(perfect || csh_slowmo_oncancel) TriggerSlowMo(pnum);
 	}
 
 	// Whether slow motion is a thing in this game at all. Deliberately not
-	// "can it start right now": fuel is earned by counters and has to keep
+	// "can it start right now": fuel is earned by cancels and has to keep
 	// accruing while a slowdown is running, and the HUD wants to show the
 	// meter during one rather than hide it.
 	clearscope bool SlowMoAvailable() const
@@ -2262,13 +2289,13 @@ class CSH_ScoreHandler : EventHandler
 		int key = BulletTimeKey();
 		if(!key) return false;
 
-		// Fund the window, so a counter adds bullet time rather than spending
+		// Fund the window, so a cancel adds bullet time rather than spending
 		// what the player was saving.
 		//
 		// Adrenaline is counted in tics, not seconds: one unit is taken every
 		// round(bt_adrenaline_duration / 15) tics (BulletTime.zs:205-211), and
 		// MaxAmount 525 against a 15-second default bar is the same rate from
-		// the other end (counter.zs:1). Read through FindCVar because the cvar
+		// the other end (cancel.zs:1). Read through FindCVar because the cvar
 		// belongs to that mod. If the accounting ever changes, the worst case
 		// is a slowdown that ends early or a little charge left over.
 		if(csh_slowmo_btcharge && btAdrenaline)
@@ -2303,7 +2330,7 @@ class CSH_ScoreHandler : EventHandler
 	// Fire a slowdown, if there is fuel for one.
 	//
 	// Fuel is a rate limit, not a duration budget. It used to be both: the
-	// trigger spent min(fuel, csh_slowmo_time), so a perfect counter that had
+	// trigger spent min(fuel, csh_slowmo_time), so a perfect cancel that had
 	// just earned 1.2s of fuel got a 1.2s slowdown and the 2.5s duration
 	// slider never applied to anything. Every slowdown anyone has seen in this
 	// mod was that floor, which is why it did not read as one. Now a trigger
@@ -2344,7 +2371,7 @@ class CSH_ScoreHandler : EventHandler
 		if(btController && csh_slowmo_usebt)
 		{
 			// Already running, whoever started it. Pressing the key now would
-			// turn it off, which is the opposite of what a counter means.
+			// turn it off, which is the opposite of what a cancel means.
 			if(btRunning)
 			{
 				if(csh_debug_slowmo)
@@ -2389,7 +2416,7 @@ class CSH_ScoreHandler : EventHandler
 		sc.slowTotal = tics + ramp;
 
 		// An existing sting dropped an octave. A slowed-down version of a sound
-		// you already associate with a perfect counter reads as time stretching
+		// you already associate with a perfect cancel reads as time stretching
 		// without needing a new asset for it.
 		if(csh_slowmo_sound)
 			mo.A_StartSound("csh/perfect", 111, 0, csh_sting_vol, ATTN_NONE, 0.5);
@@ -3787,7 +3814,7 @@ class CSH_ScoreHandler : EventHandler
 		int topKills;
 		[top, topKills] = TopSource();
 
-		// Fields 21/22 are the damage this run's counters prevented and the
+		// Fields 21/22 are the damage this run's cancels prevented and the
 		// single biggest one; 23/24 are shots taken through a scope and down
 		// the sights; 25 is monsters killed by other monsters.
 		//

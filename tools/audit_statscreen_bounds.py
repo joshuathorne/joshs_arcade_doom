@@ -54,6 +54,10 @@ TABSRC = os.path.join(PDA, "tabs.txt")
 SAVESRC = os.path.join(PDA, "savepanel.txt")
 CELLSRC = os.path.join(ROOT, "csh_classes", "tabs", "base.txt")
 ARMORYSRC = os.path.join(ROOT, "csh_classes", "tabs", "armory.txt")
+# The two-column card constants are CSH_Tab's, so ARMORY and EQUIPMENT
+# cannot drift into different proportions.
+TABBASESRC = os.path.join(ROOT, "csh_classes", "tabs", "base.txt")
+NEWGAMESRC = os.path.join(ROOT, "csh_classes", "tabs", "newgame.txt")
 
 
 def font_height():
@@ -168,8 +172,19 @@ CELL_ART_H = const_from_source("CELL_ART_H", CELLSRC)
 CELL_NAME_SCL = const_from_source("CELL_NAME_SCL", CELLSRC)
 CELL_COUNT_SCL = const_from_source("CELL_COUNT_SCL", CELLSRC)
 
+# The worst case NEW GAME has to fit, measured in engine on the PB stack:
+# the longest skill name and the longest line of MAPINFO description.
+# Uppercase because CSHARCADE has no lowercase glyphs.
+NG_NAME = "I'M TOO YOUNG TO DIE!"
+NG_LINE = "THE TRUE PROJECT BRUTALITY EXPERIENCE FOR SKILLED PLAYERS."
+
 # ARMORY's heading scale, which the view chip shares a row with.
-HEAD_S = const_from_source("HEAD_S", ARMORYSRC)
+HEAD_S = const_from_source("HEAD_S", TABBASESRC)
+
+# The least art height a species card may give the monster, in design
+# units. Below this the preview is a smear and the card would be
+# better off saying nothing.
+MIN_ART = 90.0
 
 
 def sw(s):
@@ -253,6 +268,13 @@ def report(w, h):
     bad += figure_column(u, w, left, right)
     bad += progress_card(u, left, right)
     bad += armory_chip(u, left, right)
+
+    # The card's own height, as DrawSpecies computes it: the content
+    # floor less where the heading left off. 300*u is a generous
+    # heading; the real one is shorter, so this is the pessimistic
+    # case.
+    bad += bestiary_card(u, max(120 * u, (h - 150 * u) - 300 * u))
+    bad += newgame_split(u, left, right)
     print()
 
     return bad
@@ -528,6 +550,87 @@ def armory_chip(u, left, right):
         bad += 1
 
     print("   %-10s %7.0f .. %7.0f%s" % ("arm hint", left, left + hw, flag))
+
+    return bad
+
+
+def bestiary_card(u, h):
+    """Does the species card leave the monster any room?
+
+    Mirrors CSH_TabBestiary.DrawSpecies:
+
+        scl     = 0.26*u                lh = FONT_H*scl + 7*u
+        factsH  = lh + 3*lh + lh*0.4 + FONT_H*scl*0.85     (a full row)
+        nameH   = FONT_H*0.34*u + 4*u   (+ an ENVIRONMENTAL line)
+        availH  = (h - pad - factsH) - pad - 8*u
+
+    `h` is the card's own height, which DrawSpecies takes as
+    max(120*u, floorY - y). The floor is the worst case and the one worth
+    checking, because a tall heading is what makes a card short.
+    """
+    pad = 16 * u
+    scl = 0.26 * u
+    lh = FONT_H * scl + 7 * u
+
+    facts = lh + lh * 3 + lh * 0.4 + FONT_H * scl * 0.85
+
+    # The name, plus the ENVIRONMENTAL line a hazard adds - the taller case.
+    name = FONT_H * 0.34 * u + 4 * u + FONT_H * 0.20 * u + 4 * u
+
+    avail = (h - pad - facts) - pad - 8 * u
+    art = avail - name
+
+    bad = 0
+    flag = ""
+
+    if art < MIN_ART * u:
+        flag = "  MONSTER SQUEEZED to %.0fpx (wants %.0f)" % (art, MIN_ART * u)
+        bad = 1
+
+    print("   %-10s h %4.0f  facts %4.0f  name %3.0f  art %4.0f%s"
+          % ("bestiary", h, facts, name, art, flag))
+
+    return bad
+
+
+def newgame_split(u, left, right):
+    """Do the difficulty options and their description both fit?
+
+    Mirrors CSH_TabNewGame: the column splits LIST_FRAC to the options and the
+    rest to the description, and neither side wraps - the list clamps its
+    scale to fit and the description's line breaks come from MAPINFO.
+
+    Both samples are MEASURED IN ENGINE, not invented: on the PB stack the
+    longest skill name is 21 characters and the longest MustConfirmText line
+    is 59. Uppercase because CSHARCADE has no lowercase glyphs.
+
+    The failure this catches is the list clamping its own text back down -
+    which is what "make them larger" was asked to fix, and would undo itself
+    silently if the fraction or the scale moved.
+    """
+    frac = const_from_source("LIST_FRAC", NEWGAMESRC)
+    nscale = const_from_source("NAME_SCL", NEWGAMESRC)
+
+    content = right - left
+    listw = content * frac - 16 * u
+    panelw = content * (1 - frac) - 28 * u
+
+    nw = sw(NG_NAME) * nscale * u
+    lw = sw(NG_LINE) * 0.24 * u
+
+    bad = 0
+    flag = ""
+
+    if nw > listw:
+        flag += "  NAME CLAMPED (%.0f into %.0f)" % (nw, listw)
+        bad += 1
+
+    if lw > panelw:
+        flag += "  DESCRIPTION OVERRUNS by %.0fpx" % (lw - panelw)
+        bad += 1
+
+    print("   %-10s list %4.0f (name %4.0f)  panel %4.0f (line %4.0f)%s"
+          % ("new game", listw, nw, panelw, lw, flag))
 
     return bad
 

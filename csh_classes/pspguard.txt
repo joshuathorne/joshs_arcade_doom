@@ -50,7 +50,7 @@
 // of the layers Glory Kills drives sprite-only.
 //
 // So the crash needs all three: a draw-only layer, bullet time engaged, and a
-// tic boundary. This mod supplies the trigger - a perfect counter sets off
+// tic boundary. This mod supplies the trigger - a perfect cancel sets off
 // bullet time - which is why it shows up here and why the fix belongs here.
 // Both observed aborts printed "Bullet Time!" on the line immediately above.
 //
@@ -61,9 +61,8 @@
 // behind and fix it before the next PlayerThink - but ONLY if it runs after
 // the handler that armed the layer. Handlers are kept sorted by Order
 // ascending and run from the head (events.cpp:289), so a higher Order runs
-// later. Neither Bullet Time X nor this mod used to set one, which left the
-// outcome to load order; an earlier version of this guard lived in
-// CSH_ScoreHandler, lost that race, and the abort survived it.
+// later. With no Order set the outcome is load order, and losing that race
+// means the abort survives the guard.
 //
 // Pinning Tics back to -1 is not a workaround. It is the engine's own
 // invariant for a psprite with nowhere to go, and it is what the layer was

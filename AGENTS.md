@@ -13,7 +13,7 @@ already worked out, and — more importantly — to be honest about what has
 ## 1. What this is
 
 A fork of **AxeL Arcade DooM 1.2**, itself built on Mikk's *Critical Shots*.
-Originally a small mod that multiplied damage on headshots, critical counters
+Originally a small mod that multiplied damage on headshots, critical cancels
 and backstabs. It is now an arcade scoring layer: shot states, a chain
 multiplier, grades, persistent records, banked powerups, elemental statuses and
 glory-kill integration.
@@ -107,10 +107,10 @@ event handlers.
 
 | File | Lines | Role |
 |---|---|---|
-| `csh_classes/score.txt` | 2749 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, counter payouts, slow-motion triggering |
-| `csh_classes/feedback.txt` | 1303 | All UI effects: callouts, floating text, pips, hitmarkers, countered-target brackets, popup placement |
-| `csh_classes/core.txt` | 1170 | `csh_Brain` (per-monster, sees every damage event) and `Counter_Controller` (counter windows) |
-| `csh_classes/intent.txt` | 438 | **The monster intent chain.** `Counter_IntentTracker` (one per monster), `Counter_IntentCue` (the counter flare) and `Counter_IntentChain` (a `StaticEventHandler`, so what it learns survives a map change). Learns how many tics each attack takes by watching hits land, and drives the counter window off that countdown |
+| `csh_classes/score.txt` | 2749 | `CSH_ScoreHandler` — scoring, chain, grades, records, powerup banking, glory kills, equipment detection, cancel payouts, slow-motion triggering |
+| `csh_classes/feedback.txt` | 1303 | All UI effects: callouts, floating text, pips, hitmarkers, cancelled-target brackets, popup placement |
+| `csh_classes/core.txt` | 1170 | `csh_Brain` (per-monster, sees every damage event) and `Cancel_Controller` (cancel windows) |
+| `csh_classes/intent.txt` | 438 | **The monster intent chain.** `Cancel_IntentTracker` (one per monster), `Cancel_IntentCue` (the cancel flare) and `Cancel_IntentChain` (a `StaticEventHandler`, so what it learns survives a map change). Learns how many tics each attack takes by watching hits land, and drives the cancel window off that countdown |
 | `menudef.txt` | 890 | Options menus |
 | `csh_classes/score_hud.zsc` | 533 | HUD block, cooldown ring, results card, slow-motion tint |
 | `csh_classes/hitlocation.txt` | 433 | Hit resolution + shot-state registry (13 states) |
@@ -183,7 +183,7 @@ and the other does not, and a file that mixes them cannot be re-harvested.
   ini that **no mod in the tree declares any more**, which is the blind spot in
   `audit_stale_cvars.py`: that one compares present values against defaults this
   mod once shipped, so a cvar deleted outright is invisible to it. Measured
-  2026-11-15, after the counter telegraph's 13 cvars were removed, it reported
+  2026-11-15, after the cancel telegraph's 13 cvars were removed, it reported
   "No stale defaults" while 71 dead lines sat in two configs.
   It builds the declared set from **every CVARINFO in the tree, inside pk3s as
   well as source directories** — 338 lumps declaring 4266 cvars — because
@@ -194,7 +194,7 @@ and the other does not, and a file that mixes them cannot be re-harvested.
 
 An archived cvar is written into whoever's config and then **silently
 overrides the default edited in the file**. This has already cost this tree
-two measurement runs: a stale `csh_counter_heavy = 250` sat in an ini after
+two measurement runs: a stale `csh_cancel_heavy = 250` sat in an ini after
 the source had moved to 100, and two sweeps measured a threshold that existed
 nowhere in the code. `noarchive` means the file wins. The console still takes
 a live value for an experiment; it just cannot persist and outrank the file.
@@ -375,7 +375,7 @@ Three mods have to line up for it, and none of them is wrong on its own:
    `if (!Tics && Caller != null) SetState(CurState.NextState);` -
    `Caller` is checked, `CurState` is not (`player.zs:2835`).
 
-**This mod supplies the trigger** - a perfect counter presses bullet time - so
+**This mod supplies the trigger** - a perfect cancel presses bullet time - so
 the fix belongs here. `CSH_PSpriteGuard` (`csh_classes/pspguard.txt`) runs at
 `Order 1000000`, i.e. after Bullet Time X, and pins any stateless layer back to
 `Tics = -1` before the next `PlayerThink`. That is the engine's own invariant
@@ -426,7 +426,7 @@ lands in the same dispatch right behind Bullet Time X.
 
 This mod presses that key for the player at both ends - `PressBulletTime`
 starts a slowdown and `score.txt:2283` sends the same event to end it - so
-every counter-driven slowdown ends on this edge with no player input at all.
+every cancel-driven slowdown ends on this edge with no player input at all.
 
 Measured on the full stack, `E:\tmp\psp_probe` extended to press the key twice
 (log `E:\tmp\psp_off_guard.log` against `E:\tmp\psp_off_fixed.log`), read
@@ -457,7 +457,7 @@ is up.
 
 **The three bits it sets are QUIET.** `CSH_THERMAL`, `CSH_NIGHTVIS` and
 `CSH_ALTFIRE` are appended to `TierAt` (20-22, `TIER_COUNT` 23) so the lifetime
-counters and the SKILLS roster pick them up for free — appending is free, the
+cancels and the SKILLS roster pick them up for free — appending is free, the
 `SKILLS_FORMAT` guard did not need bumping. But `CSH_ShotStates.IsQuiet` keeps
 them out of three readers: `Loudest` skips them so they can never be the word on
 screen, `ScoreOf` skips them so they add no points, and `CountOf` skips them so
@@ -684,7 +684,7 @@ it, so none of this has to be re-derived.
 
 | Defect | Was | Now |
 |---|---|---|
-| Counter windows | Detection was the whole problem. `curState == MissileState` sees 17 of PB's 106 attack entries - a zero-duration frame is consumed inside one `SetState` call (`p_mobj.cpp:533-616`, `tics = 0; continue;` at 609 for A_Jump) - and adding `MF_JUSTATTACKED` (`p_enemy.cpp:2658`, cleared at `2533`) took it to 92 of 106, with the last 14 being melee windups the engine flags nothing for (`p_enemy.cpp:2647` is a bare `SetState`). But the window was still a fixed `csh_critical_window` tics from **detection**, which has no relationship to the swing | `csh_classes/intent.txt`. The window IS a countdown to the hit, learned by watching. Measured in game (range, 7 partners, ~1000 tics, `buddha`): 25 attacks learned from 16 hits driving 433 countdowns, against 65 fallback openings (32 flag, 33 state). Melee is covered because it watches hits, not labels. The old detection is kept as the fallback for an attack not yet seen, under `csh_counter_intent` |
+| Cancel windows | Detection was the whole problem. `curState == MissileState` sees 17 of PB's 106 attack entries - a zero-duration frame is consumed inside one `SetState` call (`p_mobj.cpp:533-616`, `tics = 0; continue;` at 609 for A_Jump) - and adding `MF_JUSTATTACKED` (`p_enemy.cpp:2658`, cleared at `2533`) took it to 92 of 106, with the last 14 being melee windups the engine flags nothing for (`p_enemy.cpp:2647` is a bare `SetState`). But the window was still a fixed `csh_critical_window` tics from **detection**, which has no relationship to the swing | `csh_classes/intent.txt`. The window IS a countdown to the hit, learned by watching. Measured in game (range, 7 partners, ~1000 tics, `buddha`): 25 attacks learned from 16 hits driving 433 countdowns, against 65 fallback openings (32 flag, 33 state). Melee is covered because it watches hits, not labels. The old detection is kept as the fallback for an attack not yet seen, under `csh_cancel_intent` |
 | Burst collapse | `burstTic` was refreshed by every hit, making it a sliding window that never expired under sustained fire. The chaingun fires every 4 tics (`weaponchaingun.zs:31`) against a 6-tic window, so 3 seconds of accurate fire scored **once** | Anchored to the burst start. The same fire scores 13 times; shotgun pellets in one tic still collapse to one |
 | Grade curve | Par is linear in monster count, score is not, so perfect play scored 3.2x par at 25 monsters and 398x at 3200 - the grade reported map size, not play | `EffectivePar()` divides out the mean multiplier for the map's size against `csh_rank_refmonsters`. Perfect play now grades the same on every size. All 12 rungs are cvars |
 | Banked powerups | `ForTier` returned `CSH_PWR_NONE` (= 0) for a tier set to "Nothing", which passed every `t < 0` guard and banked a dud the HUD displayed and the key spent for nothing. Reachable from the options menu (`menudef.txt`, `cshPowerList` offers `0, "Nothing"`) | Returns `-1`. `BestBanked`/`TotalBanked` skip slot 0 so an old config's duds are ignored too |
@@ -754,24 +754,24 @@ Still open, ranked by how likely they are to be wrong.
    guess. They are all cvars with menu entries now, which is the precondition
    for fixing that, not the fix.
 4. **`csh_Brain` cost.** Attached to every monster. `DoEffect` early-returns
-   on a counter and only walks the element array every `csh_elem_decay` (24)
+   on a cancel and only walks the element array every `csh_elem_decay` (24)
    tics, so the per-tic cost is three comparisons; the rest is the engine's
    own inventory iteration, which the design cannot avoid. Not profiled, but
    no longer the obvious suspect.
-5. **The counter system is no longer in this mod.** Both open items that
+5. **The cancel system is no longer in this mod.** Both open items that
    used to sit here - the 2026-11-09 telegraph rework and the unverified
    intent chain - moved out with the code. `csh_critController`,
    `csh_IntentChain`/`csh_IntentTracker`/`csh_IntentCue`, `csh_attacks.txt`
-   and `csh_projectiles.txt` are now `Counter_Controller`,
-   `Counter_IntentChain`/`Counter_IntentTracker`, and their data, under
-   `Addons/CUSTOM/parry_cancel`; `intent_sim/COUNTER-SPLIT.md` records the
+   and `csh_projectiles.txt` are now `Cancel_Controller`,
+   `Cancel_IntentChain`/`Cancel_IntentTracker`, and their data, under
+   `Addons/CUSTOM/parry_cancel`; `intent_sim/CANCEL-SPLIT.md` records the
    line the split was drawn on. Of the cvars those items cited, only
-   `csh_counter_perfect` still exists and it is declared in
-   `parry_cancel/CVARINFO`; `csh_counter_window`, `csh_counter_cue` and
-   `csh_counter_reach` are gone from every CVARINFO in the tree and survive
+   `csh_cancel_perfect` still exists and it is declared in
+   `parry_cancel/CVARINFO`; `csh_cancel_window`, `csh_cancel_cue` and
+   `csh_cancel_reach` are gone from every CVARINFO in the tree and survive
    only in prose. Arcade keeps the REACTION - the `CSH_CRITICAL`/`CSH_PERFECT`
-   shot flags, `RewardCounter`, `NoteDenied`, `CounterMark`, the amp cvars -
-   and decides nothing about what a counter is. **Their open questions live in
+   shot flags, `RewardCancel`, `NoteDenied`, `CancelMark`, the amp cvars -
+   and decides nothing about what a cancel is. **Their open questions live in
    `parry_cancel/HANDOFF.md` now. Do not chase them from here.**
 
 ---
@@ -782,7 +782,7 @@ Most of this is still unplayed. Compile-clean ≠ correct.
 
 **Run the self-test first.** `csh_selftest 1` (or Options → Diagnostics →
 Self-Test On Map Load) reports, for the map you are standing on: monster and
-class counts, raw and corrected par, how many classes can open a counter
+class counts, raw and corrected par, how many classes can open a cancel
 window and how, how many allow headshots, whether the PB and Glory Kill
 classes are present, and the score each grade needs here. It writes the same
 line to `csh_selftest_result`, which is archived — so it can be read straight
@@ -796,12 +796,12 @@ relied on:
 
 - Callouts, floating score, HUD block, records/BEST, `NEW RECORD`, AIRSHOT,
   REVENGE, OVERKILL, HEADSHOT (screenshots).
-- **Counter windows open on PB monsters, by both routes.** The console shows
+- **Cancel windows open on PB monsters, by both routes.** The console shows
   `csh crit: MeleeSergeantGK began an attack (age 554, via state)` and
   `csh crit: PB_DarkImpNamiGK began an attack (age 638, via flag)` - the state
   test and `MF_JUSTATTACKED` each firing on real monsters. This is the §5 fix
   working, not just compiling.
-- **PERFECT is detected**: `counter 0 tics into the windup -> PERFECT`.
+- **PERFECT is detected**: `cancel 0 tics into the windup -> PERFECT`.
 - **Hit zones resolve on PB monsters**:
   `csh: PB_InfectedImpGK h=0.93 r=0.39 head=1 air=0 d=159` - 93% up the body, 39%
   off the centre line, correctly a head.
@@ -834,7 +834,7 @@ presentation on top of it is not yet seen:
 
 **Confirmed to fire but NOT to be legible.** Slow motion is the live example:
 it runs exactly as designed and the user still reported it as not working,
-because `initStun()` freezes the countered monster (`owner.tics = -1`) so the
+because `initStun()` freezes the cancelled monster (`owner.tics = -1`) so the
 thing being looked at does not move, and the slowdown happens in peripheral
 vision. A tint, a pitched-down sting and a higher default multiplier were added
 for that; none of it is confirmed either. **A feature that fires is not a
@@ -847,7 +847,7 @@ feature that reads.**
 - Glory kill / Brutality *scoring and presentation*. The signal arriving is
   settled above; what the chain, bonus and callouts do with it is not.
   `csh_debug_finishers` prints each one as it lands.
-- Equipment callouts (Flame Belch / Ice Bomb), and the counter payout that
+- Equipment callouts (Flame Belch / Ice Bomb), and the cancel payout that
   shortens their cooldowns.
 - **The intermission column has been seen and works** - the user confirmed it
   shows most of the scoring data. The three cvars behind it
@@ -1017,27 +1017,27 @@ is a design choice that also removes the hardest part - Bullet Time X scales
 **Fuel sets how often, `csh_slowmo_time` sets how long. They used to be the
 same number, and that was a bug.** A trigger spent `min(fuel, time)`, so the
 gain was the real ceiling and the duration slider was unreachable: a perfect
-counter earned 1.2s and then spent exactly 1.2s, never the 2.5s it advertised.
+cancel earned 1.2s and then spent exactly 1.2s, never the 2.5s it advertised.
 Every slowdown this mod has ever shown anyone was the shortest one its own
 economy could produce, which is why it was reported as barely recognisable.
 Measured under the user's archived cvars, the fix is 1.2s -> 3.1s on every
-perfect counter, 2.6x, and it does not depend on the new defaults because the
+perfect cancel, 2.6x, and it does not depend on the new defaults because the
 coupling is gone from the code rather than tuned around.
 
-So: an ordinary counter earns `csh_slowmo_gain`, a perfect one earns
+So: an ordinary cancel earns `csh_slowmo_gain`, a perfect one earns
 `csh_slowmo_gain_perfect`, both capped at `csh_slowmo_maxfuel`. A trigger
 costs a flat `csh_slowmo_cost` and always runs the full `csh_slowmo_time`.
-With the gain per perfect at or above the cost, every perfect counter slows
+With the gain per perfect at or above the cost, every perfect cancel slows
 time; raise the cost to make it something you build up to. `csh_slowmo_ramp`
 staggers the release - each actor holds its slowdown a tic or two longer than
 the last, stepped by index rather than randomised because this writes actor
 tics and that is game state. The world spools back up instead of cutting.
-`csh_slowmo_oncounter` (default off) fires on any counter and exists to split
+`csh_slowmo_oncancel` (default off) fires on any cancel and exists to split
 a fault in two: if it works on and fails off, perfect detection is the
 problem, not the slowdown.
 
 One consequence worth knowing: at 3.1s the slowdown now outlasts the 50-tic
-stagger by 1.67s, so the countered monster thaws *into* slow motion rather
+stagger by 1.67s, so the cancelled monster thaws *into* slow motion rather
 than the window closing while it is still frozen. That is the half of §6d's
 legibility problem that duration alone fixes.
 
@@ -1057,7 +1057,7 @@ window the division is used, because the saved number no longer belongs to it.
 ### Bullet Time X drives the slowdown when it is installed
 
 This used to read "Bullet Time X always wins, and it is not optional" - a
-perfect counter simply skipped its slowdown while BTX was active. That was a
+perfect cancel simply skipped its slowdown while BTX was active. That was a
 cop-out, and it was rejected: the right answer is to trigger BTX rather than
 compete with it. It is the better effect, the one the player configured, and it
 scales the player's own movement and weapon speed, which ours deliberately
@@ -1090,20 +1090,20 @@ timer, and we must never send a press that *starts* one nobody asked for.
   diagnose.
 - If it ends on its own - out of charge, or the player toggled it - ownership
   is dropped and no stray press is sent.
-- If it is already running when a counter lands, the counter does nothing.
-  Pressing the key then would turn it *off*, the opposite of what a counter
+- If it is already running when a cancel lands, the cancel does nothing.
+  Pressing the key then would turn it *off*, the opposite of what a cancel
   means.
 
 Verified by simulating BTX's own logic (`doSlowTime` at `387-425`, the charge
 accounting at `203-220`) against this state machine across five cases: empty
 bar with funding, empty bar without, the player pressing the key mid-window,
-a counter landing during the player's own bullet time, and a partial bar
+a cancel landing during the player's own bullet time, and a partial bar
 running dry. In all five, ownership ends cleared and no stray press is sent.
 
 **It pays for the window it uses.** Adrenaline is counted in *tics*, not
 seconds: one unit is taken every `round(bt_adrenaline_duration / 15)` tics
 (`BulletTime.zs:205-211`), and `MaxAmount 525` against a 15-second default bar
-is the same rate from the other end (`counter.zs:1`). So a counter grants
+is the same rate from the other end (`cancel.zs:1`). So a cancel grants
 `2 + tics/per` units - the margin so our timer ends the window rather than
 BTX's out-of-charge path, which is its emergency stop. `bt_adrenaline_duration`
 is read through `FindCVar` because it belongs to that mod. If the accounting
@@ -1133,15 +1133,15 @@ Residual: if BTX starts on top of ours, it will have scaled one tick's worth
 of our actors before we notice. It corrects on their next state change, and it
 beats fighting over the restore.
 
-## 6d. The countered target - brackets and a light
+## 6d. The cancelled target - brackets and a light
 
-A counter had no on-target feedback at all, which is what "no context" meant
-when it was reported. The two things that fire on a counter both look away
+A cancel had no on-target feedback at all, which is what "no context" meant
+when it was reported. The two things that fire on a cancel both look away
 from the target by design: the callout is thrown clear of the crosshair so it
 never covers what you are shooting, and `initStun` sets `owner.tics = -1`, so
-the monster you countered is the one thing on screen holding still.
+the monster you cancelled is the one thing on screen holding still.
 
-`CSH_Effect_CounterMark` (`feedback.txt`) frames it. The box is measured, not
+`CSH_Effect_CancelMark` (`feedback.txt`) frames it. The box is measured, not
 guessed: the monster's feet and the top of its head are each projected through
 the SBS library, which gives the on-screen height exactly, and the
 pixels-per-unit that falls out of those two points turns its radius into the
@@ -1196,7 +1196,7 @@ it.
 `csh_tally_page`: 0 off, **1 before the tally (default)**, 2 after it.
 
 - **Before**: the page opens in `initStats` and `super.updateStats` is simply
-  not called while it is up, so every engine counter sits where `initStats`
+  not called while it is up, so every engine cancel sits where `initStats`
   left it and the count starts when the page is dismissed.
 - **After**: `sp_state == 10` means every engine figure has finished counting
   (`statscreen_sp.zs:116-123`), so the keypress that would have left for the
@@ -1232,17 +1232,17 @@ rather than the attacker - fine for its own purpose, wrong for this one.
 **Receipts.** `E:/tmp/infight_probe` pairs monsters against each other and
 reads `mapInfights` off the handler live:
 
-- 8 paired monsters, 2 died, counter read exactly 2.
+- 8 paired monsters, 2 died, cancel read exactly 2.
 - Every logged death showed `inflictor monster=0` with `.target` resolving to a
   monster - the projectile path, observed working.
 - Player kills correctly excluded: a death by `PB_45ACPHP` whose target was
-  `PB_PlayerPrawn` did not move the counter.
+  `PB_PlayerPrawn` did not move the cancel.
 - **The melee branch has NOT been observed firing.** Four runs produced only
   projectile kills; a weakened `PB_Demon` pair still outlasted the harness
   window. It is derived from engine source, not measured. Anyone touching this
   should land that case before trusting it.
 
-The counter runs ahead of the probe's own paired deaths because the map's
+The cancel runs ahead of the probe's own paired deaths because the map's
 monsters infight too, so the fixture can confirm a floor, not an exact total.
 
 ### The grid carries every species, and there is no OTHERS cell
@@ -1586,7 +1586,7 @@ because `csh_fx_max` (12 transient) plus the pip ceiling (6) bounds it
 regardless of how many monsters are burning.
 
 **Two effects are exempt from the total.** `CSH_Effect_ElemPip` and
-`CSH_Effect_CounterMark` are parented to a monster and live as long as the
+`CSH_Effect_CancelMark` are parented to a monster and live as long as the
 thing they report, so culling one by a global cap would make it vanish while
 its subject was still burning or still staggered. `IsPersistent` names them;
 their own per-kind ceilings bound them instead.
@@ -2034,7 +2034,7 @@ gate at the top of `csh_Brain.ModifyDamage` passes without a change.
 
 PARRY sits directly under PERFECT in the callout order (`TierAt`): a shot
 returned to sender is the loudest thing that can happen to it short of an
-execution or a counter. Steel blue, not another hot colour - it is the one
+execution or a cancel. Steel blue, not another hot colour - it is the one
 callout that is about the incoming shot rather than the damage dealt.
 
 **Unplayed.** Every number above is a first guess; `csh_debug_finishers`
@@ -2049,8 +2049,8 @@ complete: it only knows what has already landed on you, an attack you reliably
 dodge stays unknown forever, and everything is forgotten when the game closes.
 It also could not name anything.
 
-`csh_attacks.txt` is now loaded at startup by `Counter_IntentChain.LoadTable()`,
-and it feeds `Learn()` through the existing entry point — so the counter
+`csh_attacks.txt` is now loaded at startup by `Cancel_IntentChain.LoadTable()`,
+and it feeds `Learn()` through the existing entry point — so the cancel
 window, PERFECT, the windup light and DAMAGE DENIED are all untouched. The map
 starts full instead of empty. Behind `csh_intent_table` (on), menu entry
 "Know Attacks In Advance?".
@@ -2106,7 +2106,7 @@ dropped silently:
   an index read from a file is an unbounded walk waiting to happen
 - `lead <= 0` or `> MAX_LEAD` — 0 is the tic the blow lands on, real but
   unrepresentable since `DoEffect` only counts down above 0, and an oversized
-  lead would hold a counter window open for as long as it claimed
+  lead would hold a cancel window open for as long as it claimed
 - a class this stack does not have (`tableForeign`)
 - a label or chain that has moved since generation (`tableMissed`)
 
@@ -2124,7 +2124,7 @@ Added 2026-11-09, after a design review. Two things came out of it.
 
 **Observation and prediction are now separate channels.** The chain PREDICTS -
 it says a hit is coming before anything has happened, which is the point of a
-counter, and it can be wrong. `csh_classes/commit.txt` only ever reports what
+cancel, and it can be wrong. `csh_classes/commit.txt` only ever reports what
 has already left the monster, derived with no stored data at all:
 
 | | from | published |
@@ -2687,17 +2687,17 @@ dark brown.
   trigger costs flat fuel and runs the full duration, measured at 1.2s -> 3.1s
   under the user's own archived cvars. The tint and pitched sting stay, but
   they are no longer carrying the effect on their own, and the slowdown now
-  outlasts the stagger so the countered monster thaws inside it. Unverified in
+  outlasts the stagger so the cancelled monster thaws inside it. Unverified in
   play.
-- **A counter now marks its target** (§6d): measured brackets plus a pulsing
+- **A cancel now marks its target** (§6d): measured brackets plus a pulsing
   light for the length of the stagger. This was the other half of the same
   complaint - the callout scatters away from the crosshair and the stagger
-  freezes the monster, so nothing pointed at what you had just countered.
+  freezes the monster, so nothing pointed at what you had just cancelled.
   Unverified in play.
 - **The stun freeze is still a design question.** Brackets and a light say
   *which* monster; they do not make the monster move. If the moment still does
-  not read, the honest fix is to stop freezing the countered monster during a
-  slowdown and let it move slowly instead - a change to the counter mechanic,
+  not read, the honest fix is to stop freezing the cancelled monster during a
+  slowdown and let it move slowly instead - a change to the cancel mechanic,
   not to the slowdown.
 - **Progress saving was losing whole sessions and is newly fixed.** It ran only
   at `WorldUnloaded`, so quitting out of a map discarded the run's lifetime
@@ -2716,7 +2716,7 @@ dark brown.
   get there. Unverified in play - the layout arithmetic is measured across
   nine resolutions and the sprite round-trip is checked against DOOM2.WAD, but
   nobody has looked at it.
-- **A perfect counter now triggers Bullet Time X rather than standing down**
+- **A perfect cancel now triggers Bullet Time X rather than standing down**
   (§6c), by sending the key event BTX already listens for and pressing it
   again when the window is up. Unverified in play, but the handoff is
   simulated against BTX's own logic and every load order compiles clean.
@@ -2752,6 +2752,154 @@ dark brown.
   common enough that the reward is not dead weight for most players.
 - `Addons/CUSTOM/Axel_Arcade_Doom_1.3.pk3` is a stray archive with a nested
   top-level folder (so GZDoom would not load it correctly). Not ours.
+- **The MAP destination's 3D view was unreachable, and its marks were two
+  pixels.** Reported from play as "there's no way to make it 3D, only panning
+  works" and "the little dots are unclear". Both were measured rather than
+  guessed, and neither was a broken mechanism:
+  - The toggle worked. `TypedChar('v')` returned true and flipped the view,
+    and a sweep of the whole window for a point where a click flips it found
+    one - a box **64 x 16 pixels in a 2032 x 1113 window**, drawn at 35%
+    alpha in the bottom-right corner. The controls line beside it named the
+    pan, the zoom and the fit and **never named the view**, so the screen
+    stated a complete-looking set of controls that omitted the only one
+    nobody could find. It is a labelled button now (`V 3D` / `V FLAT`), the
+    controls line leads with the key in both views and in the short form, and
+    `csh_map_3d` ships **true** - the flat view is the one the engine's own
+    automap already gives you.
+  - The marks were `max(2.0, 3.0 * u)` squares - two pixels at 1600x900 -
+    and the same square for a monster, a pickup and a key, so colour was the
+    only channel. A key draws in its OWN colour (`Key.GetMapColorForKey`),
+    which can be the monsters' amber, so colour could never have been enough.
+    They are shapes now: triangle alive, square pickup, cross key, on the
+    panel's own ground so the wireframe does not run through them, and the
+    3D view puts the same glyph on the head of each stalk. `Mark()` is one
+    copy and the legend chips call it, so a chip cannot come to mean
+    something the map does not draw. Size is `csh_map_markscale`.
+  - `CSH_MapOverlay` seeded `csh_map_overlay_view` on a rising edge whose
+    flag was only ever written on the drawing path, so `wasOpen` went true at
+    the first automap of a session and never came back: the setting was read
+    **once per launch**. The edge is taken before the early returns now.
+    Source-verified; the live automap path is not captured by the harness
+    (`togglemap` is dropped at startup - it needs `gameaction == ga_nothing`,
+    `am_map.cpp:260-266`), though the overlay draws through the same
+    `DrawBody`/`DrawStrip` the captures exercise.
+
+  Captures at `E:/tmp/mapframes_*`, probe at `E:/tmp/map_shot`. Unverified in
+  play.
+- **The MAP screen gave the map a third of its own window.** Reported as
+  "we want more real-estate". Measured at 2032x1113: the caption cost 166
+  pixels in three rows, the panel was capped at 1.6x its own height and
+  centred - 1040 of an available 1767 - and the floor was a hardcoded
+  `H - 150 * u` that both overran `REG_CONTENT`'s bottom by 20 pixels AND
+  left 50 unused above the footer. Panel 1040x650 -> **1767x810**.
+  - The caption is one row: name, the percentage in gold, secrets, misses.
+  - The width cap is gone. Its argument - a Doom level is about as wide as it
+    is tall, so a wide box leaves the level in a stripe - was protecting the
+    wrong thing: the 2D fit is `min(vw/spanX, vh/spanY)` and already centres a
+    tall level, while a level WIDER than it is tall was being shrunk to fit a
+    box that had room. A tall level does now sit in a stripe; that is the
+    trade, and it zooms.
+  - The floor is `REG_FOOTER`'s own top, from the layout. A constant of our
+    own is the duplicated geometry PDA_Layout exists to stop, and it had
+    already drifted. **Six other tabs still carry `H - 150 * u`.**
+  - **`FOV3D` is now the VERTICAL angle, and that is load-bearing.** `focal`
+    scales with whatever dimension it is taken from, so a horizontal FOV tied
+    the projection's scale to the panel's WIDTH: widening 1007 -> 1725 would
+    have scaled the level 1.71x inside a box that grew 1.25x and burst it out
+    of the frame. 46.4 degrees is the vertical angle the old 70-degree
+    horizontal one subtended at the panel ORBIT_FIT was tuned against, so the
+    framing is preserved exactly and the level now grows with the height. The
+    old framing was also **cropping the level sideways** - measured, the
+    geometry touched both panel edges before and does not now.
+- **The view picker and an orbit dial, in the map's bottom-left.** The picker
+  started on the chip row and that row is one line of small text tall, so the
+  control came out 19 pixels square - smaller than the text button it
+  replaced. Both controls live in the panel now, which has the room.
+  - Two cells, a plan and a wireframe cube, the one you are in lit. A cell
+    PICKS its view rather than toggling. Measured by two sweeps, one from each
+    state: flat cell x 252..288, 3D cell x 292..324, both y 844..876 - 72 x 32
+    against the original 64 x 16 at 35% alpha.
+    The cube replaced a first attempt that drew the map's OWN model, a rhombus
+    floor with walls off it; a capture showed it as a bowtie at 17 pixels.
+  - The dial is the orbit as a diagram: the ANGLE round the ring is where you
+    are looking, the DISTANCE from the middle is the tilt - centre is straight
+    down, rim is the horizon. Drag or click it; it is also a readout, since
+    both values come off the camera every frame.
+    **The inverse is exact, measured**: three pokes at different radii and
+    bearings each solve back to the same centre to within 0.1 px
+    (376.2/376.1/376.2, 859.9/859.8/859.9), and a poke 54.9 px out was
+    correctly ignored by a dial that reaches 47.2. `E:/tmp/map_shot` act 5
+    pokes it and the mod's own `csh_map_debug` VIEW line answers, because yaw
+    and pitch are private.
+- **The chassis rules were drawn across the map, and the chips did not read as
+  switches.** Both reported from play off a capture.
+  - `PDA_Chrome` placed its two rules at fixed insets - 250 and 190 design
+    units - **figures from the layout where the tab strip was HORIZONTAL and
+    sat on the top one.** With a vertical rail neither marks anything, and
+    the first destination big enough to reach them got both drawn through it:
+    measured at 2032x1113, the map's panel ran 138..960 and the rules fell at
+    258 and 947. The old caption block happened to end at 266, which is why
+    the top rule had looked like a deliberate underline for two years.
+    The chassis is **told** its band now. `PDA_Layout` resolves `bandTop` /
+    `bandBot` and insets `REG_CONTENT` from them by `bandGap`, so a rule means
+    "content is between these" on every destination; `HEADER_H` and
+    `FOOTER_H` are gone. All three callers pass their own band
+    (`page`, `picker`, `CSH_MapOverlay`). **This is a framework change**: the
+    other consumer, `Addons/CUSTOM/FuckableMonsters`, compiles clean against
+    it and touches neither class.
+  - `FOOT_BAND` 170 -> **124**. The footer's box ends 100 design units from
+    the bottom, so 170 reserved seventy units of nothing - 175 pixels of band
+    holding one 38-pixel button, which is the "huge footer area" from the
+    same report. The bottom rule sits on this edge, so it was also what
+    pushed the rule up into the map.
+  - The layer chips were a coloured dash and a word, dimmed when off. Dimming
+    is how this device says *unavailable* everywhere else, so a dash beside a
+    word reads as a legend entry, not a switch. Each is a square cell now -
+    **the same cell the view picker uses two of**, so the row and the toolbox
+    say "control" in one language - lit with the layer's own tint when on,
+    sunk and dim when off, with the sample drawn inside it.
+  - The map's `FloorY` is `REG_CONTENT`'s bottom. The first fix had reached
+    past it to the footer's top, arguing the CLOSE button only occupies one
+    corner; that is the same mistake with a better excuse, because the
+    region's bottom is where the rule is drawn.
+- **The device now OWNS the title screen.** Asked for as "if you choose PDA
+  from the menu, I want that to then own the ui - there shouldn't be a path
+  back to the primary ui", and the button that was the path back is now the
+  way forward.
+  - `CSH_ResultsPage.Leave` returns true at `CTX_TITLE` without closing, so
+    neither the footer nor Esc gets out. **Measured** rather than reasoned:
+    `E:/tmp/guide_shot` act `guideshot_leave` calls the protected `Leave()` -
+    the exact call the footer and `MKEY_Back` make - and reports
+    `Leave() returned 1, ctx 4` with `still current = 1` a tic later.
+    In a level and at an intermission the device is a GUEST and the
+    framework's own leave is untouched.
+  - The footer is **NEW GAME** at the title (a link: it focuses
+    `CSH_TabNewGame`) and **CONTINUE** everywhere else. CLOSE was wrong on
+    both screens - at the title it named the one thing the button must not
+    do, and in a level the button does go back to the game with the mapset
+    still in progress behind it. The framework gained
+    `PDA_Page.FooterAct()`, which returns false by default and falls through
+    to `Leave()`, so no other consumer changes.
+  - **`csh_classes/tabs/quit.txt` exists because of that**, and the user
+    confirmed it was wanted. Taking the back door away without putting the
+    front one in is a trap: QUIT is the one row the device lacked against the
+    menu it replaces. It runs the ENGINE's confirmation -
+    `Menu.SetMenu('Quitmenu')` dispatches `C_DoCommand("menu_quit")` and
+    returns false (`doommenu.cpp:262-265`), so the player gets the game's own
+    quit message, in their language, honouring `m_quickexit`.
+    Order **990**, because SETTINGS is 800 and SAVE/LOAD are 900/910 - 900
+    put it in the middle of the framework's own, which only a capture shows.
+  - Icon: power-off (`0xF011`), picked by rasterising seven candidates at
+    both sizes and looking, which is the discipline `make_icons.py` already
+    records. circle-xmark and xmark say CLOSE; the doors are a slab with a
+    dot at 18px; power-off keeps its ring and gap at 22.2% coverage and
+    collides with no tab on the rail.
+  - `CSH_Tab.Button` is now shared by the LAUNCH and QUIT buttons - the only
+    two controls on the device with a consequence, and they were about to be
+    two copies of the same 25 lines.
+  - NEW GAME's hint line stopped promising `ESC BACK`. `Back()` unwinds the
+    skill list to the episode list, and on a one-episode stack there is no
+    episode list, so the key now does nothing there.
 - The `csh_` naming no longer matches the project name. Renaming cvars would
   reset the user's settings; renaming classes is churn. Left deliberately.
 
@@ -2791,15 +2939,15 @@ session, the rest from the audit and feature session after it.
 
 - **Debugging by reading code failed; reading the user's config worked.** Two
   rounds were spent theorising about why slow motion "was not triggering". The
-  console showed it firing on 131 actors on the first perfect counter. The
+  console showed it firing on 131 actors on the first perfect cancel. The
   archived cvars in `Game_Config/*.ini` are a free record of what a session
   actually did - records written, stats banked, which debug cvars were on -
   and should be the first thing read when something is reported broken.
 
 - **A readout that only speaks on success cannot report a failure.** The first
-  slow-motion readout printed only after a perfect counter, so "nothing
+  slow-motion readout printed only after a perfect cancel, so "nothing
   happened" produced silence and taught nothing. It now prints on every
-  counter, perfect or not.
+  cancel, perfect or not.
 
 - **A rule enforced at every call site is a rule that gets forgotten.** The
   on-screen cap was the spawner's responsibility and 2 of 13 spawners

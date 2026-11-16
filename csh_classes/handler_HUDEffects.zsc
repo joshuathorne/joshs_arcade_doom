@@ -205,7 +205,7 @@ class CSH_UIEffects : EventHandler
 	}
 
 	// Two effects are parented to a monster and live for as long as the thing
-	// they report - an element pip stands for a burning status, a counter mark
+	// they report - an element pip stands for a burning status, a cancel mark
 	// for a stagger. Culling either by a global cap would make it vanish while
 	// its subject was still there, so the total cap skips them and their own
 	// ceilings bound them instead.
@@ -213,7 +213,7 @@ class CSH_UIEffects : EventHandler
 	{
 		Name n = type.GetClassName();
 
-		return n == 'CSH_Effect_ElemPip' || n == 'CSH_Effect_CounterMark';
+		return n == 'CSH_Effect_ElemPip' || n == 'CSH_Effect_CancelMark';
 	}
 
 	// How many of one kind may be on screen.
@@ -231,7 +231,7 @@ class CSH_UIEffects : EventHandler
 		if(n == 'CSH_Effect_ElemPip')		return max(1, csh_elem_pipmax);
 		if(n == 'CSH_Effect_Hitmarker')		return max(1, csh_hitmarker_max);
 
-		// Tier-ups, grades and counter marks. Singular by nature, so this is a
+		// Tier-ups, grades and cancel marks. Singular by nature, so this is a
 		// backstop rather than a budget.
 		return 3;
 	}
@@ -311,6 +311,8 @@ class CSH_UIEffects : EventHandler
 	
 	override void RenderOverlay(RenderEvent e)
 	{
+		if(CSH_Art.MenuUp()) return;
+
 		UIEffect.DrawEffects(effects, dT);
 		
 		// Keep track of time, always.

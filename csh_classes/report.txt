@@ -332,7 +332,14 @@ class CSH_Report
 
 		int cards, cardsOk, icons;
 		int art, artOk;
-		bool inArt = false;
+		int modes, modesOk, modeGated;
+
+		// Named, not just counted: "33 of 34" leaves the one to be found by
+		// hand, which is the work this is here to save.
+		String artGone = "";
+
+		// Which section the walk is in: "" for the equipment rows.
+		String sec = "";
 
 		for (int i = 0; i < lines.Size(); i++)
 		{
@@ -341,20 +348,42 @@ class CSH_Report
 
 			if (l.Length() == 0 || l.Left(1) == "#") continue;
 
-			if (l.Left(1) == "@") { inArt = (l == "@ammoart"); continue; }
+			if (l.Left(1) == "@") { sec = l; continue; }
 
 			Array<String> f;
 			l.Split(f, ";");
 
-			if (inArt)
+			if (sec == "@ammoart")
 			{
 				if (f.Size() < 2) continue;
 
 				art++;
 
-				if (TexMan.CheckForTexture(f[1] .. "A0",
-										   TexMan.Type_Any).IsValid())
-					artOk++;
+				// Through FrameOf, not "<base>A0": a base does not promise
+				// frame A, and testing the wrong one would report a sprite
+				// missing that the tab draws perfectly well.
+				if (CSH_TallyArt.FrameOf(f[1]).Length() > 0) artOk++;
+				else
+				{
+					if (artGone.Length() > 0) artGone = artGone .. ", ";
+					artGone = artGone .. f[0];
+				}
+
+				continue;
+			}
+
+			if (sec == "@weaponmodes")
+			{
+				if (f.Size() < 4) continue;
+
+				modes++;
+
+				if (f[2].Length() > 0
+					&& TexMan.CheckForTexture(f[2],
+											  TexMan.Type_Any).IsValid())
+					modesOk++;
+
+				if (f[3].Length() > 0) modeGated++;
 
 				continue;
 			}
@@ -383,6 +412,16 @@ class CSH_Report
 						   ? "  \cg(table parsed but no frame resolves - "
 							 "PB renamed its sprites)\c-" : "");
 
+		if (artGone.Length() > 0)
+			Console.Printf("  no frame for     : %s", artGone);
+
+		Console.Printf("  fire modes       : %d rows, %d icons resolve, "
+					   "%d behind an unlock%s",
+					   modes, modesOk, modeGated,
+					   modes > 0 && modesOk == 0
+						   ? "  \cg(no icon resolves - PB moved its wheel "
+							 "art)\c-" : "");
+
 		// What the player's own loadout turns that into, which is the figure
 		// the screen actually shows.
 		let pm = players[consoleplayer].mo;
@@ -393,7 +432,8 @@ class CSH_Report
 			return;
 		}
 
-		int types, tagged;
+		Array<String> seen;
+		int tagged;
 
 		for (int sl = 1; sl <= 9; sl++)
 		{
@@ -413,19 +453,25 @@ class CSH_Report
 												  : wd.AmmoType2;
 					if (!at) continue;
 
-					types++;
+					String an = at.GetClassName();
+
+					// DISTINCT types, not weapon-barrel slots: a pool shared
+					// by six guns is one ammo type and was counted six times.
+					if (seen.Find(an) != seen.Size()) continue;
+					seen.Push(an);
 
 					let ad = GetDefaultByType(at);
 
 					// The tab's split: a Tag that is just the class name
 					// is a Tag nobody wrote.
-					if (ad && ad.GetTag("") != at.GetClassName()) tagged++;
+					if (ad && ad.GetTag("") != an) tagged++;
 				}
 			}
 		}
 
-		Console.Printf("  ammo types named : %d by weapons, %d with a real "
-					   "tag (the rest are magazines)", types, tagged);
+		Console.Printf("  ammo types named : %d distinct by weapons, %d with "
+					   "a real tag (the rest are magazines)",
+					   seen.Size(), tagged);
 	}
 
 	play static void Run()

@@ -11,7 +11,7 @@
 # question a config file cannot: is the number I edited actually in
 # effect, or is something overriding it?
 #
-# cvars|304
+# cvars|305
 csh_ads_zoom|float|const|1.10
 csh_airshot_enabled|bool|player|true
 csh_airshot_factor|float|const|1.5
@@ -66,13 +66,13 @@ csh_commit_debug|bool|player|false
 csh_commit_dmg|int|runtime|0
 csh_commit_tics|int|runtime|0
 csh_commit_watch|bool|const|true
-csh_counter_amp|float|const|1.0
-csh_counter_amp_perfect|float|const|1.0
-csh_counter_denied_cap|int|const|200
-csh_counter_denied_weight|float|const|0.5
-csh_counter_equip|float|const|1.5
-csh_counter_equip_perfect|float|const|4.0
-csh_counter_name|bool|const|true
+csh_cancel_amp|float|const|1.0
+csh_cancel_amp_perfect|float|const|1.0
+csh_cancel_denied_cap|int|const|200
+csh_cancel_denied_weight|float|const|0.5
+csh_cancel_equip|float|const|1.5
+csh_cancel_equip_perfect|float|const|4.0
+csh_cancel_name|bool|const|true
 csh_critical_effect|int|const|3
 csh_critical_sound|int|const|2
 csh_critical_vol|float|const|1.0
@@ -142,10 +142,11 @@ csh_loadout_label|bool|player|true
 csh_loadout_verbose|bool|player|false
 csh_longshot_factor|float|const|1.35
 csh_longshot_range|float|const|768.0
-csh_map_3d|bool|runtime|false
+csh_map_3d|bool|runtime|true
 csh_map_debug|bool|const|false
 csh_map_layers|int|runtime|63
 csh_map_layers_play|int|runtime|15
+csh_map_markscale|float|const|1.0
 csh_map_overlay|bool|player|true
 csh_map_overlay_view|int|player|1
 csh_map_tally|string|runtime|
@@ -188,12 +189,12 @@ csh_rank_annihilator|float|const|7.0
 csh_rank_apocalypse|float|const|10.0
 csh_rank_b|float|const|0.90
 csh_rank_c|float|const|0.70
-csh_rank_clearcap|int|const|7
+csh_rank_clearcap|int|const|5
 csh_rank_clearreq|float|const|0.75
 csh_rank_d|float|const|0.50
 csh_rank_demigod|float|const|5.0
 csh_rank_omega|float|const|14.0
-csh_rank_refchain|int|const|10
+csh_rank_refchain|int|const|12
 csh_rank_s|float|const|1.35
 csh_rank_skill_aggr|float|const|0.6
 csh_rank_skill_dmg|float|const|1.0
@@ -244,7 +245,7 @@ csh_slowmo_gain|float|const|0.5
 csh_slowmo_gain_perfect|float|const|1.0
 csh_slowmo_maxfuel|float|const|4.0
 csh_slowmo_mult|float|const|4.0
-csh_slowmo_oncounter|bool|const|false
+csh_slowmo_oncancel|bool|const|false
 csh_slowmo_radius|float|const|0.0
 csh_slowmo_ramp|float|const|0.6
 csh_slowmo_sound|bool|const|true
@@ -276,8 +277,6 @@ csh_tally_animspeed|float|const|1.0
 csh_tally_dim|float|player|0.72
 csh_tally_holdtics|int|const|25
 csh_tally_page|int|player|1
-csh_telegraph|bool|player|true
-csh_telegraph_hold|int|const|10
 csh_threat_aimed|bool|player|true
 csh_threat_cancel|bool|player|true
 csh_threat_minlead|float|const|7.0

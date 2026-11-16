@@ -34,7 +34,7 @@ csh/combobreak					"sounds/arcade/arcade_combobreak.wav"
 
 csh/rank						"sounds/arcade/arcade_rank.wav"
 
-// The counter telegraph. A rhythm rather than an alarm: the intent chain
+// The cancel telegraph. A rhythm rather than an alarm: the intent chain
 // knows the tics until the blow, so the cue counts it down - tick, tick, TA.
 // $limit keeps a crowd from stacking the same beat into mush; the window
 // arbitrates which monster is worth hearing, not a slot picker.

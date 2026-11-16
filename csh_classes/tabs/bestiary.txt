@@ -208,30 +208,7 @@ class CSH_TabBestiary : CSH_Tab
 		int cHP = t.ColOf("HP");
 		int cTook = t.ColOf("TOOK");
 
-		int species = 0, killed = 0, took = 0;
-		int toughHP = 0, topKills = 0;
-		String toughest = "", mostKilled = "";
-
-		for(int i = 0; i < t.Rows(); i++)
-		{
-			int n = t.GetInt(i, cKills);
-
-			species++;
-			killed += n;
-			took += t.GetInt(i, cTook);
-
-			if(t.GetInt(i, cHP) > toughHP)
-			{
-				toughHP = t.GetInt(i, cHP);
-				toughest = t.Get(i, cName);
-			}
-
-			if(n > topKills)
-			{
-				topKills = n;
-				mostKilled = t.Get(i, cName);
-			}
-		}
+		int species = t.Rows();
 
 		double H = Screen.GetHeight();
 		double cx = page.cx;
@@ -253,74 +230,40 @@ class CSH_TabBestiary : CSH_Tab
 		}
 
 		// ----------------------------------------------------------- heading
-		// The same shape as every other destination's heading - label, figure,
-		// sub-line - because it is the same device showing a different page,
-		// and a second layout would read as a second program.
-		double p = page.Reveal(PDA_Page.ROW_STEP);
-
-		page.PText(f, "BESTIARY", cx, y, Font.CR_GRAY, 0.44 * u, true,
-				   page.LabelAlpha(p));
-		y += f.GetHeight() * 0.44 * u + 10 * u;
-
-		// KILLS is the headline, not the lifetime score.
 		//
-		// The score has a headline already - it is the big number on THIS MAP
-		// - and repeating it here would make the two destinations look like
-		// the same screen twice. Kills is also the figure this roster can
-		// always state, because it is SUMMED FROM THE ROSTER: a lifetime
-		// counter can read zero on a config that has never banked one, and a
-		// headline reading 0 over a full grid of monsters is worse than no
-		// headline.
-		p = page.Reveal(PDA_Page.ROW_STEP * 3);
+		// FIGURE AND SUB-LINE, with no label row above them. The rail already
+		// names this destination, in highlight and with an icon, and the grid
+		// wants the height more than a second copy of the word does: the
+		// label is one row of cells.
+		//
+		// DISCOVERED over TOTAL. A gated bestiary is about how much of the
+		// shelf is still dark, and that is the figure this screen is for.
+		double p = page.Reveal(PDA_Page.ROW_STEP * 3);
 
-		page.PText(f, page.Count(killed, p), cx, y, Font.CR_GOLD, 1.15 * u,
-				   true, page.LabelAlpha(p));
+		page.PText(f, page.Count(species, p) .. " / "
+					  .. String.Format("%d", Slots(species)),
+				   cx, y, Font.CR_GOLD, 1.15 * u, true, page.LabelAlpha(p));
 		y += f.GetHeight() * 1.15 * u + 6 * u;
 
 		p = page.Reveal(PDA_Page.ROW_STEP);
 
-		// DISCOVERED over TOTAL, which is the figure a gated bestiary is
-		// about: "68 SPECIES" says nothing about how much of the shelf is
-		// still dark, and the dark part is the reason to come back.
-		page.PText(f, "LIFETIME KILLS   " .. page.Count(species, p)
-					  .. " / " .. String.Format("%d", Slots(species))
-					  .. " SPECIES",
-				   cx, y, Font.CR_WHITE, 0.40 * u, true, page.LabelAlpha(p));
+		page.PText(f, "MONSTERS DISCOVERED", cx, y, Font.CR_WHITE, 0.40 * u,
+				   true, page.LabelAlpha(p));
 		y += f.GetHeight() * 0.40 * u + 8 * u;
 
-		// The lifetime figures, in ONE line rather than the column they used
-		// to be. They are facts about the PLAYER, and this screen is about the
-		// monsters - so they get a footnote under the headline and the panel
-		// goes to the creature.
-		String life = LifeLine(took);
-
-		if(life.Length() > 0)
-		{
-			p = page.Reveal(PDA_Page.ROW_STEP);
-
-			page.PText(f, life, cx, y, Font.CR_DARKGRAY, 0.26 * u, true,
-					   page.LabelAlpha(p));
-			y += f.GetHeight() * 0.26 * u + 6 * u;
-		}
-
-		y += 16 * u;
+		y += 8 * u;
 
 		Screen.Dim(Sk().divider, 0.5,
 				   int(left), int(y), int(right - left), max(1, int(2 * u)));
-		y += 20 * u;
+		y += 14 * u;
 
 		// -------------------------------------------------- the species panel
 		//
 		// THE LEFT PANEL IS THE MONSTER, not a scoreboard.
 		//
-		// It was a column of lifetime figures - score, headshots, best chain -
-		// and that was the wrong thing in the wrong place twice over: the
-		// figures say nothing about the species the cursor is on, and the
-		// card that DOES was tucked under the grid where it had three lines
-		// and no room for a picture. A bestiary's left page is the creature.
+		// A bestiary's left page is the creature, not a scoreboard: lifetime
+		// figures say nothing about the species the cursor is on.
 		//
-		// The figures are not lost; they are one line under the heading, where
-		// a lifetime total belongs - see LifeLine().
 		// The panel is NARROWER than the column it sits in. A card is a card;
 		// stretched to the full half-width it read as a second screen rather
 		// than as the thing describing the grid.
@@ -336,13 +279,9 @@ class CSH_TabBestiary : CSH_Tab
 		// screen and reads, the moment the selection moves, as the preview
 		// showing the wrong monster.
 		//
-		// Species, not kills, in the heading. The roster's point is how much
-		// of the bestiary you have met, and a kill total there would be a
-		// bigger version of the number already in the headline.
-		DrawRoster(f, cx + 40 * u, right, y, u,
-				   "BESTIARY  " .. page.Count(species, p) .. " / "
-				   .. String.Format("%d", Slots(species)) .. " DISCOVERED",
-				   Rows());
+		// No heading: the figure above IS the roster's count, and a second
+		// copy of it over the grid is the same number twice.
+		DrawRoster(f, cx + 40 * u, right, y, u, "", Rows());
 
 		int colEnd = page.revealAt;
 		page.revealAt = colStart;
@@ -350,33 +289,6 @@ class CSH_TabBestiary : CSH_Tab
 		DrawSpecies(f, left, left + panelW, y, u);
 
 		page.revealAt = max(page.revealAt, colEnd);
-	}
-
-	// Everything this profile has banked, on one line. Each figure appears
-	// only if there is one: a row reading 0 tells the player nothing except
-	// that a counter exists, and they are all legitimately zero on a profile
-	// that has never finished a run.
-	private String LifeLine(int took) const
-	{
-		String s = "";
-
-		s = Add(s, "SCORE", LifeInt('csh_score_lifetime'));
-		s = Add(s, "HEADSHOTS", LifeInt('csh_stat_headshots'));
-		s = Add(s, "BEST CHAIN", LifeInt('csh_stat_bestcombo'));
-		s = Add(s, "SCOPED", LifeInt('csh_stat_scoped'));
-		s = Add(s, "SIGHTED", LifeInt('csh_stat_sighted'));
-		s = Add(s, "DAMAGE", took);
-
-		return s;
-	}
-
-	private static String Add(String s, String label, int n)
-	{
-		if(n <= 0) return s;
-
-		if(s.Length() > 0) s = s .. "    ";
-
-		return s .. label .. " " .. String.Format("%d", n);
 	}
 
 	// ------------------------------------------------------- the species panel
@@ -433,12 +345,49 @@ class CSH_TabBestiary : CSH_Tab
 			return;
 		}
 
+		// THE FACTS SIT ON THE FLOOR OF THE CARD, and the monster gets
+		// everything above them.
+		//
+		// This was a top-down stack - art at a fixed 46% of the height, then
+		// the name, then the figures - so the figures landed in the MIDDLE
+		// and the bottom third of the card was empty. The figure block is a
+		// known height, so it can be measured and pinned, which is also what
+		// makes the space above it a real number rather than a leftover.
+		double scl = 0.26 * u;
+		double lh = f.GetHeight() * scl + 7 * u;
+
+		bool full = p.Size() >= 6;
+
+		// KILLED always; HEALTH, DAMAGE DEALT and AVERAGE only on a full row.
+		// Then the gap and the one line DrawResists draws, whichever branch
+		// it takes.
+		double factsH = lh + (full ? lh * 3 + lh * 0.4
+									 + f.GetHeight() * scl * 0.85 : 0);
+
+		double factsTop = y + h - pad - factsH;
+
+		// ----------------------------------------------------- the name block
+		double nameScl = 0.34 * u;
+		double fit = w - pad * 2;
+		double nw = f.StringWidth(p[1]) * nameScl;
+
+		if(nw > fit && nw > 0) nameScl *= fit / nw;
+
+		bool hazard = roster && roster.HazardAt(roster.IndexOf(p[1]));
+
+		double nameH = f.GetHeight() * nameScl + 4 * u
+					 + (hazard ? f.GetHeight() * 0.20 * u + 4 * u : 0);
+
 		// -------------------------------------------------------- the preview
 		//
 		// CLASS is field 6 and is APPENDED, so a row from a leaner source - or
 		// one banked before that column existed - simply has no preview and
 		// the panel reads as it otherwise would. Nothing fails; it is absent.
-		double artH = h * 0.46;
+		double availTop = y + pad;
+		double availH = max(0.0, factsTop - availTop - 8 * u);
+
+		double artH = max(0.0, availH - nameH);
+		double drawnH = 0;
 
 		if(view && p.Size() >= 7)
 		{
@@ -449,30 +398,37 @@ class CSH_TabBestiary : CSH_Tab
 			view.Show(cls);
 
 			if(view.Live())
-			{
-				view.Draw(lx + pad, cy, w - pad * 2, artH, 1.0);
-
-				// What it is DOING, so an attack pose is not mistaken for how
-				// the thing stands.
-				page.PText(f, view.PhaseName(), lx + w * 0.5,
-						   cy + artH - f.GetHeight() * 0.18 * u,
-						   Font.CR_DARKGRAY, 0.18 * u, true, 0.8);
-
-				cy += artH + 10 * u;
-			}
+				drawnH = view.FitHeight(w - pad * 2, artH);
 		}
 		else if(view)
 		{
 			view.Show(null);
 		}
 
+		// CENTRED AS A GROUP - the sprite and its name together. The sprite
+		// anchors centre-BOTTOM (PDA_SpriteView.Draw, so a tall monster and a
+		// short one share a baseline), so centring needs the height it
+		// actually draws at, which is what FitHeight answers.
+		double groupH = drawnH + nameH;
+		double groupTop = availTop + max(0.0, (availH - groupH) * 0.5);
+
+		if(drawnH > 0)
+		{
+			// Draw bottom-anchors at y + h, so the box ends where the sprite
+			// should stand.
+			view.Draw(lx + pad, groupTop + drawnH - artH, w - pad * 2, artH,
+					  1.0);
+
+			// What it is DOING, so an attack pose is not mistaken for how the
+			// thing stands.
+			page.PText(f, view.PhaseName(), lx + w * 0.5,
+					   groupTop + drawnH - f.GetHeight() * 0.18 * u,
+					   Font.CR_DARKGRAY, 0.18 * u, true, 0.8);
+		}
+
+		cy = groupTop + drawnH + 4 * u;
+
 		// ----------------------------------------------------------- the name
-		double nameScl = 0.34 * u;
-		double fit = w - pad * 2;
-		double nw = f.StringWidth(p[1]) * nameScl;
-
-		if(nw > fit && nw > 0) nameScl *= fit / nw;
-
 		page.PText(f, p[1], lx + w * 0.5, cy, Font.CR_GOLD, nameScl, true,
 				   1.0);
 		cy += f.GetHeight() * nameScl + 4 * u;
@@ -481,18 +437,12 @@ class CSH_TabBestiary : CSH_Tab
 		// ceiling crystal counts toward the level's kills and belongs on the
 		// shelf, but reading it as a monster is the confusion this line
 		// exists to end - see CSH_Species.IsHazard.
-		if(roster && roster.HazardAt(roster.IndexOf(p[1])))
-		{
+		if(hazard)
 			page.PText(f, "ENVIRONMENTAL", lx + w * 0.5, cy,
 					   Font.CR_DARKGRAY, 0.20 * u, true, 0.9);
-			cy += f.GetHeight() * 0.20 * u + 4 * u;
-		}
-
-		cy += 6 * u;
 
 		// ---------------------------------------------------------- the facts
-		double scl = 0.26 * u;
-		double lh = f.GetHeight() * scl + 7 * u;
+		cy = factsTop;
 
 		int kills = max(1, p[2].ToInt());
 
@@ -500,8 +450,9 @@ class CSH_TabBestiary : CSH_Tab
 				 String.Format("%d", p[2].ToInt()), Font.CR_WHITE);
 
 		// Fields 3-5 are appended, so a leaner row stops here with a name and
-		// a count rather than drawing an empty table.
-		if(p.Size() < 6) return;
+		// a count rather than drawing an empty table. `full` above reserved
+		// the height for exactly this branch.
+		if(!full) return;
 
 		// HEALTH comes off the KILL TABLE, which an unmet species has no row
 		// in - so an unlocked one read 0, which looks like a broken readout

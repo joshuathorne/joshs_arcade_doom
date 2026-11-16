@@ -203,7 +203,7 @@ cursor have nothing left to do.
      wrong portrait.
 
    Not yet checked: whether PB's weapons expose their upgrade state readably
-   (a token, a counter or a cvar per weapon), which is what a showcase needs
+   (a token, a cancel or a cvar per weapon), which is what a showcase needs
    to say "you have this one". Also not checked: the HUD/psprite sets, which
    are the other candidate art source.
 5. PROGRESS -> a PAGING screen, one page per map of the current mapset, from
@@ -226,7 +226,7 @@ anything to show. MAPINFO still names `CSH_StatusScreen`, so the consumer opts
 in; the PDA sets `statscreen_single` for nobody.
 
 `PDA_Input` is the framework's input mailbox now - cursor, nav travel, wheel,
-click/move counters, the menu's tick count. It was `CSH_MouseProbe`, which meant
+click/move cancels, the menu's tick count. It was `CSH_MouseProbe`, which meant
 the framework had to name an arcade class to read its own input. What was
 genuinely this mod's is the wall clock, and that is all `CSH_Clock` is now
 (`csh_classes/mouse.txt`, 33 lines, registered in MAPINFO under its new name).
@@ -398,7 +398,7 @@ Verified live: `MAP01;Entryway;19136;SS;20;28;;1794713096`.
 Porting `ParryRange_Picker` onto `PDA_Grid` would make the parry mod depend on
 the arcade mod. Its README is explicit that it does not: *"Loads on bare
 GZDoom"*, *"Arcade Doom scores all of this if it is loaded. Without it,
-counters still work."*
+cancels still work."*
 
 A copy is not an option - MEASURED, not assumed: loading a scratch pk3
 declaring `PDA_Grid` beside the arcade pk3 fails with
@@ -521,7 +521,7 @@ function"* - a message that neither names the mod's requirement nor tells the
 player to upgrade. This was a regression against a documented promise, not a
 decision.
 
-That override incremented **one debug counter** behind `csh_commit_debug`,
+That override incremented **one debug cancel** behind `csh_commit_debug`,
 printing one number in one `Console.Printf`. It is gone. Hitscans are no longer
 observed at all; projectiles still come from `WorldThingSpawned` and melee from
 `WorldThingDamaged`, both old API.
@@ -653,7 +653,7 @@ baseline 9 errors and 5 warnings, and all four audits pass.
   the draw, so the placeholder tabs had no CONTINUE panel, no seeker lines and
   no way to click out. `DrawBody` is split out; the transition, the continue
   panel and `pageSpan` live outside it.
-- **`DrainInput()` runs last, every frame.** The probe's counters are running
+- **`DrainInput()` runs last, every frame.** The probe's cancels are running
   totals drained by subtraction. A tab that reads none of them hands the next
   one the whole backlog. Backstop, not the drain — the real readers still act.
 
@@ -1292,7 +1292,7 @@ Two audits were dead and are fixed:
   reported as a hard dependency on another mod.
 - `audit_headshot_balance.py` had been broken since the cvars were split: its
   regex could not match `server noarchive float`, and it still named
-  `csh_critical_factor` / `csh_perfect_bonus`, which the counter system took
+  `csh_critical_factor` / `csh_perfect_bonus`, which the cancel system took
   over.
 
 **The capture probe's payload was stopping at field 20**, so it had never
@@ -1404,7 +1404,7 @@ Companion docs, all current: `PLAN.md` (forward plan, dependency order),
 `AUDIT-SCALING.md` (damage scaling, the measurement and the principle),
 `AUDIT-GAMEPLAY.md` (what writes to the world),
 `../intent_sim/SCHEMA.md` (the attack-data contract),
-`../intent_sim/COUNTER-SPLIT.md` (the counter/parry split, designed),
+`../intent_sim/CANCEL-SPLIT.md` (the cancel/parry split, designed),
 `../intent_sim/GROUND-TRUTH.md` (the reverse capture, designed).
 
 ---
@@ -1565,8 +1565,8 @@ runs both with and without this mod present.
 
 > **SUPERSEDED 2026-11-10 — see `PLAN.md`, which was verified against the
 > code rather than carried forward.** Of the four items below, three are
-> done: ground truth (the rig works, §1 says so itself), the counter/parry
-> split (the counter system lives in `../parry` now) and the pk3 build
+> done: ground truth (the rig works, §1 says so itself), the cancel/parry
+> split (the cancel system lives in `../parry` now) and the pk3 build
 > (rebuilt many times since). Only **Playtest** is still open, and it is
 > item 1 of `PLAN.md`. The detail below is kept for its reasoning, not as
 > a list of things to do.
@@ -1643,26 +1643,26 @@ Then a callout can say what actually happened - PB's scaling and ours together,
 which is the whole "surface the data that is already there" principle applied
 to the one place it is currently violated.
 
-### 2. The counter/parry split
+### 2. The cancel/parry split
 
-Designed in `COUNTER-SPLIT.md`. The counter system owns detection, the window,
+Designed in `CANCEL-SPLIT.md`. The cancel system owns detection, the window,
 PERFECT and its own damage scaling; arcade consumes a published verdict and
 scores it, keeping turbo knobs that AUGMENT rather than define.
 
 The contract is a **verdict, not inputs**: one int per monster - 0 not
-counterable, 1 counterable, 2 counterable and inside the perfect band. Arcade
+cancellable, 1 cancellable, 2 cancellable and inside the perfect band. Arcade
 never sees a tic count or a band width, so it cannot drift from the producer,
 and the fallback path (13-20% of windows, measured) is covered for free. Do not
 let arcade derive it from the published countdown: that is arcade deciding what
-a counter is, and it is wrong on the fallback path where `Amount` is 0.
+a cancel is, and it is wrong on the fallback path where `Amount` is 0.
 
 **The hard constraint:** a cvar has exactly one owner. Every cvar in the move
-list leaves `cvarinfo.txt` in the same pass it arrives in the counter system's,
+list leaves `cvarinfo.txt` in the same pass it arrives in the cancel system's,
 and every arcade read becomes a runtime lookup at the same time. There is no
 intermediate state that loads, so it is one atomic change with
 `tools/audit_dependencies.py` as the gate.
 
-Standalone defaults should DROP so counters are mild outside the arcade amp;
+Standalone defaults should DROP so cancels are mild outside the arcade amp;
 the archived values stay as they are, so nobody's tuned config changes under
 them.
 
@@ -1670,14 +1670,14 @@ them.
 
 **Nothing in any of this has been played.** Every figure above is a compile
 result, a source citation, a measurement or a live readout. The table, the
-counter window, the commit layer, the scoped states, the bounded scaling, the
+cancel window, the commit layer, the scoped states, the bounded scaling, the
 two new stings - all arithmetic and instrumentation.
 
 Specific things only play can settle:
 - whether `csh_damage_curve` 9.0 feels right (read `Bonus/hit` first)
 - whether the two new stings sit correctly against LONG SHOT, which they were
   pitched against by reasoning rather than by listening
-- whether the counter telegraph reads - `cues 74` fired in a live map, the
+- whether the cancel telegraph reads - `cues 74` fired in a live map, the
   first time that has been observed outside a purpose-built range
 
 ### 4. The pk3 build
@@ -1713,7 +1713,7 @@ with no crash dump before this was found. Always `+i_pauseinbackground 0`.
 
 **`FindInventory("LiteralName")` is a HARD DEPENDENCY.** A string literal there
 converts to a class at COMPILE time, and the reader is refused outright when
-the owner is absent: `Unknown class name 'Counter_IntentTracker' of type
+the owner is absent: `Unknown class name 'Cancel_IntentTracker' of type
 'Inventory'`. The previous handoff proposed exactly this as the cast-free
 channel; it is not one. Resolve by name at runtime first, the way
 `FindOptionalInv` does (`score.txt:487`).
@@ -1727,7 +1727,7 @@ order across mods is not guaranteed.
 
 **A debug-gated print cannot speak at `OnRegister` either** - command-line
 `+cvar value` has not been applied yet, so the cvar is still false. Use a
-counter printed later.
+cancel printed later.
 
 **`A_ZoomFactor`'s argument IS the magnification** - `weapons.zs:469` does
 `zoom = 1 / clamp(zoom, 0.1, 50)`. Easy to read backwards.
@@ -1815,7 +1815,7 @@ something that separates real attacks from flame trails; until then
 
 ### 1b. No cue when a monster attacks — KNOWN HOLE, NOT YET ADDRESSED
 
-The arcade windup light (`Counter_Controller.UpdateCue`, `core.txt`) only runs
+The arcade windup light (`Cancel_Controller.UpdateCue`, `core.txt`) only runs
 when a windup is **detected**, and detection has a documented hole:
 
 - `MF_JUSTATTACKED` is set on **missile commit only** (`p_enemy.cpp:2658`).
@@ -1839,7 +1839,7 @@ not, that confirms the hole and the fix is in detection, not presentation.
 
 > **REOPENED 2026-11-08 — read section 2d first.** This section's own stated
 > precondition ("fix the window so it tracks the monster, and close the melee
-> hole, before drawing anything else") is now met: the counter window comes
+> hole, before drawing anything else") is now met: the cancel window comes
 > from the intent chain and tracks the monster's real swing. The objection
 > below — that the window shown was a fixed count from detection and therefore
 > "an honest picture of a number nobody cares about" — no longer applies.
@@ -2003,15 +2003,15 @@ dismissal fix in play. The rendering is verified from captured frames.
 
 **Do not `pack.py` while another agent is editing the tree.** Two builds
 shipped broken from a torn snapshot: `intent.txt` was packed referencing
-`csh_counter_cue` / `csh_counter_window` / `csh_counter_reach` /
-`Counter_IntentCue` in the window before they existed in `cvarinfo.txt`. The
+`csh_cancel_cue` / `csh_cancel_window` / `csh_cancel_reach` /
+`Cancel_IntentCue` in the window before they existed in `cvarinfo.txt`. The
 source compiled clean a minute either side. Always re-run the `-norun` check
 **on the pk3 you just wrote**, not on the source directory - they are not the
 same file and under concurrent edits they are not the same content.
 
 ---
 
-## 2d. The counter window now comes from the intent chain
+## 2d. The cancel window now comes from the intent chain
 
 This is the fix section 2 named as the precondition for everything else:
 *"Fix the window so it tracks the monster, and close the melee hole, before
@@ -2021,15 +2021,15 @@ would draw is finally real.
 
 **What changed, all in `core.txt` - `intent.txt` was not touched:**
 
-- `Counter_Controller.IntentTics()` reads the tracker by name through
+- `Cancel_Controller.IntentTics()` reads the tracker by name through
   `FindInventory`. Null tracker, or `intentTics <= 0`, means "unknown".
 - When the chain knows the attack, **the countdown IS the window**. `canStun`
   follows the monster's real swing instead of a fixed `csh_critical_window`
   tics from whenever detection happened to fire.
-- **PERFECT is anchored to the hit**, not to detection: `csh_counter_perfect`
+- **PERFECT is anchored to the hit**, not to detection: `csh_cancel_perfect`
   (4) tics before the blow lands.
 - The old `curState` test survives as a **fallback for attacks not yet
-  learned**, because "no counter at all until it has hit you once" is a worse
+  learned**, because "no cancel at all until it has hit you once" is a worse
   failure than an approximate window.
 - On the intent path the old cue is torn down (`EndCue()`), so **no `bBRIGHT`
   or `A_AttachLight` is written to the monster**. P10 in `AUDIT-GAMEPLAY.md`
@@ -2070,7 +2070,7 @@ because GODMODE zeroes damage and `WorldThingDamaged` only fires on
 Presentation only, at the player's explicit direction: *"maybe not do them, but
 use them to be presentational elements."* Nothing acts on this number.
 
-`Counter_Controller.IntentDamage()` returns what the attack a counter just
+`Cancel_Controller.IntentDamage()` returns what the attack a cancel just
 cancelled would have landed for. **No consumer could produce this before** -
 PB decides attack damage inside action functions ZScript cannot read, so "how
 bad was the thing you just stopped" had no answer. The chain has one because it
@@ -2101,15 +2101,15 @@ is populated rather than returning zeros.
 
 ## 2f. READ THIS BEFORE MOVING `intent.txt` TO THE PARRY MOD
 
-The note below records that the player has ruled counters belong to the parry
+The note below records that the player has ruled cancels belong to the parry
 mod and the chain is expected to move. **That move will break Arcade Doom's
 load unless the interface changes first.**
 
 `core.txt` reads the chain with two casts:
 
 ```zscript
-Counter_IntentTracker(owner.FindInventory("Counter_IntentTracker"))
-Counter_IntentChain(StaticEventHandler.Find("Counter_IntentChain"))
+Cancel_IntentTracker(owner.FindInventory("Cancel_IntentTracker"))
+Cancel_IntentChain(StaticEventHandler.Find("Cancel_IntentChain"))
 ```
 
 A cast to a class name is a **compile-time** reference. While `intent.txt`
@@ -2125,7 +2125,7 @@ base `Inventory` pointer that `FindInventory` already returns, with no
 reference to the concrete class at all:
 
 ```zscript
-let t = owner.FindInventory("Counter_IntentTracker");
+let t = owner.FindInventory("Cancel_IntentTracker");
 int tics = t ? t.Amount : 0;          // no cast, no dependency
 ```
 
@@ -2173,11 +2173,11 @@ whose `Amount` carries it - decide that before the move, not after.
 **Items 1 and 2 shipped on 2026-11-10. Item 3 is still deliberately undone.**
 
 1. ~~**The mastery readout.**~~ **DONE**, and in the PARRY mod rather than
-   here, because the chain moved there: `Counter_SelfTest.AttackMastery()`
+   here, because the chain moved there: `Cancel_SelfTest.AttackMastery()`
    sweeps `AllActorClasses` at every `WorldLoaded` and prints
-   `countered N of the M attacks this stack can offer`. Built from a runtime
+   `cancelled N of the M attacks this stack can offer`. Built from a runtime
    sweep, never a shipped table, as this item insisted. Measured on the real
-   stack: **731 attacks offered, 0 countered** so far, because a counter has
+   stack: **731 attacks offered, 0 cancelled** so far, because a cancel has
    never been landed in play. `BossCoverage()` is the same shape for bosses:
    **44 bosses, 12 with an attack the chain can name.**
 2. ~~**Rare-moment recognition.**~~ **DONE** as the element-pair composite,
@@ -2192,7 +2192,7 @@ whose `Amount` carries it - decide that before the move, not after.
    parry mod's conclusion: a *change* reads where a *state* does not. A fourth
    static dial will fail for the old reason even with good data.
    **Still open on purpose.** Edge C went the other way for this reason — it
-   makes a parry CHANGE what you can do next (it opens a counter window)
+   makes a parry CHANGE what you can do next (it opens a cancel window)
    rather than drawing another number.
 
 ### Hazards this session hit
@@ -2295,7 +2295,7 @@ tools/audit_art_names.py        8-char lump collisions vs path-form art refs
   the PB it was forked from — match PB and GK by date. Nothing to patch in PB.
 - **`csh_windup_lightsize` default raised 72 → 160**, but it is archived, so an
   existing config keeps 72. Set it in the console to see the intended scale.
-  **That cvar moved to the PARRY mod** with the counter system; it is declared
+  **That cvar moved to the PARRY mod** with the cancel system; it is declared
   in `../parry/CVARINFO` now, and this note is kept only because the advice
   still applies to anyone reading it here.
 - **CLAUDE.md says "Never write to C: — the drive is full, 0 bytes free."**
@@ -2311,7 +2311,7 @@ tools/audit_art_names.py        8-char lump collisions vs path-form art refs
 
 ---
 
-## The parry and counter work lives next door
+## The parry and cancel work lives next door
 
 `../parry/HANDOFF.md` carries the full state of the parry mod as of
 2026-11-08, and most of this session went there. Read it before touching
@@ -2321,12 +2321,12 @@ either mod. The parts that reach back into THIS repo:
   so everything it learned died on unload and every map began blind. Statics
   still receive the world events it needs (`events.cpp:686`, `:1842`), and the
   lookup moved to `StaticEventHandler.Find`.
-- ~~**The counter MECHANIC is still unwired.**~~ **WIRED 2026-11-08, later the
-  same day — see section 2d below.** `Counter_Controller` now takes its window
+- ~~**The cancel MECHANIC is still unwired.**~~ **WIRED 2026-11-08, later the
+  same day — see section 2d below.** `Cancel_Controller` now takes its window
   from the chain and keeps the old `curState` test only as a fallback for
   attacks not yet learned. Measured live: 26 fallback detections, 120
   intent-driven windows.
-- **The player has ruled that counters belong to the PARRY mod**, so the chain
+- **The player has ruled that cancels belong to the PARRY mod**, so the chain
   is expected to move there. Coordinate before moving it — two sessions have
   had this file open today.
 - **Arcade Doom is a consumer.** The parry mod publishes `Parry_Flash` (the
@@ -2349,18 +2349,18 @@ Every item below is closed, with the receipt.
 | **P1** same in `parry.zs` GlowTell — it SPAWNS auras | loops players, plus a per-tic dedupe (`glowedThisTic`) because the aura is deliberately respawned every other tic and two players would have doubled the additive brightness on one shot |
 | **P2** intent key packed sprite into 11 bits | replaced with an FNV-1a hash over the full class/sprite/frame. Measured on PB + Oct-26 pack + GK: **18,431 attack states walked, 3,451 distinct positions, 0 hash collisions** |
 | **P2** `csh_intent_tics` was archived | `nosave noarchive`. `nosave` sets only `CVAR_CONFIG_ONLY` and leaves `CVAR_ARCHIVE` on (`c_cvars.h:75`), so a per-tic value was landing in the ini |
-| **P3** `Counter_IntentCue` aged through a freeze | `isFrozen()` guard before `age++` — it still follows the monster, it just stops fading during slowmo and Bullet Time X |
+| **P3** `Cancel_IntentCue` aged through a freeze | `isFrozen()` guard before `age++` — it still follows the monster, it just stops fading during slowmo and Bullet Time X |
 | **P3** duplicate `csh/parry` in `sndinfo.txt` | removed |
 | **P3** art referenced by bare name would break | `tools/audit_art_names.py` + a CLAUDE.md prohibition. 96 graphics, 7 colliding 8-char lump groups, 118 path-form references, 0 bare |
 
-**Not done, deliberately:** folding `Counter_IntentTracker` into `csh_Brain` to halve
+**Not done, deliberately:** folding `Cancel_IntentTracker` into `csh_Brain` to halve
 per-monster `DoEffect` calls. It is only correct if the chain STAYS in this mod,
 and that is the open decision.
 
 **Verified clean, so the absence means something:** the `chain` field on every
 tracker is nulled across save/load (static handlers carry `OF_Transient` while
 registered, `events.cpp:337`) and both readers re-derive it, so it self-heals;
-`CheckSight` in TryCue is bounded to `csh_counter_window` tics per attack per
+`CheckSight` in TryCue is bounded to `csh_cancel_window` tics per attack per
 nearby monster by the two tests in front of it; both mods load on their declared
 minimums (arcade on GZDoom 4.12.2, parry on 4.14.0, both exit 57).
 
@@ -2398,7 +2398,7 @@ move.
 
 ---
 
-# 2026-11-09 — counters, the telegraph, and the move corpus
+# 2026-11-09 — cancels, the telegraph, and the move corpus
 
 **Nothing below has been compiled.** The engine was reserved all session for
 the attack-data sweep. `-norun` is step one, and run it from `E:\M.Doom` —
@@ -2410,22 +2410,22 @@ Note this mod has **concurrent edits from the sim agent** (`csh_attacks.txt`,
 `mapinfo.txt`, `sndinfo.txt`, `zscript.txt`). Compile this mod alone before
 the full stack so a failure can be attributed.
 
-## The counter telegraph was rebuilt
+## The cancel telegraph was rebuilt
 
 **The defect:** `core.txt`'s intent branch was `if(cueOn) EndCue()` — the
 windup light was torn down the moment the chain learned an attack, leaving
-`Counter_IntentCue` as the only tell. That flare is bounded by
-`csh_counter_reach` (160) and `CheckSight`, so anything shooting from across a
-room had an open counter window and **nothing on screen saying so**. Measured:
+`Cancel_IntentCue` as the only tell. That flare is bounded by
+`csh_cancel_reach` (160) and `CheckSight`, so anything shooting from across a
+room had an open cancel window and **nothing on screen saying so**. Measured:
 a range session logged 433 countdowns and `cues 0`, because the range bands
 are at 128/256/384 units. Learning an attack removed its telegraph.
 
 `UpdateCue` now ramps off `IntentTics()` where there is a countdown and the
 old forward clock otherwise, and the intent branch *starts* the light. The
 flare and the light are different statements: the light is "a blow is coming,
-here is how close", the flare is "counter NOW, you are in range to".
+here is how close", the flare is "cancel NOW, you are in range to".
 
-**`csh_counter_style`** — six styles, because the right one is taste:
+**`csh_cancel_style`** — six styles, because the right one is taste:
 0 off · 1 light · 2 fullbright flash · 3 rhythm · 4 light+rhythm (default) ·
 5 pulse+rhythm.
 
@@ -2437,8 +2437,8 @@ taken, so a miss is audible as a miss. Three sounds synthesised by
 `tools/make_sounds.py` (stdlib, deterministic, verified byte-identical on
 regeneration) with `$limit` so a crowd cannot stack them.
 
-**`csh_counter_window` 8 → 14**, and the number is arithmetic: reaction to a
-visual cue is ~9 tics, `csh_counter_perfect` is a 4-tic band, so a cue must
+**`csh_cancel_window` 8 → 14**, and the number is arithmetic: reaction to a
+visual cue is ~9 tics, `csh_cancel_perfect` is a 4-tic band, so a cue must
 arrive ≥13 tics out to be actionable. At 8 you had to already be swinging.
 **An existing config keeps its archived 8 and does not get this.**
 
@@ -2447,19 +2447,19 @@ arrive ≥13 tics out to be actionable. At 8 you had to already be swinging.
 `csh_attacks.txt` is now **1453 rows, 194 classes, 13 fields**. The loader
 (`LoadTable`, sim agent's work) already honours the three constraints: no
 keys in the file, `sprite` verified against `CSH_TallyArt.FromState` with a
-`tableDrift` counter, and `index` clamped before walking because `NextState`
+`tableDrift` cancel, and `index` clamped before walking because `NextState`
 can cycle (`d_dehacked.cpp:585`).
 
 Added on top of it this session — **the move's name reaches other systems**:
 
-* `leadMove` map on `Counter_IntentChain`, keyed like `leadTics`.
-* `MoveFor(key)` on the chain; `IntentMove()` on `Counter_Controller`.
+* `leadMove` map on `Cancel_IntentChain`, keyed like `leadTics`.
+* `MoveFor(key)` on the chain; `IntentMove()` on `Cancel_Controller`.
 * `Offer()` carries the name with the countdown, so a reader gets both from
   one tic's snapshot.
 * **`csh_intent_move`** published beside `csh_intent_tics` — any mod can read
   the name of the soonest incoming attack with `CVar.FindCVar`, no dependency
   either way.
-* The counter debug line names the move instead of printing `(intent)`.
+* The cancel debug line names the move instead of printing `(intent)`.
 
 Empty means unnamed and callers **must** branch on it: a move learned by being
 hit has no name, because the chain sees a `State` and never the label it was
@@ -2469,14 +2469,14 @@ reached through. A blank callout is worse than no callout.
 
 * **Callouts** — `CSH_Feedback` already draws timed callouts. "COUNTERED —
   IMP BALL" instead of "PERFECT".
-* **Scoring that means something.** A counter is flat today —
+* **Scoring that means something.** A cancel is flat today —
   `csh_val_critical` 120, `csh_val_perfect` 250 — whether you beat a 4-tic jab
   or a 40-tic wind-up. `lead` is the difficulty weight that fixes it.
 * **The heavy-attack tell.** Six telegraph styles all say "a blow is coming".
   `dmg_max` is what lets one say *which* — the red-kanji moment.
 * **Telegraph colour** from `damagetype`, through `CSH_Elements.Classify`.
 * **`pfactor` `-` means the attack cannot hurt the player at all.** Those
-  probably should not open a counter window, or at least should not warn.
+  probably should not open a cancel window, or at least should not warn.
   Unexamined.
 
 ### Two cautions on the corpus
@@ -2495,8 +2495,8 @@ reached through. A blank callout is worse than no callout.
 
 * `intentTics` now clears on a transition to an unknown state — "the monster
   changed its mind" existed in the comment but not the code, so a flinched
-  monster kept an open counter window for up to 45 tics.
-* `Counter_IntentTracker.TryCue` loops `playeringame[]` instead of branching an
+  monster kept an open cancel window for up to 45 tics.
+* `Cancel_IntentTracker.TryCue` loops `playeringame[]` instead of branching an
   `Actor.Spawn` on `consoleplayer` — that is a playsim divergence, the defect
   PB's own PR #1498 was opened for.
 * `KeyFor` is FNV-1a, not a bit-pack. The pack needed 16 bits of class index +
@@ -2507,7 +2507,7 @@ reached through. A blank callout is worse than no callout.
 
 ## Unverified in play
 
-The telegraph styles and their sounds, `csh_counter_window 14`, the
+The telegraph styles and their sounds, `csh_cancel_window 14`, the
 `intentTics` clear, the move names, the `playeringame[]` loop. Only the key
 hash is verified, because it is measurable without playing.
 
@@ -2519,30 +2519,30 @@ this was noticed.
 
 ---
 
-# 2026-11-09, later — the counter system left, and PB's share is still not applied
+# 2026-11-09, later — the cancel system left, and PB's share is still not applied
 
 ## What left this mod
 
-`Counter_Controller`, the whole intent chain, the two counter delayers,
+`Cancel_Controller`, the whole intent chain, the two cancel delayers,
 `csh_attacks.txt`, `csh_projectiles.txt`, 31 cvars and 111 menu lines are now in
 the PARRY mod. `core.txt` went 1353 -> 738 lines and `csh_Brain` no longer does
 anything during a hit except read one int.
 
-The contract is a VERDICT, never inputs: `Counter_Controller.args[0]` is
-0/1/2 and `args[1]` is the denied damage. `csh_Brain.CounterVerdict()` resolves
+The contract is a VERDICT, never inputs: `Cancel_Controller.args[0]` is
+0/1/2 and `args[1]` is the denied damage. `csh_Brain.CancelVerdict()` resolves
 the class by NAME and reads base-class ints off the `Inventory` pointer, so this
-mod loads with the counter system absent — proven by compiling it alone.
+mod loads with the cancel system absent — proven by compiling it alone.
 
-New here: `csh_counter_amp` / `csh_counter_amp_perfect` (default **1.0**, and that
+New here: `csh_cancel_amp` / `csh_cancel_amp_perfect` (default **1.0**, and that
 is load-bearing: an existing config holds `csh_critical_factor = 2.0` which now
-lives in the counter system under the same name, so an amp above 1.0 would make
+lives in the cancel system under the same name, so an amp above 1.0 would make
 it 3.2 silently) and `csh_commit_debug`, because the commit layer's readout used
 to ride on the chain's `csh_intent_debug`.
 
-**One counter per tic** is now enforced by `lastCounterTic` on `csh_Brain`. It
+**One cancel per tic** is now enforced by `lastCancelTic` on `csh_Brain`. It
 used to come for free from `isStunned` flipping inside the hit; that state belongs
-to the counter system now and is not ours to read. Without it a shotgun would
-score the same counter once per pellet.
+to the cancel system now and is not ours to read. Without it a shotgun would
+score the same cancel once per pellet.
 
 ## PB's scaling: measured, reported, STILL NOT APPLIED
 
@@ -2692,7 +2692,7 @@ powerup changes it, in which case the display understates.
 ---
 
 > **Cross-mod work is in `../INTEGRATION-HANDOFF.md`** (2026-11-10): what this
-> mod consumes from the parry/counter mod and a surveyed cleanup list covering
+> mod consumes from the parry/cancel mod and a surveyed cleanup list covering
 > both trees. Read it before touching the verdict channel or anything else that
 > crosses the boundary.
 >
@@ -2707,8 +2707,8 @@ powerup changes it, in which case the display understates.
 > The wire numbers are copied into `CSH_ParryOutcome`, deliberately: naming the
 > other mod's class would be a compile-time link to an optional dependency.
 >
-> The verdict channel is now `Counter_Controller`, read by name in
-> `csh_Brain.CounterVerdict()`. That literal is the whole contract and breaks
+> The verdict channel is now `Cancel_Controller`, read by name in
+> `csh_Brain.CancelVerdict()`. That literal is the whole contract and breaks
 > silently — the live probe's `verdict: channel up` is how you check it.
 >
 > Part 3 of that file is **what can now be ADDED** — including why the combo

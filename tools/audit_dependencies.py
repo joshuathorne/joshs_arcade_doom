@@ -142,7 +142,7 @@ for p in SRC:
 # ZScript resolves it against the cvar table while compiling, so naming a cvar
 # this mod does not declare is `Unknown identifier` and the mod refuses to
 # load. Two builds shipped broken this way on 2026-11-08: intent.txt was packed
-# referencing csh_counter_* a minute before cvarinfo.txt declared them.
+# referencing csh_cancel_* a minute before cvarinfo.txt declared them.
 #
 # It cuts the other way as well. GZDoom treats a REDEFINITION as a fatal
 # startup error - `sc.ScriptError("cvar '%s' already exists")`, d_main.cpp:1741

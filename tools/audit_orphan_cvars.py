@@ -10,7 +10,7 @@ dead lines sat across two configs.
 They are inert - GZDoom keeps unknown keys in a mod section without binding
 anything. The hazard is narrow and this tree has already been bitten by it: if a
 later cvar reuses one of those names it inherits the stale value, which is
-exactly how a stale csh_counter_heavy=250 reported "0 heavy" for two runs after
+exactly how a stale csh_cancel_heavy=250 reported "0 heavy" for two runs after
 its default became 100.
 
 THE DECLARED UNIVERSE MUST INCLUDE PK3s. Cvars are declared inside archives as

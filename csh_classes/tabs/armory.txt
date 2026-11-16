@@ -24,7 +24,7 @@
 //
 // So they are shown side by side rather than merged, and that is deliberate
 // honesty: a "kills with this weapon" figure on a rack card would be a guess
-// dressed as a measurement. Giving the score handler a per-WEAPON counter is
+// dressed as a measurement. Giving the score handler a per-WEAPON cancel is
 // the work that would join them, and it belongs on the play side, not here.
 //
 // See csh_classes/weapons.txt for why the roster is the player's weapon slots
@@ -63,24 +63,33 @@ class CSH_TabArmory : CSH_Tab
 	const RACK_ART  =  88.0;	// the art slot inside it
 
 	// The card, design units.
-	const CARD_TITLE = 44.0;	// the title band
+
 	// What the destination keeps clear at the bottom, so the shelf and the
 	// panel agree about where the page ends.
-	const CARD_BAND  = 150.0;
 
-	// The 70/30 split, as the SHELF's share. The panel takes the rest.
-	const SHELF_FRAC = 0.30;
+	// SHELF_FRAC and ART_FRAC are the base's - see the catalogue shape there.
+	// Floors under both halves of the panel: below their sum it stacks
+	// instead, see DrawPanel.
+	const FACTS_MIN  = 300.0;
+	const ART_MIN    = 300.0;
+
+	// The band under the art, for the pager and the view's name.
+	const VIEW_FOOT  = 56.0;
+
+	// One fire-mode row's icon, design units.
+	const MODE_ICON  = 26.0;
+
+	// The ammo pickup shown beside the AMMO figure.
+	const AMMO_ART   = 34.0;
 
 	// The heading's own scale. Named because the view chip centres itself on
 	// that row and a second copy of the number is a second copy that drifts.
-	const HEAD_S = 0.44;
 
 	// How much of the panel's body the spec figures take, under the picture.
 	const SPEC_FRAC  = 0.34;
 
 	// Columns on the shelf. Two fit the 30% column at the design width and
 	// keep the cells square; letting the widget choose spread them thin.
-	const GRID_COLS  = 2;
 	const CARD_SPEC  = 0.42;	// the spec column, as a fraction of the width
 
 	private CSH_Armoury rack;
@@ -94,7 +103,12 @@ class CSH_TabArmory : CSH_Tab
 	// base class's field, and an inherited collision is a redefinition error
 	// the same way a local one is.
 	private PDA_WeaponView gun;
-	private PDA_Strip modes;
+
+	// Which picture of this weapon - the pickup, then one per animated chain.
+	// A PAGER, not a strip: this is "here is ONE, and there are more behind
+	// it", which is what the widget exists for, and it costs one short row
+	// instead of a tab apiece.
+	private PDA_Pager views;
 
 	// The SOURCES chip, in real pixels, resolved by DrawSourceChip. The view
 	// chip THIS MAP uses for 2D/3D: a box showing its own state with its key
@@ -114,7 +128,7 @@ class CSH_TabArmory : CSH_Tab
 		sources = CSH_ArmoryPanel.Create();
 
 		gun = PDA_WeaponView.CreateWeapon();
-		modes = PDA_Strip.Create();
+		views = PDA_Pager.Create();
 
 		// A SPRITE GRID, not a list - the bestiary's shelf is the model, and
 		// a weapon is recognised by its picture the way a monster is. It gets
@@ -169,7 +183,7 @@ class CSH_TabArmory : CSH_Tab
 
 		Super.HitTest(mx, my);
 
-		if(modes) modes.hover = modes.CellAt(mx, my);
+		if(views) views.hover = views.PageAt(mx, my);
 	}
 
 	// A few pixels of slop on every edge, like THIS MAP's.
@@ -212,10 +226,15 @@ class CSH_TabArmory : CSH_Tab
 	{
 		if(srcHot) { SwapMode(); return; }
 
-		// The view strip is the rack's own control; SOURCES has no strip.
-		if(mode == MODE_RACK && modes && modes.hover >= 0)
+		// The view pager is the rack's own control; SOURCES has none.
+		if(mode == MODE_RACK && views
+		   && (views.hover >= 0 || views.hoverPrev || views.hoverNext))
 		{
-			if(modes.Go(modes.hover)) { ApplyView(); CSH_Tab.Tick_(); }
+			bool moved = views.hoverPrev ? views.Move(-1)
+					   : views.hoverNext ? views.Move(1)
+										 : views.Go(views.hover);
+
+			if(moved) { ApplyView(); CSH_Tab.Tick_(); }
 			return;
 		}
 
@@ -232,7 +251,7 @@ class CSH_TabArmory : CSH_Tab
 	// control they work.
 	//
 	//   S   the view chip - RACK or SOURCES.
-	//   V   the view strip - which picture of this weapon.
+	//   V   the view pager - which picture of this weapon.
 	override bool TypedChar(int ch)
 	{
 		switch(ch)
@@ -251,20 +270,11 @@ class CSH_TabArmory : CSH_Tab
 		return false;
 	}
 
-	// WRAPPING, because this is a cycle key and not travel: PDA_Strip.Move
-	// clamps by design, and a "next one" key that clamps dead-ends.
+	// PDA_Pager wraps by default, which is what a cycle key wants.
 	private void CycleView(int step)
 	{
-		if(mode != MODE_RACK || !modes || modes.Size() < 2) return;
-
-		int want = modes.cursor + step;
-		int n = modes.Size();
-
-		// Not a modulo: ZScript's % takes the sign of the left operand.
-		while(want < 0) want += n;
-		while(want >= n) want -= n;
-
-		if(!modes.Go(want)) return;
+		if(mode != MODE_RACK || !views || views.count < 2) return;
+		if(!views.Move(step)) return;
 
 		ApplyView();
 		CSH_Tab.Tick_();
@@ -276,7 +286,7 @@ class CSH_TabArmory : CSH_Tab
 		if(mode == MODE_SOURCES) { mode = MODE_RACK; return true; }
 
 		// A changed view unwinds before the destination does.
-		if(viewIdx != 0 && modes) { modes.Go(0); ApplyView(); return true; }
+		if(viewIdx != 0 && views) { views.Home(); ApplyView(); return true; }
 
 		return false;
 	}
@@ -312,7 +322,7 @@ class CSH_TabArmory : CSH_Tab
 	// Pin the animation to the chosen chain, or let it cycle on the pickup.
 	private void ApplyView()
 	{
-		viewIdx = modes ? modes.cursor : 0;
+		viewIdx = views ? views.page : 0;
 
 		if(!gun) return;
 
@@ -468,7 +478,7 @@ class CSH_TabArmory : CSH_Tab
 		// control that is not on the screen is worse than no hint.
 		String hint = "ARROWS WHEEL OR CLICK  PICK A WEAPON";
 
-		if(modes && modes.Size() > 1) hint = hint .. "     V  VIEW";
+		if(views && views.count > 1) hint = hint .. "     V  VIEW";
 
 		return hint .. "     S  DAMAGE SOURCES";
 	}
@@ -538,7 +548,7 @@ class CSH_TabArmory : CSH_Tab
 
 		// CellLeft/CellTop take the ABSOLUTE cell index and subtract
 		// FirstVisible themselves (grid.txt:183-194). Handing them a 0-based
-		// visible counter instead makes the subtraction negative the moment
+		// visible cancel instead makes the subtraction negative the moment
 		// the shelf scrolls, and every cell lands off-screen - which is
 		// exactly what it did, and it looked like the cells were not drawing
 		// at all rather than like they were in the wrong place.
@@ -663,14 +673,25 @@ class CSH_TabArmory : CSH_Tab
 		PDA_Rect title, rest;
 		[title, rest] = inner.SplitTop(CARD_TITLE * u);
 
-		PDA_Rect strip, body;
-		double stripH = (modes && modes.Size() > 1)
-					  ? modes.Height(u) + 10 * u : 0;
+		// TWO COLUMNS: the weapon on the left, what it is on the right.
+		//
+		// It was four stacked bands in one narrow column - title, art, spec,
+		// view strip - and the fire modes would have made five. The panel is
+		// 70% of the content width, so the room was there; it was being used
+		// end-on.
+		//
+		// Stacked is the fallback, not the shape: below FACTS_MIN the facts
+		// column cannot hold a two-column figure row, and two cramped columns
+		// read worse than one honest stack.
+		bool twoCol = rest.w >= (FACTS_MIN + ART_MIN) * u;
 
-		[strip, body] = rest.SplitBottom(stripH);
+		PDA_Rect art, facts;
 
-		PDA_Rect art, spec;
-		[spec, art] = body.SplitBottom(body.h * SPEC_FRAC);
+		if(twoCol)
+			[facts, art] = rest.SplitRight(max(FACTS_MIN * u,
+											   rest.w * (1.0 - ART_FRAC)));
+		else
+			[facts, art] = rest.SplitBottom(rest.h * SPEC_FRAC);
 
 		// ------------------------------------------------------------- title
 		String nm = rack.HeldAt(shown) ? rack.NameAt(shown) : "UNRECORDED";
@@ -694,14 +715,142 @@ class CSH_TabArmory : CSH_Tab
 				   int(title.Bottom() - 2 * u), max(1, int(title.w)),
 				   max(1, int(2 * u)));
 
-		DrawHero(f, art, u, a);
+		// The art keeps a band at its foot for the pager and the caption.
+		double footH = (views && views.count > 1) ? VIEW_FOOT * u : 0;
 
-		if(rack.HeldAt(shown)) DrawSpec(f, spec, u);
+		PDA_Rect foot, canvas;
+		[foot, canvas] = art.SplitBottom(footH);
 
-		if(stripH > 0 && modes)
+		DrawHero(f, canvas, u, a);
+
+		if(footH > 0) DrawViewPager(f, foot, u, a);
+
+		if(rack.HeldAt(shown)) DrawFacts(f, facts.Inset(6 * u), u, a);
+	}
+
+	// The pager and the name of what it is showing, under the art.
+	private void DrawViewPager(Font f, PDA_Rect box, double u, double a)
+	{
+		String nm = ViewName();
+
+		if(nm.Length() > 0)
+			page.PText(f, nm, box.MidX(), box.y, Font.CR_WHITE, 0.26 * u,
+					   true, a);
+
+		views.Layout(box.MidX(), box.y + 22 * u, u);
+		views.Draw(f, Sk(), a);
+	}
+
+	// The right-hand column: the figures, then the fire modes.
+	private void DrawFacts(Font f, PDA_Rect box, double u, double a)
+	{
+		if(!box || box.Empty()) return;
+
+		double yy = DrawSpec(f, box, u);
+
+		if(rack.ModeCount(shown) <= 0) return;
+
+		yy += 10 * u;
+
+		Screen.Dim(Sk().divider, 0.5 * a, int(box.x), int(yy),
+				   max(1, int(box.w)), max(1, int(2 * u)));
+		yy += 12 * u;
+
+		DrawModes(f, box, yy, u, a);
+	}
+
+	// FIRE MODES - what this weapon can be, which nothing else on the device
+	// says.
+	//
+	// READ-ONLY, deliberately. The wheel is the in-play control and this is
+	// the reference: a second navigable thing on a panel that already has a
+	// pager would be two cursors on one screen.
+	//
+	// A mode the player has not unlocked still draws, silhouetted, with what
+	// it is waiting for - the same "locked but present" the shelves use, and
+	// the reason it is worth showing is that an unfound upgrade is a thing to
+	// go and look for.
+	private void DrawModes(Font f, PDA_Rect box, double yy, double u,
+						   double a)
+	{
+		page.PText(f, "FIRE MODES", box.x, yy, Font.CR_GRAY, 0.24 * u,
+				   false, a);
+		yy += f.GetHeight() * 0.24 * u + 8 * u;
+
+		double icon = MODE_ICON * u;
+		double scl = 0.24 * u;
+
+		for(int m = 0; m < rack.ModeCount(shown); m++)
 		{
-			modes.Layout(strip.MidX(), strip.y + 6 * u, u, strip.w);
-			modes.Draw(f, Sk(), a);
+			if(yy + icon > box.Bottom()) break;
+
+			bool open = rack.ModeHeldAt(shown, m);
+
+			String ip = rack.ModeIconAt(shown, m);
+
+			if(ip.Length() > 0)
+			{
+				TextureID t = TexMan.CheckForTexture(ip, TexMan.Type_Any);
+
+				if(t.IsValid())
+				{
+					vector2 sz = TexMan.GetScaledSize(t);
+
+					if(sz.x > 0 && sz.y > 0)
+					{
+						double sc = min(icon / sz.x, icon / sz.y);
+
+						if(open)
+							Screen.DrawTexture(t, false, box.x + icon * 0.5,
+											   yy + icon * 0.5,
+											   DTA_DestWidth, max(1, int(sz.x * sc)),
+											   DTA_DestHeight, max(1, int(sz.y * sc)),
+											   DTA_CenterOffset, 1,
+											   DTA_KeepRatio, true,
+											   DTA_Alpha, a);
+						else
+							Screen.DrawTexture(t, false, box.x + icon * 0.5,
+											   yy + icon * 0.5,
+											   DTA_DestWidth, max(1, int(sz.x * sc)),
+											   DTA_DestHeight, max(1, int(sz.y * sc)),
+											   DTA_CenterOffset, 1,
+											   DTA_KeepRatio, true,
+											   DTA_LegacyRenderStyle, STYLE_Stencil,
+											   DTA_FillColor, Sk().absent,
+											   DTA_Alpha, a * 0.75);
+					}
+				}
+			}
+
+			String nm = rack.ModeNameAt(shown, m);
+
+			double tx = box.x + icon + 8 * u;
+			double fit = box.Right() - tx;
+			double ls = scl;
+			double lw = f.StringWidth(nm) * ls;
+
+			if(lw > fit && lw > 0) ls *= fit / lw;
+
+			page.PText(f, nm, tx, yy + icon * 0.5 - f.GetHeight() * ls * 0.5,
+					   open ? Font.CR_WHITE : Font.CR_DARKGRAY, ls, false,
+					   open ? a : a * 0.75);
+
+			yy += icon + 6 * u;
+
+			// What a locked mode is waiting for. The class name is what the
+			// player would search a wiki for, so it is said plainly.
+			if(!open)
+			{
+				String g = rack.ModeGateAt(shown, m);
+
+				if(g.Length() > 0 && yy + f.GetHeight() * 0.2 * u < box.Bottom())
+				{
+					page.PText(f, "NEEDS " .. g.MakeUpper(), tx,
+							   yy - 4 * u, Font.CR_DARKGRAY, 0.20 * u,
+							   false, a * 0.8);
+					yy += f.GetHeight() * 0.20 * u + 2 * u;
+				}
+			}
 		}
 	}
 
@@ -796,9 +945,11 @@ class CSH_TabArmory : CSH_Tab
 
 	// The spec sheet. Engine figures, in the shared two-column format, so a
 	// weapon panel and a monster card line up.
-	private void DrawSpec(Font f, PDA_Rect box, double u)
+	// Returns where it finished, so the facts column can put the fire modes
+	// under it without guessing how many rows it drew.
+	private double DrawSpec(Font f, PDA_Rect box, double u)
 	{
-		if(!box || box.Empty()) return;
+		if(!box || box.Empty()) return 0;
 
 		double scl = 0.26 * u;
 		double lh = f.GetHeight() * scl + 5 * u;
@@ -806,10 +957,54 @@ class CSH_TabArmory : CSH_Tab
 
 		double p = page.Reveal(CSH_Tab.CELL_STEP);
 
+		// THE AMMO, as the object. Ammo left the equipment tab, so the weapon
+		// panel is where a weapon's ammo lives now, and the pickup a player
+		// recognises says more than its name alone.
 		String ammo = rack.Ammo1At(shown);
+		String aart = rack.AmmoArtAt(shown);
 
-		yy = Fig(f, box.x, box.Right(), yy, lh, scl, "AMMO",
+		if(aart.Length() > 0)
+		{
+			TextureID at = TexMan.CheckForTexture(aart, TexMan.Type_Any);
+
+			if(at.IsValid())
+			{
+				vector2 sz = TexMan.GetScaledSize(at);
+
+				if(sz.x > 0 && sz.y > 0)
+				{
+					double bx = AMMO_ART * u;
+					double sc = min(bx / sz.x, bx / sz.y);
+
+					Screen.DrawTexture(at, false,
+									   box.Right() - bx * 0.5, yy + bx * 0.4,
+									   DTA_DestWidth, max(1, int(sz.x * sc)),
+									   DTA_DestHeight, max(1, int(sz.y * sc)),
+									   DTA_CenterOffset, 1,
+									   DTA_KeepRatio, true,
+									   DTA_Alpha, page.LabelAlpha(p));
+				}
+			}
+		}
+
+		yy = Fig(f, box.x,
+				 box.Right() - (aart.Length() > 0 ? AMMO_ART * u + 6 * u : 0),
+				 yy, lh, scl, "AMMO",
 				 ammo.Length() > 0 ? ammo : "NONE", Font.CR_WHITE, p);
+
+		// A real second ammo type, when there is one.
+		String ammo2 = rack.Ammo2At(shown);
+
+		if(ammo2.Length() > 0 && ammo2 != ammo)
+			yy = Fig(f, box.x, box.Right(), yy, lh, scl, "ALT AMMO",
+					 ammo2, Font.CR_WHITE, p);
+
+		// Otherwise AmmoType2 was the magazine, and its CAPACITY is the
+		// useful figure - how many rounds the gun holds before a reload.
+		if(rack.MagCapAt(shown) > 0)
+			yy = Fig(f, box.x, box.Right(), yy, lh, scl, "MAGAZINE",
+					 String.Format("%d", rack.MagCapAt(shown)),
+					 Font.CR_WHITE, p);
 
 		if(rack.Use1At(shown) > 0)
 			yy = Fig(f, box.x, box.Right(), yy, lh, scl, "PER SHOT",
@@ -827,8 +1022,14 @@ class CSH_TabArmory : CSH_Tab
 		String fl = rack.FlagsAt(shown);
 
 		if(fl.Length() > 0)
+		{
 			page.PText(f, fl, box.x, yy + 2 * u, Font.CR_DARKGRAY, 0.22 * u,
 					   false, page.LabelAlpha(p));
+
+			yy += f.GetHeight() * 0.22 * u + 4 * u;
+		}
+
+		return yy;
 	}
 
 	// The view strip: the pickup, then every chain this weapon has.
@@ -839,19 +1040,23 @@ class CSH_TabArmory : CSH_Tab
 	// So what is offered here is the one viewIdx set the ENGINE knows about.
 	private void BuildViews(int i)
 	{
-		if(!modes) return;
+		if(!views) return;
 
-		modes.Clear();
-		modes.Push("", "PICKUP");
+		// Page 0 is the pickup; 1..n are the weapon's chains.
+		views.SetCount(1 + (gun ? gun.PhaseCount() : 0));
+		views.Go(0);
 
-		if(gun)
-			for(int p = 0; p < gun.PhaseCount(); p++)
-				modes.Push("", gun.LabelAt(p));
-
-		modes.Go(0);
 		viewIdx = 0;
 
 		if(gun) gun.Resume();
+	}
+
+	// What the current page is called, for the caption under the art.
+	private String ViewName() const
+	{
+		if(viewIdx <= 0) return "PICKUP";
+
+		return gun ? gun.LabelAt(viewIdx - 1) : "";
 	}
 
 	// ========================================================================

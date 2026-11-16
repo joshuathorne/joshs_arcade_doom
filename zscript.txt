@@ -98,6 +98,11 @@ version "4.12"
 // tools/make_equipment.py.
 #include "csh_classes/kit.txt"
 
+// What this stack IS, for the PDA to stamp on a savegame. Subclasses a
+// framework class, so it needs the PDA loaded - which this mod already
+// requires.
+#include "csh_classes/stamp.txt"
+
 #include "csh_classes/mouse.txt"
 
 // The PDA destinations. Each one is a PDA_Tab subclass and is found by being
@@ -117,6 +122,7 @@ version "4.12"
 #include "csh_classes/tabs/bestiary.txt"
 #include "csh_classes/tabs/skills.txt"
 #include "csh_classes/tabs/newgame.txt"
+#include "csh_classes/tabs/quit.txt"
 #include "csh_classes/tabs/placeholders.txt"
 
 #include "csh_classes/resultspage.txt"

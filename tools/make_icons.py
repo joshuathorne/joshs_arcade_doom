@@ -105,7 +105,7 @@ ICONS = [
     # own mask, so thin geometry is swallowed and detached pieces fragment -
     # the same constraint that picked "burst" over "bomb" above.
     ("csh_tab_results",  0xF080, (165, 205, 235)),   # chart-bar
-    ("csh_tab_bestiary", 0xF6D5, (165, 205, 235)),   # dragon
+    ("csh_tab_bestiary", 0xF54C, (165, 205, 235)),   # skull
     ("csh_tab_progress", 0xF279, (165, 205, 235)),   # map
     ("csh_tab_save",     0xF0C7, (165, 205, 235)),   # floppy-disk
     ("csh_tab_load",     0xF07C, (165, 205, 235)),   # folder-open
@@ -114,13 +114,21 @@ ICONS = [
     # The two reference tabs.
     #
     # Font Awesome 6 FREE has no plain gun - f507 is Pro, and in the free OTF
-    # it renders as an unrelated person-and-tag glyph, which is why these were
-    # picked by rasterising the candidates and looking at them rather than off
-    # a codepoint list. person-rifle is the only armed figure in the free set.
+    # it renders as an unrelated person-and-tag glyph. Re-verified 2026-11-16,
+    # along with jet-fighter (e07b), which is a missing-glyph tofu box.
+    #
+    # KHANDA over person-rifle, and both of the old picks were replaced after
+    # looking at them at the size the RAIL actually draws - 30 design units,
+    # not the 96 a sheet shows. At 30px person-rifle is a figure made of
+    # sticks and the old bestiary dragon (f6d5) is an abstract blob; neither
+    # says what it is. Khanda is a weapons emblem - two swords, a blade, a
+    # chakram - so it is exact for an armoury and shares a shape with nothing
+    # else on the rail. Skull is the same pick the retro set already made, so
+    # the two sets now agree on BESTIARY.
     #
     # hand-fist over ranking-star for SKILLS: a podium reads as PROGRESS, and
     # two tabs that mean different things must not share a shape.
-    ("csh_tab_armory",   0xE54E, (165, 205, 235)),   # person-rifle
+    ("csh_tab_armory",   0xF66D, (165, 205, 235)),   # khanda
     ("csh_tab_skills",   0xF6DE, (165, 205, 235)),   # hand-fist
 
     # The rail entries that were label-only.
@@ -147,6 +155,18 @@ ICONS = [
     ("csh_tab_map",      0xF14E, (165, 205, 235)),   # compass
     ("csh_tab_settings", 0xF013, (165, 205, 235)),   # gear
     ("csh_tab_newgame",  0xF144, (165, 205, 235)),   # circle-play
+
+    # QUIT, and the candidates were rasterised and looked at - the discipline
+    # the armoury and equipment notes above record. Seven were drawn at both
+    # sizes: circle-xmark and xmark both say CLOSE, which is the word this
+    # screen deliberately stopped using; door-open and door-closed are a solid
+    # slab with a dot at 18px and read as neither a door nor a way out;
+    # right-from-bracket is good and is one bracket away from being two
+    # shapes. power-off is the one nobody has to learn, it keeps its ring and
+    # its gap on the retro grid, and it collides with no tab here - the
+    # nearest is circle-play, a circle with a triangle, at the other end of
+    # the rail.
+    ("csh_tab_quit",     0xF011, (165, 205, 235)),   # power-off
 ]
 
 # The OTHERS cell on the results grid: everything the row cap left out,

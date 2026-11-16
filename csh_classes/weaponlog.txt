@@ -12,18 +12,11 @@
 // row, the way an undiscovered species already does in BESTIARY - the same
 // idiom, so the device behaves one way.
 //
-// ---------------------------------------------------------------------------
-// WHY THIS EXISTS AT ALL, AND WHAT IT FIXES
-//
-// ARMORY's two halves have never joined up. The rack is keyed on WEAPON
-// CLASSES and the SOURCES board on DAMAGE SOURCE names - "556X45MM", "SHELL" -
-// which are ammo and damage types rather than weapons: several weapons share
-// one and one weapon produces several. So a "kills with this weapon" figure
-// taken from that board would be a guess dressed as a measurement, and
-// tabs/armory.txt says so in its own header.
-//
-// A count taken from the weapon actually IN HAND is a different measurement,
-// and it is this one.
+// The rack is keyed on WEAPON CLASSES; the SOURCES board is keyed on DAMAGE
+// SOURCE names - "556X45MM", "SHELL" - which are ammo and damage types, where
+// several weapons share one and one weapon produces several. A "kills with
+// this weapon" figure taken from that board would be a guess dressed as a
+// measurement. This counts the weapon actually IN HAND instead.
 //
 // ---------------------------------------------------------------------------
 // WHAT THE KILL COUNT IS, EXACTLY
@@ -34,10 +27,10 @@
 //
 // It is approximate in one case: a projectile still in flight when you switch
 // weapons credits the weapon you switched TO. There is no fix available from
-// here, because nothing on a projectile points back at the weapon that made
-// it - `target` is the SHOOTER, not the gun - and tagging one at spawn would
-// mean hooking PB's own fire states. The column is named KILLS rather than
-// anything implying attribution, and this paragraph is why.
+// here: nothing on a projectile points back at the weapon that made it -
+// `target` is the SHOOTER, not the gun - and tagging one at spawn would mean
+// hooking PB's own fire states. Hence the column is named KILLS rather than
+// anything implying attribution.
 //
 // ---------------------------------------------------------------------------
 // WHY WorldThingDied CANNOT TELL YOU WHO FIRED
@@ -109,7 +102,7 @@ class CSH_WeaponLog : EventHandler
 			if(i >= 0) wheld[i] = true;
 		}
 
-		// The third trigger. level.maptime rather than a counter of our own,
+		// The third trigger. level.maptime rather than a cancel of our own,
 		// so a paused game does not bank on a clock nobody is playing.
 		if(level.maptime - lastSaveTic >= SAVE_EVERY)
 		{

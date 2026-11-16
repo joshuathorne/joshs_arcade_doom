@@ -1,9 +1,9 @@
 # Damage scaling audit — the cap is doing the balancing
 
 Written 2026-11-09, prompted by the question of how arcade should "amp" the
-counter system without the two mods fighting. The answer turned out to be a
+cancel system without the two mods fighting. The answer turned out to be a
 problem in how this mod composes bonuses generally, so it is recorded here
-rather than inside the counter split.
+rather than inside the cancel split.
 
 ---
 
@@ -46,7 +46,7 @@ Nine cvars multiply into that accumulator:
 
 | bonus | factor | line |
 |---|---|---|
-critical (counter) | `csh_critical_factor` 2.0 | 308 |
+critical (cancel) | `csh_critical_factor` 2.0 | 308 |
 perfect | `csh_perfect_bonus` 1.5 | 313 |
 hit zone | `csh_zone_headbonus` 1.5 | via `factor`, 468 |
 headshot, hitscan | `csh_headshot_factor_p` 2.0 | 468 |
@@ -198,10 +198,10 @@ every damage figure this mod displays should be understood as its own
 contribution rather than as the truth, and that limitation belongs in the
 readouts rather than in a comment nobody reads.
 
-## How this bears on the counter split
+## How this bears on the cancel split
 
 Arcade's amp knobs multiply into the same accumulator. Under the current rule
-they would be the knobs MOST likely to do nothing, because a counter already
+they would be the knobs MOST likely to do nothing, because a cancel already
 arrives with `csh_critical_factor` and often `csh_perfect_bonus` attached and
 is one bonus away from the cap. Fixing the composition first makes the amp
 meaningful; adding the amp first makes the saturation worse and harder to see.
@@ -211,7 +211,7 @@ meaningful; adding the amp first makes the saturation worse and harder to see.
 ## Not checked
 
 How often the cap actually binds in play, as opposed to across the
-combinatorial space. That needs a counter on the real stack - the cheap version
+combinatorial space. That needs a cancel on the real stack - the cheap version
 is to count hits where `mult > csh_damage_maxmult` and report it alongside the
 existing debug readouts. Worth doing before changing the rule, because 62% of
 combinations is not 62% of hits: backstab in particular may be rare.
@@ -266,8 +266,8 @@ backstab              10.00   9.00    7.95x     63.2%
 airshot                1.50   0.50    1.59x      5.4%
 pointblank             1.25   0.25    1.30x      2.7%
 longshot               1.35   0.35    1.42x      3.8%
-counter amp            1.00   0.00    1.00x      0.0%   <- off by default
-counter perfect        1.00   0.00    1.00x      0.0%   <- off by default
+cancel amp            1.00   0.00    1.00x      0.0%   <- off by default
+cancel perfect        1.00   0.00    1.00x      0.0%   <- off by default
 ```
 
 **Backstab contributed 9.00 of the 10.60 total available bonus â€” 85%, an 18:1
@@ -278,8 +278,8 @@ claim was wrong by more than an order of magnitude.
 The result was bimodal rather than graded: every combination containing a
 backstab landed near 8x, every combination without one at 1.3-2.5x, and
 nothing in between. Only five of the seven damage sites move anything at all,
-since `csh_counter_amp` and `csh_counter_amp_perfect` both default to 1.0 (on
-purpose â€” an existing config holds `csh_critical_factor` 2.0 in the counter
+since `csh_cancel_amp` and `csh_cancel_amp_perfect` both default to 1.0 (on
+purpose â€” an existing config holds `csh_critical_factor` 2.0 in the cancel
 mod, and amping on top would silently make it 3.2).
 
 **`csh_backstab_factor` is now 3.0.** Every other factor is untouched, because

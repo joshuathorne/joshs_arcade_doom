@@ -198,7 +198,7 @@ would have been the same mistake in a new shape.
 
 ## The input drains are a running total, and draining is mandatory
 
-`PDA_Input`'s counters only ever count up, and each reader subtracts what
+`PDA_Input`'s cancels only ever count up, and each reader subtracts what
 it last saw. A destination that reads none of them hands the next one
 **everything that happened while it was open** — the sprite grid came back from
 a placeholder tab flung to the bottom of its list.

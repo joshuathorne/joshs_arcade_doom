@@ -5,24 +5,22 @@
 // The data behind EQUIPMENT, and CSH_Armoury's sibling: it draws nothing and
 // answers "what is in the kit, how full is it, and what uses it".
 //
-// Four categories, built from what the PLAYER can reach rather than from a
-// class walk - 119 Ammo classes load and 18 have art, most of them Chex
-// Quest's, for the reason CSH_Armoury's header gives for weapons.
+// TWO categories, both of them things you carry:
 //
-//   KIT    PB's equipment, from the generated csh_equipment.txt. Names, not
-//          PB code, so each row resolves at runtime - PB absent empties the
-//          category rather than breaking the tab. tools/make_equipment.py.
-//   AMMO   the reserve pools, named by the player's weapons through
-//          AmmoType1/AmmoType2. Engine data; needs nothing loaded.
-//   MAGS   the per-weapon counters, split off by the tag test below and
-//          shown under the owning WEAPON's name and pickup - a magazine has
-//          no object of its own.
-//   ITEMS  what the pawn is actually carrying.
+//   KIT     PB's equipment, from the generated csh_equipment.txt. Names, not
+//           PB code, so each row resolves at runtime; PB absent empties the
+//           category rather than breaking the tab. tools/make_equipment.py.
+//   POWERUP the spheres, the suits, the backpack.
 //
-// AMMO vs MAGS is `tag == class name`: of the 30 types the weapons name, 7
-// carry a hand-written Tag and 23 fall back to the class name. An author who
-// wants a thing named writes a Tag. A substring test on "Mag"/"Left" misses
-// QSSGAmmoCounter and AutoShotgunAmmo.
+// AMMO IS NOT A CATEGORY. A reserve pool on its own shelf is a number with
+// nothing to attach it to; what a player wants to know is what a THING takes.
+// So each kit row carries its own ammo - class and floor sprite, drawn on the
+// panel beside the equipment - and a weapon's ammo lives on the ARMORY panel
+// next to the weapon. Ammo always appears beside what consumes it.
+//
+// A class walk is the wrong roster - 119 Ammo classes load and 18 have art,
+// most of them Chex Quest's, for the reason CSH_Armoury's header gives for
+// weapons - so each category comes from what the PLAYER can reach.
 //
 // THE AMMO ART IS REAL AND A STATE WALK CANNOT FIND IT. All 30 resolve no
 // Spawn sprite, because PB_Ammo assigns it in PostBeginPlay from
@@ -33,14 +31,11 @@
 // validated here by ArtFor.
 class CSH_Kit ui
 {
-	// The categories, in rail order. KIT first because it is the one the
-	// player chooses from in play; MAGS last because it is plumbing.
+	// KIT first: it is the one the player chooses from in play.
 	enum EKitCat
 	{
 		CAT_KIT,
-		CAT_AMMO,
-		CAT_MAGS,
-		CAT_ITEMS,
+		CAT_POWER,
 		CAT_COUNT,
 	}
 
@@ -57,6 +52,12 @@ class CSH_Kit ui
 	// anything no weapon names - a grenade, a powerup.
 	private Array<String> users;
 
+	// The entry's AMMO as an object: the floor sprite of the class it spends.
+	// Equipment has two pictures and they say different things - the wheel
+	// icon is the schematic PB shows mid-fight, this is the thing you pick
+	// up - so the panel can show both.
+	private Array<String> ammoArt;
+
 	// Pool class -> sprite base, from the lump's @ammoart section.
 	private Array<String> artCls, artSpr;
 
@@ -69,13 +70,14 @@ class CSH_Kit ui
 
 	int Size() const { return names.Size(); }
 
-	int CatAt(int i) const    { return (i >= 0 && i < cats.Size()) ? cats[i] : CAT_AMMO; }
+	int CatAt(int i) const    { return (i >= 0 && i < cats.Size()) ? cats[i] : CAT_KIT; }
 	String NameAt(int i) const  { return (i >= 0 && i < names.Size()) ? names[i] : ""; }
 	String ClassAt(int i) const { return (i >= 0 && i < classes.Size()) ? classes[i] : ""; }
 	String IconAt(int i) const  { return (i >= 0 && i < icons.Size()) ? icons[i] : ""; }
 	int AmountAt(int i) const { return (i >= 0 && i < amounts.Size()) ? amounts[i] : 0; }
 	int MaxAt(int i) const    { return (i >= 0 && i < maxima.Size()) ? maxima[i] : 0; }
 	String UsersAt(int i) const { return (i >= 0 && i < users.Size()) ? users[i] : ""; }
+	String AmmoArtAt(int i) const { return (i >= 0 && i < ammoArt.Size()) ? ammoArt[i] : ""; }
 
 	// Present tense, unlike the armoury's banked history: there is no
 	// lifetime table for kit.
@@ -121,9 +123,7 @@ class CSH_Kit ui
 		switch(cat)
 		{
 			case CAT_KIT:   return "EQUIPMENT";
-			case CAT_AMMO:  return "AMMO";
-			case CAT_MAGS:  return "MAGAZINES";
-			case CAT_ITEMS: return "ITEMS";
+			case CAT_POWER: return "POWERUPS";
 		}
 
 		return "";
@@ -148,18 +148,18 @@ class CSH_Kit ui
 		amounts.Clear();
 		maxima.Clear();
 		users.Clear();
+		ammoArt.Clear();
 		artCls.Clear();
 		artSpr.Clear();
 
 		let pm = players[consoleplayer].mo;
 		if(!pm) return;
 
-		// Before BuildAmmo, which reads it.
+		// Before the categories that read it.
 		LoadArt();
 
 		BuildKit(pm);
-		BuildAmmo(pm);
-		BuildItems(pm);
+		BuildPower(pm);
 	}
 
 	// --------------------------------------------------------------- the kit
@@ -273,151 +273,111 @@ class CSH_Kit ui
 		{
 			if(artCls[i] != cls) continue;
 
-			// Rotation 0, frame A - the front-facing pickup frame, same
-			// convention CSH_TallyArt uses.
-			String spr = artSpr[i] .. "A0";
-
-			if(TexMan.CheckForTexture(spr, TexMan.Type_Any).IsValid())
-				return spr;
-
-			return "";
+			return CSH_TallyArt.FrameOf(artSpr[i]);
 		}
 
 		return "";
 	}
 
-	// -------------------------------------------------------------- the ammo
+	// ---------------------------------------------------------- the powerups
 	//
-	// The weapons name their own, so this needs nothing loaded and cannot
-	// pick up another game's content. Both barrels.
-	private void BuildAmmo(Actor pm)
+	// A ROSTER of what this stack has, not an inventory walk: a powerup is a
+	// thing you find, and you carry one only while it is running.
+	//
+	// TWO SOURCES, because neither alone is right.
+	//
+	// PB's own are a registry: all nine of its powerups derive from
+	// `PB_Inventory`, and eight of the nine carry a tag and art. Enumerated
+	// by NAME, the equipmentCard trick - `is` takes a class VARIABLE, so this
+	// costs no dependency and finds nothing when PB is absent.
+	//
+	// The engine's are a fixed list, which is the fallback for a stack
+	// without PB. It cannot be a walk: `PowerupGiver` alone is 12 classes of
+	// which seven are PB's own *OnVisor screen effects, and widening it drags
+	// in Chex Quest's Zorch Pack and Strife's chalice from game_support.pk3.
+	//
+	// GetReplacement IS NOT THE ANSWER, and that was measured: it resolves
+	// every one of the engine's powerups on a PB stack, but to a SPAWNER -
+	// `Soulsphere -> PB_SoulSphereSpawner` - which is a chooser with no tag
+	// and no art of its own. The commented-out `//replaces` on PB's item
+	// classes is a red herring; the spawner does the replacing.
+	private void BuildPower(Actor pm)
 	{
-		Array<String> seen;
-		Array<String> usedBy;
+		// A Name VARIABLE, never the literal. `(class<Object>)("PB_Inventory")`
+		// resolves at COMPILE time and fails the whole archive to load when PB
+		// is absent - "Unknown class name 'PB_Inventory'" - which is the one
+		// mistake that turns an optional dependency into a hard one.
+		Name pbName = "PB_Inventory";
+		class<Object> pbBase = (class<Object>)(pbName);
 
-		// The owning weapon's name and floor pickup, which the magazine rows
-		// borrow - a counter has no object of its own. 28 of 29 weapons
-		// resolve a Spawn sprite; the one that does not is PB_Fists, which
-		// has no ammo and never reaches this loop.
-		Array<String> ownerArt;
-		Array<String> ownerName;
-
-		for(int sl = 1; sl <= 9; sl++)
-		{
-			int n = players[consoleplayer].weapons.SlotSize(sl);
-
-			for(int k = 0; k < n; k++)
+		if(pbBase)
+			for(int i = 0; i < AllActorClasses.Size(); i++)
 			{
-				class<Weapon> w = players[consoleplayer].weapons.GetWeapon(sl, k);
-				if(!w) continue;
-
-				let wd = GetDefaultByType(w);
-				if(!wd) continue;
-
-				String wn = wd.GetTag("");
-
-				for(int which = 0; which < 2; which++)
-				{
-					class<Ammo> at = (which == 0) ? wd.AmmoType1
-												  : wd.AmmoType2;
-					if(!at) continue;
-
-					String an = at.GetClassName();
-
-					int at_i = IndexOf(seen, an);
-
-					if(at_i < 0)
-					{
-						seen.Push(an);
-						usedBy.Push(wn);
-						ownerName.Push(wn);
-						ownerArt.Push(
-							CSH_TallyArt.FromChain(wd.FindState('Spawn'), 24));
-					}
-					else if(usedBy[at_i].Length() > 0
-							&& usedBy[at_i].IndexOf(wn) < 0)
-					{
-						// Several weapons share a pool, and that is the most
-						// useful thing the panel can say about one.
-						usedBy[at_i] = usedBy[at_i] .. ", " .. wn;
-					}
-				}
-			}
-		}
-
-		// One class can reach both loops - the leech and the demon-tech rifle
-		// share PB_DTech - and must not appear twice on the shelf.
-		for(int i = 0; i < seen.Size(); i++)
-		{
-			Name an = seen[i];
-
-			class<Inventory> ac = (class<Inventory>)(an);
-			if(!ac) continue;
-
-			let ad = GetDefaultByType(ac);
-			if(!ad) continue;
-
-			if(Already(seen[i]))
-			{
-				// Keep the weapon list, which the kit row could not know.
-				int at = FindClass(seen[i]);
-				if(at >= 0) users[at] = usedBy[i];
-				continue;
+				let cc = AllActorClasses[i];
+				if(cc && cc is pbBase) AddPower(pm, cc.GetClassName());
 			}
 
-			String tag = ad.GetTag("");
+		// Three of PB's are not PB_Inventory - a Health, a BackpackItem and
+		// an AllMap - so they are named rather than walked.
+		AddPower(pm, "PB_Soulsphere");
+		AddPower(pm, "PB_Backpack");
+		AddPower(pm, "PB_AllMap");
 
-			// THE SPLIT. See the header: a Tag that is just the class name is
-			// a Tag nobody wrote.
-			bool plumbing = (tag == seen[i]);
+		// THE ENGINE'S ARE A FALLBACK, NOT A SUPPLEMENT, and the difference
+		// is seven duplicate rows. Adding both and deduping by tag does not
+		// work because the two name the same artifact differently -
+		// "Soulsphere" against "Soul Sphere", "Hazmat Suit" against
+		// "Radiation Suit", "Night Vision Goggles" against "Light
+		// Amplification Visor". GetReplacement cannot join them either: it
+		// resolves to a SPAWNER, which has no tag of its own.
+		//
+		// So if PB answered at all, PB is the roster.
+		if(CountInCat(CAT_POWER) > 0) return;
 
-			String art = ArtFor(seen[i]);
-
-			// The class name is still on the panel for anyone who wants it.
-			if(plumbing)
-			{
-				if(ownerName[i].Length() > 0) tag = ownerName[i];
-				if(art.Length() == 0)         art = ownerArt[i];
-			}
-
-			Push(plumbing ? CAT_MAGS : CAT_AMMO, tag, seen[i], art,
-				 pm.CountInv(an), MaxOf(pm, an, ad), usedBy[i]);
-		}
+		AddPower(pm, "Soulsphere");
+		AddPower(pm, "Megasphere");
+		AddPower(pm, "Berserk");
+		AddPower(pm, "InvulnerabilitySphere");
+		AddPower(pm, "BlurSphere");
+		AddPower(pm, "Infrared");
+		AddPower(pm, "RadSuit");
+		AddPower(pm, "Allmap");
+		AddPower(pm, "Backpack");
 	}
 
-	// ------------------------------------------------------------- the items
+	// One powerup, if it resolves and can be drawn.
 	//
-	// What the pawn CARRIES, not what the stack defines: 7 of the 12 tagged
-	// PowerupGiver classes are PB's own *OnVisor screen effects, which an
-	// inventory walk cannot contain.
-	//
-	// Empty on a fresh pawn is CORRECT - all 18 non-ammo items carried at
-	// spawn are untagged tokens (CantDoAction, isPlayer, HexenArmor) and the
-	// tag test rejects every one. It fills as things that were named to be
-	// picked up get picked up.
-	private void BuildItems(Actor pm)
+	// A powerup has no capacity, so `max` is 0 and no gauge draws - the row
+	// is the picture, the name, and whether it is running.
+	private void AddPower(Actor pm, String cls)
 	{
-		for(Inventory it = pm.Inv; it != null; it = it.Inv)
-		{
-			// Ammo is the other categories' business, and a weapon is the
-			// armoury's.
-			if(Ammo(it) || Weapon(it)) continue;
+		Name n = cls;
 
-			String cn = it.GetClassName();
-			String tag = it.GetTag("");
+		class<Inventory> c = (class<Inventory>)(n);
+		if(!c) return;
 
-			// The same authoring test the ammo split uses. A PB inventory is
-			// mostly TOKENS - flags with no tag of their own - and 59 carried
-			// items on a fresh pawn is almost all of them.
-			if(tag.Length() == 0 || tag == cn) continue;
+		let d = GetDefaultByType(c);
+		if(!d) return;
 
-			// A powerup, a key, armour: anything the author named and that
-			// has a real count.
-			if(it.Amount <= 0) continue;
+		// Localized: the engine tags Megasphere with a StringTable key, and
+		// GetTag hands back "TAG_MEGASPHERE" unresolved.
+		String tag = StringTable.Localize(d.GetTag(""));
 
-			Push(CAT_ITEMS, tag, cn, "", it.Amount,
-				 max(it.MaxAmount, it.Amount), "");
-		}
+		if(tag.Length() == 0 || tag == cls) return;
+
+		// Named by its TAG, so PB's Megasphere and the engine's collapse to
+		// one row whichever order they arrive in. Two mods' versions of the
+		// same artifact are one thing to a player.
+		for(int i = 0; i < names.Size(); i++)
+			if(cats[i] == CAT_POWER && names[i] == tag) return;
+
+		String art = CSH_TallyArt.FromChain(d.FindState('Spawn'), 24);
+
+		if(art.Length() == 0
+		   || !TexMan.CheckForTexture(art, TexMan.Type_Any).IsValid())
+			return;
+
+		Push(CAT_POWER, tag, cls, art, pm.CountInv(n), 0, "");
 	}
 
 	// ------------------------------------------------------------- internals
@@ -448,26 +408,10 @@ class CSH_Kit ui
 		amounts.Push(amt);
 		maxima.Push(mx);
 		users.Push(who);
+
+		// The ammo's own floor sprite. Equipment spends an Ammo class, so
+		// this is a real object; a powerup spends nothing and gets "".
+		ammoArt.Push(cat == CAT_KIT ? ArtFor(cls) : "");
 	}
 
-	private bool Already(String cls) const
-	{
-		return FindClass(cls) >= 0;
-	}
-
-	private int FindClass(String cls) const
-	{
-		for(int i = 0; i < classes.Size(); i++)
-			if(classes[i] == cls) return i;
-
-		return -1;
-	}
-
-	private static int IndexOf(Array<String> a, String s)
-	{
-		for(int i = 0; i < a.Size(); i++)
-			if(a[i] == s) return i;
-
-		return -1;
-	}
 }

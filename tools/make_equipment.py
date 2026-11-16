@@ -77,6 +77,37 @@ HEADER = "CLASS;TAG;TOKEN;OWNED;AMMO;ICON"
 AMMO_SECTION = "@ammoart"
 AMMO_HEADER = "CLASS;SPRITE"
 
+# ---------------------------------------------------------------------------
+# THE THIRD SECTION: fire modes.
+#
+# A weapon names a wheel with `PB_WeaponBase.WheelInfo <Container>`, and the
+# container's GetSpecials() pushes one PB_SpecialWheel_Mode per mode with an
+# icon path, a localizable Alias and a token. 10 weapons, 43 modes.
+#
+# Some modes are GATED: the pump shotgun's Dragon's Breath sits inside
+# `if(requester.FindInventory("DragonBreathUpgrade"))`, with a "Not Available"
+# entry in the else. The gate is a class NAME, so it resolves at runtime with
+# CountInv and the tab can draw an unfound mode as locked instead of hiding it.
+MODE_SECTION = "@weaponmodes"
+MODE_HEADER = "WEAPON;ALIAS;ICON;GATE"
+
+# `PB_WeaponBase.WheelInfo PB_PumpShotgunWheel`, inside a weapon's Default.
+WHEELINFO = re.compile(r'(?i)PB_WeaponBase\.WheelInfo\s+"?(\w+)"?')
+
+# An actor or class header, at the start of a line. Used to SLICE, never to
+# search backwards from a match: the weapon's property sits in a file that
+# also declares its tokens, and "nearest preceding header" picks up a token.
+ACTORHEAD = re.compile(r'(?im)^[ \t]*(?:actor|class)\s+(\w+)')
+
+# One mode's three fields. Read per STATEMENT rather than per block, because a
+# container assigns them to a local in any order and some modes sit inside an
+# `if`. Keyed on the local's name, which is what ties the three together.
+MODEFIELD = re.compile(
+    r'(?i)(\w+)\s*\.\s*(img|Alias|tokentogive)\s*=\s*"([^"]*)"')
+
+# `if(requester.FindInventory("DragonBreathUpgrade"))` - the unlock gate.
+GATE = re.compile(r'(?i)FindInventory\s*\(\s*"(\w+)"')
+
 # `case 'lowcal': s = "MBLK";` - the switch arm.
 CASE = re.compile(r"""case\s*['"](\w+)['"]\s*:\s*s\s*=\s*"(\w{1,4})"
                    """, re.I | re.X)
@@ -194,6 +225,152 @@ def ammo_art(pk3):
     return rows, len(sprite_of), len(type_of)
 
 
+def _mode_rows(body):
+    """Modes of one container, as (alias, icon, gate), in declaration order.
+
+    Walks the body once tracking brace depth so each mode knows which if- or
+    else-branch it sits in. A `gate` survives only if the matching else holds
+    the NOTAVAILABLE placeholder.
+    """
+    # (depth, gate, is_else) for the conditional we are inside, if any.
+    stack = []
+    branches = {}        # id -> {"gate":, "if":[idx], "else":[idx]}
+    rows = []
+    depth = 0
+    i = 0
+    pending = None       # a branch whose `{` has not been seen yet
+
+    fields, order = {}, []
+
+    tokens = list(MODEFIELD.finditer(body))
+    gates = {m.start(): m for m in GATE.finditer(body)}
+    elses = [m.start() for m in re.finditer(r'(?i)\belse\b', body)]
+
+    # Index the modes by position so the walk can attribute them.
+    for m in tokens:
+        var, key, val = m.group(1), m.group(2).lower(), m.group(3)
+        if var not in fields:
+            fields[var] = {"_at": m.start()}
+            order.append(var)
+        fields[var][key] = val
+
+    # Which conditional region each position falls in.
+    regions = []         # (start, end, gate, is_else)
+
+    for pos, g in sorted(gates.items()):
+        open_brace = body.find("{", g.end())
+        if open_brace < 0:
+            continue
+
+        d, j = 0, open_brace
+        while j < len(body):
+            if body[j] == "{":
+                d += 1
+            elif body[j] == "}":
+                d -= 1
+                if d == 0:
+                    break
+            j += 1
+
+        regions.append((open_brace, j, g.group(1), False))
+
+        tail = body[j:j + 40]
+        em = re.search(r'(?is)^\s*\}?\s*else\s*\{', tail)
+        if em:
+            eo = j + em.end() - 1
+            d2, k = 0, eo
+            while k < len(body):
+                if body[k] == "{":
+                    d2 += 1
+                elif body[k] == "}":
+                    d2 -= 1
+                    if d2 == 0:
+                        break
+                k += 1
+            regions.append((eo, k, g.group(1), True))
+
+    def region_of(pos):
+        for a, b, gate, is_else in regions:
+            if a < pos < b:
+                return gate, is_else
+        return "", False
+
+    # A gate is an UNLOCK only when its else-branch is the placeholder.
+    unlock = set()
+
+    for a, b, gate, is_else in regions:
+        if not is_else:
+            continue
+        chunk = body[a:b]
+        if "NOTAVAILABLE" in chunk.upper():
+            unlock.add(gate)
+
+    for var in order:
+        f = fields[var]
+        if "alias" not in f:
+            continue
+
+        alias = f["alias"]
+
+        # PB's stand-in for a mode you have not unlocked. We draw the real
+        # mode silhouetted instead, so this row would be a duplicate of
+        # nothing.
+        if "NOTAVAILABLE" in alias.upper():
+            continue
+
+        gate, is_else = region_of(f["_at"])
+
+        # Only an unlock survives, and only on the branch that needs it.
+        if gate and (is_else or gate not in unlock):
+            gate = ""
+
+        rows.append((alias, f.get("img", ""), gate))
+
+    return rows
+
+
+def weapon_modes(pk3):
+    """weapon class -> [(alias, icon, gate), ...] in wheel order."""
+    z = zipfile.ZipFile(pk3)
+
+    wheel_of = {}
+    modes_of = {}
+
+    for name in z.namelist():
+        if not name.lower().endswith(SCAN_EXT):
+            continue
+        try:
+            src = z.read(name).decode("latin-1")
+        except Exception:
+            continue
+
+        heads = list(ACTORHEAD.finditer(src))
+
+        for i, h in enumerate(heads):
+            start = h.end()
+            end = heads[i + 1].start() if i + 1 < len(heads) else len(src)
+            body = src[start:end]
+
+            w = WHEELINFO.search(body)
+            if w:
+                wheel_of[h.group(1)] = w.group(1)
+
+            if "GetSpecials" not in body:
+                continue
+
+            rows = _mode_rows(body)
+            if rows:
+                modes_of[h.group(1)] = rows
+
+    out = []
+
+    for weap in sorted(wheel_of):
+        for alias, icon, gate in modes_of.get(wheel_of[weap], []):
+            out.append((weap, alias, icon, gate))
+
+    return out, len(wheel_of), len(modes_of)
+
+
 def main():
     pk3 = sys.argv[1] if len(sys.argv) > 1 else find_pk3()
 
@@ -220,6 +397,13 @@ def main():
     rows.sort(key=lambda r: r["CLASS"])
 
     art, ncases, ntypes = ammo_art(pk3)
+
+    modes, nweap, nwheel = weapon_modes(pk3)
+
+    if not modes:
+        raise SystemExit(
+            "parsed no weapon modes - PB_WeaponBase.WheelInfo or "
+            "GetSpecials changed shape")
 
     if not art:
         raise SystemExit(
@@ -255,6 +439,16 @@ def main():
         for cls, spr in art:
             f.write("%s;%s\n" % (cls, spr))
 
+        f.write("\n")
+        f.write("# Fire modes, per weapon, in wheel order. GATE is an\n")
+        f.write("# inventory class that must be held for the mode to be\n")
+        f.write("# available - empty when the mode always is.\n")
+        f.write("%s\n" % MODE_SECTION)
+        f.write("# %s\n" % MODE_HEADER)
+
+        for weap, alias, icon, gate in modes:
+            f.write("%s;%s;%s;%s\n" % (weap, alias, icon, gate))
+
     print("wrote %s" % OUT)
     print("  source:  %s" % os.path.basename(pk3))
     print("  cards:   %d" % len(rows))
@@ -263,6 +457,8 @@ def main():
 
     print("  ammo art: %d rows (%d sprite cases, %d classes with an ammotype)"
           % (len(art), ncases, ntypes))
+    print("  modes:    %d rows (%d weapons name a wheel, %d wheels parsed)"
+          % (len(modes), nweap, nwheel))
 
 
 if __name__ == "__main__":

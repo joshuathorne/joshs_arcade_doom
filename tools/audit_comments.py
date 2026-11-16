@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Hold the comment budget down, across all four mods in this tree.
+
+WHY THIS EXISTS
+---------------
+CLAUDE.md: "Comments are short, succinct and human. Explain *why* when the
+reason is non-obvious - a source citation, a trap avoided - and nothing else.
+Long essay comments become stale and turn the next audit into comment
+cleanup." It then says the arcade violates this.
+
+Measured 2026-11-16, it was not only the arcade:
+
+    arcade   15,591 code  8,307 comment  0.53:1   112 blocks / 2,998 lines
+    thermal   2,513 code  2,417 comment  0.96:1    53 blocks / 1,272 lines
+    parry     5,392 code  2,311 comment  0.43:1    32 blocks /   724 lines
+    pda       7,334 code  5,988 comment  0.82:1    64 blocks / 1,995 lines
+
+A rule stated in a document the tree already violates is not a rule. This is a
+RATCHET: the budget below is what each mod carried after the first trimming
+pass, and the check fails when a mod goes back up. Trimming lowers the number;
+nothing raises it without someone editing this file on purpose.
+
+WHAT AN "ESSAY" IS
+------------------
+A run of 15 or more consecutive `//` lines. That threshold is not a style
+opinion - it is about twice what fits on screen beside the code it explains,
+which is the point at which a reader scrolls past instead of reading.
+
+The count is LINES IN SUCH BLOCKS, not blocks: splitting one 80-line header
+into four 20-line ones is not an improvement and this does not reward it.
+
+WHAT IS NOT COUNTED
+-------------------
+tools/, generated art, vendored code (SBS), and the data lumps. A file nobody
+reads to learn how the mod works is not where this rule bites.
+"""
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))
+
+# mod -> (path, essay-line budget). Lower these when you trim; never raise one
+# without saying why in the commit.
+BUDGET = {
+    "arcade":  ("joshs_arcade_doom", 2941),
+    "thermal": ("thermal",           1252),
+    "parry":   ("parry_cancel",       723),
+    "pda":     ("pda",               1839),
+}
+
+RUN = 15        # consecutive // lines before it is an essay
+
+SKIP_DIRS = {"tools", "sbs", ".git", "graphics", "sounds", "filter",
+             "__pycache__", "models", "maps", "patches"}
+
+SKIP_FILES = {"cvarinfo.txt", "menudef.txt", "language.txt", "keyconf.txt",
+              "mapinfo.txt", "sndinfo.txt", "textures.txt", "gldefs.txt",
+              "zscript.txt", "animdefs.txt", "decaldef.txt", "terrain.txt",
+              "rangemon.txt", "credits.txt", "fontdefs.txt"}
+
+
+def essay_lines(root):
+    """Lines sitting inside runs of RUN or more comment lines, and the worst."""
+    total = 0
+    worst = []
+
+    for dp, dn, fn in os.walk(root):
+        dn[:] = [d for d in dn if d.lower() not in SKIP_DIRS]
+        for f in fn:
+            if not f.endswith((".txt", ".zs", ".zsc")):
+                continue
+            if f.lower() in SKIP_FILES:
+                continue
+
+            p = os.path.join(dp, f)
+            rel = os.path.relpath(p, root).replace("\\", "/")
+
+            try:
+                lines = open(p, encoding="utf-8",
+                             errors="replace").read().split("\n")
+            except Exception:
+                continue
+
+            run = start = 0
+            for i, raw in enumerate(lines, 1):
+                if raw.strip().startswith("//"):
+                    if run == 0:
+                        start = i
+                    run += 1
+                else:
+                    if run >= RUN:
+                        total += run
+                        worst.append((run, rel, start))
+                    run = 0
+            if run >= RUN:
+                total += run
+                worst.append((run, rel, start))
+
+    worst.sort(reverse=True)
+    return total, worst
+
+
+def main(argv):
+    over = []
+    print("audit_comments - essay lines against budget\n")
+
+    for mod, (sub, budget) in BUDGET.items():
+        root = os.path.join(ROOT, sub)
+        if not os.path.isdir(root):
+            print("  %-9s (not present)" % mod)
+            continue
+
+        total, worst = essay_lines(root)
+        slack = budget - total
+        mark = "OK " if total <= budget else "OVER"
+
+        print("  %-9s %5d / %5d   %s  (%+d)" % (mod, total, budget, mark,
+                                                -slack if slack < 0 else 0))
+        if total > budget:
+            over.append((mod, total, budget, worst[:5]))
+
+    if not over:
+        print("\nOK - no mod has grown its essay budget.")
+        print("Trim a header and lower its number in BUDGET.")
+        return 0
+
+    print("\nFAIL: %d mod(s) above budget.\n" % len(over))
+    for mod, total, budget, worst in over:
+        print("   %s: %d lines, %d over" % (mod, total, total - budget))
+        for n, rel, start in worst:
+            print("      %4d lines  %s:%d" % (n, rel, start))
+    print("\nCut the narration and keep the measurement. A source citation, a")
+    print("number, or a trap that compiles clean earns its lines; a design")
+    print("essay does not.\n")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

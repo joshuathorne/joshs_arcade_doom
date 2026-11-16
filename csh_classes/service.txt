@@ -2,14 +2,10 @@
 //  CSH_Service - what this mod publishes to anything that asks
 // ============================================================================
 //
-// Arcade already KNOWS what the player is holding, what it is loaded with,
-// which fire mode it is in and which imager they are looking through. Until
-// now that knowledge went three places - a callout label, a console probe and
-// a self-test cvar - all of which are for a human reading them. Nothing could
-// ask the question from code.
+// What the player is holding, what it is loaded with, which fire mode it is in
+// and which imager they are looking through - readable from code.
 //
-// A Service is the engine's channel for that, and it is the same one the
-// thermal mod publishes on: ServiceIterator.Find matches on a STRING
+// ServiceIterator.Find matches on a STRING
 // (engine/service.zs:106-126) and InitServices instantiates every Service
 // subclass at startup (vmnatives.cpp:72-84), so declaring this class is the
 // whole of the registration. A caller links to nothing here, and gets 0 or ""

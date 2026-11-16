@@ -65,34 +65,22 @@ server bool		csh_debug_comic			= false;
 // damaging-projectile list was found, which is what keeps smoke trails out.
 server bool		csh_debug_threat		= false;
 server bool		csh_debug_elements		= false;
-// Name the attack that is ABOUT to hit you, on the score HUD.
-//
-// Read from the counter system's per-tic channel, which publishes the soonest
-// attack any tracked monster expects. That is a warning rather than a verdict,
-// which is what makes it the right source here and the wrong one for the
-// callout below: it is the global minimum, re-chosen every tick.
-//
-// LATCHED, and it has to be. 16-19 monsters are counterable at once (measured
-// over 153 probe samples), so the global minimum changes several times a
-// second and the raw name flickers. csh_telegraph_hold is how long a name
-// stays after it was last published - lower reacts faster and flickers more.
-server bool		csh_telegraph			= true;
 // ----------------------------------------------------------- slow motion
 // Fuel decides how OFTEN a slowdown fires; csh_slowmo_time decides how LONG it
 // lasts. Those used to be one number and that was the bug: a trigger spent
 // whatever fuel it held, so the gain was the real ceiling and the duration
-// slider was unreachable. At the old defaults a perfect counter earned 1.2s
+// slider was unreachable. At the old defaults a perfect cancel earned 1.2s
 // and then spent exactly that - never the 2.5s it claimed - and every
 // slowdown in the game was the shortest one the economy could produce.
 // One number, one job now: a trigger costs csh_slowmo_cost and always runs
 // for csh_slowmo_time.
 server bool		csh_slowmo_enabled		= true;
-// ------------------------------------------------- countered-target marker
-// A counter had no on-target feedback at all. The callout goes to a scattered
+// ------------------------------------------------- cancelled-target marker
+// A cancel had no on-target feedback at all. The callout goes to a scattered
 // popup position by design, and the stagger freezes the monster
-// (Counter_Controller.initStun sets tics = -1), so the one thing on screen
+// (Cancel_Controller.initStun sets tics = -1), so the one thing on screen
 // that should have changed is the one thing holding still. Both the brackets
-// and the light name the monster you actually countered.
+// and the light name the monster you actually cancelled.
 server bool		csh_mark_enabled		= true;
 // ----------------------------------------------------------- the comic card
 // A fist landing hangs a 1966 fight-card word in the world behind the monster
@@ -121,7 +109,7 @@ server bool		csh_threat_panel		= true;
 server bool		csh_threat_aimed		= true;
 server float		csh_threat_scale		= 1.0;
 server int		csh_threat_y			= 0;
-// The "N CANCELABLE" row, fed by the counter system's csh_cancel_ready.
+// The "N CANCELABLE" row, fed by the cancel system's csh_cancel_ready.
 //
 // A COUNT, and that is the only shape of cancel readout that works. Five
 // per-monster telegraphs were built in the parry mod and all five were
@@ -465,9 +453,14 @@ server int		csh_pda_skin			= 0;
 // the player's config and stays out of savegames and off the wire.
 nosave int		csh_map_layers			= 63;
 // Whether the MAP destination opens in its 3D view. Runtime data like the
-// layer mask above, and with no menu entry for the same reason: the chip
-// under the map is its control surface, and it says which key does it.
-nosave bool		csh_map_3d				= false;
+// layer mask above, and with no menu entry for the same reason: the button
+// under the map is its control surface, and the controls line beside it says
+// which key does the same thing.
+//
+// TRUE, because the flat view is the one a player can reconstruct from the
+// engine's own automap and the standing one is the reason this screen exists.
+// The view is remembered from here on, so this is only what it opens as once.
+nosave bool		csh_map_3d				= true;
 // Which layers the map draws IN PLAY, as its own mask - see csh_map_layers
 // for the bits. Separate from the intermission's because the two want
 // different answers: at the end of a level, showing what you left behind is
@@ -530,7 +523,7 @@ nosave string	csh_last_summary		= "";
 // Glory kills depend entirely on another mod's damage types, which is exactly
 // the case that needs a readout rather than an assumption.
 server bool		csh_debug_finishers		= false;
-// Prints what a perfect counter did with its slowdown, and why it did not.
+// Prints what a perfect cancel did with its slowdown, and why it did not.
 server bool		csh_debug_slowmo		= false;
 server bool		csh_debug_style			= false;
 // Self-test. Writes its findings into csh_selftest_result, which is archived,
@@ -556,7 +549,7 @@ nosave noarchive int csh_commit_tics = 0;
 // channel only reports what was seen.
 nosave noarchive int csh_commit_dmg = 0;
 // The commit layer's readout used to ride on the intent chain's
-// csh_intent_debug, which has moved to the counter system. Its readout is its
+// csh_intent_debug, which has moved to the cancel system. Its readout is its
 // own, so it gets its own switch rather than a runtime lookup of a foreign
 // cvar.
 server bool		csh_commit_debug		= false;
@@ -1053,67 +1046,50 @@ server noarchive int	csh_elem_comboguard = 14;
 //  PLAYER SETTINGS half above)
 server noarchive bool	csh_elem_damage = true;
 
-// --------------------------------------------------------------------------
-// Counters, parry and the telegraph
-// --------------------------------------------------------------------------
-// Name the attack that is ABOUT to hit you, on the score HUD.
+// What a cancel DENIED, as a weight on what it scores.
 //
-// Read from the counter system's per-tic channel, which publishes the soonest
-// attack any tracked monster expects. That is a warning rather than a verdict,
-// which is what makes it the right source here and the wrong one for the
-// callout below: it is the global minimum, re-chosen every tick.
-//
-// LATCHED, and it has to be. 16-19 monsters are counterable at once (measured
-// over 153 probe samples), so the global minimum changes several times a
-// second and the raw name flickers. csh_telegraph_hold is how long a name
-// stays after it was last published - lower reacts faster and flickers more.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
-server noarchive int	csh_telegraph_hold = 10;
-// What a counter DENIED, as a weight on what it scores.
-//
-// The counter system already publishes the cancelled attack's cost; this is
+// The cancel system already publishes the cancelled attack's cost; this is
 // the only thing in the mod that can tell a Cyberdemon rocket from a zombie's
-// pistol. 0 turns the weighting off and every counter scores the same.
+// pistol. 0 turns the weighting off and every cancel scores the same.
 //
 // The cap is where the weight tops out, and everything above it is scored
 // alike. 200 is the measured p90 of the 1453 attack rows that carry a damage
 // figure - p50 is 30, p99 is 1344, the largest is 3485 - so an uncapped weight
 // would be decided entirely by a tail you will rarely meet.
 //
-// Rarely, because a counter only happens inside csh_counter_reach, which is
+// Rarely, because a cancel only happens inside csh_cancel_reach, which is
 // melee distance, and the attacks that actually cue there are small: two large
-// live samples put their ceiling at 20 and 11. The countered population is the
-// LOW end of that table, not the tail, so at this cap nearly every counter
+// live samples put their ceiling at 20 and 11. The cancelled population is the
+// LOW end of that table, not the tail, so at this cap nearly every cancel
 // lands in the part of the curve that still discriminates. Raise it only if
 // you are being hit by the big ones at melee range.
 //
 // See csh_Brain.DeniedWeight for why the curve is a square root.
-server noarchive float	csh_counter_denied_weight = 0.5;
-server noarchive int	csh_counter_denied_cap = 200;
-// Name the attack a counter cancelled, above the callout.
+server noarchive float	csh_cancel_denied_weight = 0.5;
+server noarchive int	csh_cancel_denied_cap = 200;
+// Name the attack a cancel cancelled, above the callout.
 //
-// Read from the counter system's own per-EVENT channel, stamped with the tic
-// it landed on, so it is the attack that was actually countered rather than
-// whichever of the 16-19 simultaneously counterable monsters published last.
+// Read from the cancel system's own per-EVENT channel, stamped with the tic
+// it landed on, so it is the attack that was actually cancelled rather than
+// whichever of the 16-19 simultaneously cancellable monsters published last.
 // Blank on an attack the chain has no name for, and inert without that mod.
-server noarchive bool	csh_counter_name = true;
-// What a counter pays out. 0 turns a payout off; each is inert without the
+server noarchive bool	csh_cancel_name = true;
+// What a cancel pays out. 0 turns a payout off; each is inert without the
 // mod it feeds.
 //
 // Seconds taken off the Glory Kills belch and bomb cooldowns.
-server noarchive float	csh_counter_equip = 1.5;
-server noarchive float	csh_counter_equip_perfect = 4.0;
+server noarchive float	csh_cancel_equip = 1.5;
+server noarchive float	csh_cancel_equip_perfect = 4.0;
 // Crucible charges for a PERFECT cancel, which is the one event here that
-// cannot happen by accident. GK caps the counter at 3 itself, so this cannot
+// cannot happen by accident. GK caps the cancel at 3 itself, so this cannot
 // overflow (Crucible.txt:3).
 server noarchive int	csh_cancel_crucible = 1;
-// ------------------------------------------------- countered-target marker
-// A counter had no on-target feedback at all. The callout goes to a scattered
+// ------------------------------------------------- cancelled-target marker
+// A cancel had no on-target feedback at all. The callout goes to a scattered
 // popup position by design, and the stagger freezes the monster
-// (Counter_Controller.initStun sets tics = -1), so the one thing on screen
+// (Cancel_Controller.initStun sets tics = -1), so the one thing on screen
 // that should have changed is the one thing holding still. Both the brackets
-// and the light name the monster you actually countered.
+// and the light name the monster you actually cancelled.
 // (shared note: the settings it also describes are in the
 //  PLAYER SETTINGS half above)
 server noarchive float	csh_mark_time = 2.0;
@@ -1144,22 +1120,22 @@ server noarchive float	csh_parry_impact_escalate = 0.5;
 server noarchive float	csh_callout_jitter = 1.0;
 server noarchive bool	csh_tag_points = true;
 server noarchive bool	csh_tag_mult = false;
-// ---------------------------------------------------------- counter turbo
-// The counter system owns what a counter IS and applies its own damage
+// ---------------------------------------------------------- cancel turbo
+// The cancel system owns what a cancel IS and applies its own damage
 // scaling; these AUGMENT it. Arcade is the layer that turbo-charges gameplay,
-// so the knobs still belong here - but on top of the counter default rather
+// so the knobs still belong here - but on top of the cancel default rather
 // than defining it.
 //
 // DEFAULT 1.0, and that is not a placeholder. An existing config already
-// holds csh_critical_factor = 2.0, which now lives in the counter system
+// holds csh_critical_factor = 2.0, which now lives in the cancel system
 // under the same name; shipping an amp above 1.0 would multiply on top of a
 // value the player never expected to be multiplied, and their 2.0 would
 // quietly become 3.2.
 //
-// Label these in the menu as multipliers ON TOP of the counter default, or
+// Label these in the menu as multipliers ON TOP of the cancel default, or
 // two similar-looking knobs in two mods just reads as a duplicate.
-server noarchive float	csh_counter_amp = 1.0;
-server noarchive float	csh_counter_amp_perfect = 1.0;
+server noarchive float	csh_cancel_amp = 1.0;
+server noarchive float	csh_cancel_amp_perfect = 1.0;
 
 // --------------------------------------------------------------------------
 // Glory kills and champions
@@ -1212,7 +1188,7 @@ server noarchive int	csh_gk_stale = 35;
 // Fuel decides how OFTEN a slowdown fires; csh_slowmo_time decides how LONG it
 // lasts. Those used to be one number and that was the bug: a trigger spent
 // whatever fuel it held, so the gain was the real ceiling and the duration
-// slider was unreachable. At the old defaults a perfect counter earned 1.2s
+// slider was unreachable. At the old defaults a perfect cancel earned 1.2s
 // and then spent exactly that - never the 2.5s it claimed - and every
 // slowdown in the game was the shortest one the economy could produce.
 // One number, one job now: a trigger costs csh_slowmo_cost and always runs
@@ -1230,18 +1206,18 @@ server noarchive float	csh_slowmo_radius = 0.0;
 // reads as a hard cut rather than as time returning, so each one holds its
 // slowdown for a slightly different extra span and the world spools back up.
 server noarchive float	csh_slowmo_ramp = 0.6;
-// Fire on any counter rather than only a perfect one. Mostly a diagnostic:
+// Fire on any cancel rather than only a perfect one. Mostly a diagnostic:
 // if slow motion works with this on and not off, the slowdown is fine and
 // perfect detection is the problem.
-server noarchive bool	csh_slowmo_oncounter = false;
-// The effect fires reliably but is hard to read: the monster you countered is
+server noarchive bool	csh_slowmo_oncancel = false;
+// The effect fires reliably but is hard to read: the monster you cancelled is
 // frozen solid by the stagger, so the thing you are looking at does not change
 // and the slowdown happens in peripheral vision. These make the moment
 // unmistakable rather than making it stronger.
 server noarchive bool	csh_slowmo_tint = true;
 server noarchive float	csh_slowmo_tintalpha = 0.22;
 server noarchive bool	csh_slowmo_sound = true;
-// Bullet Time X. When it is installed a perfect counter triggers *it* rather
+// Bullet Time X. When it is installed a perfect cancel triggers *it* rather
 // than ours, by sending the same key event the mod already listens for, and
 // presses the key again when the window is up. It is the better effect and the
 // one the player configured, and it scales the player's own movement and
@@ -1253,7 +1229,7 @@ server noarchive bool	csh_slowmo_sound = true;
 // other had already changed.
 server noarchive bool	csh_slowmo_usebt = true;
 // Give Bullet Time X enough charge to cover the window we are about to use, so
-// a counter adds bullet time instead of spending what the player was saving.
+// a cancel adds bullet time instead of spending what the player was saving.
 server noarchive bool	csh_slowmo_btcharge = true;
 
 // --------------------------------------------------------------------------
@@ -1403,6 +1379,14 @@ server noarchive int	csh_replay_window = 70;		// tics the burst is measured over
 server noarchive int	csh_replay_interest = 8;	// interest sent per tier crossed
 server noarchive int	csh_replay_recheck = 70;	// tics between pushes to the engine
 server noarchive bool	csh_replay_debug = false;
+
+// How big a monster, item or key mark is drawn on the map, as a multiple of
+// 9 design pixels across. The marks used to be `max(2.0, 3.0 * u)` squares,
+// which is TWO PIXELS at 1600x900 and the same shape for all three - measured
+// off a capture, and reported from play as unreadable. They are shapes now;
+// this is the size of them. Clamped to 0.4..3.0 where it is read, because a
+// console can set anything.
+server noarchive float	csh_map_markscale = 1.0;
 
 // What the MAP destination actually reads: the extent it fitted, the camera,
 // and how many live actors the overlay found. The one part of that screen that

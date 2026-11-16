@@ -102,6 +102,12 @@ ICONS = [
     ("csh_tab_map",      0xF279),   # map
     ("csh_tab_settings", 0xF1DE),   # sliders
     ("csh_tab_newgame",  0xF04B),   # play
+
+    # The same power-off the full-size set uses - see make_icons.py for the
+    # seven candidates. Unusually it needs no re-choosing here: measured on
+    # this grid it lands at 22.2% coverage with the ring and its gap both
+    # intact, where circle-xmark comes to 43.8% and loses the X inside it.
+    ("csh_tab_quit",     0xF011),   # power-off
 ]
 
 # A per-glyph thicken multiplier, for strokes still too fine after the

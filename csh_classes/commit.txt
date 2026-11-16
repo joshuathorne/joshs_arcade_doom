@@ -19,7 +19,7 @@
 //
 // OBSERVED and PREDICTED are published separately and never mixed. The intent
 // chain predicts - it says a hit is coming before anything has happened, which
-// is the whole point of a counter, and it can be wrong. This layer only ever
+// is the whole point of a cancel, and it can be wrong. This layer only ever
 // reports something that has already left the monster. A consumer that wants
 // certainty reads this one; a consumer that wants warning reads the chain.
 //

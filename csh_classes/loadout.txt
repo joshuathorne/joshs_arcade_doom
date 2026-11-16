@@ -2,10 +2,9 @@
 //  CSH_Loadout - the weapon, the mode and the devices behind a hit
 // ============================================================================
 //
-// Everything so far asks what the SHOT did: where it landed, how far it
-// travelled, whether it cancelled an attack. This file asks what the PLAYER
-// had set up when they took it - which gun, which fire mode, what they were
-// carrying, and whether they were looking through an imager.
+// What the PLAYER had set up when they took the shot: which gun, which fire
+// mode, what they were carrying, and whether they were looking through an
+// imager.
 //
 // ---------------------------------------------------------------------------
 // THE FOUR CHANNELS THAT ANSWER "WHICH MODE"
@@ -45,11 +44,10 @@
 // without PB - the same trap a string-literal class cast sets. ACS has no
 // such requirement, which is the whole reason channel 4 is written in it.
 //
-// This is why the probe below exists. `netevent csh_loadout` dumps every item
-// on the pawn and diffs it against the previous dump, so finding the token
-// behind any mod's mode is: press it, switch mode, press it again, read the
-// two lines that changed. The GEAR table was built that way and anything
-// missing from it can be added the same way.
+// `netevent csh_loadout` dumps every item on the pawn and diffs it against
+// the previous dump, so finding the token behind any mode is: press it,
+// switch mode, press it again, read the two lines that changed. That is how
+// the GEAR table was built and how it is extended.
 //
 // ---------------------------------------------------------------------------
 // WHY GEAR DOES NOT GET A SHOT STATE OF ITS OWN
@@ -61,15 +59,14 @@
 // multiplier on what the shot already earned, and never allowed to be the word
 // on screen. See CSH_ShotStates.IsQuiet.
 //
-// What gear does instead is NAME the moment. It rides the label of whatever
-// callout did fire - "HEADSHOT" over "BURST" - and a mode change counts as a
-// new way of dealing damage in the chain's variety tally, which is already
-// the mod's answer to "doing something different is worth more".
+// Gear NAMES the moment instead: it rides the label of whatever callout did
+// fire - "HEADSHOT" over "BURST" - and a mode change counts as a new way of
+// dealing damage in the chain's variety tally.
 //
-// The WEAPON's name is resolved and reported, and deliberately kept OFF that
-// label: see CSH_LoadoutInfo.Label. It reaches the readouts, the probe and the
-// self-test, where naming the gun is the point; the results screen already
-// tallies kills per weapon as DEADLIEST SOURCE.
+// The WEAPON's name is resolved and reported but kept OFF that label (see
+// CSH_LoadoutInfo.Label). It reaches the readouts, the probe and the
+// self-test; the results screen tallies kills per weapon as DEADLIEST
+// SOURCE.
 
 enum CSH_GearKind
 {

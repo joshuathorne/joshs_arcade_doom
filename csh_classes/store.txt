@@ -2,22 +2,18 @@
 //  CSH_Store / CSH_Table - the one place this mod keeps data
 // ============================================================================
 //
-// Read this before adding a persistent table. The reason it exists is that
-// ten bespoke string formats with ten hand-rolled parsers, spread across five
-// files, produced every data bug this mod has had:
+// The one place this mod keeps data. Read it before adding a persistent
+// table; ten hand-rolled parsers is where every data bug here came from.
 //
-//   - FString::Split APPENDS and does not clear (zstring.cpp:1265-1291), so a
-//     search loop reusing one array only ever compared rows[0]. Every other
-//     key "was not present" and got a duplicate written beside it. Measured:
-//     8 species became 15 lifetime rows, which is why one monster showed up as
-//     several cells sharing a sprite with its count split between them.
-//   - MergeBestiary added the map's RUNNING TOTAL on every SaveProgress pass
-//     instead of the difference, because it was the one lifetime figure that
-//     had not been banked.
-//   - A field named `total` collided case-insensitively with a method Total().
+// THE TRAP THAT MADE THEM: FString::Split APPENDS and does not clear
+// (zstring.cpp:1265-1291), so a search loop reusing one array only ever
+// compares rows[0] - every other key reads as absent and gets a duplicate
+// written beside it. Measured: 8 species became 15 lifetime rows. Clear
+// before every Split.
 //
-// Those are three different mistakes in three copies of the same hundred
-// lines. This file is the single copy.
+// A field named `total` also collides case-insensitively with a method
+// Total(). ZScript identifiers are case-insensitive; tools/audit_name_
+// collisions.py catches it.
 //
 // ---------------------------------------------------------------------------
 // WHERE THE DATA LIVES, AND WHAT THAT COSTS
@@ -33,9 +29,8 @@
 //   10,000-row table    build 4 ms, split 0 ms, 60,000 fields 1 ms,
 //                       100 linear finds 0 ms
 //
-// So capacity is not the constraint and parse cost is not the constraint. The
-// caps that matter are about not bloating somebody's config, which is why
-// Trim() counts ROWS - a number you can reason about - and not characters.
+// Neither capacity nor parse cost is the constraint. Trim() counts ROWS
+// because the cap that matters is not bloating somebody's config.
 //
 // TWO THINGS THAT ARE REAL CONSTRAINTS:
 //
@@ -62,14 +57,11 @@
 // structural ones, so Sanitize strips only those plus newlines - ":" and "="
 // stay legal inside a field, which is what lets a resist list live in one.
 //
-// Columns are resolved BY NAME, once, at Open(). A table written before a
-// column existed simply gains it, empty; reordering is free. That is the
-// migration story and it is why there is no migration code.
+// Columns resolve BY NAME, once, at Open(): a table gains a new column
+// empty, and reordering is free. That is the whole migration story.
 //
-// The version IS branched on: an unrecognised one is treated as an empty
-// table rather than parsed as if it were this format. That is the whole job -
-// refusing to mis-read something is worth a character, inventing a migration
-// framework for a format that has never changed is not.
+// The version IS branched on - an unrecognised one reads as an empty table
+// rather than being parsed as this format.
 //
 // ---------------------------------------------------------------------------
 // SCOPE

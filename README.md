@@ -156,8 +156,8 @@ moments of the windup.
 
 **The mechanic belongs to the Parry and Cancel mod.** That mod watches the
 windup, decides what earns a cancel, picks the Perfect band and applies the
-stagger; it publishes one verdict and this mod reads it. `CounterVerdict` in
-`csh_classes/core.txt` resolves `Counter_Controller` by name, so with that mod
+stagger; it publishes one verdict and this mod reads it. `CancelVerdict` in
+`csh_classes/core.txt` resolves `Cancel_Controller` by name, so with that mod
 absent nothing publishes a verdict and neither shot state ever fires. Cancels
 are documented there, including which moves earn one.
 
@@ -316,7 +316,7 @@ and BEATDOWNS.
 
 Only what this mod owns. Cancels are the Parry and Cancel mod's mechanic and
 have their own entry from there; this mod scores the verdict and never detects
-it (`CounterVerdict` in `csh_classes/core.txt` resolves `Counter_Controller` by
+it (`CancelVerdict` in `csh_classes/core.txt` resolves `Cancel_Controller` by
 name and returns nothing when it is absent). Executions are Project
 Brutality's or the GloryKills add-on's; the chain, the callout and the banking
 are this mod's, so GLORY KILLS stays.

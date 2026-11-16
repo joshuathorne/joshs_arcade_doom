@@ -37,23 +37,23 @@ that makes the mod passive**, and the defaults are not passive.
 | P4 | **Forces gib / clamps lethal damage**, routing the kill into XDeath | `core.txt:627-650` | `csh_headshot_gibs`, `csh_backstab_gibs` | OFF (0) |
 | P5 | **Slows every monster and missile** — divides `Speed`, divides `vel`, multiplies `tics` | `slowmo.txt:50-60`, `:81`, applied `:175-205` | `csh_slowmo_enabled` | **ON** |
 | P6 | **Grants the player items** — Soulsphere, Megasphere, Berserk, BlurSphere, Backpack, Infrared, RadSuit, Medikit, GreenArmor, and five own-brand powerups | `score.txt:1243`, catalogue `powerups.txt:146-170` | `csh_powers_enabled` | **ON** |
-| P7 | **Reduces Glory Kills' belch/bomb cooldowns** by giving its cooldown items | `score.txt:1270-1285` | `csh_counter_equip` | **1.5s / 4.0s** |
+| P7 | **Reduces Glory Kills' belch/bomb cooldowns** by giving its cooldown items | `score.txt:1270-1285` | `csh_cancel_equip` | **1.5s / 4.0s** |
 | P8 | **Drives Bullet Time X** by synthesising its keypress as a netevent, and tops up its adrenaline | `score.txt:1325-1360`, `:1885` | `csh_slowmo_usebt` | **ON** |
 | P9 | **Replaces four other mods' puff actors** via `CheckReplacement` | `handler.txt:33-75` | none | **always** |
 | P10 | **Writes cosmetic state onto foreign actors** — `bBRIGHT`, `A_AttachLight` | `core.txt:806-807`, `:848`, `:911` | `csh_windup_light`, `csh_windup_bright` | **ON** |
 | P11 | **Spawns actors in the world** — blood, flashes, the intent cue | `core.txt:175-190`, `visuals.txt:15,33`, `intent.txt:170` | per-feature | mixed |
-| P12 | **Attaches inventory to every monster** — `Counter_Controller`, `csh_Brain`, `Counter_IntentTracker` | `handler.txt:3-10`, `intent.txt:287-296` | **none** | **always** |
+| P12 | **Attaches inventory to every monster** — `Cancel_Controller`, `csh_Brain`, `Cancel_IntentTracker` | `handler.txt:3-10`, `intent.txt:287-296` | **none** | **always** |
 
 ### The defaults, stated plainly
 
 A player who installs this and changes nothing gets:
 
 - headshots at **2.0x** (hitscan) / **4.0x** (projectile) — `csh_headshot_factor_p/h`
-- counters at **2.0x**, **x1.5 more** if perfect — `csh_critical_factor`, `csh_perfect_bonus`
+- cancels at **2.0x**, **x1.5 more** if perfect — `csh_critical_factor`, `csh_perfect_bonus`
 - airshots **1.5x**, point blank **1.25x**, long shots **1.35x**
 - a stacking cap of **12x** — `csh_damage_maxmult`
-- monsters frozen solid for **50 tics** on every counter — `csh_critical_stuntime`
-- the world in slow motion on perfect counters
+- monsters frozen solid for **50 tics** on every cancel — `csh_critical_stuntime`
+- the world in slow motion on perfect cancels
 - free spheres on multiplier tiers
 
 Backstabs (`csh_backstab_enabled`) and the gib clamps are the only producers
@@ -108,7 +108,7 @@ The directory already groups almost cleanly along this line:
 | Module | Contents | Nature |
 |---|---|---|
 | **arcade-core** | `score.txt` (minus payouts), `statscreen.txt`, `score_hud.zsc`, `feedback.txt`, `handler_HUDEffects.zsc`, `elements.txt`, `hitlocation.txt`, `profiles.txt`, `champions.txt`, `selftest.txt` | pure consumer |
-| **arcade-combat** | `core.txt`'s `ModifyDamage` and `Counter_Controller`, `slowmo.txt`, `powerups.txt`, the payout half of `score.txt`, `intent.txt` | **producer** |
+| **arcade-combat** | `core.txt`'s `ModifyDamage` and `Cancel_Controller`, `slowmo.txt`, `powerups.txt`, the payout half of `score.txt`, `intent.txt` | **producer** |
 | **arcade-compat** | `handler.txt`'s `CheckReplacement` block and `csh_classes/compat/*` | **producer, on foreign content** |
 
 The seam is already visible: `csh_Brain.ModifyDamage` both *observes* every hit
@@ -121,9 +121,9 @@ combat module is present.
 Three inventory items are given to **every monster, unconditionally**, with no
 cvar check anywhere:
 
-- `Counter_Controller` — only needed for counters and the windup cue
+- `Cancel_Controller` — only needed for cancels and the windup cue
 - `csh_Brain` — needed for scoring, so this one stays
-- `Counter_IntentTracker` — only needed for the intent chain
+- `Cancel_IntentTracker` — only needed for the intent chain
 
 On a slaughter map that is three thinkers per monster where one would do. Each
 should be attached only when its feature is enabled.

@@ -2,7 +2,7 @@
 //  Slow motion
 // ============================================================================
 //
-// A short slowdown of everything except you, triggered by a perfect counter.
+// A short slowdown of everything except you, triggered by a perfect cancel.
 //
 // Only the world slows. The player's movement, weapon and view are untouched,
 // so the effect reads as you being fast rather than the game being sluggish -

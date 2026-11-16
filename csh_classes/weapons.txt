@@ -56,6 +56,9 @@ class CSH_Armoury ui
 	// these is static data on a `class<Weapon>`, so all 36 slotted weapons
 	// have them and PB does not have to be loaded (weapons.zs:14-39).
 	private Array<String> ammo1;	// the ammo's own tag, or ""
+	private Array<String> ammo2;	// a real second ammo type's tag, or ""
+	private Array<String> ammoArt;	// the pool's own floor sprite, or ""
+	private Array<int> magCap;		// the magazine cancel's size, or 0
 	private Array<int> use1;		// per shot
 	private Array<int> give1;		// on pickup
 	private Array<int> kick;
@@ -69,6 +72,20 @@ class CSH_Armoury ui
 	// PDA_Viewport reads as the whole texture.
 	private Array<String> cropKey;
 	private Array<int> cropX, cropY, cropW, cropH;
+
+	// FIRE MODES, from the generated lump's @weaponmodes section - PB's
+	// weapon wheel, which a player otherwise only sees by holding a key
+	// mid-fight. Flat rows with the weapon class in column 0; 46 of them over
+	// 10 weapons, so a scan per access costs nothing.
+	//
+	// GATE is an inventory class that must be held for the mode to exist -
+	// the pump shotgun's Dragon's Breath needs DragonBreathUpgrade. Resolved
+	// LIVE in ModeHeld rather than at Build, because you can find the upgrade
+	// with this screen open.
+	private Array<String> modeWeap, modeName, modeIcon, modeGate;
+
+	// The @ammoart table, for AmmoArtFor. Same section CSH_Kit reads.
+	private Array<String> artCls, artSpr;
 
 	// The discovery gate, read off csh_weapons - which CSH_WeaponLog writes.
 	// -1 means "the table has no row", which is what LOCKED means.
@@ -86,6 +103,9 @@ class CSH_Armoury ui
 
 	int SlotAt(int i) const   { return (i >= 0 && i < slots.Size()) ? slots[i] : 0; }
 	String Ammo1At(int i) const { return (i >= 0 && i < ammo1.Size()) ? ammo1[i] : ""; }
+	String Ammo2At(int i) const { return (i >= 0 && i < ammo2.Size()) ? ammo2[i] : ""; }
+	String AmmoArtAt(int i) const { return (i >= 0 && i < ammoArt.Size()) ? ammoArt[i] : ""; }
+	int MagCapAt(int i) const  { return (i >= 0 && i < magCap.Size()) ? magCap[i] : 0; }
 	int Use1At(int i) const   { return (i >= 0 && i < use1.Size()) ? use1[i] : 0; }
 	int Give1At(int i) const  { return (i >= 0 && i < give1.Size()) ? give1[i] : 0; }
 	int KickAt(int i) const   { return (i >= 0 && i < kick.Size()) ? kick[i] : 0; }
@@ -111,6 +131,79 @@ class CSH_Armoury ui
 		}
 
 		return null;
+	}
+
+	// ------------------------------------------------------------ fire modes
+
+	int ModeCount(int i) const
+	{
+		String c = ClassAt(i);
+		if(c.Length() == 0) return 0;
+
+		int n = 0;
+
+		for(int k = 0; k < modeWeap.Size(); k++)
+			if(modeWeap[k] == c) n++;
+
+		return n;
+	}
+
+	// The m-th mode of weapon i, as a row index into the flat arrays, or -1.
+	private int ModeRow(int i, int m) const
+	{
+		String c = ClassAt(i);
+		if(c.Length() == 0 || m < 0) return -1;
+
+		int n = 0;
+
+		for(int k = 0; k < modeWeap.Size(); k++)
+		{
+			if(modeWeap[k] != c) continue;
+			if(n == m) return k;
+			n++;
+		}
+
+		return -1;
+	}
+
+	String ModeNameAt(int i, int m) const
+	{
+		int r = ModeRow(i, m);
+		return r < 0 ? "" : StringTable.Localize(modeName[r]);
+	}
+
+	String ModeIconAt(int i, int m) const
+	{
+		int r = ModeRow(i, m);
+		if(r < 0 || modeIcon[r].Length() == 0) return "";
+
+		return TexMan.CheckForTexture(modeIcon[r], TexMan.Type_Any).IsValid()
+			 ? modeIcon[r] : "";
+	}
+
+	// Is this mode available? An ungated mode always is. A gated one needs
+	// its unlock in the pawn's inventory - read live, so finding the upgrade
+	// lights the row without leaving the screen.
+	bool ModeHeldAt(int i, int m) const
+	{
+		int r = ModeRow(i, m);
+		if(r < 0) return false;
+
+		if(modeGate[r].Length() == 0) return true;
+		if(csh_unlock_all) return true;
+
+		let pm = players[consoleplayer].mo;
+		if(!pm) return false;
+
+		Name g = modeGate[r];
+		return pm.CountInv(g) > 0;
+	}
+
+	// What a locked mode is waiting for, for the panel to say so.
+	String ModeGateAt(int i, int m) const
+	{
+		int r = ModeRow(i, m);
+		return r < 0 ? "" : modeGate[r];
 	}
 
 	// The gate. HeldAt false draws a locked row.
@@ -196,6 +289,18 @@ class CSH_Armoury ui
 		floorArt.Clear();
 		classes.Clear();
 		ammo1.Clear();
+		ammo2.Clear();
+		ammoArt.Clear();
+		magCap.Clear();
+		modeWeap.Clear();
+		modeName.Clear();
+		modeIcon.Clear();
+		modeGate.Clear();
+		artCls.Clear();
+		artSpr.Clear();
+
+		LoadModes();
+		LoadAmmoArt();
 		use1.Clear();
 		give1.Clear();
 		kick.Clear();
@@ -296,35 +401,146 @@ class CSH_Armoury ui
 
 	// The engine's own figures for one weapon, pushed in step with the arrays
 	// above. Split out only because Build's loop was already three deep.
+	// A pool's floor frame, through the lump's @ammoart table then the
+	// ordinary state walk - the same two sources CSH_Kit uses, and for the
+	// same reason: PB assigns its ammo sprites at PostBeginPlay, the engine's
+	// are in a Spawn state, and neither alone covers both.
+	private String AmmoArtFor(class<Ammo> a)
+	{
+		if(!a) return "";
+
+		String cls = a.GetClassName();
+
+		for(int i = 0; i < artCls.Size(); i++)
+		{
+			if(artCls[i] != cls) continue;
+
+			return CSH_TallyArt.FrameOf(artSpr[i]);
+		}
+
+		readonly<Actor> ad = GetDefaultByType(a);
+		if(!ad) return "";
+
+		return CSH_TallyArt.FromChain(ad.FindState('Spawn'), 24);
+	}
+
+	// An ammo class's player-facing name, falling back to the class name.
+	private static String TagOfAmmo(class<Ammo> a)
+	{
+		if(!a) return "";
+
+		readonly<Actor> ad = GetDefaultByType(a);
+		if(!ad) return "";
+
+		String t = ad.GetTag("");
+
+		return t.Length() > 0 ? t : String.Format("%s", a.GetClassName());
+	}
+
+	// The @weaponmodes section: WEAPON;ALIAS;ICON;GATE, in wheel order.
+	private void LoadModes()
+	{
+		int lump = Wads.CheckNumForFullName("csh_equipment.txt");
+		if(lump < 0) return;
+
+		Array<String> lines;
+		Wads.ReadLump(lump).Split(lines, "\n", TOK_SKIPEMPTY);
+
+		bool inModes = false;
+
+		for(int i = 0; i < lines.Size(); i++)
+		{
+			String l = lines[i];
+			l.Replace("\r", "");
+
+			if(l.Length() == 0 || l.Left(1) == "#") continue;
+
+			if(l.Left(1) == "@") { inModes = (l == "@weaponmodes"); continue; }
+			if(!inModes) continue;
+
+			Array<String> f;
+			l.Split(f, ";");
+
+			if(f.Size() < 4 || f[0].Length() == 0 || f[1].Length() == 0)
+				continue;
+
+			modeWeap.Push(f[0]);
+			modeName.Push(f[1]);
+			modeIcon.Push(f[2]);
+			modeGate.Push(f[3]);
+		}
+	}
+
+	// The @ammoart section: CLASS;SPRITE.
+	private void LoadAmmoArt()
+	{
+		int lump = Wads.CheckNumForFullName("csh_equipment.txt");
+		if(lump < 0) return;
+
+		Array<String> lines;
+		Wads.ReadLump(lump).Split(lines, "\n", TOK_SKIPEMPTY);
+
+		bool inArt = false;
+
+		for(int i = 0; i < lines.Size(); i++)
+		{
+			String l = lines[i];
+			l.Replace("\r", "");
+
+			if(l.Length() == 0 || l.Left(1) == "#") continue;
+			if(l.Left(1) == "@") { inArt = (l == "@ammoart"); continue; }
+			if(!inArt) continue;
+
+			Array<String> f;
+			l.Split(f, ";");
+
+			if(f.Size() < 2) continue;
+
+			artCls.Push(f[0]);
+			artSpr.Push(f[1]);
+		}
+	}
+
 	private void SpecFor(class<Weapon> w)
 	{
 		readonly<Weapon> def = GetDefaultByType(w);
 
 		if(!def)
 		{
-			ammo1.Push(""); use1.Push(0); give1.Push(0);
+			ammo1.Push(""); ammo2.Push(""); ammoArt.Push(""); magCap.Push(0);
+			use1.Push(0); give1.Push(0);
 			kick.Push(0); order.Push(0); flags.Push("");
 			return;
 		}
 
 		// The ammo's TAG, not its class name: "12-gauge shotshells" is what
 		// the player is owed, and PB tags its ammo as fully as its weapons.
-		String an = "";
+		//
+		// BOTH BARRELS. AmmoType2 was read nowhere, so a weapon that burns
+		// two pools reported one - and on this stack that is most of the
+		// interesting ones.
+		ammo1.Push(TagOfAmmo(def.AmmoType1));
+		ammoArt.Push(AmmoArtFor(def.AmmoType1));
 
-		if(def.AmmoType1)
+		// AmmoType2 is a MAGAZINE on every PB weapon that has one, and the
+		// test is the one CSH_Kit uses: a Tag that is just the class name is
+		// a Tag nobody wrote. A real second type gets named; a cancel gets
+		// its capacity reported instead.
+		String a2 = TagOfAmmo(def.AmmoType2);
+		int cap = 0;
+
+		if(def.AmmoType2 && a2 == def.AmmoType2.GetClassName())
 		{
-			readonly<Actor> ad = GetDefaultByType(def.AmmoType1);
+			// `let`, not readonly<Actor>: MaxAmount is Inventory's, and an
+			// Actor-typed handle gives "Unknown identifier 'MaxAmount'".
+			let m = GetDefaultByType(def.AmmoType2);
+			if(m) cap = m.MaxAmount;
 
-			if(ad)
-			{
-				an = ad.GetTag("");
-
-				if(an.Length() == 0)
-					an = String.Format("%s", def.AmmoType1.GetClassName());
-			}
+			a2 = "";
 		}
 
-		ammo1.Push(an);
+		ammo2.Push(a2);
+		magCap.Push(cap);
 		use1.Push(def.AmmoUse1);
 		give1.Push(def.AmmoGive1);
 		kick.Push(def.Kickback);

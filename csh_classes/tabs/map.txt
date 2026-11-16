@@ -2,80 +2,62 @@
 //  CSH_TabMap - MAP: the level you are in, and what you missed in it
 // ============================================================================
 //
-// An automap drawn inside the device: the geometry you have actually walked,
-// where the secrets are, which of them you never found, and - once the level
-// is over - what you left alive and lying on the floor. It pans, it zooms, and
-// every layer on it can be turned off.
+// An automap drawn inside the device: the geometry you have walked, where the
+// secrets are, which you never found, and - once the level is over - what you
+// left alive. It opens STANDING UP (`csh_map_3d` ships true), orbits, pans and
+// zooms, and every layer can be turned off.
 //
 // ---------------------------------------------------------------------------
 // A MENU CAN READ LEVEL GEOMETRY. MEASURED.
 //
-// This tab's placeholder said it could not, and that the whole screen would
-// have to be a PDA_Bridge capture taken in play scope. That premise was wrong
-// and a compile settled it: a ui-scope Menu reads `level.Lines`,
-// `level.Sectors`, `Vertex.p` and `Sector.isSecret()` without complaint.
+// A ui-scope Menu reads `level.Lines`, `level.Sectors`, `Vertex.p` and
+// `Sector.isSecret()` without complaint - the ZScript rule is that ui may not
+// WRITE play state, and nothing here writes. So there is no bridge, no
+// snapshot and no second copy of the level to keep in step.
 //
-// The ZScript rule is that ui code may not WRITE play state - reading it is
-// allowed - and nothing here writes anything. So there is no bridge, no
-// snapshot, and no second copy of the level to keep in step. The tab reads the
-// map.
-//
-// IT ALSO READS THE LIVE ACTORS, for the same reason and with one extra step
-// of proof, because an iterator could reasonably have had no level to iterate
-// from a menu: `ThinkerIterator.Create` builds over `currentVMLevel`
-// (vmiterators.cpp:52-57), and `currentVMLevel` is initialised to `&level` and
-// never reassigned anywhere in the tree (g_level.cpp:199). So the iterator a
-// menu makes is the live level's. Compile-proven at E:/tmp/uiprobe for
-// `pos`, `health`, `bIsMonster` and `players[consoleplayer].mo`.
+// IT ALSO READS LIVE ACTORS. `ThinkerIterator.Create` builds over
+// `currentVMLevel` (vmiterators.cpp:52-57), which is initialised to `&level`
+// and never reassigned anywhere in the tree (g_level.cpp:199) - so the
+// iterator a menu makes is the live level's. Compile-proven at E:/tmp/uiprobe
+// for `pos`, `health`, `bIsMonster` and `players[consoleplayer].mo`.
 //
 // ---------------------------------------------------------------------------
 // WHAT IS DRAWN, AND WHY ONLY THAT
 //
-// ML_MAPPED ONLY. A line the player has not seen is not drawn, which is the
-// same rule the engine's own automap follows, and it is what makes this screen
-// a record of a playthrough rather than a map of the wad. Handing somebody the
-// full floorplan of a level they are standing in the first room of is not a
-// feature, it is a spoiler with a legend.
+// ML_MAPPED ONLY, the same rule the engine's automap follows: this is a record
+// of a playthrough, not a map of the wad. ML_DONTDRAW is honoured too - the
+// mapper marked those lines as not belonging on a map, usually because they
+// are the seams of a secret.
 //
-// ML_DONTDRAW is honoured for the same reason: the mapper marked those lines
-// as not belonging on a map, usually because they are the seams of a secret.
+// SECRETS are the point of the screen. A sector still `isSecret()` was never
+// found; one that `wasSecret()` and is no longer was. The second is marked
+// always; the first only ONCE THE LEVEL IS OVER - see MissedVisible().
 //
-// SECRETS are the exception and the point of the screen. A sector that is
-// still `isSecret()` was never found; one that `wasSecret()` and is no longer
-// secret was. The second is worth a mark so the player can see what they got;
-// the first is only drawn ONCE THE LEVEL IS OVER - see MissedVisible().
-//
-// MONSTERS AND ITEMS follow the missed secrets exactly, and for the same
-// argument rather than a new one: live positions drawn in play would make this
-// a wallhack, which is the one thing an automap is deliberately not. At the
-// intermission there is nothing left to spoil and "the four you did not kill
-// were all in here" is the same kind of fact as "you walked past three
-// secrets". So the two layers appear when the misses do and never before.
+// MONSTERS AND ITEMS follow the missed secrets exactly: live positions drawn
+// in play would make this a wallhack, which is the one thing an automap is
+// deliberately not. At the intermission there is nothing left to spoil.
 //
 // ---------------------------------------------------------------------------
-// THE CAMERA, AND WHY THE CACHE DOES NOT KNOW ABOUT IT
+// THE CACHE HOLDS MAP SPACE, NOT SCREEN SPACE
 //
-// The projection used to bake SCREEN coordinates into its arrays, which was
-// right while the view could not move. With a camera it would mean rebuilding
-// every line on every frame of a drag - tens of thousands of them on a big
-// map - so the cache holds MAP space instead and the camera is applied in the
-// draw loop by ScrX/ScrY. Pan and zoom therefore invalidate NOTHING: the cache
-// key is still the map, the mapped count and whether misses are showing, and a
-// drag costs four multiply-adds per line rather than a rebuild.
+// The camera is applied in the draw loop by ScrX/ScrY, so pan and zoom
+// invalidate NOTHING - the cache key is the map, the mapped count and whether
+// misses are showing, and a drag costs four multiply-adds per line rather than
+// a rebuild of tens of thousands.
 //
 // ---------------------------------------------------------------------------
 // LINES ARE CLIPPED HERE, BECAUSE THE ENGINE WILL NOT DO IT
 //
-// `Screen.SetClipRect` has no effect on `Screen.DrawThickLine`. The native
+// `Screen.SetClipRect` has NO EFFECT on `Screen.DrawThickLine`. The native
 // passes no clip rectangle (v_draw.cpp:1600-1606) and `AddThickLine` sets no
 // scissor on the command it queues (v_2ddrawer.cpp:1082-1115); the drawer's
 // clip rectangle is read only by the texture path (v_draw.cpp:1384-1394) and
-// by Dim (v_draw.cpp:1645-1666). So a zoomed map would draw its offscreen
-// half straight across the rail and the footer.
+// by Dim (v_draw.cpp:1645-1666). A zoomed map would draw its offscreen half
+// straight across the rail and the footer.
 //
-// Every segment is therefore clipped in ZScript against the viewport before it
-// is drawn - which is also the cull that makes zoom cheap, since the draw call
-// is the expensive part and a zoomed-in map is mostly outside the box.
+// Every segment is clipped in ZScript against the viewport before it is drawn,
+// which is also the cull that makes zoom cheap: the draw call is the expensive
+// part and a zoomed-in map is mostly outside the box.
 class CSH_TabMap : CSH_Tab
 {
 	override String Label() { return "MAP"; }
@@ -115,12 +97,25 @@ class CSH_TabMap : CSH_Tab
 	// with, big enough that holding the key crosses the map.
 	const PAN_STEP = 0.12;
 
-	// The orbit. FOV is the horizontal field of view; the near plane is in map
-	// units and exists because a segment that crosses BEHIND the eye projects
-	// to a point on the wrong side of the screen - a wireframe's one
-	// catastrophic failure mode, and it looks like lightning rather than like
-	// a bug.
-	const FOV3D      = 70.0;
+	// The orbit. FOV is the VERTICAL field of view, and that is load-bearing:
+	// `focal` scales with whichever dimension it is taken from, so a
+	// horizontal FOV made the projection grow with the panel's WIDTH. Taking
+	// the panel from 1007 to 1767 pixels across would have scaled the level by
+	// 1.75 inside a box that only grew 1.33 taller, and the level would have
+	// burst out of the top and bottom of the frame. Off the height, a wider
+	// panel simply shows more to the sides - which is what the 2D fit does
+	// with its own extra width too.
+	//
+	// 46.4 is the vertical angle the old 70-degree horizontal FOV subtended at
+	// the panel it was tuned against (1007 x 617: focal 719, half-height 308),
+	// so the framing ORBIT_FIT was read off a capture for is preserved exactly
+	// and the level now grows with the panel's height instead.
+	//
+	// The near plane is in map units and exists because a segment that crosses
+	// BEHIND the eye projects to a point on the wrong side of the screen - a
+	// wireframe's one catastrophic failure mode, and it looks like lightning
+	// rather than like a bug.
+	const FOV3D      = 46.4;
 	const NEAR3D     =  8.0;
 	const PITCH_MIN  = -88.0;
 	const PITCH_MAX  = -4.0;	// never below the horizon: this is a MAP
@@ -139,6 +134,23 @@ class CSH_TabMap : CSH_Tab
 	const DRAG_YAW   = 0.35;
 	const DRAG_PITCH = 0.25;
 	const KEY_ORBIT  = 6.0;
+
+	// THE MARKS, in design pixels across. See Mark() for the shapes.
+	//
+	// The old overlay drew `max(2.0, 3.0 * u)` as a square, which is TWO
+	// PIXELS at 1600x900 - measured off a capture, and reported from play as
+	// unreadable. The floor is what keeps a mark legible on a small window;
+	// the base is what it grows to on a large one.
+	const MARK_BASE  = 9.0;
+	const MARK_MIN   = 6.0;
+	const MARK_KEY   = 1.3;		// keys, which are the mark worth finding
+	const MARK_STALK = 36.0;	// how tall a 3D mark stands off the floor
+
+	// THE VIEW TOOLS, in design units: the two-cell view picker and the orbit
+	// dial beside it, in the map's own bottom-left corner. See DrawTools.
+	const GIZ_R    = 38.0;		// the dial's ring
+	const GIZ_PAD  = 16.0;		// the cluster's inset from the viewport
+	const VIEW_CELL = 30.0;		// one view cell, square
 
 	// How often the live actors are re-read, in page tics. They are only shown
 	// at the intermission, where the world is frozen and once would do - but
@@ -321,9 +333,17 @@ class CSH_TabMap : CSH_Tab
 	private double chipY, chipH;
 	private int chipHover;
 
-	// The view chip, which is not one of them - see DrawStrip.
-	private double viewX, viewW;
+	// The view control, which is not one of them - see DrawStrip. Its whole
+	// rectangle, because the hit test is the rectangle you can see: the old
+	// one tested the chip row's height around a box that was 62% of it.
+	// `viewSplit` is the seam between its two cells.
+	private double viewX, viewW, viewY, viewH, viewSplit;
 	private bool viewHover;
+
+	// The orbit tool's dial, resolved by DrawTools and read by the hit tests.
+	// A zero radius means it is not on screen and takes no clicks.
+	private double gizX, gizY, gizR;
+	private bool gizHover;
 
 	// Where the pointer was this frame. Carried because Activate() arrives
 	// without coordinates and a drag has to know whether it began over the
@@ -931,7 +951,9 @@ class CSH_TabMap : CSH_Tab
 		upY = rgZ * fwX - rgX * fwZ;
 		upZ = rgX * fwY - rgY * fwX;
 
-		focal = (vw * 0.5) / max(0.01, tan(FOV3D * 0.5));
+		// Off the HEIGHT - see FOV3D. Taking it off the width tied the
+		// projection's scale to the panel's aspect.
+		focal = (vh * 0.5) / max(0.01, tan(FOV3D * 0.5));
 	}
 
 	// World to camera. `cz` is the distance along the view direction, so it is
@@ -1043,6 +1065,7 @@ class CSH_TabMap : CSH_Tab
 
 		chipHover = ChipAt(mx, my);
 		viewHover = ViewChipAt(mx, my);
+		gizHover = InGizmo(mx, my);
 	}
 
 	// Arrows pan. A keyboard and a controller have to be able to do everything
@@ -1091,6 +1114,12 @@ class CSH_TabMap : CSH_Tab
 		// heading would do.
 		if(view3d)
 		{
+			// On the dial it is ABSOLUTE: the knob goes where the pointer is.
+			// Tested per frame rather than latched at the press, so a drag
+			// that wanders off the dial simply reverts to the relative orbit
+			// below - which is delta-driven and therefore cannot jump.
+			if(InGizmo(ptrX, ptrY)) { GizmoTo(ptrX, ptrY); return; }
+
 			yaw -= dx * DRAG_YAW;
 			pitch += dy * DRAG_PITCH;
 
@@ -1111,7 +1140,19 @@ class CSH_TabMap : CSH_Tab
 	// clickable, so there is no selection to activate.
 	override void Activate()
 	{
-		if(viewHover) { ToggleView(); return; }
+		// The dial first. It is inside the map, where nothing else takes a
+		// click, and a click on it is the same gesture as a drag to it.
+		if(InGizmo(ptrX, ptrY))
+		{
+			GizmoTo(ptrX, ptrY);
+			CSH_Tab.Tick_();
+			return;
+		}
+
+		// A CELL PICKS ITS VIEW rather than toggling, so the same click
+		// always lands in the same state - which is the point of drawing two
+		// of them instead of one word.
+		if(viewHover) { ChooseView(ptrX >= viewSplit); return; }
 
 		if(chipHover >= 0 && chipHover < chipBit.Size())
 			ToggleLayer(chipBit[chipHover]);
@@ -1125,9 +1166,15 @@ class CSH_TabMap : CSH_Tab
 
 	// 2D and 3D are the same map and the same camera focus, so switching is
 	// not a reset: you keep looking at what you were looking at.
-	void ToggleView()
+	void ToggleView() { ChooseView(!view3d); }
+
+	// The PLAYER choosing a view, as against the overlay seeding one. This is
+	// the path that remembers it; SetView deliberately does not - see there.
+	void ChooseView(bool on)
 	{
-		view3d = !view3d;
+		if(view3d == on) return;
+
+		view3d = on;
 
 		CSH_Tab.Tick_();
 
@@ -1203,36 +1250,45 @@ class CSH_TabMap : CSH_Tab
 	{
 		if(!page) return;
 
-		double H = Screen.GetHeight();
 		double cx = page.cx;
 		double y = top;
 
-		// ----------------------------------------------------------- heading
+		// -------------------------------------------------------- the caption
+		//
+		// ONE ROW, not three. The name, a 1.15-scale percentage and a secrets
+		// line used to cost 166 of 1113 pixels - a seventh of the window spent
+		// above the map, on three facts that fit side by side. The map IS the
+		// screen; the rest is a caption on it.
+		//
+		// Still three draws rather than one string, because the percentage is
+		// the figure and keeps its colour. Measured and placed by hand, since
+		// PText centres a whole string and this is three of them.
 		double p = page.Reveal(PDA_Page.ROW_STEP);
 
 		String head = CSH_Records.MapNameNow();
 		if(head.Length() == 0) head = "MAP";
 
-		page.PText(f, head, cx, y, Font.CR_GRAY, 0.44 * u, true,
-				   page.LabelAlpha(p));
-		y += f.GetHeight() * 0.44 * u + 10 * u;
-
-		// Explored, as a percentage of what the level HAS. The one figure a
-		// map screen can state that no other destination does.
 		int mapped = MappedCount();
 		int total = max(1, int(level.Lines.Size()));
 
-		p = page.Reveal(PDA_Page.ROW_STEP * 3);
+		String capA = head .. "   ";
+		String capB = page.Count(mapped * 100 / total, p) .. "%";
+		String capC = " EXPLORED    " .. SecretsText(p);
 
-		page.PText(f, page.Count(mapped * 100 / total, p) .. "%", cx, y,
-				   Font.CR_GOLD, 1.15 * u, true, page.LabelAlpha(p));
-		y += f.GetHeight() * 1.15 * u + 6 * u;
+		double capScl = 0.34 * u;
+		double wA = f.StringWidth(capA) * capScl;
+		double wB = f.StringWidth(capB) * capScl;
+		double wC = f.StringWidth(capC) * capScl;
 
-		p = page.Reveal(PDA_Page.ROW_STEP);
+		double capX = cx - (wA + wB + wC) * 0.5;
+		double capA_ = page.LabelAlpha(p);
 
-		page.PText(f, SubLine(p), cx, y, Font.CR_WHITE, 0.40 * u, true,
-				   page.LabelAlpha(p));
-		y += f.GetHeight() * 0.40 * u + 12 * u;
+		page.PText(f, capA, capX, y, Font.CR_GRAY, capScl, false, capA_);
+		page.PText(f, capB, capX + wA, y, Font.CR_GOLD, capScl, false, capA_);
+		page.PText(f, capC, capX + wA + wB, y, Font.CR_WHITE, capScl, false,
+				   capA_);
+
+		y += f.GetHeight() * capScl + 8 * u;
 
 		// ------------------------------------------------------- the panel
 		//
@@ -1244,22 +1300,42 @@ class CSH_TabMap : CSH_Tab
 		double stripH = f.GetHeight() * chipScl + f.GetHeight() * noteScl
 					  + 14 * u;
 
-		double floorY = H - 150 * u;
-		double panelH = max(120 * u, floorY - y - stripH - 10 * u);
+		double panelH = max(120 * u, FloorY(u) - y - stripH - 8 * u);
 
-		// The panel is CAPPED to a map-shaped rectangle and centred, rather
-		// than taking the whole content width. A Doom level is roughly as wide
-		// as it is tall; stretched across an ultrawide content column the
-		// panel became a letterbox with the level in a stripe down the middle
-		// and two thirds of the box empty, which reads as a failed draw.
-		double panelW = min(right - left, panelH * 1.6);
-		double px0 = (left + right - panelW) * 0.5;
+		// THE WHOLE CONTENT WIDTH. This used to be capped at 1.6x the panel's
+		// height and centred, on the argument that a Doom level is about as
+		// wide as it is tall and a wide box would leave the level in a stripe
+		// down the middle. The cap cost more than it bought: it left 700
+		// pixels of the column unused at 2032x1113 while the thing it was
+		// protecting - the FIT - is `min(vw/spanX, vh/spanY)` and already
+		// centres a tall level by itself. A level WIDER than it is tall, which
+		// is most of them, was being shrunk to fit a box that had room.
+		DrawBody(f, left, y, right - left, panelH, u);
 
-		DrawBody(f, px0, y, panelW, panelH, u);
-
-		y += panelH + 8 * u;
+		y += panelH + 6 * u;
 
 		DrawStrip(f, left, right, y, u, chipScl, noteScl);
+	}
+
+	// The lowest this screen may draw to.
+	//
+	// THE CONTENT REGION'S OWN BOTTOM, asked of the layout. It was
+	// `H - 150 * u`, which is the duplicated geometry PDA_Layout exists to
+	// stop and which had already drifted: at 2032x1113 that is y=958 against a
+	// REG_CONTENT bottom of 938.
+	//
+	// The first fix reached PAST the region, to the footer's top, on the
+	// argument that the CLOSE button only occupies one corner. That was the
+	// same mistake with a better excuse - the region's bottom is also where
+	// the chassis rule is drawn, so content below it has a rule through it.
+	// The fallback is for the headless overlay, which has no page and never
+	// calls this.
+	private double FloorY(double u) const
+	{
+		let r = (page && page.lay)
+			  ? page.lay.Region(PDA_Layout.REG_CONTENT) : null;
+
+		return r ? r.Bottom() : Screen.GetHeight() - 150 * u;
 	}
 
 	// ------------------------------------------------------------- the body
@@ -1348,21 +1424,27 @@ class CSH_TabMap : CSH_Tab
 		if(WantThings()) DrawThings(u);
 
 		DrawPlayer(u);
+
+		// Zeroed first, so a frame that draws neither cannot leave last
+		// frame's rectangles taking clicks.
+		gizR = 0;
+		viewW = 0;
+
+		if(page) DrawTools(f, u);
+
 		DrawZoomReadout(f, u);
 	}
 
-	private String SubLine(double p)
+	private String SecretsText(double p)
 	{
-		String s = "EXPLORED   " .. page.Count(level.found_secrets, p);
+		String s = "SECRETS " .. page.Count(level.found_secrets, p);
 
 		if(level.total_secrets > 0)
 			s = s .. " / " .. String.Format("%d", level.total_secrets);
 
-		s = s .. " SECRETS";
-
 		// What is still out there, once it is safe to say so.
 		if(MissedVisible() && level.total_secrets > level.found_secrets)
-			s = s .. "   "
+			s = s .. "    "
 				.. String.Format("%d", level.total_secrets - level.found_secrets)
 				.. " MISSED";
 
@@ -1603,6 +1685,23 @@ class CSH_TabMap : CSH_Tab
 		return LAY_ITEM;
 	}
 
+	// And back, for the legend. -1 is "this layer is LINES" - the geometry
+	// and the secrets, which a chip describes with a bar because that is what
+	// they look like on the map.
+	//
+	// TH_MONSTER is 0, so the miss has to be a value the enum cannot take.
+	private static int ThingOfLayer(int bit)
+	{
+		switch(bit)
+		{
+			case LAY_MONSTER:	return TH_MONSTER;
+			case LAY_ITEM:		return TH_ITEM;
+			case LAY_KEY:		return TH_KEY;
+		}
+
+		return -1;
+	}
+
 	private static int LayerOf(int k)
 	{
 		switch(k)
@@ -1616,10 +1715,83 @@ class CSH_TabMap : CSH_Tab
 		return LAY_WALL;
 	}
 
+	// How wide a mark is, in real pixels. Clamped because a console can set
+	// any value and this one scales a draw rather than indexing anything.
+	private double MarkSize(double u) const
+	{
+		return max(MARK_MIN, MARK_BASE * u * clamp(csh_map_markscale, 0.4, 3.0));
+	}
+
+	// A MARK, in screen space. ONE copy, for the same reason LineLook is one:
+	// the legend draws the glyph the map draws, so a chip cannot come to mean
+	// something the overlay does not put on screen.
+	//
+	// SHAPES, not just colours, because colour alone was the whole defect.
+	// Two amber pixels and two blue pixels are the same mark to anybody not
+	// hunting for the difference - and a key draws in its OWN colour
+	// (Key.GetMapColorForKey, inv_misc.zs:43), which can legitimately be the
+	// monsters' amber, so colour cannot be the only channel even in principle.
+	//
+	// Rects and nothing else: Screen.Dim is the only primitive that fills, and
+	// an outline drawn with DrawThickLine at nine pixels is thinner than the
+	// walls behind it.
+	private void Mark(int k, double sx, double sy, Color col, double m,
+					  double alpha) const
+	{
+		double h = m * 0.5;
+
+		// The GROUND under every mark, not black: the map is a wireframe on
+		// the panel's own ground, so punching a hole in it is what clears the
+		// lines out from under a glyph. A literal black would be a second
+		// palette the skin does not control.
+		Screen.Dim(Sk().ground, alpha * 0.75,
+				   int(sx - h - 1), int(sy - h - 1),
+				   max(1, int(m + 2)), max(1, int(m + 2)));
+
+		if(k == TH_MONSTER)
+		{
+			// A triangle, rasterised as three rows - the heaviest glyph on
+			// the screen, because a thing that is still alive is the one mark
+			// worth seeing first.
+			for(int r = 0; r < 3; r++)
+			{
+				double w = m * (r + 1) / 3.0;
+				double rh = max(1.0, m / 3.0);
+
+				Screen.Dim(col, alpha, int(sx - w * 0.5),
+						   int(sy - h + m * r / 3.0),
+						   max(1, int(w)), max(1, int(rh)));
+			}
+
+			return;
+		}
+
+		if(k == TH_KEY)
+		{
+			// A cross. The shape survives being the same colour as a monster,
+			// which is exactly the collision the colours cannot resolve.
+			double t = max(1.0, m * 0.32);
+
+			Screen.Dim(col, alpha, int(sx - h), int(sy - t * 0.5),
+					   max(1, int(m)), max(1, int(t)));
+			Screen.Dim(col, alpha, int(sx - t * 0.5), int(sy - h),
+					   max(1, int(t)), max(1, int(m)));
+
+			return;
+		}
+
+		// A square, smaller than the triangle: a pickup is a thing you may
+		// want, not a thing that wants you.
+		double s = m * 0.75;
+
+		Screen.Dim(col, alpha, int(sx - s * 0.5), int(sy - s * 0.5),
+				   max(1, int(s)), max(1, int(s)));
+	}
+
 	// What you left alive, and what you left lying there.
 	private void DrawThings(double u)
 	{
-		double r = max(2.0, 3.0 * u);
+		double m = MarkSize(u);
 
 		for(int i = 0; i < thKind.Size(); i++)
 		{
@@ -1627,24 +1799,39 @@ class CSH_TabMap : CSH_Tab
 			if(!(layers & bit)) continue;
 
 			Color col = Color(i < thCol.Size() ? thCol[i] : 0xffffffff);
+			double mm = (thKind[i] == TH_KEY) ? m * MARK_KEY : m;
 
 			if(view3d)
 			{
-				// A STALK, not a dot. In 3D a dot at a thing's feet is
-				// unreadable the moment the floor it stands on is seen
-				// edge-on, and the height is information: a cacodemon over a
-				// pit and a shell box in it read as the same mark otherwise.
+				// A STALK WITH A HEAD ON IT. The stalk is the height, which
+				// is information - a cacodemon over a pit and a shell box in
+				// it read as the same mark without it - and the head is what
+				// says WHICH of them you are looking at. A bare stalk is a
+				// short line among several thousand lines.
 				double sx1, sy1, sx2, sy2, depth;
 
 				if(!Seg3D(thX[i], thY[i], thZ[i],
-						  thX[i], thY[i], thZ[i] + 36.0,
+						  thX[i], thY[i], thZ[i] + MARK_STALK,
 						  sx1, sy1, sx2, sy2, depth)) continue;
 
-				if(!ClipSeg(sx1, sy1, sx2, sy2)) continue;
+				// The head is taken BEFORE the clip, which moves the ends it
+				// trims. A mark is in or it is out; it is never half drawn.
+				double hx = sx2, hy = sy2;
+				double fade = DepthFade(depth);
 
-				Screen.DrawThickLine(int(sx1), int(sy1), int(sx2), int(sy2),
-									 max(1.0, 2.0 * u), col,
-									 int(0.9 * DepthFade(depth) * 255));
+				double cx1 = sx1, cy1 = sy1, cx2 = sx2, cy2 = sy2;
+
+				if(ClipSeg(cx1, cy1, cx2, cy2))
+					Screen.DrawThickLine(int(cx1), int(cy1), int(cx2),
+										 int(cy2), max(1.0, 2.0 * u), col,
+										 int(0.7 * fade * 255));
+
+				// SCREEN SIZE, like the 2D player arrow and for its reason: a
+				// marker that shrinks with the map is a marker you lose. The
+				// depth is carried by the fade and by where the stalk stands.
+				if(InViewport(hx, hy))
+					Mark(thKind[i], hx, hy, col, mm, 0.95 * fade);
+
 				continue;
 			}
 
@@ -1653,10 +1840,7 @@ class CSH_TabMap : CSH_Tab
 
 			if(!InViewport(sx, sy)) continue;
 
-			double rr = (thKind[i] == TH_KEY) ? r * 2.0 : r;
-
-			Screen.Dim(col, 0.9, int(sx - rr * 0.5), int(sy - rr * 0.5),
-					   max(1, int(rr)), max(1, int(rr)));
+			Mark(thKind[i], sx, sy, col, mm, 0.95);
 		}
 	}
 
@@ -1725,6 +1909,210 @@ class CSH_TabMap : CSH_Tab
 		Screen.DrawThickLine(int(lx), int(ly), int(rx), int(ry), t, pc, 150);
 	}
 
+	// ---------------------------------------------------------- the view tools
+	//
+	// The two controls that decide what you are looking at, together in the
+	// map's own bottom-left corner: the view picker, and - in 3D - the orbit
+	// dial beside it.
+	//
+	// IN THE MAP AND NOT ON THE CHIP ROW, which is where the picker started.
+	// That row is one line of small text tall, so a control sized to it came
+	// out 19 pixels square - smaller than the 64 x 16 text button it was
+	// replacing, which the sweep had already measured as too small to find.
+	// The panel has 1725 x 769 pixels now; a toolbox can live in the corner
+	// of it at a size somebody can hit.
+	//
+	// THE PICKER DOES NOT MOVE between views. It is drawn first and anchored
+	// left, and the dial appears to its right, so the cell you just clicked is
+	// still under the pointer afterwards.
+	//
+	// PAGE ONLY. `CSH_MapOverlay` draws this same body with no mouse at all
+	// (`G_Responder` hands mouse events straight to the player,
+	// g_game.cpp:990), so a handle you cannot grab would be decoration.
+	private void DrawTools(Font f, double u)
+	{
+		double pad  = GIZ_PAD * u;
+		double cell = VIEW_CELL * u;
+		double r    = GIZ_R * u;
+		double labScl = 0.17 * u;
+		double labH = f.GetHeight() * labScl;
+
+		// Not when the map is smaller than the cluster's own neighbourhood:
+		// on a short panel this would sit on the level rather than beside it.
+		if(vw < r * 8 || vh < r * 5) return;
+
+		// One centre line for both, taken from the DIAL in either view so the
+		// picker sits at the same height whether or not the dial is there.
+		double cy = vy + vh - pad - labH - 4 * u - r;
+
+		DrawViewPicker(f, vx + pad, cy, cell, labScl, u);
+
+		if(!view3d) return;
+
+		gizR = r;
+		gizX = vx + pad + cell * 2 + 5 * u + 14 * u + r;
+		gizY = cy;
+
+		double t = max(1.0, 1.4 * u);
+		Color ring = Sk().rule;
+
+		if(gizHover)
+			Screen.Dim(Sk().hover, 0.18, int(gizX - r), int(gizY - r),
+					   max(1, int(r * 2)), max(1, int(r * 2)));
+
+		// The rim is the horizon and the inner ring is the halfway tilt, so
+		// the distance reads as a scale rather than as free space.
+		Ring(gizX, gizY, r, ring, 0.55, t);
+		Ring(gizX, gizY, r * 0.5, ring, 0.20, max(1.0, u));
+
+		// NORTH is screen UP, because ScrY flips the world and this dial is
+		// in the same space the map is. One tick and one letter: four labels
+		// on a 68-pixel dial is a compass rose nobody can read.
+		Screen.Dim(ring, 0.55, int(gizX), int(gizY - r - 5 * u),
+				   max(1, int(t)), max(1, int(5 * u)));
+
+		Txt(f, "N", gizX, gizY - r - 16 * u, Font.CR_DARKGRAY, 0.17 * u,
+			true, 0.7);
+
+		// The knob. `k` is the tilt as a fraction of its own range - the same
+		// expression GizmoTo inverts.
+		double k = clamp((pitch - PITCH_MIN) / (PITCH_MAX - PITCH_MIN),
+						 0.0, 1.0);
+
+		// The eye looks OPPOSITE the yaw - yaw is where the camera sits - and
+		// a map angle goes to screen with its Y flipped.
+		double look = yaw + 180.0;
+
+		double hx = gizX + cos(look) * r * k;
+		double hy = gizY - sin(look) * r * k;
+
+		Color acc = Sk().accent;
+
+		Screen.DrawThickLine(int(gizX), int(gizY), int(hx), int(hy), t, acc,
+							 190);
+
+		double kr = max(3.0, 3.5 * u);
+
+		Screen.Dim(Sk().ground, 0.9, int(hx - kr - 1), int(hy - kr - 1),
+				   max(1, int(kr * 2 + 2)), max(1, int(kr * 2 + 2)));
+		Screen.Dim(acc, 0.95, int(hx - kr), int(hy - kr),
+				   max(1, int(kr * 2)), max(1, int(kr * 2)));
+
+		Txt(f, "ORBIT", gizX, gizY + r + 4 * u, Font.CR_DARKGRAY, labScl,
+			true, 0.6);
+	}
+
+	// THE VIEW PICKER: two pictures of what the map can be - a plan, and the
+	// same plan standing up - with the one you are in lit.
+	//
+	// A word saying "3D" is a thing you have to already know is a button; two
+	// pictures side by side with one lit can only be read as a choice. And a
+	// CELL PICKS ITS OWN VIEW rather than toggling, so the same click always
+	// lands in the same state - two cells that both toggled would be one
+	// button drawn twice.
+	private void DrawViewPicker(Font f, double x, double cy, double cell,
+								double labScl, double u)
+	{
+		double gap = 5 * u;
+
+		viewX = x;
+		viewW = cell * 2 + gap;
+		viewY = cy - cell * 0.5;
+		viewH = cell;
+		viewSplit = x + cell + gap * 0.5;
+
+		if(viewHover)
+			Screen.Dim(Sk().hover, 0.30, int(viewX - 4 * u),
+					   int(viewY - 4 * u), max(1, int(viewW + 8 * u)),
+					   max(1, int(cell + 8 * u)));
+
+		int bt = max(1, int(1.6 * u));
+
+		for(int s = 0; s < 2; s++)
+		{
+			bool on = (s == 1) == view3d;
+			double bx = x + s * (cell + gap);
+
+			Color bc = on ? Sk().accent : Sk().ink;
+			double ba = on ? 0.95 : 0.45;
+
+			// Filled when the mode is on - the same "a box you can see the
+			// state of" the cursor box makes elsewhere on this screen.
+			if(on)
+				Screen.Dim(bc, 0.22, int(bx), int(viewY), max(1, int(cell)),
+						   max(1, int(cell)));
+			else
+				Screen.Dim(Sk().ground, 0.55, int(bx), int(viewY),
+						   max(1, int(cell)), max(1, int(cell)));
+
+			Screen.Dim(bc, ba, int(bx), int(viewY), max(1, int(cell)), bt);
+			Screen.Dim(bc, ba, int(bx), int(viewY + cell - bt),
+					   max(1, int(cell)), bt);
+			Screen.Dim(bc, ba, int(bx), int(viewY), bt, max(1, int(cell)));
+			Screen.Dim(bc, ba, int(bx + cell - bt), int(viewY), bt,
+					   max(1, int(cell)));
+
+			ViewIcon(s == 1, bx + cell * 0.5, viewY + cell * 0.5,
+					 cell * 0.58, max(1.0, 1.4 * u),
+					 on ? bc : Sk().inkDim, on ? 1.0 : 0.55);
+		}
+
+		// Just the name. The key is on the controls line under the map, which
+		// says what V does; "VIEW V" rendered as a word with a stray letter
+		// after it in a face with no lowercase.
+		Txt(f, "VIEW", x + viewW * 0.5, cy + cell * 0.5 + 6 * u,
+			Font.CR_DARKGRAY, labScl, true, 0.6);
+	}
+
+	// A ring, as segments. The engine fills rectangles and strokes lines and
+	// has no circle and no arc, so this is the whole of "draw a circle".
+	private void Ring(double ox, double oy, double r, Color col, double a,
+					  double t) const
+	{
+		double px = ox + r, py = oy;
+
+		for(int i = 1; i <= 24; i++)
+		{
+			double ang = 360.0 * i / 24.0;
+			double nx = ox + cos(ang) * r;
+			double ny = oy + sin(ang) * r;
+
+			Screen.DrawThickLine(int(px), int(py), int(nx), int(ny), t, col,
+								 int(a * 255));
+
+			px = nx; py = ny;
+		}
+	}
+
+	// Put the camera where the pointer is on the dial.
+	private void GizmoTo(double mx, double my)
+	{
+		if(gizR <= 0) return;
+
+		double dx = mx - gizX;
+		double dy = my - gizY;
+		double r = sqrt(dx * dx + dy * dy);
+
+		// Dead centre has no heading, so a pointer on the pivot moves the
+		// tilt and leaves the yaw alone rather than taking whatever atan2
+		// makes of (0,0).
+		if(r > 0.5) yaw = atan2(-dy, dx) - 180.0;
+
+		pitch = PITCH_MIN + (PITCH_MAX - PITCH_MIN) * clamp(r / gizR, 0.0, 1.0);
+
+		ClampOrbit();
+	}
+
+	private bool InGizmo(double mx, double my) const
+	{
+		if(!view3d || gizR <= 0) return false;
+
+		double dx = mx - gizX, dy = my - gizY;
+		double reach = gizR + 8;
+
+		return dx * dx + dy * dy <= reach * reach;
+	}
+
 	// How far in, when it is in at all. Silent at the fit, because "X1.0" over
 	// every map is noise in the corner of the one panel that matters.
 	// How far in, or which way round. Silent at the 2D fit, because "X1.0"
@@ -1790,7 +2178,10 @@ class CSH_TabMap : CSH_Tab
 		BuildChips();
 
 		double span = right - left;
-		double swatch = 26 * u;
+		// The CELL each sample sits in, square and sized off the row, so the
+		// chip is the same shape as the view picker's two - one language for
+		// "this is a control" across the whole screen.
+		double cell = f.GetHeight() * chipScl + 4 * u;
 		double gap = 8 * u;
 		double tail = 22 * u;
 
@@ -1800,26 +2191,22 @@ class CSH_TabMap : CSH_Tab
 		double natural = 0;
 
 		for(int i = 0; i < chipBit.Size(); i++)
-			natural += swatch + gap + f.StringWidth(ChipLabel(chipBit[i]))
+			natural += cell + gap + f.StringWidth(ChipLabel(chipBit[i]))
 								* chipScl + tail;
 
-		// The view chip is on the same row and is measured into the fit, or
-		// the last layer chip runs under it.
-		natural += swatch * 0.7 + gap + f.StringWidth("V 3D") * chipScl
-				 + tail * 2;
 
 		if(natural > span && natural > 0)
 		{
 			double k = max(0.6, span / natural);
 
 			chipScl *= k;
-			swatch *= k;
+			cell *= k;
 			gap *= k;
 			tail *= k;
 		}
 
 		chipY = y;
-		chipH = max(f.GetHeight() * chipScl, swatch * 0.5);
+		chipH = max(f.GetHeight() * chipScl, cell);
 
 		chipX.Clear();
 		chipW.Clear();
@@ -1832,7 +2219,7 @@ class CSH_TabMap : CSH_Tab
 			bool on = (layers & bit) != 0;
 
 			String label = ChipLabel(bit);
-			double w = swatch + gap + f.StringWidth(label) * chipScl;
+			double w = cell + gap + f.StringWidth(label) * chipScl;
 
 			chipX.Push(x);
 			chipW.Push(w);
@@ -1845,57 +2232,60 @@ class CSH_TabMap : CSH_Tab
 
 			double a = on ? 1.0 : 0.30;
 
-			Screen.Dim(ChipColor(bit), (on ? 0.95 : 0.25),
-					   int(x), int(y + f.GetHeight() * chipScl * 0.4),
-					   max(1, int(swatch)), max(1, int(2.5 * u)));
+			// A BOX, LIT OR NOT, around the sample.
+			//
+			// The chips were a bare swatch and a word, dimmed when off, and
+			// reported as not reading as switches - which is right: dimming
+			// is how this device says "unavailable" everywhere else, and a
+			// coloured dash next to a word is a legend entry. The cell is the
+			// SAME shape the view picker uses two of, so the row and the
+			// toolbox say "these are controls" in one language.
+			double box = cell;
+			double by = y + chipH * 0.5 - box * 0.5;
+			int bt = max(1, int(1.4 * u));
+
+			Color bc = on ? Sk().accent : Sk().inkDim;
+			double ba = on ? 0.90 : 0.40;
+
+			Screen.Dim(on ? Color(ChipColor(bit)) : Sk().ground,
+					   on ? 0.22 : 0.55,
+					   int(x), int(by), max(1, int(box)), max(1, int(box)));
+
+			Screen.Dim(bc, ba, int(x), int(by), max(1, int(box)), bt);
+			Screen.Dim(bc, ba, int(x), int(by + box - bt),
+					   max(1, int(box)), bt);
+			Screen.Dim(bc, ba, int(x), int(by), bt, max(1, int(box)));
+			Screen.Dim(bc, ba, int(x + box - bt), int(by), bt,
+					   max(1, int(box)));
+
+			int tk = ThingOfLayer(bit);
+
+			// THE CELL DRAWS WHAT THE MAP DRAWS. A bar is honest for the
+			// geometry and the secrets, which ARE lines; for the three
+			// overlay layers it described a colour and left the shape
+			// unexplained, which is the half of "unclear" a bigger mark does
+			// not fix on its own.
+			//
+			// Sized off the ROW and not off the map: a legend exists to be
+			// read, and `csh_map_markscale` turned down would otherwise make
+			// the key to the glyphs the hardest thing on the screen to see.
+			if(tk >= 0)
+				Mark(tk, x + box * 0.5, y + chipH * 0.5, ChipColor(bit),
+					 min(box - 6 * u, max(MarkSize(u), chipH * 0.85)),
+					 on ? 0.95 : 0.35);
+			else
+				Screen.Dim(ChipColor(bit), (on ? 0.95 : 0.35),
+						   int(x + 4 * u), int(y + chipH * 0.5 - 1.25 * u),
+						   max(1, int(box - 8 * u)), max(1, int(2.5 * u)));
 
 			// The digit is the binding and the label is the meaning, so they
 			// are drawn as one string - a key legend somewhere else is a key
 			// legend nobody reads.
 			Txt(f, String.Format("%d ", i + 1) .. label,
-				x + swatch + gap, y, Font.CR_GRAY, chipScl, false, a);
+				x + box + gap, y, Font.CR_GRAY, chipScl, false, a);
 
 			x += w + tail;
 		}
-
-		// ------------------------------------------------------ the view chip
-		//
-		// Last on the row and drawn as a BOX rather than a colour swatch,
-		// because it is not a layer: the others say what is on the map and
-		// this one says which map you are looking at. Same hit test, so it
-		// takes a click like the rest; its key is a letter rather than a
-		// digit, so the digits keep meaning "the Nth chip".
-		String vlabel = "V 3D";
-		double vw2 = swatch * 0.7 + gap + f.StringWidth(vlabel) * chipScl;
-
-		viewX = right - vw2;
-		viewW = vw2;
-
-		if(viewHover)
-			Screen.Dim(Sk().hover, 0.35, int(viewX - 4 * u), int(y - 3 * u),
-					   max(1, int(vw2 + 8 * u)), max(1, int(chipH + 6 * u)));
-
-		double bw = swatch * 0.7;
-		double bh = max(2.0, chipH * 0.62);
-		double by2 = y + f.GetHeight() * chipScl * 0.4 - bh * 0.5;
-		int bt = max(1, int(1.6 * u));
-
-		Color bc = view3d ? Sk().accent : Sk().rule;
-		double ba = view3d ? 0.95 : 0.35;
-
-		// Four edges, filled when the mode is on - the same "a box you can
-		// see the state of" the cursor box makes elsewhere on this screen.
-		if(view3d)
-			Screen.Dim(bc, 0.35, int(viewX), int(by2), max(1, int(bw)),
-					   max(1, int(bh)));
-
-		Screen.Dim(bc, ba, int(viewX), int(by2), max(1, int(bw)), bt);
-		Screen.Dim(bc, ba, int(viewX), int(by2 + bh - bt), max(1, int(bw)), bt);
-		Screen.Dim(bc, ba, int(viewX), int(by2), bt, max(1, int(bh)));
-		Screen.Dim(bc, ba, int(viewX + bw - bt), int(by2), bt, max(1, int(bh)));
-
-		Txt(f, vlabel, viewX + bw + gap, y, Font.CR_GRAY, chipScl, false,
-			view3d ? 1.0 : 0.45);
 
 		// ------------------------------------------------------- the controls
 		double ny = y + chipH + 6 * u;
@@ -1916,10 +2306,15 @@ class CSH_TabMap : CSH_Tab
 			note = note .. "   OVERLAY CAPPED AT "
 				 .. String.Format("%d", THING_MAX);
 
+		// THE VIEW KEY COMES FIRST, because it was the one control the line
+		// did not name and the one nobody could find. A line that lists the
+		// pan, the zoom and the fit reads as the complete set.
 		String keys = hintOwn.Length() > 0 ? hintOwn
 					: view3d
-					? "DRAG OR ARROWS ORBIT   WHEEL PUSHES IN   0 FITS"
-					: "DRAG OR ARROWS PAN   WHEEL OR + - ZOOM   0 FITS";
+					? "V LAYS IT FLAT   DRAG OR ARROWS ORBIT   "
+					  .. "WHEEL PUSHES IN   0 FITS"
+					: "V STANDS IT UP   DRAG OR ARROWS PAN   "
+					  .. "WHEEL OR + - ZOOM   0 FITS";
 
 		double nw = f.StringWidth(note) * noteScl;
 		double kw = f.StringWidth(keys) * noteScl;
@@ -1927,9 +2322,13 @@ class CSH_TabMap : CSH_Tab
 		// Two lines of help in one row only while both fit. The controls are
 		// the half that shortens, because the note is the half that changes
 		// meaning.
+		// The short form keeps V. It is the half of this line the player
+		// cannot work out by trying things.
 		if(kw + nw + 20 * u > right - left)
 		{
-			keys = "DRAG PAN   WHEEL ZOOM   0 FITS";
+			keys = view3d ? "V FLAT   DRAG ORBIT   WHEEL IN   0 FITS"
+						  : "V 3D   DRAG PAN   WHEEL ZOOM   0 FITS";
+
 			kw = f.StringWidth(keys) * noteScl;
 		}
 
@@ -2015,14 +2414,75 @@ class CSH_TabMap : CSH_Tab
 		return Sk().rule;
 	}
 
-	// Is the pointer on the view chip? Separate from ChipAt because it is a
-	// different kind of control and a click on it does a different thing.
+	// The two view pictograms: a room in plan, and the same room standing up.
+	//
+	// Drawn from lines rather than art on purpose. The mod's icon pipeline
+	// makes PNGs (tools/make_icons.py) and an 18-pixel glyph that has to stay
+	// legible at every window size is better as geometry - and this one is
+	// four straight lines and a rhombus, which is less than the generator
+	// would cost to extend.
+	private void ViewIcon(bool is3d, double ox, double oy, double s, double t,
+						  Color col, double a) const
+	{
+		int al = int(clamp(a, 0.0, 1.0) * 255);
+
+		if(!is3d)
+		{
+			// A PLAN: a room with one inner wall, which is what the flat view
+			// is a picture of.
+			double w = s * 0.92, h = s * 0.74;
+			double x0 = ox - w * 0.5, y0 = oy - h * 0.5;
+			double x1 = x0 + w, y1 = y0 + h;
+
+			Screen.DrawThickLine(int(x0), int(y0), int(x1), int(y0), t, col, al);
+			Screen.DrawThickLine(int(x0), int(y1), int(x1), int(y1), t, col, al);
+			Screen.DrawThickLine(int(x0), int(y0), int(x0), int(y1), t, col, al);
+			Screen.DrawThickLine(int(x1), int(y0), int(x1), int(y1), t, col, al);
+			Screen.DrawThickLine(int(x0 + w * 0.46), int(y0),
+								 int(x0 + w * 0.46), int(y0 + h * 0.58),
+								 t, col, al);
+			return;
+		}
+
+		// A WIREFRAME CUBE: the nine edges of a box seen from a corner.
+		//
+		// The first attempt was the map's own model - a rhombus floor with
+		// walls standing off it - which is the truer metaphor and was
+		// unreadable at seventeen pixels: a capture showed it as a bowtie.
+		// A cube is what every tool in the world draws for "3D", and
+		// recognisable beats accurate at this size.
+		double x0 = ox - s * 0.44, x1 = ox + s * 0.10;
+		double y0 = oy - s * 0.10, y1 = oy + s * 0.44;
+		double dx = s * 0.34, dy = -s * 0.34;
+
+		// The front face.
+		Screen.DrawThickLine(int(x0), int(y0), int(x1), int(y0), t, col, al);
+		Screen.DrawThickLine(int(x0), int(y1), int(x1), int(y1), t, col, al);
+		Screen.DrawThickLine(int(x0), int(y0), int(x0), int(y1), t, col, al);
+		Screen.DrawThickLine(int(x1), int(y0), int(x1), int(y1), t, col, al);
+
+		// Back along the two visible faces, and the edges that close them.
+		Screen.DrawThickLine(int(x0), int(y0), int(x0 + dx), int(y0 + dy),
+							 t, col, al);
+		Screen.DrawThickLine(int(x1), int(y0), int(x1 + dx), int(y0 + dy),
+							 t, col, al);
+		Screen.DrawThickLine(int(x1), int(y1), int(x1 + dx), int(y1 + dy),
+							 t, col, al);
+
+		Screen.DrawThickLine(int(x0 + dx), int(y0 + dy), int(x1 + dx),
+							 int(y0 + dy), t, col, al);
+		Screen.DrawThickLine(int(x1 + dx), int(y0 + dy), int(x1 + dx),
+							 int(y1 + dy), t, col, al);
+	}
+
+	// Is the pointer on the view control? Separate from ChipAt because it is
+	// a different kind of control and a click on it does a different thing.
 	private bool ViewChipAt(double mx, double my) const
 	{
-		if(chipH <= 0 || viewW <= 0) return false;
-		if(my < chipY - 3 || my > chipY + chipH + 3) return false;
+		if(viewW <= 0 || viewH <= 0) return false;
 
-		return mx >= viewX - 4 && mx <= viewX + viewW + 4;
+		return mx >= viewX - 4 && mx <= viewX + viewW + 4
+			&& my >= viewY - 4 && my <= viewY + viewH + 4;
 	}
 
 	private int ChipAt(double mx, double my) const

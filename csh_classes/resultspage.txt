@@ -203,4 +203,49 @@ class CSH_ResultsPage : PDA_Page
 
 		return fullTic < 0 || pageTic - fullTic >= max(0, csh_tally_holdtics);
 	}
+
+	// ----------------------------------------------- the device owns the title
+	//
+	// AT THE TITLE THERE IS NO WAY BACK, because there is nothing behind the
+	// device except the stock menu it stands in for. Whether it was reached
+	// through `csh_pda_mainmenu` or through the entry on that menu, once it is
+	// up it IS the menu - so Esc stays here and the footer is a way FORWARD.
+	//
+	// The ways out are the ones a main menu has: start a game, load one, or
+	// QUIT - which is why csh_classes/tabs/quit.txt exists. Taking the back
+	// door away without putting the front one in is a trap.
+	//
+	// In a level and at an intermission the device is a GUEST: the thing
+	// behind it is the game, and the framework's own leave is right.
+	override bool Leave()
+	{
+		if(context == PDA_Page.CTX_TITLE) return true;
+
+		return Super.Leave();
+	}
+
+	// CLOSE is the wrong word on both of the screens this page appears on.
+	//
+	// At the title it named the one thing the button must not do. In a level
+	// the button does go back to the game, which is what CONTINUE has meant
+	// in every menu since there were menus - and the mapset IS in progress
+	// behind it.
+	override String FooterLabel()
+	{
+		return (context == PDA_Page.CTX_TITLE) ? "NEW GAME" : "CONTINUE";
+	}
+
+	// A LINK, not a launcher. Starting a game is an episode and a difficulty,
+	// which is a destination's worth of choosing - this goes to it.
+	override bool FooterAct()
+	{
+		if(context != PDA_Page.CTX_TITLE) return false;
+
+		for(int i = 0; i < tabs.Size(); i++)
+			if(tabs[i] is "CSH_TabNewGame") { Focus(i); return true; }
+
+		// Nothing to go to is still not a reason to close the device: at the
+		// title there is nowhere to close TO. Handled, and nothing happens.
+		return true;
+	}
 }

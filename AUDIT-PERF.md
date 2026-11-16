@@ -1,6 +1,6 @@
 # Audit — performance and organisation
 
-Run 2026-11-10 over the arcade mod and the counter half of the parry mod.
+Run 2026-11-10 over the arcade mod and the cancel half of the parry mod.
 Every number here was measured, and the two items that were REJECTED were
 rejected by measurement rather than by argument. That is the point of the
 document: it records what was found to be fine as carefully as what was fixed,
@@ -66,10 +66,10 @@ which is why `csh_PBScale.SelfCheck` is shaped the same way.
 
 ### P4 — `CVar.FindCVar` every tic
 
-`CSH_ScoreHUD.WorldTick` and `Counter_IntentChain.WorldTick` each resolved two
+`CSH_ScoreHUD.WorldTick` and `Cancel_IntentChain.WorldTick` each resolved two
 cvars by name every tic. A cvar is registered at load and never appears later,
 so the lookup can only ever return the same pointer. Both now resolve once and
-cache, **including the null** — otherwise the absent-counter-mod case pays two
+cache, **including the null** — otherwise the absent-cancel-mod case pays two
 failed hash lookups a tic forever.
 
 ### O2 / O3 — dead code in `handler.txt`
@@ -93,7 +93,7 @@ why the compat handler exists at all, not dead code.
 could share one pass. Timed on the real stack:
 
 ```
-counter selftest 8ms total: keys 7ms, bosses 0ms, mastery 1ms
+cancel selftest 8ms total: keys 7ms, bosses 0ms, mastery 1ms
 ```
 
 **8ms, once per map load.** Merging three clear single-purpose functions into

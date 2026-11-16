@@ -7,7 +7,7 @@ whether the value it is using is the one the config file declares.
 That matters here more than it sounds. An archived cvar is written into
 whoever's config and then silently overrides the default edited in
 cvarinfo.txt - which has already cost this tree two measurement runs, where a
-stale `csh_counter_heavy = 250` sat in an ini after the source had moved to
+stale `csh_cancel_heavy = 250` sat in an ini after the source had moved to
 100 and two sweeps measured a threshold that no longer existed anywhere.
 
 So the defaults are shipped as data and the report diffs the live value

@@ -29,6 +29,21 @@ class CSH_Art
 		if(f) return f;
 		return bigfont ? bigfont : smallfont;
 	}
+
+	// Is a menu covering the world?
+	//
+	// Every HUD overlay here has to ask. A menu PAUSES the world in single
+	// player - `menuactive != MENU_Off && menuactive != MENU_OnNoPause` is
+	// most of what P_CheckTickerPaused tests (p_tick.cpp:59-66) - so a
+	// readout drawn over one is frozen, and a countdown that cannot count
+	// down reads as a live number.
+	//
+	// `automapactive` is a separate question each caller keeps its own answer
+	// to: the automap overlay draws exactly when the others do not.
+	ui static bool MenuUp()
+	{
+		return Menu.GetCurrentMenu() != null;
+	}
 }
 
 
@@ -69,7 +84,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 
 	String	tagMult;		// "X3.2" - what the shot actually multiplied for
 	String	tagScore;		// "+450"
-	String	tagName;		// the attack a counter cancelled, when known
+	String	tagName;		// the attack a cancel cancelled, when known
 	int		tagColor;
 
 	override void Init()
@@ -533,11 +548,11 @@ class CSH_Effect_ElemPip : UIEffect
 	}
 }
 
-// Brackets locked onto the monster you just countered.
+// Brackets locked onto the monster you just cancelled.
 //
-// A counter had no on-target feedback. The callout goes to a scattered popup
+// A cancel had no on-target feedback. The callout goes to a scattered popup
 // position on purpose - it must stay off the crosshair - and the stagger
-// freezes the monster, so the two things that fire on a counter both avoid
+// freezes the monster, so the two things that fire on a cancel both avoid
 // saying which monster it was.
 //
 // The box is measured rather than guessed. The monster's feet and the top of
@@ -545,7 +560,7 @@ class CSH_Effect_ElemPip : UIEffect
 // pixels-per-unit that falls out of those two points converts its radius into
 // the width. So it is correct at any distance, FOV or aspect without a fudge
 // factor, and a Cyberdemon gets a Cyberdemon-sized bracket.
-class CSH_Effect_CounterMark : UIEffect
+class CSH_Effect_CancelMark : UIEffect
 {
 	int		life;
 	int		maxLife;
@@ -799,7 +814,7 @@ class CSH_Feedback
 
 		// The damage multiplier is off by default. Every callout carrying its
 		// own "X2.0" put the same number on screen a dozen times over, which is
-		// what made the display unreadable - the HUD counter says it once.
+		// what made the display unreadable - the HUD cancel says it once.
 		if(csh_tag_mult && mult >= 1.05)
 			fx.tagMult = String.Format("X%.1f", mult);
 
@@ -929,12 +944,12 @@ class CSH_Feedback
 		CalloutGraphic(gfx, 1.25, 1.0, 0, Color(70, 255, 255, 255));
 	}
 
-	// Brackets on the monster a counter just landed on.
-	play static void CounterMark(Actor source, Actor victim, bool perfect)
+	// Brackets on the monster a cancel just landed on.
+	play static void CancelMark(Actor source, Actor victim, bool perfect)
 	{
 		if(!csh_mark_enabled || !source || !victim || !source.player) return;
 
-		let fx = CSH_Effect_CounterMark(new("CSH_Effect_CounterMark"));
+		let fx = CSH_Effect_CancelMark(new("CSH_Effect_CancelMark"));
 		if(!fx) return;
 
 		int tics = int(clamp(csh_mark_time, 0.2, 10.0) * 35);

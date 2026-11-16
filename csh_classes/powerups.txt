@@ -5,7 +5,7 @@
 // Crossing a chain tier banks a charge rather than firing immediately. Holding
 // a reward until you choose to spend it is the whole point: it turns a combo
 // from something that just scores into something you spend, and it means the
-// payoff lands when you need it instead of when the counter happened to tick.
+// payoff lands when you need it instead of when the cancel happened to tick.
 //
 // Bound to a key through keyconf.txt, which routes to a netevent - the only
 // supported way for a keypress to reach play scope.

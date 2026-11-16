@@ -54,6 +54,27 @@ class CSH_Tab : PDA_Tab
 	const CARD_FOOT =  42.0;
 	const CARD_H    = 128.0;	// the foot plus three lines of card
 
+	const CARD_TITLE = 44.0;	// the title band
+	const CARD_BAND  = 150.0;	// what the card takes off the body
+	const HEAD_S     = 0.44;	// the heading, shared with the chip row
+
+	// ----------------------------------------------------- the catalogue shape
+	//
+	// BESTIARY, ARMORY and EQUIPMENT are one screen showing three catalogues:
+	// the subject's picture, the facts about it beside that, and the shelf you
+	// pick from on the right. Declared once so the three cannot drift into
+	// different proportions - a subclass reads a base's const.
+	//
+	//     |<----- SUBJECT ----->|<-- FACTS -->|<------- SHELF ------->|
+	//      ART_FRAC of the panel              SHELF_FRAC of the width
+	const SHELF_FRAC = 0.46;	// the grid's share of the content width
+	const ART_FRAC   = 0.56;	// the picture's share of what is left
+
+	// AS MANY COLUMNS AS FIT, which is what 0 means to PDA_Grid. A hard cap
+	// of two made a shelf of 29 weapons fifteen rows deep in a column narrow
+	// enough that the cells could not be read.
+	const GRID_COLS  = 0;
+
 	// One cell arrives every CELL_STEP tics - seventeen of them at the row
 	// spacing would make the screen outstay its welcome.
 	const CELL_STEP = 2;
@@ -193,6 +214,38 @@ class CSH_Tab : PDA_Tab
 		cellFlareTic = page ? page.pageTic : -1;
 	}
 
+	// A BUTTON: a plate, a border that brightens when it is the thing that
+	// would act, and a word in the middle.
+	//
+	// Drawing only - where it is, and what counts as hovering it, are the
+	// caller's, because no two of these are reached the same way: the launch
+	// button is the row below the skill list, the quit button is the only
+	// control on its page. Shared so the one control on this device that has
+	// a CONSEQUENCE looks the same wherever it appears.
+	protected void Button(Font f, String label, double x, double y,
+						  double w, double h, double u, bool hot)
+	{
+		Screen.Dim(hot ? Sk().select : Sk().glass, hot ? 0.95 : 0.75,
+				   int(x), int(y), max(1, int(w)), max(1, int(h)));
+
+		double t = max(1.0, 2 * u);
+		Color edge = hot ? Sk().accent : Sk().glassEdge;
+
+		Screen.Dim(edge, hot ? 0.95 : 0.45, int(x), int(y),
+				   max(1, int(w)), max(1, int(t)));
+		Screen.Dim(edge, hot ? 0.95 : 0.45, int(x), int(y + h - t),
+				   max(1, int(w)), max(1, int(t)));
+		Screen.Dim(edge, hot ? 0.75 : 0.35, int(x), int(y),
+				   max(1, int(t)), max(1, int(h)));
+		Screen.Dim(edge, hot ? 0.75 : 0.35, int(x + w - t), int(y),
+				   max(1, int(t)), max(1, int(h)));
+
+		double scl = 0.34 * u;
+
+		page.PText(f, label, x + w * 0.5, y + (h - f.GetHeight() * scl) * 0.5,
+				   hot ? Font.CR_WHITE : Font.CR_GRAY, scl, true, 1.0);
+	}
+
 	// The device's own cue, kept in one place so five destinations cannot
 	// disagree about what moving sounds like.
 	protected static void Tick_()
@@ -317,10 +370,15 @@ class CSH_Tab : PDA_Tab
 		src.Split(rows, "|");
 		if(rows.Size() == 0) return y;
 
-		page.PText(f, head, lx, y, Font.CR_GRAY, 0.30 * u, false,
-				   page.LabelAlpha(hp));
+		// An empty head takes NO ROW. A caller whose own figure already states
+		// the count passes "" and the grid starts where the heading would.
+		if(head.Length() > 0)
+		{
+			page.PText(f, head, lx, y, Font.CR_GRAY, 0.30 * u, false,
+					   page.LabelAlpha(hp));
 
-		y += f.GetHeight() * 0.30 * u + 14 * u;
+			y += f.GetHeight() * 0.30 * u + 14 * u;
+		}
 
 		double cellW = PDA_Grid.CELL_W * u;
 		double cellH = PDA_Grid.CELL_H * u;

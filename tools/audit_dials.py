@@ -84,7 +84,7 @@ PLAYER = {
     "csh_elem_pipscale", "csh_sting_vol",
     # the HUD
     "csh_score_hud", "csh_score_hudpos", "csh_score_hudpanel",
-    "csh_score_hudscale", "csh_telegraph",
+    "csh_score_hudscale",
     # results and records
     "csh_tally_page", "csh_tally_dim", "csh_pda_chrome", "csh_sources_page",
     "csh_pda_skin", "csh_pda_mainmenu", "csh_map_overlay",
@@ -145,7 +145,15 @@ def main():
         fails.append(("DESIGN CONSTANT exposed in the menu "
                       "(add to PLAYER only if it is really a preference)", exposed))
 
-    missing = sorted(PLAYER - in_menu)
+    # A NAME IN PLAYER THAT NO LONGER EXISTS reads as "missing from the menu",
+    # which sends the reader to menudef.txt to add a row for a cvar that is not
+    # there. Separate the two: a cvar that was deleted is this list's problem.
+    ghosts = sorted(PLAYER - set(declared))
+    if ghosts:
+        fails.append(("PLAYER names a cvar that is not declared anywhere - "
+                      "delete it from this list", ghosts))
+
+    missing = sorted(PLAYER - in_menu - set(ghosts))
     if missing:
         fails.append(("PLAYER setting missing from the menu", missing))
 

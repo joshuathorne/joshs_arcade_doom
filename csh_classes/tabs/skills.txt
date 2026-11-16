@@ -108,7 +108,16 @@ class CSH_TabSkills : CSH_Tab
 
 	override void Activate()
 	{
-		if(guide && guide.Activate()) CSH_Tab.Tick_();
+		if(!guide) return;
+
+		// THE TEST IS WHETHER THE SELECTION MOVED, not what Activate returned:
+		// it also answers true when it merely moved the cursor to the HOVERED
+		// row, so with a pointer resting over the list every press would be
+		// spent reselecting and the button could never be reached by Enter.
+		int was = guide.Selected();
+		bool moved = guide.Activate();
+
+		if(moved && guide.Selected() != was) CSH_Tab.Tick_();
 	}
 
 	// Esc scrolls the page back to the top before it leaves the destination,
@@ -149,7 +158,12 @@ class CSH_TabSkills : CSH_Tab
 				   int(right - left), max(1, int(2 * u)));
 		y += 16 * u;
 
-		double floorY = Screen.GetHeight() - 150 * u;
+		// The content region's own bottom, from the layout - a constant of
+		// our own both overruns it and puts the chassis rule through the
+		// page. Same fix the map destination's FloorY carries.
+		let content = page.lay.Region(PDA_Layout.REG_CONTENT);
+		double floorY = content ? content.Bottom()
+								: Screen.GetHeight() - 150 * u;
 
 		// "" is this destination's own page: it has no entries of its own, so
 		// every one in the stack belongs to a module and answers for itself.

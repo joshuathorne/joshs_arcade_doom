@@ -76,10 +76,6 @@ class CSH_MapOverlay : EventHandler
 		VIEW_KEEP,
 	}
 
-	// Design height, matching the device's own.
-	const DESIGN_W = 1920.0;
-	const DESIGN_H = 1080.0;
-
 	// How much of the screen the map takes. The rest is the chrome, the
 	// heading and the chip strip.
 	const MARGIN = 70.0;
@@ -88,7 +84,28 @@ class CSH_MapOverlay : EventHandler
 
 	override void RenderOverlay(RenderEvent e)
 	{
-		if(!automapactive || !csh_map_overlay) return;
+		// THE EDGE IS TAKEN BEFORE THE EARLY RETURNS. `wasOpen` used to be
+		// written inside Seed(), which runs only on the drawing path - so it
+		// went true at the first automap of a session and never came back,
+		// and `csh_map_overlay_view` was read exactly once per launch. The
+		// setting looked like it worked, because the one time it fired was
+		// the one time anybody checked it.
+		//
+		// The state is "this overlay is showing" rather than "the automap is
+		// open", so switching csh_map_overlay on over an open automap is an
+		// opening too.
+		bool open = automapactive && csh_map_overlay;
+		bool rose = open && !wasOpen;
+
+		wasOpen = open;
+
+		if(!open) return;
+
+		// After the edge above: a menu opened over the automap is not the
+		// overlay closing and reopening, which would re-seed the view and
+		// throw away the pan the player set.
+		if(CSH_Art.MenuUp()) return;
+
 		if(!level || level.Lines.Size() == 0) return;
 
 		Font f = OverlayFont();
@@ -99,7 +116,7 @@ class CSH_MapOverlay : EventHandler
 
 		double W = Screen.GetWidth();
 		double H = Screen.GetHeight();
-		double u = min(H / DESIGN_H, W / DESIGN_W);
+		double u = PDA_Layout.Scale(W, H);
 
 		// THE ENGINE'S AUTOMAP IS STILL DRAWING UNDERNEATH. There is no cvar
 		// to switch it off and no ZScript hook to replace it, so this covers
@@ -107,7 +124,11 @@ class CSH_MapOverlay : EventHandler
 		// Anything less and two maps are visible at once.
 		Screen.Dim(skin.ground, 1.0, 0, 0, int(W), int(H));
 
-		PDA_Chrome.Draw(0, 0, W, H, u, hintTic, false, skin);
+		// The chassis rules frame this screen's own band - the map panel and
+		// the strip under it - rather than being placed by the chrome, which
+		// used to put one straight through the middle of the map.
+		PDA_Chrome.Draw(0, 0, W, H, u, hintTic, false, skin,
+						(PDA_Chrome.HEADER_BAR + 3 + 8) * u, H - 24 * u);
 
 		// CTX_LEVEL, stated rather than defaulted: this overlay only ever
 		// draws over a running level, so its status lamp reads live. The
@@ -120,7 +141,7 @@ class CSH_MapOverlay : EventHandler
 		// The keys this takes, handed to the strip that already draws a
 		// controls line - rather than a second line of our own under it,
 		// which is what this was and which landed on top of the first.
-		Seed();
+		Seed(rose);
 
 		chart.Headless(skin, level.maptime, KeyHint());
 
@@ -152,15 +173,12 @@ class CSH_MapOverlay : EventHandler
 	//
 	// ON THE RISING EDGE ONLY. Seeding every frame would make the view key
 	// useless - it would be overwritten before the next frame drew - and
-	// seeding never would ignore the setting entirely.
-	private ui void Seed()
+	// seeding never would ignore the setting entirely. The edge itself is
+	// taken by the caller, where the automap being SHUT can still be seen.
+	private ui void Seed(bool rose)
 	{
-		bool open = automapactive;
-
-		if(open && !wasOpen && csh_map_overlay_view != VIEW_KEEP)
+		if(rose && csh_map_overlay_view != VIEW_KEEP)
 			chart.SetView(csh_map_overlay_view == VIEW_3D);
-
-		wasOpen = open;
 	}
 
 	// What the strip prints instead of the page's mouse controls.

@@ -183,7 +183,7 @@ class CSH_TabResults : CSH_Tab
 					 Font.CR_ICE, p);
 		}
 
-		// Fields 21/22: damage the counters prevented.
+		// Fields 21/22: damage the cancels prevented.
 		//
 		// Only shown when there is some. The intent chain has to have watched
 		// an attack land before it knows what that attack costs, so on a short
@@ -209,7 +209,7 @@ class CSH_TabResults : CSH_Tab
 		// Field 25: monsters that killed each other.
 		//
 		// Shown whenever there were any, like DAMAGE DENIED - a map with no
-		// infighting reading INFIGHTING 0 would only be telling you a counter
+		// infighting reading INFIGHTING 0 would only be telling you a cancel
 		// exists. It sits with the arcade figures rather than the engine block
 		// because it is this mod's measurement, not one the engine keeps.
 		if(sum.Size() >= 26 && sum[25].ToInt() > 0)

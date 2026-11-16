@@ -14,7 +14,7 @@ attack data capture". That capture landed long ago.
 and reads as a changelog; `HANDOFF.md` is state; `AUDIT-PERF.md`,
 `AUDIT-SCALING.md` and `AUDIT-GAMEPLAY.md` are findings, including what was
 measured and REJECTED so it is not re-opened; `../INTEGRATION-HANDOFF.md` is
-the cross-mod contract with the parry/counter mod.
+the cross-mod contract with the parry/cancel mod.
 
 ---
 
@@ -24,10 +24,10 @@ the cross-mod contract with the parry/counter mod.
 path only runs when the player shoots, so no compile and no unattended probe
 reaches it. Specifically unverified:
 
-- A counter scored end to end. The verdict channel is measured at 128 of 128
+- A cancel scored end to end. The verdict channel is measured at 128 of 128
   probe samples; the join from that to a score has never fired.
 - The three parry impact states — RETURNED, PARRY KILL, SOUL PUNT.
-- Edge C's granted counter window (a returned shot opening one).
+- Edge C's granted cancel window (a returned shot opening one).
 - The element-pair composite and the new combo throttle.
 - **Whether the six named element combos fire often enough to be
   recognisable.** This is the measurement that would decide whether they earn
@@ -47,7 +47,7 @@ cvarinfo.txt".
 
 ## 2. The stun freeze — a design question, not a bug
 
-`AGENTS.md` §8. Brackets and a light say "countered"; holding the monster on
+`AGENTS.md` §8. Brackets and a light say "cancelled"; holding the monster on
 one frame says it too, and the two together may be one statement too many.
 Wants play.
 
@@ -119,7 +119,7 @@ second open list in `AGENTS.md` and nothing reconciled the two. Reconciled
 * **`csh_Brain` cost** — attached to every monster. Never measured. The P1/P2
   memo work removed the worst of the per-hit cost; the per-tic `DoEffect` has
   not been timed.
-* **The counter telegraph** and **the intent chain** — both unverified in
+* **The cancel telegraph** and **the intent chain** — both unverified in
   play, and both now live in the PARRY mod rather than here. Tracked in
   `../parry/HANDOFF.md`.
 * AGENTS.md §8 numbers two different items "5". Cosmetic.
@@ -142,9 +142,9 @@ second open list in `AGENTS.md` and nothing reconciled the two. Reconciled
 |---|---|---|
 | Damage composition curve | 11-09 | `AUDIT-SCALING.md` |
 | Ground-truth capture rig | 11-09 | `../intent_sim/GROUND-TRUTH.md` |
-| Counter/parry split | 11-09 | counter system lives in `../parry` |
+| Cancel/parry split | 11-09 | cancel system lives in `../parry` |
 | Edge B — three parry channels | 11-10 | `../INTEGRATION-HANDOFF.md` |
-| Edge C — returned shot opens a counter window | 11-10 | same |
+| Edge C — returned shot opens a cancel window | 11-10 | same |
 | Element-pair composite + combo throttle | 11-10 | same; 21 of 25 pairs now score |
 | **Double-pass damage bug** | 11-10 | 386 of 386 second calls suppressed, A/B measured |
 | `CSH_Records` extracted from `score.txt` | 11-10 | byte-identical records output, A/B |

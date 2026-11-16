@@ -3,34 +3,21 @@
 //  confirmed
 // ============================================================================
 //
-// The destination the main-menu takeover was missing. `csh_pda_mainmenu` can
-// put the PDA in front of the stock menu, but a device you cannot start a
-// game from is a reader, not a menu.
+// `csh_pda_mainmenu` puts the PDA in front of the stock menu, and a device you
+// cannot start a game from is a reader rather than a menu.
 //
 // ---------------------------------------------------------------------------
 // WHY IT IS A DESCRIPTION AND NOT A CONFIRMATION
 //
 // Measured on the real stack: all five of PB's skills set `MustConfirm`, and
-// what they put in it is not a question. It is a spec sheet -
+// what they put there is a spec sheet rather than a question - health and
+// damage factors, automap keys, respawning, a closing line. A ListMenu has
+// nowhere to put a paragraph, so the stock menu can only show it as a yes/no
+// box AFTER the choice.
 //
-//     Infant
-//     ---
-//     50% Enemy Health Reduction
-//     75% Damage Resistance
-//
-//     Keys are visible in Automap
-//     Player respawning is enabled
-//     ---
-//     Tourist mode.
-//
-// - which the stock menu can only show as a yes/no box AFTER you have
-// chosen, because a ListMenu has nowhere to put a paragraph. That is the same
-// shape as PB's PDAWEAPT weapon lore: authored content with nowhere good to
-// live.
-//
-// So this shows it BEFORE the choice, in a panel beside the list, and the
-// engine's own factors underneath for a skill that carries no text. Nothing
-// is confirmed, because nothing is hidden.
+// This shows it BEFORE, in a panel beside the list, with the engine's own
+// factors underneath for a skill carrying no text. Nothing is confirmed,
+// because nothing is hidden.
 //
 // ---------------------------------------------------------------------------
 // WHAT IT READS
@@ -82,8 +69,18 @@ class CSH_TabNewGame : CSH_Tab
 
 	// Panel left, list right - the same 70/30 the armory uses, so the device
 	// reads one way wherever you are in it.
-	const LIST_FRAC = 0.30;
-	const ROW_H     = 44.0;
+	// THE OPTIONS ARE THE POINT OF THIS SCREEN, so they get the room.
+	//
+	// 0.30 of the column at 0.28 scale put five choices in a thin strip while
+	// the description beside them had width to spare. Measured against the
+	// real glyph metrics and the real content - the longest skill name on
+	// this stack is 21 characters ("I'm Too Young To Die!") and the longest
+	// MAPINFO description line is 59 - so at 0.42/0.42 the name takes 351 of
+	// 706 available pixels at 1080p and the description 560 of 970. Both fit
+	// at every resolution the bounds audit checks; see newgame_split there.
+	const LIST_FRAC = 0.42;
+	const ROW_H     = 64.0;
+	const NAME_SCL  = 0.42;
 	const TITLE_H   = 44.0;
 
 	// What a "---" separator costs, against a full line of text. Shorter on
@@ -299,10 +296,19 @@ class CSH_TabNewGame : CSH_Tab
 
 		DrawLaunch(f, panel.Inset(8 * u), box.Bottom(), H, u);
 
-		page.PText(f, step == STEP_EPISODE
-					   ? "ENTER   CHOOSE"
-					   : "ENTER   SELECT     LAUNCH   STARTS IT     ESC   BACK",
-				   left, H - 54 * u, Font.CR_DARKGRAY, 0.26 * u, false, 1.0);
+		// ESC IS NAMED ONLY WHERE IT DOES SOMETHING. Back() unwinds the skill
+		// list to the episode list, and on a stack with one episode there is
+		// no episode list - so it returned false, the page tried to leave,
+		// and at the title the device no longer does (CSH_ResultsPage.Leave).
+		// A hint for a key that is now inert is a hint that teaches a lie.
+		String hint = (step == STEP_EPISODE)
+					? "ENTER   CHOOSE"
+					: (AllEpisodes.Size() > 1
+					   ? "ENTER   SELECT     LAUNCH   STARTS IT     ESC   BACK"
+					   : "ENTER   SELECT     LAUNCH   STARTS IT");
+
+		page.PText(f, hint, left, H - 54 * u, Font.CR_DARKGRAY, 0.26 * u,
+				   false, 1.0);
 	}
 
 	// The button, under the panel describing what it would start. Drawn only
@@ -326,28 +332,10 @@ class CSH_TabNewGame : CSH_Tab
 			  || (ptrX >= btnX && ptrX <= btnX + btnW
 			   && ptrY >= btnY && ptrY <= btnY + btnH);
 
-		Screen.Dim(btnHot ? Sk().select : Sk().glass, btnHot ? 0.95 : 0.75,
-				   int(btnX), int(btnY), max(1, int(btnW)), max(1, int(btnH)));
-
-		// A border, and brighter when it is the thing that would act - this
-		// is the one control here with a consequence.
-		double t = max(1.0, 2 * u);
-		Color edge = btnHot ? Sk().accent : Sk().glassEdge;
-
-		Screen.Dim(edge, btnHot ? 0.95 : 0.45, int(btnX), int(btnY),
-				   max(1, int(btnW)), max(1, int(t)));
-		Screen.Dim(edge, btnHot ? 0.95 : 0.45, int(btnX),
-				   int(btnY + btnH - t), max(1, int(btnW)), max(1, int(t)));
-		Screen.Dim(edge, btnHot ? 0.75 : 0.35, int(btnX), int(btnY),
-				   max(1, int(t)), max(1, int(btnH)));
-		Screen.Dim(edge, btnHot ? 0.75 : 0.35, int(btnX + btnW - t),
-				   int(btnY), max(1, int(t)), max(1, int(btnH)));
-
-		double scl = 0.34 * u;
-
-		page.PText(f, "LAUNCH", btnX + btnW * 0.5,
-				   btnY + (btnH - f.GetHeight() * scl) * 0.5,
-				   btnHot ? Font.CR_WHITE : Font.CR_GRAY, scl, true, 1.0);
+		// The plate, the border and the word are CSH_Tab's, so this and the
+		// quit button cannot drift apart - they are the only two controls on
+		// the device with a consequence.
+		Button(f, "LAUNCH", btnX, btnY, btnW, btnH, u, btnHot);
 	}
 
 	private void DrawList(Font f, PDA_Rect box, double u)
@@ -385,7 +373,7 @@ class CSH_TabNewGame : CSH_Tab
 					   ? StringTable.Localize(AllEpisodes[i].mEpisodeName)
 					   : SkillName(i);
 
-			double ls = 0.28 * u;
+			double ls = NAME_SCL * u;
 			double fit = box.w - 16 * u;
 			double lw = f.StringWidth(lab) * ls;
 

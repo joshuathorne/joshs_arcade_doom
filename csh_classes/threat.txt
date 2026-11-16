@@ -35,8 +35,6 @@
 
 class CSH_ThreatPanel : EventHandler
 {
-	const HUD_W = 1920.0;
-	const HUD_H = 1080.0;
 
 	// Parallel arrays rather than a struct array: this is play-written and
 	// ui-read, and plain fields are what the rest of this mod's HUD passes
@@ -49,7 +47,7 @@ class CSH_ThreatPanel : EventHandler
 	// How many of those are CANCELABLE right now - winding up an attack at
 	// you that you could beat to the punch.
 	//
-	// Read from the counter system's published count rather than swept for
+	// Read from the cancel system's published count rather than swept for
 	// here: that mod already decides what a cancel window is, and deciding it
 	// twice is how two numbers on one screen start disagreeing. Null without
 	// it, and the row simply never appears.
@@ -57,8 +55,9 @@ class CSH_ThreatPanel : EventHandler
 	private CVar cancelReady;
 	private bool cancelResolved;
 
+
 	// Is the thing under the crosshair cancelable? 0 no / 1 yes / 2 yes, and a
-	// hit right now scores PERFECT. Published every tic by the counter system,
+	// hit right now scores PERFECT. Published every tic by the cancel system,
 	// which traces the player's aim and reads its own verdict off the monster -
 	// so this cannot disagree with what a hit would actually do.
 	private int aimVerdict;
@@ -322,8 +321,8 @@ class CSH_ThreatPanel : EventHandler
 
 	ui static vector2 ToReal(vector2 v)
 	{
-		return (v.x * (Screen.GetWidth() / HUD_W),
-				v.y * (Screen.GetHeight() / HUD_H));
+		return (v.x * (Screen.GetWidth() / PDA_Layout.DESIGN_W),
+				v.y * (Screen.GetHeight() / PDA_Layout.DESIGN_H));
 	}
 
 	ui static void Bar(vector2 pos, vector2 size, Color col, double alpha)
@@ -356,7 +355,7 @@ class CSH_ThreatPanel : EventHandler
 		if(!csh_cancel_reticle || aimVerdict <= 0) return;
 
 		double sc = clamp(csh_cancel_reticle_scale, 0.4, 3.0);
-		double cx = HUD_W * 0.5, cy = HUD_H * 0.5;
+		double cx = PDA_Layout.DESIGN_W * 0.5, cy = PDA_Layout.DESIGN_H * 0.5;
 
 		// PERFECT is gold, an ordinary cancel is the same green as the panel
 		// row, so the two readouts are visibly one feature.
@@ -379,6 +378,7 @@ class CSH_ThreatPanel : EventHandler
 	override void RenderOverlay(RenderEvent e)
 	{
 		if(automapactive) return;
+		if(CSH_Art.MenuUp()) return;
 
 		// Before the panel's own gate: the reticle is its own feature with its
 		// own cvar, and turning the panel off must not take it with it.
@@ -392,7 +392,7 @@ class CSH_ThreatPanel : EventHandler
 		double sc = clamp(csh_threat_scale, 0.4, 2.0);
 		vector2 canvas = (Screen.GetWidth(), Screen.GetHeight());
 
-		double cx = HUD_W * 0.5;
+		double cx = PDA_Layout.DESIGN_W * 0.5;
 		double y  = 26.0 + max(0.0, csh_threat_y);
 		double rowH = 46.0 * sc;
 
