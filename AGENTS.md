@@ -20,9 +20,6 @@ glory-kill integration.
 
 - **Source of truth:** `Addons/CUSTOM/joshs_arcade_doom/`
 - **Shipped build:** `Addons/GAMEPLAY/joshs_arcade_doom.pk3`
-- **Companion mod:** `Addons/CUSTOM/map_titles/`, shipped as
-  `Addons/GAMEPLAY/map_titles.pk3`. Its own README documents the API. This mod
-  reads two of its cvars and works without it.
 - **Companion mod:** `Addons/CUSTOM/parry_cancel/`, shipped as
   `Addons/GAMEPLAY/parry_cancel.pk3`. Parryable Projectiles - swat monster shots
   out of the air and throw them back. This mod scores them; see §6o. It is
@@ -278,6 +275,10 @@ appears broken, re-verify against source before re-tuning.
 | Equipment use | `FlameBelchReady` / `IceBombReady` token taken | `BaseWeapon_Glorykill.zsc:420,438,455` |
 | **Parried projectile** | a `Parry_Mark` item on the **inflictor** | the parry mod's own `Parry_Mark`, resolved by `FindOptionalInv`. The parry sets the missile's `target` to the player, so a returned shot reaches `ModifyDamage` as an ordinary player hit (`p_map.cpp:1269-1273` is why it damages monsters at all) |
 | **The act of parrying** | a `Parry_Flash` actor spawning | matched on the class *name* in `WorldThingSpawned`. `args[0]` projectiles caught, `args[1]` last-instant, `args[2]` trigger (0 key, 1 kick, 2 punch, 3 quick melee), `target` the player |
+| **Fire mode** | a plain Inventory latch on the PAWN, per weapon | 12 verified; PB's 38 weapon-wheel `tokentogive` tokens are all transient REQUESTS and unusable - see 4b |
+| **Night vision** | a `PowerLightAmp` SUBCLASS in inventory | engine class, so no linkage. `PB_PowerLightAmp : PowerTorch : PowerLightAmp` (`Powerups.zsc:252` + `powerups.zs:883`), `RailgunInfrared : PowerLightAmp` (`RAILGUN.dec:1684`) |
+| **Thermal imager** | `THV_Service`, found by string | added to the thermal mod for this. `ServiceIterator.Find` matches a STRING (`service.zs:106-126`); `InitServices` instantiates every `Service` subclass at startup (`vmnatives.cpp:72-84`), so declaring the class IS the registration |
+| **Alternate attack** | `Weapon.bAltFire` AND no magnification | the latch alone is wrong on 12 of PB's 29 `AltFire` blocks, which are the sights toggle - see 4b |
 
 **Traps already hit here — do not repeat:**
 
@@ -308,6 +309,37 @@ appears broken, re-verify against source before re-tuning.
 - **`out` is a reserved word** (the parameter modifier). Naming a local `out`
   produces five parse errors that name every line using it and never the
   declaration. Same family as `states`.
+
+- **`name` is the TYPE `Name`**, and identifiers are case-insensitive, so an
+  `out String name` parameter dies at its first assignment with
+  `Unexpected '=', expecting identifier`. Same family as `out` and `states`.
+  Measured 2026-11-15 on `CSH_Loadout.AmmoSlot`.
+
+- **A field and a method cannot share a name**, for the same case-insensitive
+  reason: a field `gearClass` and an accessor `GearClass()` is
+  `Attempt to redefine 'GearClass'`. Hit twice in one file.
+
+- **A ZScript literal class cast cannot see a DECORATE class, even when that
+  mod IS loaded.** `(class<Weapon>)("PB_RocketLauncher")` fails to compile with
+  PB present, because `ROCKETLAUNCHER.dec` is parsed after ZScript. This is
+  sharper than the compile-time-cast rule above: walking `AllClasses` is the
+  only way to reach a DECORATE class at all.
+
+- **ACS can read any field on any actor by name, and that is a usable
+  cross-mod channel** (researched 2026-11-15, NOT built). `GetVarAddrType`
+  resolves the field with `FindSymbol(varname, true)` and only blocks native
+  fields for WRITES (`p_acs.cpp:4858-4866`); permitted types are int, float,
+  bool, String and read-only Name. Reached from an EventHandler with
+  `Level.ExecuteSpecial(84, theActor, null, false, -int(scriptName))` - special
+  84 is `ACS_ExecuteWithResult` (`actionspecials.h:85`), and `ExecuteSpecial`
+  takes the activator EXPLICITLY, which `Actor.ACS_NamedExecuteWithResult` does
+  not: that one does not resolve from a handler at all. Measured reading
+  `rocketLauncherMode = 'Standard'` off a live `PB_RocketLauncher` from a mod
+  naming no PB class. **Two traps:** a String-field miss returns index 0, which
+  ACS reads as an arbitrary POOLED string rather than `""` (measured: it
+  returned `'health'`), so capture the raw int and reject 0 before treating it
+  as a string; and an int-field miss returns 0, indistinguishable from a real
+  0, so gate on the weapon's class name first. Probe kept outside the tree.
 
 - **Two handlers writing the same state in `WorldTick` are ordered by LOAD
   ORDER unless one of them says otherwise.** Handlers are kept sorted by
@@ -417,6 +449,231 @@ from address zero.
 offending layer and its caller once per level, and reports the repair count on
 level exit.
 
+### 4b. The loadout layer — what the player had SET UP when a shot landed
+
+`csh_classes/loadout.txt`, published by `csh_classes/service.txt`. Four
+questions: which gun, which fire mode, what is being carried, and which imager
+is up.
+
+**The three bits it sets are QUIET.** `CSH_THERMAL`, `CSH_NIGHTVIS` and
+`CSH_ALTFIRE` are appended to `TierAt` (20-22, `TIER_COUNT` 23) so the lifetime
+counters and the SKILLS roster pick them up for free — appending is free, the
+`SKILLS_FORMAT` guard did not need bumping. But `CSH_ShotStates.IsQuiet` keeps
+them out of three readers: `Loudest` skips them so they can never be the word on
+screen, `ScoreOf` skips them so they add no points, and `CountOf` skips them so
+a parry taken with the goggles up does not escalate on the goggles.
+
+They pay through `QualifyMult` instead — a multiplier on what the shot earned on
+its own merits, applied in `ModifyDamage` off the FULL flag set rather than
+`freshFlags`, because an imager is up for every pellet of a burst and
+`freshFlags` has already had this burst's reported states stripped out. Vision
+pays once however many instruments are up.
+
+Why a multiplier and not points: a flat value pays for every body shot taken
+through the goggles. The devices make shots *easier*, so they are credit on a
+good shot, never a reward for wearing them.
+
+**The gun's name is deliberately NOT on the callout label.** It is known on
+every single hit, so putting it there grew a second word on every callout in the
+game. The label carries the fire mode and an active powerup only, which leaves
+it empty most of the time. `WeaponWord` still resolves it for the readouts, the
+probe and the self-test; four PB families share a word (all four shotguns are
+SHOTGUN) and that is recorded as acceptable in the function's own comment.
+
+#### Which fire modes can be read
+
+**8 of the 8 weapons PB gives a mode wheel to**, and 15 weapons in total.
+`tools/audit_loadout.py` prints that table, fails a GEAR row that is not a
+latch, and checks that every field name the ACS library reads still exists in
+PB with a type ACS can return.
+
+| Channel | Reachable | Covers |
+|---|---|---|
+| Player inventory tokens | yes, `FindInventory`, no linkage | carbine semi/burst/auto, akimbo, flamer streams, M2 lightning, railgun laser, LMG missiles, quad full-blast and demon breath, Unmaker overcharge, HDMR sniper/grenade — 14 verified latches |
+| A field on the weapon, **through ACS** | yes, `GetUserVariable` by name | rocket launcher, grenade launcher, shotgun, minigun, cryo rifle, pistol, SMG — see 4c |
+| What it fired | yes, already the style fingerprint | a cross-check, and the only channel available at the moment of a hit |
+| `Weapon.bAltFire` | yes | alternate attacks, after the magnification test below |
+
+An earlier version of this section said **2 of 8**, which measured only PB's
+WHEEL roster — five of the token-covered weapons do not use the wheel, so they
+were never in that denominator. The figure undersold the feature while reading
+like a defect.
+
+**PB's weapon wheel is not usable as state.** All 38 `tokentogive` tokens are
+transient requests: the weapon reads one, writes the real mode into a field, and
+clears the token. `CryoRifle.zs:366-375` is the clearest — `setPrimary(PRIM_MISSILE)`
+then `clearModeTokens()`. A row for one of those is a feature that loads, resolves
+to a real class, and never matches.
+
+`CSH_Loadout.ModeReadable`, published as `modeknown`, exists because `""` was
+ambiguous between "readable, none set" and "cannot be read at all". A caller
+conflating them reports "no mode" for a homing rocket.
+
+#### `bAltFire` is not "the alternate attack"
+
+It is set by `FireWeaponAlt` and cleared by `FireWeapon` (`player.zs:386,:414`),
+so it is a latch saying which fire state was entered last. **Twelve of PB's 29
+`AltFire` blocks are the iron-sights toggle** — the shotgun's calls
+`A_ZoomFactor(1.25)` and returns to `Ready2` (`Shotgun.zs:397-412`) — so on those
+weapons it stands true for every ordinary sighted shot. Magnification separates
+them with no per-weapon knowledge, against the sights threshold arcade already
+measures off the engine's FOV state.
+
+#### The two imagers
+
+Night vision needs no mod: `PowerLightAmp` is an engine class, and a
+`subclass:true` test covers PB's goggles (`PB_PowerLightAmp : PowerTorch :
+PowerLightAmp`, `Powerups.zsc:252` + `powerups.zs:883`), its railgun imager
+(`RailgunInfrared : PowerLightAmp`, `RAILGUN.dec:1684`) and the vanilla pickup.
+`PowerTorch` being `PowerLightAmp`'s child is the load-bearing fact.
+
+Thermal comes through `THV_Service`, added to the thermal mod for this and found
+by string. Asked of the mod rather than inferred from the lens it hands the
+player: `THV_Lens` is withheld for the first 123 tics of a map and whenever
+another colormap owner has the screen (`thv_scene.zs:368-400`), so the item is a
+fact about the post-process pass, not about what the player can see.
+
+#### Ammo
+
+Both slots, published raw. Which slot is the magazine is a MOD's convention, not
+the engine's: measured over PB it puts the pool in slot 1 and the loaded
+magazine in slot 2 — shotgun `PB_Shell`/`PB_ShotgunMag`, carbine
+`PB_HighCalMag`(90)/`XRifleAmmo`(31), railgun `PB_Cell`/`RailgunAmmo` — which is
+the reverse of the obvious guess, and vanilla Doom has no slot 2 at all. PB also
+tags its ammo POOLS and leaves its magazines untagged, so slot 2 answers with a
+class name (`DMRAmmo`) and that is the documented fallback.
+
+#### The probe, and how to extend the table
+
+`netevent csh_loadout` dumps every item on the pawn and diffs it against the
+previous press. Finding the token behind any mod's mode is: press, switch mode,
+press again, read the two changed lines. The GEAR table was built that way.
+
+#### Measured
+
+Live, full stack, thermal up, read **through the Service by string** rather than
+off the snapshot — because the internals being right proves nothing about
+whether the broadcast registered:
+
+```
+loadout gear=19/19 thermal=y nv=4 amps | weapon='MARKSMAN RIFLE' mode='' known=0
+service svc=y weapon='MARKSMAN RIFLE' mode='' known=0
+        | slot1 'Rifle Round' 90/300 | slot2 'DMRAmmo' 31/31 | t=0 n=0 a=0
+```
+
+Both ammo figures match PB's own start items (`PB_HighCalMag, 90`, `DMRAmmo, 31`).
+
+That run also caught a real bug: `CarbineFullAuto` is a `Player.StartItem`
+(`ZSPlayer.zsc:74`), so FULL AUTO was labelling the starting DMR. Fixed with
+`CSH_Gear.OwnerAt` — a per-row lowercase fragment of the owning weapon's class
+name, matched against `ReadyWeapon`, which is a string test and needs no
+linkage. Re-measured: `mode=''`.
+
+#### Not verified
+
+The hit path. The harness cannot make the player shoot, so the label appearing
+on a real callout, `QualifyMult` scaling a real award, and a mode switch
+counting as variety in the chain are all **unexercised**. `csh_debug_style 1`
+prints the chain key, which is where a mode would show up.
+
+#### A channel evaluated and rejected: the weapon's sprite
+
+PB shows the modes it will not tell you — rocket launcher RL03 standard, RL09
+homing, RL10 laser (`ROCKETLAUNCHER.dec:348-350`) — and `A_SetWeaponSprite` is
+exactly `psp.sprite = GetSpriteIndex(str)` (`BaseWeapon_Functions.zsc:2719-2724`),
+so those strings convert back with `Actor.GetSpriteIndex` (`actor.zs:687`) and
+compare against `PSprite.Sprite` with no cast. Extracted 106 sprites across 8
+modes with no sprite meaning two modes.
+
+**Rejected because it is not deterministic, and superseded by 4c**, which reads the field itself. `ROCKETLAUNCHER.dec:339-347`
+precaches all six mode sprites in one zero-duration block, and the ready state's
+own sprite is RL03 — Standard's marker — whatever mode the weapon is in, until
+the guard on the next line corrects it inside the same tic. A read landing in
+the wrong instant returns a confident wrong mode, which is worse than the empty
+string it returns now. Usable only behind a "held N consecutive tics" filter,
+which costs lag and needs the transient durations measured in-engine.
+
+### 4c. Reading another mod's weapon fields through ACS
+
+`acs/csh_modes.acs` (source under `tools/acs/`), `csh_classes/acsmodes.txt`,
+built by `tools/make_acs.py`.
+
+Six of PB's weapons keep the current fire mode in a FIELD on the weapon class.
+ZScript cannot read a field without a compile-time cast to the owning class,
+and naming a PB class would stop arcade loading without PB. **ACS can**, and
+this is the channel that took fire-mode coverage from 7 weapons to 15.
+
+`GetUserVariable` resolves a field by NAME at runtime: `GetVarAddrType` does
+`FindSymbol(varname, true)` over the class and its parents, with no `user_`
+prefix requirement, and blocks native fields only for WRITES
+(`p_acs.cpp:4858-4866`). Permitted types are int, float, bool, String, and Name
+for reads. So the PB-specific names live in the `.acs` as plain strings and
+arcade links to nothing.
+
+**The call, and why it is not the obvious one:**
+
+```
+Level.ExecuteSpecial(84, weapon, null, false, -int(scriptName))
+```
+
+Special 84 is `ACS_ExecuteWithResult` (`actionspecials.h:85`), and
+`ExecuteSpecial` is `native play` on LevelLocals taking the activator
+EXPLICITLY (`doombase.zs`) — which is what `actor.zs`'s own comment recommends
+for calling an action special outside an action context.
+`Actor.ACS_NamedExecuteWithResult` is **not** usable: measured, it does not
+resolve from an EventHandler at all, and it would be the wrong object even if
+it did, because in a weapon action function `self` is the PAWN.
+
+**Measured live**, one weapon raised per shot, each field read through the
+arcade integration with `csh_debug_loadout 1`:
+
+```
+weapon='ROCKET LAUNCHER'   mode='STANDARD'      rocketLauncherMode  string
+weapon='GRENADE LAUNCHER'  mode='IMPACT'        GrenadeMode         int
+weapon='SHOTGUN'           mode='BUCKSHOT'      ShellsMode          int
+weapon='MINIGUN'           mode='GATLING'       mode                int
+weapon='DISPERSION RIFLE'  mode='BEAM . FLAK'   cryoPrimary/Secondary bools
+```
+
+The SMG and pistol read blank in their default state **by design**: their code
+1 is "semi, no suppressor", which has no word.
+
+#### Four traps, all measured
+
+- **A String miss returns an arbitrary POOLED string, not `""`.**
+  `GetUserVariable` returns 0 for an absent field (`p_acs.cpp:4945`), and ACS
+  reads index 0 out of the string pool. On a vanilla Pistol with PB absent,
+  `rocketLauncherMode` came back as the string `'health'` — a literal from the
+  probe's own script. A `StrCmp` against a mode name can therefore FALSE
+  POSITIVE. Check the raw int for 0 before treating it as text.
+
+- **An int miss returns 0, which is a real mode.** `SGL_Impact` and
+  `CHAINGUN_MODE` are both 0. Every script offsets its answers to start at 1
+  and reserves 0 for "no answer", AND the ZScript side only calls a script when
+  the weapon that declares the field is in hand. Both halves are needed; the
+  offset alone cannot separate an absent field from mode zero.
+
+- **`return` is illegal inside an ACS script** — it is function-only. acc says
+  `Return can only be used inside a function`. Every early exit is an if/else.
+
+- **The object must live in `acs/`.** At the archive root the engine said
+  `Could not find autoloaded ACS library CSHMODES` and carried on silently.
+  PB ships `RLACS.o` and the rest the same way.
+
+#### What ships, and what does not
+
+The `.acs` source sits under `tools/acs/`, which `tools/pack.py` excludes, so
+only `acs/CSHMODES.o` and `loadacs.txt` reach the pk3. `make_acs.py` greps the
+compiled object for all six script names before declaring success, because an
+object with no scripts in it loads clean and does nothing — the same
+silent-failure shape as an unregistered EventHandler.
+
+#### Not verified
+
+**Netplay and demo determinism.** `ExecuteSpecial` is called from play scope on
+a per-tic cached path, so it should be peer-identical, but no co-op or recorded
+demo was tested. Treat as unverified before shipping to a netgame.
+
 ---
 
 ## 5. Audit targets - resolved
@@ -433,25 +690,66 @@ it, so none of this has to be re-derived.
 | Banked powerups | `ForTier` returned `CSH_PWR_NONE` (= 0) for a tier set to "Nothing", which passed every `t < 0` guard and banked a dud the HUD displayed and the key spent for nothing. Reachable from the options menu (`menudef.txt`, `cshPowerList` offers `0, "Nothing"`) | Returns `-1`. `BestBanked`/`TotalBanked` skip slot 0 so an old config's duds are ignored too |
 | Record scope | Records were keyed on the bare lump name, so the 94 mapsets in the library that ship a MAP01 all shared one record and a BEST appeared on maps never played. `Wads` exposes no container accessor (`base.zs:877-888`), so `MapKey()` fingerprints the map from its own data-lump lengths instead. Measured over the library: 94 mapsets to 92 keys for MAP01, and both remaining pairs are the same map shipped twice with byte-identical lumps - zero real collisions. Behind `csh_records_permapset` | — |
 | Displayed BEST | The HUD read `mapHighScore`, which has to track the live run so the right figure is persisted - so the instant you passed your record the BEST line became a second copy of the score above it, permanently gold, and the number you beat was gone. `mapPrevBest`/`mapPrevRank` are read at load and never touched during play; past the record the line shows the margin instead | — |
-| Set records | There were none - only per-map. `SetTotals()` sums the best on every map tagged with the loaded set's fingerprint, which `map_titles` publishes as `maptitles_setkey`. Derived from the per-map table, not stored in a parallel one: a second table drifts the first time a per-map record is evicted, and a running session total double-counts a replay. Read through `CVar.FindCVar` so the arcade mod still loads without `map_titles` | — |
+| Set records | There were none - only per-map. `SetTotals()` sums the best on every map tagged with the loaded set's fingerprint, which `CSH_MapIdent` scans once a session (§6b). Derived from the per-map table, not stored in a parallel one: a second table drifts the first time a per-map record is evicted, and a running session total double-counts a replay | — |
 | Record legibility | A fingerprinted key is correct but unreadable - `MAP01#1A2B` does not say which of the 94 MAP01s it is. The map's title is now stored as a fourth field, `;=:|` stripped and capped at 24 chars because a level name is free text and those are the table's own delimiters | — |
 | Record table | `Mid(len - 3500)` cut at whatever character fell on the boundary; a cut inside a score left a parseable entry under a truncated map name, a phantom record that then occupied the table forever. ~200 maps is roughly six mapsets | `EvictToFit` drops whole records, lowest score first, never the current map, capped by `csh_records_max` |
+| Grade composition | `Performance` divided score-per-kill by par-per-MONSTER - the map's mean - while the numerator was the monsters actually killed. Kills are never an unbiased sample: the player fights the dangerous things while infighting clears the trash, and with one kill the player simply picks. Measured on a 120-monster map (mean KillValue 17, par/monster 35.7), ONE kill and nothing else graded C for a revenant, A for a cacodemon, S for a mancubus, SLAYER for a baron - B needs only 32 points and a revenant is worth 30. Reported from play as "shooting a monster gives you a B". It cut the other way too: killing only trash across a whole map graded D for the same chain quality that graded WARLORD on big monsters | `CSH_PlayerScore.parEarned` sums `KillValue` over the player's OWN kills and the grade divides by that, so the monster cancels from both sides. One kill is `1/ParScale` whatever it was - x1 against a reference x2.10, an F. Complete play is unchanged (1.43 either way), and completion still cancels because both sides are per the player's own kills. `E:/tmp/grade_par.py` |
 
 Still open, ranked by how likely they are to be wrong.
 
-1. **Projectile hit zones** (`hitlocation.txt`). The lateral measure projects
-   the hit point onto the axis across the line of fire, which is exact for
-   hitscan and melee - the perpendicular component is the aim offset itself.
-   For projectiles the across-axis comes from `source.AngleTo(mo)`, the
-   *current* bearing, not the projectile's travel direction. Any drift between
-   firing and impact injects `sin(theta)` into `radialFrac`: a dead-centre hit
-   reads 0.34 at 20 degrees of drift and 0.50 at 30, against head radii of
-   0.58 (Mancubus) to 0.88 (Demon). Using the missile's own angle when
-   `inflictor.bMISSILE` would make it exact. Not yet done.
-2. **Ladder spacing.** Size dependence is fixed, but the rungs are now
-   visibly uneven: a flawless chain is 23x par, so ANNIHILATOR is 78% of
-   perfect while C is 2% of it. The bottom half of the ladder is nearly free.
-   All 12 are sliders under Grades & Par - this wants play, not analysis.
+1. ~~**Projectile hit zones**~~ **FIXED 2026-11-15** (`hitlocation.txt`).
+   The lateral measure projects the hit point onto the axis across the line of
+   fire. That axis came from `source.AngleTo(mo)` for every inflictor - the
+   shooter's *current* bearing, which is the trace direction for a hitscan and
+   a different line for a missile that flew its own heading while both ends
+   moved.
+
+   Now three branches through one `Across()` helper: a missile measures across
+   `inflictor.angle`, a hitscan across `source.AngleTo(mo)`, and a sourceless
+   hit falls back to the raw distance. `angle` and not `Vel`, because
+   `P_ExplodeMissile` zeroes the velocity (`p_mobj.cpp:1569`) and may already
+   have run; yaw is the travel direction by construction, since a missile
+   spawns with `VelFromAngle` (`p_mobj.cpp:7177-7178`) and a seeker turns the
+   yaw and re-derives from it (`p_mobj.cpp:1955-1970`).
+
+   Measured, `E:/tmp/hitzone_drift.py`: the old measure returned `|sin(drift)|`
+   for a dead-centre hit, reproducing this note's own 0.34 at 20 degrees and
+   0.50 at 30. **The error was one-directional - it ate real headshots and
+   almost never invented one.** At 10 degrees of drift 15.3% of true Mancubus
+   headshots scored as body hits, 31.2% at 20 degrees, 48.6% at 30; gained
+   headshots stayed at 0.0% until a 0.88-radius head at 30+ degrees. The new
+   measure is exact at every drift. **Unplayed** - the geometry is proven, the
+   feel is not.
+
+2. **Ladder spacing.** Every number this item used to carry was the
+   PRE-REBUILD ladder and none of it still describes the mod. `b61989c`
+   replaced the whole thing: C 0.5 -> 0.7 with a new D beneath it, ANNIHILATOR
+   18 -> 7, OMEGA 35 -> 14, and `csh_rank_normalize`/`csh_rank_refmonsters`
+   gave way to `csh_rank_refchain`. The old figures reconcile exactly against
+   those old values - 18/23 = 78%, 0.5/23 = 2%, and "all 12" was 12 because D
+   did not exist - which is how they were identified as stale.
+
+   Measured on the current 13 rungs, `E:/tmp/ladder_spacing.py`: consecutive
+   step ratios run **x1.22 to x1.43**, a spread of 1.17x against the old
+   ladder's 1.30x, and the bottom half of the rungs now covers 43% of the
+   total climb where it used to cover 60%. The specific defect - early grades
+   costing more than late ones, the first step being a x1.80 jump - is gone.
+   The old top was also unreachable: OMEGA at 35x par sat ABOVE a flawless
+   chain's 23x.
+
+   **Recalibrated 2026-11-15**, asked for from play, once the composition bug
+   above stopped inflating the input: `csh_rank_refchain` 10 -> 12 and
+   `csh_rank_clearcap` 7 -> 5. At 10 a 20-kill chain reached S; at 12 that is
+   an A and a 4-kill chain is D. The cap was SS, which let a 20%-cleared map
+   reach the third-highest band on a strong chain; A is the ceiling for an
+   unfinished map now. `E:/tmp/grade_dials.py` prints both tables. 15 stays
+   rejected for the reason in `cvarinfo.txt`.
+
+   **What still cannot be settled by analysis** is the old complaint's other
+   half, "ANNIHILATOR is N% of perfect". Par's own definition changed in the
+   rebuild, so no ratio-to-perfect carries across it; what a flawless chain
+   scores under the current calibration is an in-game measurement. All 13 are
+   sliders under Grades & Par. **Unplayed at these values.**
 3. **Scoring balance.** Every point value, bonus and threshold is still a
    guess. They are all cvars with menu entries now, which is the precondition
    for fixing that, not the fix.
@@ -460,38 +758,21 @@ Still open, ranked by how likely they are to be wrong.
    tics, so the per-tic cost is three comparisons; the rest is the engine's
    own inventory iteration, which the design cannot avoid. Not profiled, but
    no longer the obvious suspect.
-5. **The counter telegraph, reworked 2026-11-09 and unverified.** The light
-   used to be torn down the moment the chain learned an attack
-   (`core.txt`, the intent branch was `if(cueOn) EndCue()`), leaving
-   `Counter_IntentCue` as the only tell - and that flare is bounded by
-   `csh_counter_reach` 160 and by `CheckSight`, so anything shooting from
-   across a room had an open counter window and nothing on screen saying so.
-   Measured: a range session logged 433 countdowns and `cues 0`, because the
-   range bands are at 128/256/384 units. Learning an attack removed its
-   telegraph.
-
-   Now `UpdateCue` ramps off `IntentTics()` where there is a countdown and off
-   the old forward clock otherwise, and the intent branch starts the light
-   instead of ending it. The flare and the light are different statements: the
-   light is "a blow is coming, here is how close", the flare is "counter NOW,
-   you are in range to".
-
-   `csh_counter_window` went 8 -> 14, and the number is arithmetic: reaction
-   to a visual cue is ~9 tics and `csh_counter_perfect` is a 4-tic band, so a
-   cue must arrive at least 13 tics out for a player who starts moving when
-   they see it to still be inside the band. **An existing config keeps its
-   archived 8 and does not get this.**
-
-5. **The intent chain is unverified in play.** It learns and drives windows -
-   measured - but `csh_counter_cue` has never been seen to fire: the range
-   partners sit beyond `csh_counter_reach`, so a session reported `cues 0`.
-   The melee hole the old detection could not close is closed in principle,
-   because the chain watches hits rather than state labels.
-
-   **`god` makes it unteachable.** `P_DamageMobj` returns at
-   `p_interaction.cpp:1318-1326` before `WorldThingDamaged` is raised, so no
-   hit is ever seen. Test with `buddha`. Two sessions were wasted on this -
-   41 of 41 counter windows read "via flag" before it was noticed.
+5. **The counter system is no longer in this mod.** Both open items that
+   used to sit here - the 2026-11-09 telegraph rework and the unverified
+   intent chain - moved out with the code. `csh_critController`,
+   `csh_IntentChain`/`csh_IntentTracker`/`csh_IntentCue`, `csh_attacks.txt`
+   and `csh_projectiles.txt` are now `Counter_Controller`,
+   `Counter_IntentChain`/`Counter_IntentTracker`, and their data, under
+   `Addons/CUSTOM/parry_cancel`; `intent_sim/COUNTER-SPLIT.md` records the
+   line the split was drawn on. Of the cvars those items cited, only
+   `csh_counter_perfect` still exists and it is declared in
+   `parry_cancel/CVARINFO`; `csh_counter_window`, `csh_counter_cue` and
+   `csh_counter_reach` are gone from every CVARINFO in the tree and survive
+   only in prose. Arcade keeps the REACTION - the `CSH_CRITICAL`/`CSH_PERFECT`
+   shot flags, `RewardCounter`, `NoteDenied`, `CounterMark`, the amp cvars -
+   and decides nothing about what a counter is. **Their open questions live in
+   `parry_cancel/HANDOFF.md` now. Do not chase them from here.**
 
 ---
 
@@ -532,7 +813,8 @@ relied on:
 - **Per-map record keys, titles and set tags**, read out of the live config:
   `MAP01#500C=16113:D:Waste Abandonment:;MAP01#3C6B=14306:D:Hangar:C819;`
   Two different MAP01s under distinct fingerprints, with their real names and
-  a set tag where map_titles was loaded.
+  a set tag. Measured 2026-11-15: of 24 stored rows, none carries a set tag -
+  which is why changing the set-key algorithm that day cost nothing.
 
 **Confirmed by engine source, not by play** — the mechanism is sound, the
 presentation on top of it is not yet seen:
@@ -670,18 +952,38 @@ icon above it by construction - the values are the exact fills
 
 ---
 
-## 6b. Optional integrations — map_titles and DamNums
+## 6b. Map identity, and optional integrations — DamNums and the rest
+
+**Map identity is this mod's own**, absorbed from the standalone `map_titles`
+mod on 2026-11-15. `csh_classes/mapident.txt` owns it; read that file's header
+before touching any of it.
+
+| What | Where | Receipt |
+|---|---|---|
+| Is this map's name really its own, or the IWAD's? | `CSH_MapIdent.OwnTitle()` against `csh_iwadnames.txt` (202 stock names, generated by `tools/make_iwadnames.py`) | 14 sets / 258 maps (9.4%) of the library inherit. Live: Equinox MAP01 reports `Entryway`, Ancient Aliens MAP01 reports its real name |
+| Why exact text and not a `"Level N:"` prefix test | 365 of the library's 709 DEHACKED/LANGUAGE name replacements KEEP that prefix | A prefix test would hide Ancient Aliens, Going Down, Hadephobia and Drought |
+| Why the table holds stripped names | `LookupLevelName` strips a `"<n>: "` / `"ExMy: "` header itself (`g_mapinfo.cpp:318-363`) | Bare DOOM2 MAP01 reports `Entryway`, never `Level 1: Entryway` |
+| Which set is this, and how big | `CSH_MapIdent.ScanMapset()`, once a session, published as `csh_setkey` / `csh_mapcount` | DOOM2 = 32 maps (320 without the header rule). Shadowed copies skipped, so Equinox over DOOM2 is 32 and not 45 - `CheckNumForName` returns the winning copy, `filesystem.cpp:832-836` |
+| Where the answers go | `csh_map_title`, `csh_setkey`, `csh_mapcount` - both readers want them and they sit in different scopes | The card draws in ui, `RecordTitle()` banks in play |
+
+**The card is `CSH_TitleCard`, not `CSH_MapCard`**, because ZScript
+identifiers are case-insensitive and the cvar `csh_mapcard` would then BE the
+class. The compiler reports that as `Invalid global identifier` against the
+CVAR (`codegen.cpp:6754`) - a message that points away from the collision.
+
+The author line did not come across: `level.AuthorName` is empty on all 2,737
+maps of the 113-set library and on every probe run. Nor did a show-again key -
+`csh_showrecords` already prints the map, its title and its record.
 
 | Mod | How | Breaks without it? |
 |---|---|---|
-| **map_titles** | `CVar.FindCVar('maptitles_setkey')` / `maptitles_mapcount`, read at `WorldLoaded`. Drives per-mapset record totals and the intermission's set line | No. FindCVar returns null and the set features switch off |
 | **DamNums** | `language.txt` only - DamNums looks up `DAMNUM_TYPECOLOR_<type>` in LANGUAGE (`damnum.txt:147`), which its author documents as the dependency-free hook. No ZScript at all | No. The strings are inert |
 | **Target Spy** | **Nothing. Deliberately.** It ships the one usable extension point in the stack - subclass `ts_ExternalActorInfoProvider` and it finds you via `AllClasses` - but ZScript inheritance resolves at COMPILE time, so any bridge is a hard dependency by construction. A bridge existed briefly and was removed; the enriched element pips show the same per-element stacks and damage with no dependency at all. Do not rebuild it | n/a |
 | **Project Brutality hit zones** | The damage type itself. No class reference | No. A non-PB weapon simply never produces one, and the geometric band covers it |
 
-Neither may be referenced by class name. A global identifier for another mod's
-cvar, or a literal cast to its class, resolves at compile time and would make
-this mod refuse to load without it.
+None of them may be referenced by class name. A global identifier for another
+mod's cvar, or a literal cast to its class, resolves at compile time and would
+make this mod refuse to load without it.
 
 DamNums needs no help to show damage-over-time: its tracker polls
 `owner.health` every tic (`events.txt:90`) and reads `owner.DamageTypeReceived`,

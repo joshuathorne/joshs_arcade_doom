@@ -1,0 +1,317 @@
+// ============================================================================
+//  CSH_Species - what a monster is CALLED, and what the full roster is
+// ============================================================================
+//
+// Two things the bestiary needs that nothing else owned:
+//
+//   NameOf(class)   the display name for a monster class. Lifted out of
+//                   CSH_ScoreHandler.TallyNameFor, which now calls it, so the
+//                   roster and the tally cannot drift - a species that names
+//                   itself one way when you kill it and another way on the
+//                   shelf is two species as far as a player is concerned.
+//
+//   CSH_Roster      every monster class in the LOADED STACK, collapsed to one
+//                   entry per distinct name, with the sprite to draw it by.
+//                   That is what lets the bestiary show a locked slot for a
+//                   species you have never met.
+//
+// ---------------------------------------------------------------------------
+// WHAT THE WALK COSTS, MEASURED
+//
+// On the player's own stack - PB staging + the monster pack + GK - 2026-11-15:
+//
+//   9795 classes walked, 583 pass the monster filter, 376 distinct names,
+//   0 untagged, 52 friendly, and the whole walk takes 2 ms.
+//
+// 2 ms once, when the tab attaches, for a roster that needs no table and no
+// maintenance. That measurement is why this is a live walk and not a shipped
+// list: a shipped list would be wrong for every monster pack but the one it
+// was written against.
+class CSH_Species
+{
+	// The display name for a monster class.
+	//
+	// Identity is the class's DEFAULT TAG. Measured in game 2026-11-08 on the
+	// player's own stack, not parsed out of the pk3s.
+	//
+	// Species over-collapses. The GK packs hand whole groups of distinct
+	// monsters one shared species, so a species-keyed tally merged them into
+	// one row and most of the roster never appeared at all:
+	//   DemonGK / SpectreGK / VoidSpectreGK / MechDemonGK -> "Demon"
+	//   CyberBaronGK / CyberPaladinGK                     -> "Noble"
+	//   PlasmaZombieGK / ZombieScientistGK / ASGGuyGK     -> "Former_Human"
+	//
+	// The LIVE tag is no good either: PB names former humans individually
+	// ("Intern Bob K. Ortega"), which would give one row per zombie.
+	//
+	// The default tag is both. Where a class declares one it is a proper name
+	// - "Cyber Paladin", "Beam Revenant", "Arachnophyte" - and where it does
+	// not, GetTag falls back to the class name, which is stable per class and
+	// still distinct, so the individually-named zombies land on "ZOMBIE
+	// SCIENTIST" rather than merging into their species. No table, so it
+	// covers any monster pack without being updated.
+	clearscope static String NameOf(class<Actor> cls)
+	{
+		if(!cls) return "";
+
+		String n = "";
+
+		let def = GetDefaultByType(cls);
+		if(def) n = def.GetTag("");
+		if(n.Length() == 0) n = String.Format("%s", cls.GetClassName());
+
+		if(n.IndexOf("PB_") == 0) n = n.Mid(3);
+
+		int rl = int(n.Length());
+		if(rl > 2 && n.Mid(rl - 2, 2) == "GK") n = n.Mid(0, rl - 2);
+
+		// Split camel case into words so the fallback reads as a name:
+		// FreshHorrorspawn -> FRESH HORRORSPAWN.
+		String spaced = "";
+		rl = int(n.Length());
+
+		for(int i = 0; i < rl; i++)
+		{
+			String ch = n.Mid(i, 1);
+
+			if(ch == "_")
+			{
+				spaced = spaced .. " ";
+				continue;
+			}
+
+			// A character with case that equals its own upper form is an
+			// uppercase letter; digits equal both forms and so never match.
+			bool upper = (ch == ch.MakeUpper() && ch != ch.MakeLower());
+
+			if(upper && i > 0)
+			{
+				String prev = n.Mid(i - 1, 1);
+				if(prev == prev.MakeLower() && prev != prev.MakeUpper())
+					spaced = spaced .. " ";
+			}
+
+			spaced = spaced .. ch;
+		}
+
+		n = spaced.MakeUpper();
+
+		// ; and | are the packed string's delimiters and a tag is free text.
+		String clean = "";
+		int len = int(n.Length());
+
+		for(int i = 0; i < len && int(clean.Length()) < 18; i++)
+		{
+			String ch = n.Mid(i, 1);
+			if(ch == ";" || ch == "|") continue;
+
+			clean = clean .. ch;
+		}
+
+		return clean;
+	}
+
+	// Is this class a monster the bestiary should hold a slot for?
+	//
+	// THREE tests, each of which removed real junk from the measured roster:
+	//
+	//   bIsMonster || bCountkill   the filter the rest of this mod uses, and
+	//                              the one [[thermal-overlay-draw-budget]]
+	//                              settled on - never a PB base class by name,
+	//                              because those names change between branches.
+	//
+	//   !bFriendly                 a bestiary is what you FIGHT. PB's summoned
+	//                              marines are monsters by every flag and 52
+	//                              of them were on the measured roster.
+	//
+	//   has art                    an engine base class like MorphedMonster
+	//                              carries a tag and no sprite, so it would be
+	//                              an empty locked slot forever. If the whole
+	//                              state walk cannot find one frame that
+	//                              draws, there is nothing to put in the cell.
+	// IS THIS A SPECIES, OR THE SAME MONSTER IN A DIFFERENT STATE?
+	//
+	// The test is `bCountkill`: does the LEVEL count this thing in its monster
+	// total. It used to be `bIsMonster || bCountkill`, and the second half of
+	// that was doing all the damage - reported from play as "a lot of
+	// duplication in the sprite grid".
+	//
+	// Measured on the loaded stack rather than guessed (E:/tmp/roster.txt,
+	// dumped from a live run): 239 classes passed the old test, and 65 of them
+	// were NOT countkill. Every single one is a state or a prop, not a
+	// species:
+	//
+	//   PB_Zombieman_Execution_1..6, _ShotgunGuy_ x6, _Imp_ x3   glory-kill props
+	//   Dying*NoArm, Dying*HitInEye, *DyingOfBloodLoss x18       death variants
+	//   Headless*, *DyingAfterFatality, *LastStand x11           the same
+	//   ScriptedMarine + Marine* x13                             MBF actors
+	//   JuggernautBase, ArmlessDemon                             a base, a variant
+	//
+	// Those are what put ZOMBIEMAN, ZOMBIE MAN DYING A and ZOMBIEMAN LAST
+	// STAND on the shelf as three species. A thing the level does not count is
+	// not a thing to collect.
+	//
+	// It also costs nothing in history: the kill table keeps rows the roster
+	// cannot explain (see CSH_TabBestiary.Rows), so anything already banked
+	// stays on the shelf.
+	clearscope static bool IsRosterMonster(class<Actor> cls)
+	{
+		if(!cls) return false;
+
+		let def = GetDefaultByType(cls);
+		if(!def) return false;
+
+		if(!def.bCountkill) return false;
+		if(def.bFriendly) return false;
+
+		return CSH_TallyArt.FromClass(cls).Length() > 0;
+	}
+
+	// Something the level counts as a kill that cannot come after you.
+	//
+	// Measured from the same dump: of the 174 countkill classes, 8 can neither
+	// move nor attack - the seven CeilingCrystals and CommanderKeen. They are
+	// scenery you shoot, and listing them beside a Cyberdemon with no mark of
+	// the difference is what "we need to be more organized" was about.
+	//
+	// The test is BEHAVIOUR and not a name list: speed zero, and none of the
+	// three states that mean it can act on you. A monster pack this file has
+	// never heard of gets sorted correctly without being added to a table.
+	clearscope static bool IsHazard(class<Actor> cls)
+	{
+		let def = cls ? GetDefaultByType(cls) : null;
+		if(!def) return false;
+
+		if(def.speed > 0) return false;
+
+		return !def.FindStateByString("See")
+			&& !def.FindStateByString("Missile")
+			&& !def.FindStateByString("Melee");
+	}
+}
+
+// ============================================================================
+//  CSH_Roster - every species in the loaded stack, once each
+// ============================================================================
+//
+// Built once, on demand, and kept for the life of the tab that owns it. `ui`
+// because its only consumer is a menu and it holds no play state - it is a
+// list of names and texture names, read off class defaults.
+class CSH_Roster ui
+{
+	// Parallel arrays, the same reason CSH_SetRecords uses them: ZScript will
+	// not sort an array of structs in place, and this is sorted on the way in.
+	private Array<String> names;
+	private Array<String> sprites;
+
+	// The class behind the name, for the live preview. One of however many
+	// share a species name - they are variants of one monster, so any of them
+	// is a fair thing to animate, which is the same call Insert makes about
+	// the sprite.
+	private Array<String> classes;
+
+	// 0 a monster, 1 a hazard. The shelf is sorted on this FIRST, so the
+	// scenery lands together at the end instead of scattered through the
+	// alphabet between things that shoot back.
+	private Array<int> groups;
+
+	private bool built;
+
+	static CSH_Roster Create()
+	{
+		return new("CSH_Roster");
+	}
+
+	int Size() const { return names.Size(); }
+
+	String NameAt(int i) const
+	{
+		return (i >= 0 && i < names.Size()) ? names[i] : "";
+	}
+
+	String SpriteAt(int i) const
+	{
+		return (i >= 0 && i < sprites.Size()) ? sprites[i] : "";
+	}
+
+	String ClassAt(int i) const
+	{
+		return (i >= 0 && i < classes.Size()) ? classes[i] : "";
+	}
+
+	bool HazardAt(int i) const
+	{
+		return (i >= 0 && i < groups.Size()) ? groups[i] == GROUP_HAZARD : false;
+	}
+
+	enum EGroup
+	{
+		GROUP_MONSTER,
+		GROUP_HAZARD,
+	}
+
+	// Walk AllClasses once. See the header for what it costs.
+	//
+	// Idempotent: a roster is a fact about the LOADED STACK, which cannot
+	// change while the game is running, so there is nothing to invalidate and
+	// no reason to do it twice.
+	void Build()
+	{
+		if(built) return;
+		built = true;
+
+		for(int i = 0; i < AllClasses.Size(); i++)
+		{
+			class<Actor> c = (class<Actor>)(AllClasses[i]);
+			if(!c) continue;
+
+			if(!CSH_Species.IsRosterMonster(c)) continue;
+
+			String n = CSH_Species.NameOf(c);
+			if(n.Length() == 0) continue;
+
+			Insert(n, CSH_TallyArt.FromClass(c),
+				   String.Format("%s", c.GetClassName()),
+				   CSH_Species.IsHazard(c) ? GROUP_HAZARD : GROUP_MONSTER);
+		}
+	}
+
+	// Insertion sort by name, deduped on the way in.
+	//
+	// Deduped because MANY CLASSES SHARE A NAME - 583 monster classes collapse
+	// to 376 names on the measured stack - and the bestiary counts a species,
+	// not a class. First art wins: the classes that share a name are variants
+	// of one monster and any of their sprites is a fair portrait of it.
+	private void Insert(String name, String sprite, String cls, int group)
+	{
+		int at = names.Size();
+
+		// GROUP FIRST, then name. Monsters are one alphabet and hazards are
+		// another after it, so the shelf has a shape you can learn rather
+		// than scenery turning up between two demons.
+		for(int i = 0; i < names.Size(); i++)
+		{
+			if(name == names[i]) return;		// already have this species
+
+			if(groups[i] > group) { at = i; break; }
+			if(groups[i] < group) continue;
+
+			if(name < names[i]) { at = i; break; }
+		}
+
+		names.Insert(at, name);
+		sprites.Insert(at, sprite);
+		classes.Insert(at, cls);
+		groups.Insert(at, group);
+	}
+
+	// Where a species sits, or -1. Linear: 376 string compares happen once per
+	// roster build, not per frame.
+	int IndexOf(String name) const
+	{
+		for(int i = 0; i < names.Size(); i++)
+			if(names[i] == name) return i;
+
+		return -1;
+	}
+}

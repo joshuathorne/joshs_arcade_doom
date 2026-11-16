@@ -1,0 +1,331 @@
+// ============================================================================
+//  CSH_SkillsGuide - this mod's own entries in its own SKILLS destination
+// ============================================================================
+//
+// THE HOST CONTRIBUTES THE SAME WAY A STRANGER DOES, and that is the point.
+// `CSH_TabSkills` owns the destination but supplies nothing: it calls
+// `guide.Draw(..., "")` (tabs/skills.txt) and every entry in the stack comes
+// over `guide.*`. Arcade's own pages arrive on that channel too, so there is
+// no host path to maintain alongside the module one, and a reader cannot tell
+// - correctly - whether a page came from the mod that owns the screen.
+//
+// Same cost as the others: Service is an engine class, so with no device
+// loaded nobody calls this and the price is one allocation at startup.
+//
+// EVERY FIGURE IS READ LIVE out of cvarinfo.txt. This mod has ~50 menu rows
+// and several hundred constants; a page that restated any of them would be a
+// second copy to keep in step, and the reward tiers in particular are things
+// the player is expected to change.
+class CSH_SkillsGuide : Service
+{
+	// IF-CHAINS AND NOT A SWITCH. ZScript's `switch` takes a numeric type or a
+	// Name; handed a String it fails at the switch itself.
+	override String GetStringUI(String request, String s, int i, double d,
+								Object o, Name n)
+	{
+		// A class name in a STRING resolves nothing and costs no dependency.
+		if (request == "guide.for")
+			return "CSH_TabSkills";
+
+		if (request == "guide.entries")
+			return Entries();
+
+		if (request == "guide.page")
+			return Page(s);
+
+		return "";
+	}
+
+	// A system that is switched off is not explained. The player turned it
+	// off; a page about it is a page about something that will not happen.
+	// SCORING and THE CHAIN have no off switch worth testing - with the mod
+	// loaded at all, those are what it is.
+	//
+	// ONE GROUP, and the six pages hang under it. The third field on an entry
+	// is its parent's key (pda/zscript/guide.txt); collapsed this mod is one
+	// row of a stack every mod contributes to, which is the point - six rows
+	// of ours was half the list before anybody else added theirs.
+	private ui String Entries()
+	{
+		String doc = "ARCADE;arcade"
+				   .. "|SCORING;score;arcade"
+				   .. "|THE CHAIN;chain;arcade";
+
+		if (CvBool('csh_style_enabled')) doc = doc .. "|STYLE;style;arcade";
+		if (CvBool('csh_elem_enabled'))  doc = doc .. "|ELEMENTS;elem;arcade";
+
+		doc = doc .. "|GLORY KILLS;gk;arcade";
+
+		if (CvBool('csh_comic_enabled')) doc = doc .. "|BEATDOWNS;comic;arcade";
+
+		return doc;
+	}
+
+	private ui String Page(String key)
+	{
+		if (key == "arcade")  return PageArcade();
+		if (key == "score")   return PageScore();
+		if (key == "chain")   return PageChain();
+		if (key == "style")   return PageStyle();
+		if (key == "elem")    return PageElements();
+		if (key == "gk")      return PageGlory();
+		if (key == "comic")   return PageComic();
+
+		return "";
+	}
+
+	// --------------------------------------------------------------- ARCADE
+	//
+	// The group's own page. A reader standing on a closed folder should learn
+	// what is in it, not look at a blank pane.
+
+	private ui String PageArcade()
+	{
+		return "HEAD;ARCADE"
+			.. "|TEXT;Kills are worth points, and how you take them is worth"
+			.. " more than how many. Every system below feeds one score."
+			.. "|TEXT;SCORING is where the points come from and THE CHAIN is"
+			.. " how they multiply. The rest are the ways to earn them."
+			.. "|NOTE;Switch any of them off in Options and its page goes"
+			.. " with it.";
+	}
+
+	// -------------------------------------------------------------- SCORING
+
+	private ui String PageScore()
+	{
+		return "HEAD;SCORING"
+			.. "|TEXT;Every hit is checked against a list of named shots. One"
+			.. " hit can earn several, and they add together."
+			.. "|TEXT;Headshot, airshot, point blank, long shot, overkill,"
+			.. " revenge, kick, knife, thrown, scoped, sighted."
+			.. "|TEXT;Critical, perfect and the four parry shots come from the"
+			.. " Parry and Cancel mod. This mod scores them. It does not"
+			.. " detect them, and without that mod they never fire."
+			.. "|RULE;"
+			.. "|HEAD;THERMAL, NIGHT VISION, ALT FIRE"
+			.. "|TEXT;These three multiply what a shot already earned instead"
+			.. " of paying points of their own. A headshot through the imager"
+			.. " is worth more than a headshot."
+			.. "|RULE;"
+			.. "|HEAD;FIRE MODE"
+			.. "|TEXT;Your fire mode is named under the callout. Switching"
+			.. " mode during a chain counts as a new damage source.";
+	}
+
+	// ------------------------------------------------------------ THE CHAIN
+
+	private ui String PageChain()
+	{
+		String doc = "HEAD;THE CHAIN"
+			.. "|TEXT;Kills and named shots build a multiplier. The window"
+			.. " starts at about a second and a half and lengthens as the"
+			.. " multiplier rises. Taking damage ends the chain."
+			.. "|TEXT;3 hits is x2, 8 is x3, 15 is x4, 25 is x6, 40 is x8."
+			.. " It continues past x8.";
+
+		if (!CvBool('csh_powers_enabled'))
+			return doc .. "|RULE;|HEAD;REWARDS|TEXT;Switched off. Options,"
+					   .. " Josh's Arcade Doom.";
+
+		return doc
+			.. "|RULE;"
+			.. "|HEAD;REWARDS"
+			.. "|TEXT;Crossing a tier banks a powerup. You spend it when you"
+			.. " want it."
+			.. "|KEYS;SPEND=csh_usepower"
+			.. "|TEXT;" .. Tiers()
+			.. "|NOTE;" .. Bank();
+	}
+
+	// The five tiers as the player has them SET, not as they ship. These are
+	// menu rows (csh_pwr_tier2..8 into cshPowerList) and changing them is the
+	// expected thing to do.
+	private ui String Tiers()
+	{
+		return String.Format("x2 %s. x3 %s. x4 %s. x6 %s. x8 %s.",
+			PowerName(CvInt('csh_pwr_tier2')),
+			PowerName(CvInt('csh_pwr_tier3')),
+			PowerName(CvInt('csh_pwr_tier4')),
+			PowerName(CvInt('csh_pwr_tier6')),
+			PowerName(CvInt('csh_pwr_tier8')));
+	}
+
+	// The same list menudef offers (cshPowerList), by index.
+	private ui String PowerName(int p)
+	{
+		if (p == 1)  return "overdrive";
+		if (p == 2)  return "adrenaline";
+		if (p == 3)  return "regeneration";
+		if (p == 4)  return "invulnerability";
+		if (p == 5)  return "time stop";
+		if (p == 6)  return "soul sphere";
+		if (p == 7)  return "megasphere";
+		if (p == 8)  return "berserk";
+		if (p == 9)  return "invisibility";
+		if (p == 10) return "a backpack";
+		if (p == 11) return "light amp";
+		if (p == 12) return "a rad suit";
+		if (p == 13) return "a medikit";
+		if (p == 14) return "green armor";
+		if (p == 15) return "blue armor";
+
+		return "nothing";
+	}
+
+	private ui String Bank()
+	{
+		String doc = String.Format("You can hold %d at once. The key spends"
+			.. " the best one.", CvInt('csh_powers_maxbank'));
+
+		return CvBool('csh_powers_autouse')
+			? doc .. " Auto-spend is on, so they fire themselves."
+			: doc;
+	}
+
+	// ---------------------------------------------------------------- STYLE
+
+	private ui String PageStyle()
+	{
+		return "HEAD;STYLE"
+			.. "|TEXT;The first time a chain uses a damage source, that scores"
+			.. " at the chain multiplier. A kick, the knife, a thrown axe and"
+			.. " each weapon are separate sources."
+			.. "|TEXT;" .. StyleValue()
+			.. "|NOTE;Kicks count once however you throw them, as do the knife"
+			.. " and thrown weapons."
+			.. "|RULE;"
+			.. "|HEAD;TAUNT, DASH, SLOW MOTION"
+			.. "|TEXT;" .. StyleMoves();
+	}
+
+	private ui String StyleValue()
+	{
+		return String.Format("Each new source is worth %d, up to %d in one"
+			.. " chain.", CvInt('csh_style_value'), CvInt('csh_style_max'));
+	}
+
+	private ui String StyleMoves()
+	{
+		if (!CvBool('csh_style_moves'))
+			return "Situational kills are switched off.";
+
+		return String.Format(
+			"A kill just after a taunt pays %d, out of a dash %d, and in slow"
+			.. " motion %d. Slow-motion kills pay without a callout, since one"
+			.. " slowdown can cover several.",
+			CvInt('csh_style_taunt'), CvInt('csh_style_dash'),
+			CvInt('csh_style_slowmo'));
+	}
+
+	// ------------------------------------------------------------- ELEMENTS
+
+	private ui String PageElements()
+	{
+		String doc = "HEAD;ELEMENTS"
+			.. "|TEXT;Fire, ice, shock, acid and blast build up on monsters"
+			.. " from damage other mods deal, and fade when you stop. It"
+			.. " requires a mod that deals those damage types.";
+
+		if (CvBool('csh_elem_combos'))
+			doc = doc .. "|TEXT;Two statuses on one monster combine into"
+					  .. " SHATTER, OVERLOAD, MELTDOWN, FIRESTORM, INFERNO or"
+					  .. " PRISM. Any other pairing scores as a pair, and pays"
+					  .. " more if the shot was a parry, the monster was"
+					  .. " winding up, or the monster is a boss.";
+
+		return doc
+			.. "|TEXT;" .. ElemStacks()
+			.. "|RULE;"
+			.. "|HEAD;THE ICON"
+			.. "|TEXT;" .. ElemPips();
+	}
+
+	private ui String ElemStacks()
+	{
+		return String.Format("It takes %d stacks to catch, holds at most %d,"
+			.. " and decays after %d tics without a top-up.",
+			CvInt('csh_elem_threshold'), CvInt('csh_elem_maxstacks'),
+			CvInt('csh_elem_decay'));
+	}
+
+	private ui String ElemPips()
+	{
+		if (!CvBool('csh_elem_pips'))
+			return "Icons are switched off, so the status is scored but not"
+				 .. " shown.";
+
+		String doc = "It shows which status at any range, the damage it has"
+				   .. " done once you are closer, and how much is left closer"
+				   .. " still.";
+
+		if (CvBool('csh_elem_pipinfo'))
+			doc = doc .. String.Format(" Nothing past %d units draws one.",
+									   CvInt('csh_elem_pipdist'));
+
+		return doc .. " An icon dims once the status stops being re-applied,"
+			 .. " which means it is close to running out.";
+	}
+
+	// ---------------------------------------------------------- GLORY KILLS
+
+	private ui String PageGlory()
+	{
+		return "HEAD;GLORY KILLS"
+			.. "|TEXT;Project Brutality and the GloryKills add-on perform the"
+			.. " executions. This mod scores them, on a separate chain that"
+			.. " climbs with each one. A deep chain changes the callout from"
+			.. " GLORY KILL to RIP AND TEAR."
+			.. "|TEXT;" .. GloryBank()
+			.. "|NOTE;Crucible and Blood Punch score too. With neither mod"
+			.. " loaded there is nothing to score and this does nothing.";
+	}
+
+	private ui String GloryBank()
+	{
+		String doc = String.Format("Every %d executions bank a reward.",
+								   CvInt('csh_gk_bankevery'));
+
+		return CvBool('csh_gk_holdchain')
+			? doc .. " An execution holds your shooting chain open, since the"
+				 .. " animation lasts longer than the chain window."
+			: doc;
+	}
+
+	// ------------------------------------------------------------ BEATDOWNS
+
+	private ui String PageComic()
+	{
+		return "HEAD;BEATDOWNS"
+			.. "|TEXT;A landed fist hangs a 1966 fight-card word in the world"
+			.. " behind the monster. Punches score."
+			.. "|TEXT;" .. ComicLife()
+			.. "|NOTE;The words and stings come from the ones the television"
+			.. " series used.";
+	}
+
+	private ui String ComicLife()
+	{
+		return String.Format("A card lasts %d tics, and one appears at most"
+			.. " every %d.",
+			CvInt('csh_comic_time'), CvInt('csh_comic_guard'));
+	}
+
+	// -------------------------------------------------------- the cvar reads
+	//
+	// No fallback value. These ship in this pk3's own cvarinfo.txt beside this
+	// file, so FindCVar cannot miss; the guards exist only so a null can never
+	// abort the VM. A fallback would be the declared default written twice.
+
+	private ui int CvInt(Name cv)
+	{
+		let c = CVar.FindCVar(cv);
+		return c ? c.GetInt() : 0;
+	}
+
+	private ui bool CvBool(Name cv)
+	{
+		let c = CVar.FindCVar(cv);
+		return c ? c.GetBool() : false;
+	}
+}

@@ -401,6 +401,18 @@ class csh_Brain : inventory
 		let sc = CSH_ScoreHandler.Get();
 		int pnum = source.PlayerNumber();
 
+		// ------------------------------------------------------------ loadout
+		// What the player had SET UP: the gun, its fire mode, what they are
+		// carrying, and whether they are looking through an imager. Resolved
+		// here because the style fingerprint below wants the fire mode and the
+		// callout at the bottom wants the label, and both read one snapshot.
+		//
+		// At most one resolution per player per tic however many pellets land -
+		// see CSH_LoadoutInfo.
+		let load = sc ? sc.Loadout(source) : null;
+
+		if(load) shotFlags |= load.flags;
+
 		CSH_HitInfo hit;
 		CSH_HitLocation.Resolve(monster, inflictor, source, flags, hit);
 		hit.dist = source.Distance3D(monster);
@@ -548,7 +560,8 @@ class csh_Brain : inventory
 		if(sc && pnum >= 0)
 		{
 			int si = sc.RegisterStyle(pnum, damageType, inflictor, source,
-									  monster, shotFlags);
+									  monster, shotFlags,
+									  load ? load.StyleKey() : "");
 
 			// Stashed so the kill can be credited to whatever actually did the
 			// damage. Same shape as the finisher stash above it: the death
@@ -949,6 +962,13 @@ class csh_Brain : inventory
 		if(topState == CSH_CRITICAL || topState == CSH_PERFECT)
 			shotMult = DeniedWeight(counterDenied);
 
+		// The conditions scale whatever the shot earned on its own merits.
+		// Read off the FULL set rather than freshFlags: an imager is up for
+		// every pellet of a burst, and freshFlags has already had the states
+		// this burst reported stripped out of it - so the second pellet's
+		// headshot would be paid at face value.
+		shotMult *= CSH_ShotStates.QualifyMult(shotFlags);
+
 		// Score first, so the callout can be tagged with what the shot earned.
 		int points = (sc && pnum >= 0)
 					 ? sc.AwardShot(pnum, monster, freshFlags, shotMult) : 0;
@@ -990,6 +1010,35 @@ class csh_Brain : inventory
 				label = counterRoute;
 			else
 				label = counterMove;
+		}
+
+		// The loadout names the moment when nothing louder has claimed the
+		// line. A cancel's own label outranks it: on a cancel, what the player
+		// wants to read is the attack that never happened, and the gun they
+		// were holding is the less interesting half.
+		if(csh_loadout_label && label.Length() == 0 && load)
+			label = load.Label();
+
+		// What the loadout layer actually contributed to this hit.
+		//
+		// The resolution half of this feature is provable without playing -
+		// the self-test reads it at map load. THIS half is not: the label, the
+		// condition bits and the multiplier only exist on a scoring hit, so
+		// without a readout here the only evidence they work at all is that
+		// the code compiles. That is exactly the case the mod's own rule says
+		// to add a readout for.
+		if(csh_debug_loadout && load)
+		{
+			Console.Printf("\cdcsh loadout\c- t%d %s: weapon='%s' mode='%s' "
+						   "wield='%s' held='%s' | t=%d n=%d a=%d | qual x%.2f "
+						   "of x%.2f | label='%s' pts %d",
+						   level.maptime, monster.GetClassName(),
+						   load.weapon, load.mode, load.wield, load.held,
+						   (shotFlags & CSH_THERMAL) != 0,
+						   (shotFlags & CSH_NIGHTVIS) != 0,
+						   (shotFlags & CSH_ALTFIRE) != 0,
+						   CSH_ShotStates.QualifyMult(shotFlags), shotMult,
+						   label, points);
 		}
 
 		// The TRUE multiplier, not arcade's share of it. PB's locational pass

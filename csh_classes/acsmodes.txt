@@ -1,0 +1,244 @@
+// ============================================================================
+//  CSH_AcsModes - the fire modes Project Brutality keeps in a weapon FIELD
+// ============================================================================
+//
+// The GEAR table reads modes PB leaves on the PLAYER. This reads the ones it
+// keeps on the WEAPON, which ZScript cannot touch: reading a field needs a
+// compile-time cast to the owning class, and naming a PB class would stop this
+// mod loading without PB.
+//
+// ACS can, because `GetUserVariable` resolves a field by NAME at runtime -
+// `FindSymbol(varname, true)` over the class and its parents, no `user_`
+// prefix, natives blocked only for writes (`p_acs.cpp:4858-4866`). So the
+// PB-specific field names live in `acs/csh_modes.acs` as plain strings and
+// nothing here links to that mod.
+//
+// ---------------------------------------------------------------------------
+// HOW THE CALL REACHES ACS
+//
+// `Level.ExecuteSpecial(84, weapon, ...)`. Special 84 is
+// `ACS_ExecuteWithResult` (`actionspecials.h:85`), and `ExecuteSpecial` is
+// `native play` on LevelLocals taking the activator EXPLICITLY (`doombase.zs`),
+// which is what `actor.zs`'s own comment recommends for calling an action
+// special outside an action context.
+//
+// `Actor.ACS_NamedExecuteWithResult` is NOT usable: measured, it does not
+// resolve from an EventHandler at all. It would also be the wrong object even
+// if it did - in a weapon action function `self` is the PAWN, and the field is
+// on the weapon.
+//
+// ---------------------------------------------------------------------------
+// WHY THE OWNER GATE IS LOAD-BEARING HERE, NOT JUST TIDY
+//
+// `GetUserVariable` returns 0 for a field that does not exist, and PB's
+// `SGL_Impact` and `CHAINGUN_MODE` are both 0 - so an answer of 0 cannot by
+// itself separate "field absent" from "mode zero".
+//
+// Four of the six scripts offset their answers to start at 1 and range-check,
+// so 0 does mean "no answer" from them. CSH_RD_CRYO and CSH_RD_SIDEARM pack
+// two booleans and CANNOT: absent fields read as 0 and 0, which is a valid
+// packing, so those two always answer something. For them the OWNER GATE is
+// the whole guard, which is why it is an exact class-name match and not a
+// fragment.
+//
+// This is the same gate shape `CSH_Gear.OwnerAt` uses, and for a measured
+// reason: PB's `CarbineFullAuto` is a `Player.StartItem`, so an ungated read
+// labelled the starting DMR FULL AUTO.
+class CSH_AcsModes
+{
+	const ACS_COUNT = 7;
+
+	// The owning weapon's EXACT lowercase class name, space-delimited where a
+	// row covers more than one. A string test, so it needs no linkage to PB.
+	//
+	// Exact, not a fragment, and the gate matters more here than in the GEAR
+	// table: a fragment let `pb_autoshotgun` match the pump shotgun's row, and
+	// because ACS resolves fields through PARENTS, a field PB ever hoists to
+	// PB_WeaponBase would then be read off the wrong weapon with full
+	// confidence. tools/audit_loadout.py asserts every name here exists.
+	clearscope static String OwnerAt(int i)
+	{
+		switch(i)
+		{
+			case 0: return "pb_rocketlauncher";
+			case 1: return "pb_supergl";
+			case 2: return "pb_shotgun";
+			case 3: return "pb_minigun";
+			case 4: return "pb_cryorifle";
+			case 5: return "pb_pistol";
+			case 6: return "pb_smg";
+		}
+		return "";
+	}
+
+	// The pistol and the SMG declare the same two field names, so they share
+	// one script and the table points both at it.
+	clearscope static Name ScriptAt(int i)
+	{
+		switch(i)
+		{
+			case 0: return 'CSH_RD_ROCKET';
+			case 1: return 'CSH_RD_SGL';
+			case 2: return 'CSH_RD_SHOTGUN';
+			case 3: return 'CSH_RD_MINIGUN';
+			case 4: return 'CSH_RD_CRYO';
+			case 5: case 6: return 'CSH_RD_SIDEARM';
+		}
+		return '';
+	}
+
+	// What a returned code means. Code 0 never reaches here - the caller treats
+	// it as "no answer" - so every switch starts at 1.
+	//
+	// The words are what a callout line can carry, which is why the rocket
+	// launcher's "Laser" becomes LASER GUIDED: on its own, LASER would read as
+	// the railgun's laser mode, which is a different thing in the same stack.
+	clearscope static String WordAt(int i, int code)
+	{
+		switch(i)
+		{
+			case 0:
+				switch(code)
+				{
+					case 1: return "STANDARD";
+					case 2: return "HOMING";
+					case 3: return "LASER GUIDED";
+				}
+				break;
+
+			case 1:
+				switch(code)
+				{
+					case 1: return "IMPACT";
+					case 2: return "STICKY";
+					case 3: return "ACID";
+					case 4: return "INCENDIARY";
+					case 5: return "CRYO";
+				}
+				break;
+
+			case 2:
+				switch(code)
+				{
+					case 1: return "BUCKSHOT";
+					case 2: return "SLUG";
+					case 3: return "DRAGON'S BREATH";
+				}
+				break;
+
+			case 3:
+				switch(code)
+				{
+					case 1: return "CHAINGUN";
+					case 2: return "GATLING";
+					case 3: return "TRIPLE BARREL";
+				}
+				break;
+
+			// Two booleans packed into one answer, so the words name both
+			// halves - see the script's own comment for the packing.
+			case 4:
+				switch(code)
+				{
+					case 1: return "MISSILE";
+					case 2: return "BEAM";
+					case 3: return "MISSILE . FLAK";
+					case 4: return "BEAM . FLAK";
+				}
+				break;
+
+			case 5: case 6:
+				switch(code)
+				{
+					case 1: return "";				// semi, no can: the default
+					case 2: return "BURST";
+					case 3: return "SUPPRESSED";
+					case 4: return "BURST . SUPPRESSED";
+				}
+				break;
+		}
+
+		return "";
+	}
+
+	// IS THE LIBRARY EVEN LOADED?
+	//
+	// Checked because the failure is LOUD and unthrottled: with the lump
+	// absent, FindScript misses and P_StartScript falls through to
+	// `Printf("P_StartScript: Unknown %s")` (p_acs.cpp:10569-10573) on every
+	// call - which here is every scoring hit with one of seven weapons in
+	// hand. The lump went missing exactly once already, when it sat at the
+	// archive root instead of in acs/.
+	//
+	// ns_acslibrary is the namespace LOADACS searches (p_acs.cpp:1932), so
+	// this asks the same question the autoloader asked.
+	clearscope static bool Loaded()
+	{
+		return Wads.CheckNumForName("CSHMODES", Wads.ns_acslibrary) >= 0;
+	}
+
+	// Ask the weapon in hand what mode it is in, or "" if nothing here can.
+	//
+	// One ExecuteSpecial per call. The script runs SYNCHRONOUSLY and returns
+	// its SetResultValue - `ACS_WANTRESULT` makes P_StartScript return
+	// `runningScript->RunScript()` (p_acs.cpp:10561) - and on completion it
+	// unlinks itself (`:10364-10372`), so there is no thinker left behind and
+	// nothing enters a savegame. It is still only reached from the per-tic
+	// loadout snapshot, never per pellet.
+	play static String Resolve(Actor source, String wcls)
+	{
+		if(!source || !source.player) return "";
+		if(!Loaded()) return "";
+
+		let w = source.player.ReadyWeapon;
+		if(!w) return "";
+
+		for(int i = 0; i < ACS_COUNT; i++)
+		{
+			String own = OwnerAt(i);
+			if(!CSH_Gear.Owns(own, wcls)) continue;
+
+			int code = Level.ExecuteSpecial(84, w, null, false,
+											-int(ScriptAt(i)));
+
+			// 0 is "the field was not there", which on a gated read means the
+			// library is absent or PB renamed the field. Either way there is
+			// nothing to say, and saying nothing is the honest answer.
+			if(code <= 0) return "";
+
+			return WordAt(i, code);
+		}
+
+		return "";
+	}
+
+	// IS THE PLAYER DUAL WIELDING?
+	//
+	// `akimboMode` is on PB_WeaponBase, so every PB weapon answers and no
+	// owner gate is needed - a non-PB weapon misses and returns 0, which is
+	// the same answer as "not dual wielding". Absent and false mean the same
+	// thing here, which is the one case the gate is not protecting anything
+	// from.
+	play static bool Akimbo(Actor source)
+	{
+		if(!source || !source.player || !Loaded()) return false;
+
+		let w = source.player.ReadyWeapon;
+		if(!w) return false;
+
+		return Level.ExecuteSpecial(84, w, null, false,
+									-int('CSH_RD_AKIMBO')) != 0;
+	}
+
+	// Does a weapon have an ACS reader at all, whatever it currently answers?
+	// Feeds `modeknown` alongside the GEAR table's own gate.
+	clearscope static bool Covers(String wcls)
+	{
+		for(int i = 0; i < ACS_COUNT; i++)
+		{
+			if(CSH_Gear.Owns(OwnerAt(i), wcls)) return true;
+		}
+
+		return false;
+	}
+}

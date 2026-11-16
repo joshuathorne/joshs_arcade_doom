@@ -11,11 +11,13 @@
 # question a config file cannot: is the number I edited actually in
 # effect, or is something overriding it?
 #
-# cvars|285
+# cvars|304
 csh_ads_zoom|float|const|1.10
 csh_airshot_enabled|bool|player|true
 csh_airshot_factor|float|const|1.5
 csh_airshot_minheight|float|const|16.0
+csh_altfire_enabled|bool|player|true
+csh_altfire_mult|float|const|1.25
 csh_armory|string|runtime|
 csh_backstab_effect|int|const|5
 csh_backstab_enabled|bool|player|false
@@ -80,6 +82,7 @@ csh_debug_comic|bool|player|false
 csh_debug_elements|bool|player|false
 csh_debug_finishers|bool|player|false
 csh_debug_hitzones|bool|player|false
+csh_debug_loadout|bool|player|false
 csh_debug_passes|bool|player|false
 csh_debug_psprites|bool|player|false
 csh_debug_slowmo|bool|player|false
@@ -134,8 +137,18 @@ csh_last_sources|string|runtime|
 csh_last_summary|string|runtime|
 csh_last_tally|string|runtime|
 csh_last_zones|string|runtime|
+csh_loadout_enabled|bool|player|true
+csh_loadout_label|bool|player|true
+csh_loadout_verbose|bool|player|false
 csh_longshot_factor|float|const|1.35
 csh_longshot_range|float|const|768.0
+csh_map_3d|bool|runtime|false
+csh_map_debug|bool|const|false
+csh_map_layers|int|runtime|63
+csh_map_layers_play|int|runtime|15
+csh_map_overlay|bool|player|true
+csh_map_overlay_view|int|player|1
+csh_map_tally|string|runtime|
 csh_map_title|string|runtime|
 csh_mapcard|int|player|1
 csh_mapcard_scale|float|player|1.0
@@ -157,6 +170,8 @@ csh_parry_maxcount|int|const|16
 csh_parry_perfectbonus|float|const|1.5
 csh_parry_score|int|const|350
 csh_pda_chrome|bool|player|true
+csh_pda_mainmenu|bool|player|false
+csh_pda_skin|int|player|0
 csh_pointblank_factor|float|const|1.25
 csh_pointblank_range|float|const|96.0
 csh_powers_autouse|bool|player|false
@@ -272,6 +287,7 @@ csh_threat_rate|int|const|3
 csh_threat_rows|int|const|3
 csh_threat_scale|float|player|1.0
 csh_threat_y|int|player|0
+csh_unlock_all|bool|player|false
 csh_val_ads|int|const|30
 csh_val_airshot|int|const|90
 csh_val_backstab|int|const|200
@@ -292,6 +308,9 @@ csh_val_revenge|int|const|80
 csh_val_scoped|int|const|50
 csh_val_soulpunt|int|const|180
 csh_val_thrown|int|const|140
+csh_vision_enabled|bool|player|true
+csh_vision_mult|float|const|1.15
+csh_weapons|string|runtime|
 csh_zone_deathstates|bool|const|true
 csh_zone_enabled|bool|player|true
 csh_zone_headbonus|float|const|1.5

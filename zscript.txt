@@ -7,6 +7,24 @@ version "4.12"
 
 #include "csh_classes/profiles.txt"
 #include "csh_classes/hitlocation.txt"
+
+// What the player had SET UP when the shot landed: the gun, its fire mode,
+// what they are carrying, and which imager they were looking through. After
+// hitlocation.txt, whose condition bits it sets.
+#include "csh_classes/loadout.txt"
+
+// The fire modes PB keeps in a field on the weapon, read through an ACS
+// library because ZScript cannot reach a field without naming the class.
+#include "csh_classes/acsmodes.txt"
+
+// What this mod publishes to anything that asks: the gun, its ammo, its fire
+// mode and the imagers. After loadout.txt, whose snapshot it reads, and it
+// needs no registration - declaring a Service IS the registration.
+#include "csh_classes/service.txt"
+// This mod's own pages in its own SKILLS destination, over the SAME Service
+// channel a stranger would use - there is no host path to keep in step.
+// After service.txt, whose reasoning about Service registration it shares.
+#include "csh_classes/skillsguide.txt"
 #include "csh_classes/powerups.txt"
 #include "csh_classes/elements.txt"
 #include "csh_classes/champions.txt"
@@ -39,6 +57,12 @@ version "4.12"
 #include "csh_classes/report.txt"
 #include "csh_classes/score.txt"
 
+// What a monster is CALLED, and the full roster of what exists in the loaded
+// stack. Pulled out of score.txt so the bestiary's shelf and the kill tally
+// name a species the same way.
+#include "csh_classes/species.txt"
+
+
 // Chooses which moments are worth a replay, and tells Second Take so.
 // Loads unchanged with that mod absent.
 #include "csh_classes/replay.txt"
@@ -59,6 +83,21 @@ version "4.12"
 #include "csh_classes/progress.txt"
 #include "csh_classes/armory.txt"
 
+// Every weapon the player class can hold, by slot, with the art to draw it
+// by. The data behind ARMORY; see its header for what PB actually ships.
+#include "csh_classes/weapons.txt"
+
+// The play side of ARMORY: which weapons have been held, and what each has
+// killed. Banks into csh_weapons; the tab reads the table, never this.
+#include "csh_classes/weaponlog.txt"
+
+// Everything the player carries that is NOT a weapon - the grenades, the
+// ammo pools, the per-weapon magazines and the items. The data behind
+// EQUIPMENT. Reads the GENERATED csh_equipment.txt for PB's equipment cards,
+// which is a list of names rather than PB code, so PB stays optional - see
+// tools/make_equipment.py.
+#include "csh_classes/kit.txt"
+
 #include "csh_classes/mouse.txt"
 
 // The PDA destinations. Each one is a PDA_Tab subclass and is found by being
@@ -68,11 +107,23 @@ version "4.12"
 #include "csh_classes/tabs/panel.txt"
 #include "csh_classes/tabs/results.txt"
 #include "csh_classes/tabs/progress.txt"
+#include "csh_classes/tabs/armory.txt"
+#include "csh_classes/tabs/equipment.txt"
+#include "csh_classes/tabs/map.txt"
+
+// The same map, drawn over the engine's automap. After the destination,
+// whose body it calls.
+#include "csh_classes/mapoverlay.txt"
 #include "csh_classes/tabs/bestiary.txt"
 #include "csh_classes/tabs/skills.txt"
+#include "csh_classes/tabs/newgame.txt"
 #include "csh_classes/tabs/placeholders.txt"
 
 #include "csh_classes/resultspage.txt"
+// The main-menu gate: the PDA takes over the menu when the player asks it to,
+// and the stock menu stays intact underneath either way.
+#include "csh_classes/mainmenu.txt"
+
 #include "csh_classes/statscreen.txt"
 
 #include "csh_classes/compat/projectmsx.txt"

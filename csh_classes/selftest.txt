@@ -197,9 +197,84 @@ class CSH_Diagnostics
 			Present("ts_EventHandler") ? "y" : "n",
 			Present("DamNum") ? "y" : "n", dmgcol);
 
+		// ------------------------------------------------------------ loadout
+		// Everything about the loadout layer that can be wrong while the mod
+		// loads perfectly: the GEAR table resolving to nothing because no
+		// parent mod defines its tokens, the thermal Service absent so the
+		// THERMAL state can never fire, and the weapon-name rule returning
+		// nothing for the gun actually in hand.
+		//
+		// The gun's word is the one that needs a LIVE pawn: it comes off
+		// ReadyWeapon's Tag, and the rule behind it was derived from PB's tag
+		// list offline. This is where it gets checked against the weapon the
+		// player is really holding.
+		ServiceIterator sit = ServiceIterator.Find("THV_Service");
+		Service thvs = sit ? sit.Next() : null;
+
+		int amps = 0;
+		for(int i = 0; i < AllClasses.Size(); i++)
+			if(AllClasses[i] is "PowerLightAmp") amps++;
+
+		let pm = players[consoleplayer].mo;
+		let snap = sc.Loadout(pm);
+
+		String out6 = String.Format(
+			"loadout gear=%d/%d thermal=%s nv=%d amps | weapon='%s' mode='%s'"
+			" known=%d wield='%s' held='%s' | bits t=%d n=%d a=%d"
+			" | mult vis=%.2f alt=%.2f",
+			sc.GearResolved(), CSH_Gear.GEAR_COUNT,
+			thvs ? "y" : "n", amps,
+			snap ? snap.weapon : "", snap ? snap.mode : "",
+			CSH_Loadout.ModeReadable(pm),
+			snap ? snap.wield : "",
+			snap ? snap.held : "",
+			snap && (snap.flags & CSH_THERMAL) != 0,
+			snap && (snap.flags & CSH_NIGHTVIS) != 0,
+			snap && (snap.flags & CSH_ALTFIRE) != 0,
+			csh_vision_mult, csh_altfire_mult);
+
+		// ------------------------------------------------- the published surface
+		// Asked THROUGH THE SERVICE, by string, exactly the way another mod
+		// would ask - never off the snapshot directly. That is the whole point
+		// of the line: the internals being right proves nothing about whether
+		// the broadcast works, and a Service that fails to register answers
+		// every request with its default and looks identical to one that is
+		// simply reporting empty.
+		//
+		// So `svc=n` here means nothing outside this mod can read any of it,
+		// which is invisible in play and loud in this readout.
+		ServiceIterator csit = ServiceIterator.Find("CSH_Service");
+		Service csvc = csit ? csit.Next() : null;
+
+		String out7;
+
+		if(csvc)
+		{
+			int pn = consoleplayer;
+
+			out7 = String.Format(
+				"service svc=y weapon='%s' mode='%s' known=%d | "
+				"slot1 '%s' %d/%d | slot2 '%s' %d/%d | t=%d n=%d a=%d",
+				csvc.GetString("weapon", "", pn),
+				csvc.GetString("mode", "", pn),
+				csvc.GetInt("modeknown", "", pn),
+				csvc.GetString("ammo1", "", pn),
+				csvc.GetInt("amt1", "", pn), csvc.GetInt("max1", "", pn),
+				csvc.GetString("ammo2", "", pn),
+				csvc.GetInt("amt2", "", pn), csvc.GetInt("max2", "", pn),
+				csvc.GetInt("thermal", "", pn),
+				csvc.GetInt("nightvis", "", pn),
+				csvc.GetInt("altfire", "", pn));
+		}
+		else
+		{
+			out7 = "service svc=n - CSH_Service did not register, so nothing "
+				   "outside this mod can read the loadout";
+		}
+
 		String all = keyLine .. " // " .. out1 .. " // " .. out2 .. " // "
 					 .. out3 .. " // " .. out4 .. " // " .. out5
-					 .. " // " .. outPB;
+					 .. " // " .. outPB .. " // " .. out6 .. " // " .. out7;
 
 		// Set, not flushed: the engine writes the config on a normal exit, the
 		// same way War Trophies persists everything it stores.
@@ -214,6 +289,8 @@ class CSH_Diagnostics
 		Console.Printf("  %s", out4);
 		Console.Printf("  %s", out5);
 		Console.Printf("  %s", outPB);
+		Console.Printf("  %s", out6);
+		Console.Printf("  %s", out7);
 		Console.Printf("  written to csh_selftest_result");
 	}
 

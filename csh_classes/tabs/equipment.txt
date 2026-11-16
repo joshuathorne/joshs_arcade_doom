@@ -1,0 +1,666 @@
+// ============================================================================
+//  CSH_TabEquipment - EQUIPMENT: the kit, the ammo, the items
+// ============================================================================
+//
+// ARMORY's sibling, and deliberately the same screen: a 70/30 shelf and panel,
+// a selection that moves the panel with no "open" step, the wheel scrolling
+// the shelf, a click committing the cell under the pointer. If it reads like
+// the armoury that is the point - it is the same device showing a different
+// drawer, and a second layout would read as a second program.
+//
+// ---------------------------------------------------------------------------
+// WHERE IT HAS TO DIVERGE, AND WHY
+//
+// An armoury cell is a picture and nothing else. An equipment cell is a
+// picture AND a gauge, because the question this screen is opened with is
+// "what am I low on" and no sprite answers that.
+//
+// Every entry resolves a picture, by three different routes - see CSH_Kit:
+// PB's wheel icons for the equipment, the pool's own floor pickup for the
+// ammo, and the owning WEAPON's pickup for a magazine, which has no object of
+// its own. The gauge is on all of them.
+//
+// ---------------------------------------------------------------------------
+// CATEGORIES ARE CHIPS, NOT A SECOND VIEW
+//
+// Four categories - see CSH_Kit - and they are a FILTER on one shelf rather
+// than four screens. The chip row is THIS MAP's idiom, digits and all: the
+// number on a chip is the key that selects it, so there is no binding to
+// remember that the screen does not state. ARMORY's single chip is the
+// degenerate case of the same control.
+class CSH_TabEquipment : CSH_Tab
+{
+	override String Label() { return "EQUIPMENT"; }
+	override String Icon() { return "Graphics/cshicon/csh_tab_equipment.png"; }
+
+	// Between ARMORY (40) and the rest, because that is the order a player
+	// thinks about a loadout in: what I shoot, then what I shoot it with.
+	override int Order() { return 45; }
+	override int Contexts() { return PDA_Page.CTX_ALL; }
+
+	// The panel is the left half here, so the shared renderer draws no card
+	// under the grid - same as BESTIARY.
+	override bool RosterCard() { return false; }
+
+	// The 70/30 split is ARMORY's, READ FROM ARMORY. The two screens have to
+	// line up when you tab between them, and the same number written in two
+	// files is the kind that drifts the day one of them is tuned.
+	const GRID_COLS  = 2;
+
+	const HEAD_S     = 0.44;	// the heading, shared with the chip row
+	const CARD_TITLE = 44.0;
+	const CARD_BAND  = 150.0;
+
+	// The gauge, design units. Tall enough to read at a glance across a
+	// shelf, which is the whole reason it is the cell's picture.
+	const GAUGE_H    = 18.0;
+
+	private CSH_Kit kit;
+
+	// Which entry the panel describes - an index into CSH_Kit. Follows the
+	// shelf's cursor; there is no "open" step.
+	private int shown;
+
+	// The chip row, in real pixels, resolved by DrawChips.
+	private Array<double> chipX, chipW;
+	private double chipY, chipH;
+	private int chipHover;
+
+	// Which category is on the shelf, or -1 for all of them.
+	private int cat;
+
+	// Cell N is rows[N], rebuilt each frame - the contract ARMORY's and
+	// BESTIARY's shelves both keep.
+	private Array<int> rows;
+
+	override void OnAttach()
+	{
+		Super.OnAttach();
+
+		kit = CSH_Kit.Create();
+
+		grid = PDA_Grid.Create(PDA_Grid.CELL_W, PDA_Grid.CELL_H,
+							   PDA_Grid.BAR_W, GRID_COLS);
+
+		cat = -1;
+		shown = -1;
+		chipHover = -1;
+	}
+
+	// Arriving re-reads the kit. Unlike the armoury's roster these are LIVE
+	// NUMBERS - an amount changes every time the player fires - so CSH_Kit
+	// rebuilds rather than caching, and this is the cheap moment to do it.
+	override void OnEnter()
+	{
+		Super.OnEnter();
+
+		if(kit) kit.Sync();
+	}
+
+	// ---------------------------------------------------------------- input
+
+	override void HitTest(double mx, double my)
+	{
+		chipHover = ChipAt(mx, my);
+
+		Super.HitTest(mx, my);
+	}
+
+	// NO Nav() AND NO Wheel() OVERRIDE, for the reasons ARMORY's header
+	// records at length: both axes belong to the shelf because it is a
+	// two-column grid, and a wheel over a scrollable grid scrolls it. The
+	// categories are the chips and the digits; they take no travel.
+
+	override void Activate()
+	{
+		if(chipHover >= 0) { GoCat(chipHover - 1); return; }
+
+		Super.Activate();
+	}
+
+	// The digits pick a category, 0 being "all" - bound to the chips AS
+	// DRAWN, so the number on a chip is always the key that selects it.
+	override bool TypedChar(int ch)
+	{
+		if(ch == 48) { GoCat(-1); return true; }
+
+		if(ch > 48 && ch <= 48 + CSH_Kit.CAT_COUNT)
+		{
+			GoCat(ch - 49);
+			return true;
+		}
+
+		return false;
+	}
+
+	override bool Back()
+	{
+		// A filter unwinds before the destination does, the same way a
+		// changed view does on ARMORY.
+		if(cat != -1) { GoCat(-1); return true; }
+
+		return false;
+	}
+
+	private void GoCat(int want)
+	{
+		if(want < -1 || want >= CSH_Kit.CAT_COUNT) return;
+		if(want == cat) return;
+
+		cat = want;
+
+		// The cursor is an index into a list that just changed length, so it
+		// cannot survive the change - and leaving it where it was points the
+		// panel at whatever happens to be there now.
+		if(grid) grid.Reset();
+
+		shown = -1;
+
+		CSH_Tab.Tick_();
+	}
+
+	// ----------------------------------------------------------------- draw
+
+	override void Draw(Font f, double left, double right, double top, double u)
+	{
+		if(!page) return;
+
+		if(kit) kit.Sync();
+
+		double H = Screen.GetHeight();
+		double cx = page.cx;
+		double y = top;
+
+		// ----------------------------------------------------------- heading
+		double p = page.Reveal(PDA_Page.ROW_STEP);
+
+		page.PText(f, "EQUIPMENT", cx, y, Font.CR_GRAY, HEAD_S * u, true,
+				   page.LabelAlpha(p));
+		y += f.GetHeight() * HEAD_S * u + 10 * u;
+
+		p = page.Reveal(PDA_Page.ROW_STEP * 3);
+
+		page.PText(f, page.Count(Held(), p), cx, y, Font.CR_GOLD, 1.15 * u,
+				   true, page.LabelAlpha(p));
+		y += f.GetHeight() * 1.15 * u + 6 * u;
+
+		p = page.Reveal(PDA_Page.ROW_STEP);
+
+		page.PText(f, SubLine(), cx, y, Font.CR_WHITE, 0.40 * u, true,
+				   page.LabelAlpha(p));
+		y += f.GetHeight() * 0.40 * u + 12 * u;
+
+		// ------------------------------------------------------- the filters
+		DrawChips(f, left, right, y, u,
+				  page.LabelAlpha(page.Reveal(PDA_Page.ROW_STEP)));
+		y += chipH + 14 * u;
+
+		Screen.Dim(Sk().divider, 0.5,
+				   int(left), int(y), int(right - left), max(1, int(2 * u)));
+		y += 20 * u;
+
+		// AN EMPTY KIT IS THE TITLE SCREEN, the same state ARMORY names: the
+		// roster comes from the pawn's inventory and its weapon slots, so
+		// with no pawn there is nothing to read. NOT the same as "nothing
+		// discovered" - a locked shelf still draws, see DrawCell.
+		if(!kit || kit.Size() == 0)
+		{
+			DrawEmpty(f, left, right, y + 20 * u, u,
+					  "NO KIT - START A GAME TO SEE YOUR EQUIPMENT");
+
+			page.PText(f, KeyHint(), left, H - 54 * u, Font.CR_DARKGRAY,
+					   0.26 * u, false, 1.0);
+			return;
+		}
+
+		DrawBody(f, left, right, y, u, H - CARD_BAND * u);
+
+		page.PText(f, KeyHint(), left, H - 54 * u, Font.CR_DARKGRAY,
+				   0.26 * u, false, 1.0);
+	}
+
+	private int Held() const
+	{
+		if(!kit) return 0;
+
+		if(cat >= 0) return kit.HeldInCat(cat);
+
+		int n = 0;
+
+		for(int c = 0; c < CSH_Kit.CAT_COUNT; c++) n += kit.HeldInCat(c);
+
+		return n;
+	}
+
+	private String SubLine() const
+	{
+		if(!kit) return "";
+
+		int total = (cat >= 0) ? kit.CountInCat(cat) : kit.Size();
+
+		// CARRIED of KNOWN, because the headline counts what is in hand and a
+		// bare figure would imply the rest does not exist.
+		return String.Format("CARRIED, OF %d IN %s", total,
+							 cat >= 0 ? CSH_Kit.CatLabel(cat) : "THE KIT");
+	}
+
+	private String KeyHint() const
+	{
+		return "ARROWS WHEEL OR CLICK  PICK AN ENTRY"
+			   .. "     1-4  FILTER     0  ALL";
+	}
+
+	// ========================================================================
+	//  THE CHIP ROW
+	// ========================================================================
+	//
+	// One chip per category plus ALL, each showing how many of it the player
+	// is carrying - which turns the filter into a readout as well as a
+	// control, so "am I out of grenades" is answered before you click
+	// anything.
+	private void DrawChips(Font f, double left, double right, double y,
+						   double u, double a)
+	{
+		chipX.Clear();
+		chipW.Clear();
+
+		double scl = 0.26 * u;
+		double gap = 10 * u;
+		double tail = 20 * u;
+		double pad = 8 * u;
+
+		chipY = y;
+		chipH = max(f.GetHeight() * scl, 20 * u);
+
+		// Measure first, then shrink to fit - the discipline PDA_Strip and
+		// THIS MAP's own chip row both keep, because a row that runs off the
+		// content column is worse than a smaller one.
+		// EACH CHIP CARRIES ITS OWN COUNT, which turns the filter into a
+		// readout: "am I out of grenades" is answered before you click
+		// anything, and a category that is legitimately empty - ITEMS is, on
+		// a fresh pawn, see CSH_Kit.BuildItems - reads as empty rather than
+		// as a control that does nothing.
+		Array<String> labs;
+
+		labs.Push(String.Format("0 ALL %d", Held()));
+
+		for(int c = 0; c < CSH_Kit.CAT_COUNT; c++)
+			labs.Push(String.Format("%d ", c + 1) .. CSH_Kit.CatLabel(c)
+					  .. String.Format(" %d", kit ? kit.HeldInCat(c) : 0));
+
+		double natural = 0;
+
+		for(int i = 0; i < labs.Size(); i++)
+			natural += f.StringWidth(labs[i]) * scl + pad * 2 + tail;
+
+		if(natural > right - left && natural > 0)
+		{
+			double k = max(0.55, (right - left) / natural);
+
+			scl *= k;
+			gap *= k;
+			tail *= k;
+			pad *= k;
+
+			chipH = max(f.GetHeight() * scl, 20 * u * k);
+		}
+
+		double x = left;
+
+		for(int i = 0; i < labs.Size(); i++)
+		{
+			// Chip 0 is ALL, so chip i selects category i-1 - the same
+			// mapping Activate and TypedChar use.
+			int which = i - 1;
+			bool on = (cat == which);
+
+			double w = f.StringWidth(labs[i]) * scl + pad * 2;
+
+			chipX.Push(x);
+			chipW.Push(w);
+
+			if(i == chipHover)
+				Screen.Dim(Sk().hover, 0.35 * a, int(x), int(y - 3 * u),
+						   max(1, int(w)), max(1, int(chipH + 6 * u)));
+
+			// The selected chip is a filled panel and the rest are bare -
+			// the same "you are here" the rail uses, so one glance says which
+			// filter is on.
+			if(on)
+				Screen.Dim(Sk().select, 0.9 * a, int(x), int(y - 3 * u),
+						   max(1, int(w)), max(1, int(chipH + 6 * u)));
+
+			Screen.Dim(on ? Sk().accent : Sk().rule, (on ? 0.95 : 0.3) * a,
+					   int(x), int(y + chipH + 2 * u), max(1, int(w)),
+					   max(1, int(1.6 * u)));
+
+			page.PText(f, labs[i], x + pad, y,
+					   on ? Font.CR_WHITE : Font.CR_GRAY, scl, false,
+					   (on ? 1.0 : 0.6) * a);
+
+			x += w + tail;
+		}
+	}
+
+	private int ChipAt(double mx, double my) const
+	{
+		if(chipH <= 0) return -1;
+		if(my < chipY - 3 || my > chipY + chipH + 3) return -1;
+
+		for(int i = 0; i < chipX.Size(); i++)
+			if(mx >= chipX[i] && mx <= chipX[i] + chipW[i]) return i;
+
+		return -1;
+	}
+
+	// ========================================================================
+	//  THE SHELF AND THE PANEL
+	// ========================================================================
+	private void DrawBody(Font f, double left, double right, double y,
+						  double u, double floorY)
+	{
+		rows.Clear();
+
+		for(int i = 0; i < kit.Size(); i++)
+			if(cat < 0 || kit.CatAt(i) == cat) rows.Push(i);
+
+		let box = PDA_Rect.Make(left, y, right - left, max(0.0, floorY - y));
+
+		PDA_Rect panel, shelf;
+		[shelf, panel] = box.SplitRight(box.w * CSH_TabArmory.SHELF_FRAC);
+
+		if(rows.Size() == 0)
+		{
+			DrawEmpty(f, panel.x, panel.Right(), panel.y + 20 * u, u,
+					  "NOTHING IN THIS CATEGORY");
+			return;
+		}
+
+		DrawShelf(f, shelf.Inset(6 * u), u);
+
+		Follow();
+
+		DrawPanel(f, panel, u);
+	}
+
+	private void DrawShelf(Font f, PDA_Rect box, double u)
+	{
+		grid.Layout(box.x, box.Right(), box.y, box.Bottom(), u, rows.Size());
+
+		if(grid.cursor >= rows.Size()) grid.Reset();
+
+		int first = grid.FirstVisible();
+		int last = grid.LastVisible();
+
+		// CellLeft/CellTop take the ABSOLUTE index and subtract FirstVisible
+		// themselves - handing them a visible counter puts every cell
+		// off-screen the moment the shelf scrolls. ARMORY's shelf records the
+		// same trap.
+		for(int cell = first; cell < last && cell < rows.Size(); cell++)
+			DrawCell(f, grid.CellLeft(cell), grid.CellTop(cell), u,
+					 rows[cell], cell == grid.cursor, cell == grid.hover);
+
+		if(grid.Scrollable())
+			page.PText(f, String.Format("%d / %d", grid.cursor + 1,
+										rows.Size()),
+					   box.MidX(), box.Bottom() + 4 * u, Font.CR_DARKGRAY,
+					   0.22 * u, true, 1.0);
+	}
+
+	// One shelf cell: the icon if there is one, the name, and the GAUGE.
+	//
+	// An entry the player has none of still draws - the gauge reads empty and
+	// the name goes quiet, which is the same "locked but present" the two
+	// other shelves use. A shelf that hid what you are out of would hide
+	// exactly the thing you came to check.
+	private void DrawCell(Font f, double cx, double cy, double u, int i,
+						  bool sel, bool hot)
+	{
+		double p = page.Reveal(CSH_Tab.CELL_STEP);
+		double a = page.LabelAlpha(p);
+
+		double cw = PDA_Grid.CELL_W * u;
+		double chh = PDA_Grid.CELL_H * u;
+
+		bool have = kit.HeldAt(i);
+
+		if(sel || hot)
+			Screen.Dim(sel ? Sk().select : Sk().hover, (sel ? 0.9 : 0.5) * a,
+					   int(cx), int(cy), max(1, int(cw - 4 * u)),
+					   max(1, int(chh - 4 * u)));
+
+		if(sel)
+			Screen.Dim(Sk().accent, a, int(cx), int(cy),
+					   max(1, int(3 * u)), max(1, int(chh - 4 * u)));
+
+		double midX = cx + (cw - 4 * u) * 0.5;
+		double artH = chh * 0.42;
+
+		// The icon, when the category has one. PB's wheel art for the kit;
+		// nothing for ammo, which is the measured case - see the header.
+		String icon = kit.IconAt(i);
+
+		if(icon.Length() > 0)
+		{
+			TextureID tex = TexMan.CheckForTexture(icon, TexMan.Type_Any);
+
+			if(tex.IsValid())
+			{
+				vector2 sz = TexMan.GetScaledSize(tex);
+
+				if(sz.x > 0 && sz.y > 0)
+				{
+					double s = min((cw - 24 * u) / sz.x, artH / sz.y);
+
+					// Dimmed to a silhouette when the player has none, the
+					// same treatment CSH_Tab.DrawCellArt gives a locked cell
+					// so the three shelves read as one device.
+					if(have)
+						Screen.DrawTexture(tex, false, midX,
+										   cy + 10 * u + artH * 0.5,
+										   DTA_DestWidth, max(1, int(sz.x * s)),
+										   DTA_DestHeight, max(1, int(sz.y * s)),
+										   DTA_CenterOffset, 1,
+										   DTA_KeepRatio, true,
+										   DTA_Alpha, a);
+					else
+						Screen.DrawTexture(tex, false, midX,
+										   cy + 10 * u + artH * 0.5,
+										   DTA_DestWidth, max(1, int(sz.x * s)),
+										   DTA_DestHeight, max(1, int(sz.y * s)),
+										   DTA_CenterOffset, 1,
+										   DTA_KeepRatio, true,
+										   DTA_LegacyRenderStyle, STYLE_Stencil,
+										   DTA_FillColor, Sk().absent,
+										   DTA_Alpha, a * 0.75);
+				}
+			}
+		}
+
+		// The name, fitted. On every cell, like the shared renderer's - two
+		// entries can read the same at a glance and the label is identity.
+		String lab = kit.NameAt(i);
+
+		double ls = 0.20 * u;
+		double fit = cw - 12 * u;
+		double lw = f.StringWidth(lab) * ls;
+
+		if(lw > fit && lw > 0) ls *= fit / lw;
+
+		page.PText(f, lab, midX, cy + chh * 0.56,
+				   have ? Font.CR_WHITE : Font.CR_GRAY, ls, true,
+				   have ? a : a * 0.7);
+
+		// THE GAUGE, which is this shelf's picture.
+		Gauge(cx + 8 * u, cy + chh - 34 * u, cw - 20 * u, GAUGE_H * u * 0.7,
+			  u, kit.FillAt(i), a);
+
+		String fig = String.Format("%d", kit.AmountAt(i));
+
+		if(kit.MaxAt(i) > 0)
+			fig = fig .. " / " .. String.Format("%d", kit.MaxAt(i));
+
+		page.PText(f, fig, midX, cy + chh - 22 * u,
+				   have ? Font.CR_GOLD : Font.CR_DARKGRAY, 0.20 * u, true, a);
+	}
+
+	// A fill bar. One body, so a cell and the panel cannot disagree about
+	// what full looks like.
+	//
+	// The colour is the READING, not decoration: a pool under a quarter is
+	// the single fact this screen exists to deliver, so it goes red there
+	// without the player having to compare two numbers.
+	private void Gauge(double x, double y, double w, double h, double u,
+					   double frac, double a)
+	{
+		if(w <= 0 || h <= 0) return;
+
+		Screen.Dim(Sk().inkDim, 0.55 * a, int(x), int(y),
+				   max(1, int(w)), max(1, int(h)));
+
+		if(frac <= 0.0) return;
+
+		Color c = Sk().accent;
+
+		if(frac <= 0.25)     c = Color(214, 92, 72);
+		else if(frac <= 0.5) c = Color(226, 178, 86);
+
+		Screen.Dim(c, 0.95 * a, int(x), int(y),
+				   max(1, int(w * frac)), max(1, int(h)));
+	}
+
+	// Point the panel at whatever the shelf's cursor is on. Called every
+	// frame rather than on a change event - the cursor moves from nav, from
+	// the pointer and from a scroll, and noticing each of those separately
+	// is how one gets missed. ARMORY's Follow carries the same note.
+	private void Follow()
+	{
+		if(!kit || !grid || rows.Size() == 0) return;
+
+		int cell = clamp(grid.cursor, 0, rows.Size() - 1);
+
+		shown = rows[cell];
+	}
+
+	// The left-hand panel: the selected entry, large.
+	private void DrawPanel(Font f, PDA_Rect box, double u)
+	{
+		if(!box || box.Empty() || shown < 0 || shown >= kit.Size()) return;
+
+		let inner = box.Inset(8 * u);
+		double a = page.LabelAlpha(page.Reveal(PDA_Page.ROW_STEP));
+
+		PDA_Rect title, body;
+		[title, body] = inner.SplitTop(CARD_TITLE * u);
+
+		// ------------------------------------------------------------- title
+		String nm = kit.NameAt(shown);
+
+		double ns = 0.42 * u;
+		double fit = title.w - 120 * u;
+		double nw = f.StringWidth(nm) * ns;
+
+		if(nw > fit && nw > 0) ns *= fit / nw;
+
+		page.PText(f, nm, title.x, title.y, Font.CR_GOLD, ns, false, a);
+
+		String ct = CSH_Kit.CatLabel(kit.CatAt(shown));
+
+		page.PText(f, ct, title.Right() - f.StringWidth(ct) * 0.26 * u,
+				   title.y + 4 * u, Font.CR_DARKGRAY, 0.26 * u, false, a);
+
+		Screen.Dim(Sk().divider, 0.5 * a, int(title.x),
+				   int(title.Bottom() - 2 * u), max(1, int(title.w)),
+				   max(1, int(2 * u)));
+
+		PDA_Chrome.Panel(body.x, body.y, body.w, body.h, u, Sk(),
+						 0.9 * max(a, 0.01));
+
+		let pane = body.Inset(16 * u);
+		double yy = pane.y + 8 * u;
+
+		// --------------------------------------------------------- the icon
+		String icon = kit.IconAt(shown);
+
+		if(icon.Length() > 0)
+		{
+			TextureID tex = TexMan.CheckForTexture(icon, TexMan.Type_Any);
+
+			if(tex.IsValid())
+			{
+				vector2 sz = TexMan.GetScaledSize(tex);
+
+				if(sz.x > 0 && sz.y > 0)
+				{
+					double hh = pane.h * 0.30;
+					double s = min(pane.w * 0.5 / sz.x, hh / sz.y);
+
+					Screen.DrawTexture(tex, false, pane.MidX(), yy + hh * 0.5,
+									   DTA_DestWidth, max(1, int(sz.x * s)),
+									   DTA_DestHeight, max(1, int(sz.y * s)),
+									   DTA_CenterOffset, 1,
+									   DTA_KeepRatio, true,
+									   DTA_Alpha, a);
+
+					yy += hh + 14 * u;
+				}
+			}
+		}
+
+		// -------------------------------------------------------- the figure
+		//
+		// The amount LARGE, because it is the answer to the question the
+		// screen is opened with, and the ceiling small beside it.
+		String amt = String.Format("%d", kit.AmountAt(shown));
+
+		page.PText(f, amt, pane.x, yy, Font.CR_GOLD, 0.95 * u, false, a);
+
+		double aw = f.StringWidth(amt) * 0.95 * u;
+
+		if(kit.MaxAt(shown) > 0)
+			page.PText(f, " / " .. String.Format("%d", kit.MaxAt(shown)),
+					   pane.x + aw, yy + f.GetHeight() * 0.45 * u,
+					   Font.CR_DARKGRAY, 0.34 * u, false, a);
+
+		yy += f.GetHeight() * 0.95 * u + 10 * u;
+
+		Gauge(pane.x, yy, pane.w, GAUGE_H * u, u, kit.FillAt(shown), a);
+		yy += GAUGE_H * u + 16 * u;
+
+		// --------------------------------------------------------- the facts
+		double scl = 0.26 * u;
+		double lh = f.GetHeight() * scl + 5 * u;
+		double p = page.Reveal(CSH_Tab.CELL_STEP);
+
+		if(kit.MaxAt(shown) > 0)
+			yy = Fig(f, pane.x, pane.Right(), yy, lh, scl, "CAPACITY",
+					 String.Format("%d%%", int(kit.FillAt(shown) * 100 + 0.5)),
+					 Font.CR_WHITE, p);
+
+		// WHICH WEAPONS DRAW ON IT - the one fact a weapon panel cannot give
+		// and the reason this screen is worth having beside the armoury. A
+		// pool shared by four guns empties four times as fast, and nothing
+		// else on the device says so.
+		String who = kit.UsersAt(shown);
+
+		if(who.Length() > 0)
+		{
+			page.PText(f, "USED BY", pane.x, yy, Font.CR_DARKGRAY, scl, false,
+					   page.LabelAlpha(p));
+			yy += lh;
+
+			double ws = 0.24 * u;
+			double wfit = pane.w;
+			double ww = f.StringWidth(who) * ws;
+
+			if(ww > wfit && ww > 0) ws *= wfit / ww;
+
+			page.PText(f, who, pane.x, yy, Font.CR_WHITE, ws, false,
+					   page.LabelAlpha(p));
+			yy += f.GetHeight() * ws + 8 * u;
+		}
+
+		page.PText(f, kit.ClassAt(shown), pane.x, pane.Bottom() - 18 * u,
+				   Font.CR_DARKGRAY, 0.20 * u, false, a * 0.8);
+	}
+}

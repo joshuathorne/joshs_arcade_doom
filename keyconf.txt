@@ -3,19 +3,46 @@
 // A keypress cannot reach play scope directly, so each bind is an alias onto a
 // netevent, which CSH_ScoreHandler.NetworkProcess picks up.
 
-addkeysection "Josh's Arcade Doom" cshcontrols
+addkeysection "$CSH_TITLE" cshcontrols
 
-addmenukey "Spend Banked Powerup" csh_usepower
-addmenukey "Show Records"         csh_showstats
-addmenukey "Show Map Records"     csh_showrecords
+addmenukey "$CSH_KEY_POWER" csh_usepower
+addmenukey "$CSH_KEY_RECORDS"         csh_showstats
+addmenukey "$CSH_KEY_MAPRECORDS"     csh_showrecords
 
 alias csh_usepower  "netevent csh_power"
 alias csh_showstats "netevent csh_stats"
 alias csh_showrecords "netevent csh_records"
 
+// The in-game map overlay. ALL UNBOUND BY DEFAULT and deliberately so: the
+// first version of this read raw scancodes and ate 1-7 and 0 - the weapon
+// slots - plus the arrows, which is a screen deciding what the rest of the
+// keyboard means. These do nothing until the player binds them.
+addmenukey "$CSH_KEY_MAP_KEYS"      csh_mapkeys
+addmenukey "$CSH_KEY_MAP_MONSTERS"  csh_mapmonsters
+addmenukey "$CSH_KEY_MAP_ITEMS"     csh_mapitems
+addmenukey "$CSH_KEY_MAP_VIEW"      csh_mapview
+addmenukey "$CSH_KEY_MAP_ZOOMIN"    csh_mapzoomin
+addmenukey "$CSH_KEY_MAP_ZOOMOUT"   csh_mapzoomout
+addmenukey "$CSH_KEY_MAP_FIT"       csh_mapfit
+
+alias csh_mapkeys     "netevent csh_map_keys"
+alias csh_mapmonsters "netevent csh_map_monsters"
+alias csh_mapitems    "netevent csh_map_items"
+alias csh_mapview     "netevent csh_map_view"
+alias csh_mapzoomin   "netevent csh_map_zoomin"
+alias csh_mapzoomout  "netevent csh_map_zoomout"
+alias csh_mapfit      "netevent csh_map_fit"
+
 // Developer: the stack report. No default bind - it is typed, not pressed.
 alias csh_stackreport "netevent csh_report"
 alias csh_comictest "netevent csh_comic_test"
+
+// Developer: the loadout probe. Dumps the pawn's items and diffs them against
+// the last press, which is how a mode token belonging to any mod gets found -
+// press, switch mode, press again, read the two lines that changed. No default
+// bind; bind it under Options > Josh's Arcade Doom > Controls if you want one.
+addmenukey "$CSH_KEY_LOADOUT" csh_loadoutprobe
+alias csh_loadoutprobe "netevent csh_loadout"
 
 // Default binds, and why these keys.
 //
@@ -37,3 +64,27 @@ alias csh_comictest "netevent csh_comic_test"
 defaultbind z csh_usepower
 defaultbind c csh_showrecords
 defaultbind t csh_showstats
+
+// The map overlay's controls, with defaults, because "bind seven things
+// before you can use it" is not a feature.
+//
+// Safe to propose keys at all ONLY because defaultbind refuses twice over
+// (c_bind.cpp:534-545): it will not touch a key that is already bound, and
+// it will not bind a command that already has a key. So on a loaded stack
+// most of these are simply refused and stay empty, and nothing is ever taken
+// from the player - which is the whole difference between this and the
+// scancode version that ate the weapon slots.
+//
+// A refused bind is SILENT. If a key does not appear in Options > Controls,
+// something else already had it; bind it there.
+//
+// The keypad for zoom and fit because it is the part of the keyboard a Doom
+// stack is least likely to have spent, and letters for the layers because
+// they are mnemonic - K keys, J monsters, H items.
+defaultbind k      csh_mapkeys
+defaultbind j      csh_mapmonsters
+defaultbind h      csh_mapitems
+defaultbind y      csh_mapview
+defaultbind kp+    csh_mapzoomin
+defaultbind kp-    csh_mapzoomout
+defaultbind kp5    csh_mapfit

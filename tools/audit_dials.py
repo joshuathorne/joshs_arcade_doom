@@ -38,7 +38,18 @@ Run from E:\\M.Doom:  python Addons/CUSTOM/joshs_arcade_doom/tools/audit_dials.p
 """
 import io, os, re, sys
 
-ROOT = os.path.join("Addons", "CUSTOM", "joshs_arcade_doom")
+import os as _os
+
+# Resolved from this file, not from the caller's directory. These used to be
+# relative to E:\M.Doom while audit_strings wanted the mod directory, so
+# running the suite from either place produced failures that were invocation
+# errors rather than findings - which teaches the reader to ignore red.
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+_MOD = _os.path.dirname(_HERE)
+_TREE = _os.path.dirname(_os.path.dirname(_os.path.dirname(_MOD)))
+
+
+ROOT = _MOD
 
 # ---------------------------------------------------------------- the policy
 # Whether a feature runs, where it sits, how loud it is, and which reward a
@@ -53,6 +64,10 @@ PLAYER = {
     # which shots are recognised
     "csh_headshot_enabled", "csh_backstab_enabled", "csh_airshot_enabled",
     "csh_overkill_enabled", "csh_revenge_enabled", "csh_scoped_enabled",
+    # the loadout: whether it runs, which conditions count, and whether the
+    # gun and mode are named under a callout
+    "csh_loadout_enabled", "csh_vision_enabled", "csh_altfire_enabled",
+    "csh_loadout_label",
     # screen and sound
     "csh_score_callouts", "csh_style_callouts", "csh_equip_callouts",
     "csh_callout_max", "csh_score_floaters", "csh_hitmarker_enabled",
@@ -72,6 +87,8 @@ PLAYER = {
     "csh_score_hudscale", "csh_telegraph",
     # results and records
     "csh_tally_page", "csh_tally_dim", "csh_pda_chrome", "csh_sources_page",
+    "csh_pda_skin", "csh_pda_mainmenu", "csh_map_overlay",
+    "csh_unlock_all", "csh_map_overlay_view",
     "csh_record_autosave",
     "csh_records_permapset",
     # chain rewards
@@ -82,7 +99,7 @@ PLAYER = {
     "csh_debug_hitzones", "csh_debug_finishers", "csh_debug_style",
     "csh_debug_comic", "csh_debug_threat",
     "csh_debug_slowmo", "csh_debug_passes", "csh_debug_tallyart",
-    "csh_debug_psprites",
+    "csh_debug_psprites", "csh_loadout_verbose", "csh_debug_loadout",
 }
 
 

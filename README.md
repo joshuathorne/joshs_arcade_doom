@@ -47,6 +47,36 @@ and the bonuses add up rather than replacing each other.
 The last four need the Parryable Projectiles mod loaded. Without it they
 simply never fire — nothing breaks.
 
+### How you were set up
+
+Three more things are counted, and they behave differently to everything above:
+they are true for *every* shot you take while they are on, so they never shout.
+They are tallied on the SKILLS page and they multiply what a shot earned on its
+own merits.
+
+| Condition | How you get it |
+|---|---|
+| Thermal | The shot was taken through the thermal imager |
+| Night Vision | The shot was taken through light-amp goggles |
+| Alt Fire | The shot came from the weapon's alternate attack |
+
+A multiplier rather than points, deliberately: a headshot through the imager is
+worth more than a headshot, and a body shot through it is worth what a body
+shot is worth. The equipment is credit on a good shot, not a reward for
+wearing it. Thermal needs the Thermal Vision mod; night vision works with
+Project Brutality's goggles, its railgun imager, or the plain Doom pickup.
+
+Your **fire mode** is named on the line under a callout where it can be read —
+BURST, FULL BLAST, NUKAGE — and switching mode mid-chain counts as a new way of
+dealing damage, so clearing a room in two modes is worth more than either
+alone. Every weapon Project Brutality gives a mode to is named — the rocket
+launcher's homing rockets, the grenade launcher's five shell types, the
+shotgun's slug, the minigun's triple barrel, the cryo rifle's beam, and the
+rest. Anything a future weapon keeps somewhere unreadable goes unnamed rather
+than being guessed at. The gun's own name is
+left off that line on purpose: you are holding it, and printing it on every
+callout put a second word on screen for every hit.
+
 Head zones are set per monster rather than one height for everything, so a
 Mancubus and a Revenant have different heads. Splash damage can't score a
 headshot by default, because an explosion hits everything in the same spot.
@@ -77,8 +107,8 @@ big map doesn't grade higher for the same play, and difficulty, so a score on
 Nightmare isn't judged against the same bar as the same score on Hurt Me
 Plenty.
 
-With the companion map_titles mod loaded you also get campaign grades across a
-whole mapset - your best grade anywhere in it, and your average.
+You also get campaign grades across a whole mapset - your best grade anywhere
+in it, and your average.
 
 ```
 D · C · B · A · S · SS · SSS · SLAYER · WARLORD · DEMIGOD · ANNIHILATOR · APOCALYPSE · OMEGA
@@ -118,24 +148,33 @@ One honest limit: a weapon's alt fire often cannot be told apart from its
 primary, because many of them fire exactly the same thing. Variety counts
 sources, not trigger modes.
 
-## Counters
+## Cancels
 
-Hitting a monster during its attack windup staggers it and scores a Critical.
-Doing it in the first moments scores a Perfect instead, worth considerably
-more. It's the hardest thing in the mod to land, so it pays out three ways:
+Hitting a monster during its attack windup cancels the attack and staggers it.
+This mod scores that as a Critical, or as a Perfect when it lands in the first
+moments of the windup.
 
-- **The target gets marked.** Brackets snap onto the monster you staggered,
-  sized to fit it, with the shot named above it, and the monster lights up for
-  as long as the stagger lasts.
-- **Slow motion** on a Perfect. The world slows; you don't. Counters earn fuel,
+**The mechanic belongs to the Parry and Cancel mod.** That mod watches the
+windup, decides what earns a cancel, picks the Perfect band and applies the
+stagger; it publishes one verdict and this mod reads it. `CounterVerdict` in
+`csh_classes/core.txt` resolves `Counter_Controller` by name, so with that mod
+absent nothing publishes a verdict and neither shot state ever fires. Cancels
+are documented there, including which moves earn one.
+
+What this mod adds on top of a cancel:
+
+- **The mark.** Brackets snap onto the staggered monster, sized to fit it, with
+  the shot named above it, and the monster lights up for as long as the stagger
+  lasts.
+- **Slow motion** on a Perfect. Only the world slows. Cancels earn the fuel,
   each slowdown spends some, and the HUD shows what you have.
-- **Equipment cooldowns** drop. If you run the GloryKills add-on, a counter
-  takes seconds off the flame belch and ice bomb.
+- **Equipment.** With the GloryKills add-on, a cancel takes seconds off the
+  flame belch and ice bomb cooldowns, and a Perfect pays Crucible energy.
 
 If you run **Bullet Time X**, a Perfect sets off *its* bullet time instead of
 this mod's slowdown, for the same duration, then ends it. You get its shader,
 its sound, and the player speed-up this mod doesn't do on its own. It also
-tops up that mod's adrenaline by what the window uses, so counters add bullet
+tops up that mod's adrenaline by what the window uses, so cancels add bullet
 time rather than spending what you were saving.
 
 That needs Bullet Time X's own key to be bound, since this works by sending the
@@ -235,10 +274,14 @@ doesn't throw the run away.
 Records are tied to the actual map, not its slot name. Every megawad ships a
 MAP01, and a plain name would make them all share one record, so each map is
 identified by its own layout. The level name is stored with it, so the list
-reads `MAP01   Entryway   10870   S` rather than a code.
+reads `MAP01   Waste Abandonment   10870   S` rather than a code.
 
-With the companion **map_titles** mod loaded, you also get a total per mapset
-and a count of how many of its maps you've scored on.
+You also get a total per mapset and a count of how many of its maps you've
+scored on.
+
+The name shown is the map's OWN. A mapset that ships no level names inherits
+the IWAD's, so 9.4% of a 113-set library would otherwise file every untitled
+MAP01 under "Entryway"; those are left blank instead of named wrongly.
 
 ## On screen
 
@@ -264,6 +307,32 @@ explosives, purple for the BFG, white for a head hit and tan for a limb, gold
 for executions. Ordinary gunfire is deliberately left in your own colour - that
 is the baseline the rest read against. Nothing to set up, and it does nothing if
 DamNums isn't loaded.
+
+## The SKILLS pages
+
+The SKILLS destination in the PDA is a guide any mod can add a page to, and
+this mod fills six of them: SCORING, THE CHAIN, STYLE, ELEMENTS, GLORY KILLS
+and BEATDOWNS.
+
+Only what this mod owns. Cancels are the Parry and Cancel mod's mechanic and
+have their own entry from there; this mod scores the verdict and never detects
+it (`CounterVerdict` in `csh_classes/core.txt` resolves `Counter_Controller` by
+name and returns nothing when it is absent). Executions are Project
+Brutality's or the GloryKills add-on's; the chain, the callout and the banking
+are this mod's, so GLORY KILLS stays.
+
+It contributes them the same way a stranger would, over `Service`
+(`csh_classes/skillsguide.txt`). `CSH_TabSkills` owns the destination but
+supplies nothing itself — it calls `guide.Draw(..., "")` — so there is no host
+path to keep in step with the module one.
+
+Pages for a switched-off system are not offered. Turn off style scoring and
+the STYLE entry is gone, rather than describing something that will not
+happen.
+
+Every figure on them is read live from `cvarinfo.txt`: the chain rewards name
+whichever powerup each tier is **set** to, not the shipped default, and the
+SPEND row shows your own bind.
 
 ## Controls
 
@@ -323,10 +392,10 @@ setup, you can correct it:
 
 `Options → Josh's Arcade Doom → Diagnostics → Self-Test On Map Load` reports
 what the mod can see on the map you're standing on: how many monsters, how many
-can be countered, how many allow headshots, whether it found Project Brutality
+can be cancelled, how many allow headshots, whether it found Project Brutality
 and GloryKills, and what each grade needs here.
 
-There are console readouts for hit zones, counter timing, damage types and
+There are console readouts for hit zones, cancel timing, damage types and
 glory kills. If glory kills aren't scoring, turn that one on first. They are
 detected entirely from another mod's damage, so that is where it will show.
 

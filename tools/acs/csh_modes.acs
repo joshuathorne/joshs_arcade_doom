@@ -1,0 +1,144 @@
+#library "CSHMODES"
+#include "zcommon.acs"
+
+// ===========================================================================
+//  Reading another mod's weapon fields, without naming that mod
+// ===========================================================================
+//
+// Project Brutality keeps six of its weapons' fire modes in a FIELD on the
+// weapon class. ZScript cannot read a field without a compile-time cast to the
+// owning class, and naming a PB class would stop arcade loading without PB.
+//
+// ACS can. `GetUserVariable` resolves the field by NAME at runtime:
+// GetVarAddrType does `FindSymbol(varname, true)` over the class and its
+// parents, with no `user_` prefix requirement, and only blocks NATIVE fields
+// for WRITES (p_acs.cpp:4858-4866). Permitted types are int, float, bool,
+// String, and Name for reads.
+//
+// The caller passes the WEAPON as the activator, so TID 0 resolves to it
+// (g_levellocals.h:318). See CSH_AcsModes for the ZScript half.
+//
+// ---------------------------------------------------------------------------
+// ZERO MEANS "NOT READ", ALWAYS
+//
+// `GetUserVariable` returns 0 when the field does not exist (p_acs.cpp:4945),
+// and that collides with a legitimate 0 - PB's SGL_Impact and CHAINGUN_MODE
+// are both 0. So every script here returns a code starting at 1 and reserves 0
+// for "no answer", and the ZScript side only calls a script when the weapon
+// that owns the field is actually in hand. Both halves are needed: the offset
+// alone cannot tell an absent field from mode zero.
+//
+// ---------------------------------------------------------------------------
+// THE STRING TRAP, measured
+//
+// For a String field a HIT returns a string-pool index and a MISS returns 0 -
+// which ACS reads as pool entry 0, an arbitrary existing string rather than "".
+// Measured on a vanilla Pistol with PB absent, `rocketLauncherMode` came back
+// as the string 'health'. So a `StrCmp` against a mode name can FALSE-POSITIVE
+// unless the raw int is checked for 0 first, which CSH_RD_ROCKET does.
+//
+// ---------------------------------------------------------------------------
+// Every field name below was read out of PB's source and matched against the
+// accessor that returns it, so these are the declared fields and not the
+// accessors:
+//
+//   rocketLauncherMode  string  BaseWeapon.zc          PB_GetCurrentRocketMode
+//   GrenadeMode         int     SuperGL.zs:28          getSGLMode -> :559
+//   ShellsMode          int     Shotgun.zs:25          getShellsMode -> :1242
+//   mode                int     Minigun.zs:85          Minigun_GetMode -> :143
+//   cryoPrimary         bool    CryoRifle.zs:43        getPrimary
+//   cryoSecondary       bool    CryoRifle.zs:44        getSecondary
+//   burstFire           bool    Pistol.zs:67, SMG.zs:66
+//   hasSilencer         bool    Pistol.zs:66, SMG.zs:65
+
+// Rocket launcher. A String field, so the raw index is checked before it is
+// ever treated as text - see THE STRING TRAP above.
+script "CSH_RD_ROCKET" (void)
+{
+    int raw = GetUserVariable(0, "rocketLauncherMode");
+    int code = 0;
+
+    if (raw != 0)
+    {
+        str m = raw;
+
+        if (StrCmp(m, "Standard") == 0)      { code = 1; }
+        else if (StrCmp(m, "Homing") == 0)   { code = 2; }
+        else if (StrCmp(m, "Laser") == 0)    { code = 3; }
+    }
+
+    SetResultValue(code);
+}
+
+// Grenade launcher. SGL_Impact 0 .. SGL_Cryo 4 (SuperGL.zs:30-36), offset to
+// 1..5 so a miss stays distinguishable.
+script "CSH_RD_SGL" (void)
+{
+    int m = GetUserVariable(0, "GrenadeMode");
+
+    if (m < 0 || m > 4) { SetResultValue(0); }
+    else { SetResultValue(m + 1); }
+}
+
+// Pump shotgun. Shell_Buck 1, Shell_Slug 2, Shell_Drag 3 (Shotgun.zs:27-29) -
+// already 1-based, so no offset and 0 already means "not read".
+script "CSH_RD_SHOTGUN" (void)
+{
+    int m = GetUserVariable(0, "ShellsMode");
+
+    if (m < 1 || m > 3) { SetResultValue(0); }
+    else { SetResultValue(m); }
+}
+
+// Minigun. CHAINGUN_MODE 0, GATLING_MODE 1, TRIPLE_MODE 2 (Minigun.zs:90-94).
+script "CSH_RD_MINIGUN" (void)
+{
+    int m = GetUserVariable(0, "mode");
+
+    if (m < 0 || m > 2) { SetResultValue(0); }
+    else { SetResultValue(m + 1); }
+}
+
+// Cryo rifle. Two independent booleans rather than one mode: the primary is
+// missile or beam and the secondary is spear or flak (CryoRifle.zs:47-52).
+// Packed, so one call answers both:
+//
+//   1 missile + spear   2 beam + spear   3 missile + flak   4 beam + flak
+script "CSH_RD_CRYO" (void)
+{
+    int p = GetUserVariable(0, "cryoPrimary");
+    int s = GetUserVariable(0, "cryoSecondary");
+
+    SetResultValue(1 + p + (2 * s));
+}
+
+// Pistol AND SMG. They declare the same two field names (Pistol.zs:66-67,
+// SMG.zs:65-66), so one script serves both and the ZScript table points two
+// weapons at it.
+//
+//   1 semi        2 burst
+//   3 semi + can  4 burst + can
+script "CSH_RD_SIDEARM" (void)
+{
+    int b = GetUserVariable(0, "burstFire");
+    int s = GetUserVariable(0, "hasSilencer");
+
+    SetResultValue(1 + b + (2 * s));
+}
+
+// WIELDING, which is a dimension of its own and not a fire mode.
+//
+// `akimboMode` is a bool on PB_WeaponBase (BaseWeapon.zc:42), set through
+// A_SetAkimbo (BaseWeapon_Functions.zsc:2209-2211), so it is the PERSISTENT
+// state and every PB weapon carries it. The `DualFiring` token is not: PB
+// toggles that inside the fire path, so it is "mid-dual-fire this instant"
+// and would read false for a rocket that landed after the burst ended.
+//
+// NO OWNER GATE, and here that is safe rather than sloppy: the field is on
+// the shared base so any PB weapon answers, and a non-PB weapon misses and
+// returns 0 - which is the same answer as "not dual wielding". Absent and
+// false mean the same thing, so they do not need telling apart.
+script "CSH_RD_AKIMBO" (void)
+{
+    SetResultValue(GetUserVariable(0, "akimboMode"));
+}

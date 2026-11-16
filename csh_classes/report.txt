@@ -237,11 +237,208 @@ class CSH_Report
 			Console.Printf("  \cg%d declared cvars did not resolve\c-", missing);
 	}
 
+	// ------------------------------------------------------------- the loadout
+	//
+	// How much of the GEAR table the loaded stack actually defines, and
+	// whether the thermal mod's Service answered.
+	//
+	// This is the question a config file cannot answer and the one most likely
+	// to go quietly wrong: the table names Project Brutality's mode tokens, so
+	// against a stack without PB every row resolves to null and the whole
+	// feature is present and inert. A count of nineteen says it is wired; a
+	// count of zero says this is a vanilla stack and nothing is broken; a
+	// count that DROPS after a PB update says PB renamed a token.
+	private static void Loadout()
+	{
+		Console.Printf("\cj-- loadout --\c-");
+
+		let sc = CSH_ScoreHandler.Get();
+
+		if (!sc)
+		{
+			Console.Printf("  \cgthe score handler is not registered\c-");
+			return;
+		}
+
+		int got = sc.GearResolved();
+
+		Console.Printf("  gear tokens      : %d of %d resolved%s",
+					   got, CSH_Gear.GEAR_COUNT,
+					   got == 0 ? "  \cj(no parent mod defines any - "
+								  "vanilla stack)\c-" : "");
+
+		// Named one by one when some but not all resolved, because that is the
+		// state a rename produces and the missing name is the whole answer.
+		if (got > 0 && got < CSH_Gear.GEAR_COUNT)
+		{
+			String gone = "";
+
+			for (int i = 0; i < CSH_Gear.GEAR_COUNT; i++)
+			{
+				if (CSH_ScoreHandler.GearClass(i)) continue;
+
+				if (gone.Length() > 0) gone = gone .. ", ";
+				gone = gone .. CSH_Gear.TokenAt(i);
+			}
+
+			Console.Printf("  absent           : %s", gone);
+		}
+
+		ServiceIterator it = ServiceIterator.Find("THV_Service");
+		Service thv = it ? it.Next() : null;
+
+		Console.Printf("  thermal imager   : %s",
+					   thv ? "\cdthe thermal mod answers\c-"
+						   : "not loaded - the THERMAL state cannot fire");
+
+		// NIGHT VISION needs no mod: PowerLightAmp is an engine class and the
+		// test is a subclass test, so this counts what the loaded stack
+		// actually derives from it - PB's goggles and its railgun imager are
+		// two of them. One is enough for the state to be reachable.
+		int amps = 0;
+
+		for (int i = 0; i < AllClasses.Size(); i++)
+			if (AllClasses[i] is "PowerLightAmp") amps++;
+
+		Console.Printf("  night vision     : %d PowerLightAmp classes loaded%s",
+					   amps,
+					   amps == 0 ? "  \cj(no goggles in this stack)\c-" : "");
+	}
+
+	// -- kit --
+	//
+	// Does EQUIPMENT still see PB's data? It arrives through the GENERATED
+	// csh_equipment.txt, which carries PB NAMES and no PB code, so the whole
+	// tab degrades silently: a PB rename drops rows one at a time and the
+	// screen just shows fewer things. Nothing else reports that.
+	//
+	// Both halves are counted separately because they fail separately - the
+	// equipment cards come from one PB file and the ammo sprite table from
+	// another.
+	private static void Kit()
+	{
+		Console.Printf("\cj-- kit --\c-");
+
+		int lump = Wads.CheckNumForFullName("csh_equipment.txt");
+
+		if (lump < 0)
+		{
+			Console.Printf("  \cgcsh_equipment.txt missing - run "
+						   "tools/make_equipment.py\c-");
+			return;
+		}
+
+		String text = Wads.ReadLump(lump);
+
+		Array<String> lines;
+		text.Split(lines, "\n", TOK_SKIPEMPTY);
+
+		int cards, cardsOk, icons;
+		int art, artOk;
+		bool inArt = false;
+
+		for (int i = 0; i < lines.Size(); i++)
+		{
+			String l = lines[i];
+			l.Replace("\r", "");
+
+			if (l.Length() == 0 || l.Left(1) == "#") continue;
+
+			if (l.Left(1) == "@") { inArt = (l == "@ammoart"); continue; }
+
+			Array<String> f;
+			l.Split(f, ";");
+
+			if (inArt)
+			{
+				if (f.Size() < 2) continue;
+
+				art++;
+
+				if (TexMan.CheckForTexture(f[1] .. "A0",
+										   TexMan.Type_Any).IsValid())
+					artOk++;
+
+				continue;
+			}
+
+			if (f.Size() < 6) continue;
+
+			cards++;
+
+			// A Name variable, never a literal - the same rule the tab
+			// follows, and the reason this archive loads without PB.
+			Name an = f[4];
+			if ((class<Inventory>)(an)) cardsOk++;
+
+			if (f[5].Length() > 0
+				&& TexMan.CheckForTexture(f[5], TexMan.Type_Any).IsValid())
+				icons++;
+		}
+
+		Console.Printf("  equipment cards  : %d of %d resolve, %d icons%s",
+					   cardsOk, cards, icons,
+					   cardsOk == 0 ? "  \cj(no PB - the category is empty "
+									  "and nothing is broken)\c-" : "");
+
+		Console.Printf("  ammo sprites     : %d of %d resolve%s",
+					   artOk, art,
+					   art > 0 && artOk == 0
+						   ? "  \cg(table parsed but no frame resolves - "
+							 "PB renamed its sprites)\c-" : "");
+
+		// What the player's own loadout turns that into, which is the figure
+		// the screen actually shows.
+		let pm = players[consoleplayer].mo;
+
+		if (!pm)
+		{
+			Console.Printf("  loadout          : no pawn - start a game");
+			return;
+		}
+
+		int types, tagged;
+
+		for (int sl = 1; sl <= 9; sl++)
+		{
+			int n = players[consoleplayer].weapons.SlotSize(sl);
+
+			for (int k = 0; k < n; k++)
+			{
+				class<Weapon> w = players[consoleplayer].weapons.GetWeapon(sl, k);
+				if (!w) continue;
+
+				let wd = GetDefaultByType(w);
+				if (!wd) continue;
+
+				for (int which = 0; which < 2; which++)
+				{
+					class<Ammo> at = (which == 0) ? wd.AmmoType1
+												  : wd.AmmoType2;
+					if (!at) continue;
+
+					types++;
+
+					let ad = GetDefaultByType(at);
+
+					// The authoring test the tab splits on: a Tag that is
+					// just the class name is a Tag nobody wrote.
+					if (ad && ad.GetTag("") != at.GetClassName()) tagged++;
+				}
+			}
+		}
+
+		Console.Printf("  ammo types named : %d by weapons, %d with a real "
+					   "tag (the rest are magazines)", types, tagged);
+	}
+
 	play static void Run()
 	{
 		Console.Printf("\cj=== Arcade Doom - stack report ===\c-");
 		Fingerprint();
 		Tables();
+		Loadout();
+		Kit();
 		Constants();
 		Console.Printf("\cj=== end ===\c-");
 	}

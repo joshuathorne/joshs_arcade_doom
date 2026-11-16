@@ -1,0 +1,472 @@
+// ============================================================================
+//  CSH_Armoury - every weapon this player class can hold, by slot
+// ============================================================================
+//
+// The data behind ARMORY. It draws nothing: it answers "what weapons are there
+// and what do I draw them with".
+//
+// ---------------------------------------------------------------------------
+// THE ROSTER IS THE PLAYER'S SLOTS, NOT A CLASS WALK
+//
+// Measured on the player's own stack 2026-11-15, and this is why:
+//
+//   a walk of every Weapon subclass    109 classes, 93 distinct tags
+//   the player's weapon slots           29 weapons, all 9 slots used
+//
+// The 109 are mostly the engine's own: game_support.pk3 defines Heretic's and
+// Hexen's weapons whether or not you are playing them, so a class walk puts
+// BEAK, SNOUT, FIREMACE and ELVEN WAND in a Doom player's armoury. Of the 109,
+// only 49 even have a pickup sprite.
+//
+// WeaponSlots is the engine's own answer to "what can this player hold", it
+// already respects the player class and any KEYCONF the stack shipped, and it
+// comes in SLOT ORDER - which is the order the player reaches for them, and so
+// the only ordering an armoury should use.
+//
+// Of those 29, every single one resolved art. Not one NOART, which is why this
+// screen can promise a picture per weapon rather than hedging. 28 of them
+// resolve the FLOOR PICKUP - the weapon as an object - and the one that does
+// not is PB_Fists, which has no object to show. See ArtFor.
+//
+// ---------------------------------------------------------------------------
+// AND WHY IT IS NOT MODELS
+//
+// PB ships 52 .md3 models and ZERO voxels - no .kvx, no .vox, no VOXELDEF, in
+// either PB staging or the GK pack. Of the 28 classes its MODELDEF.Slot* files
+// name, most are decals, keycards and pickups; parsing them found 3 upgrade
+// variants with a model, and the live stack has no class with "Upgrade" in its
+// name at all.
+//
+// A model is also the wrong object for this screen even where one exists: it
+// is the FLOOR PICKUP, built to be seen from above at a distance, and it needs
+// a 3D view to draw. The sprite is what the game actually shows you.
+class CSH_Armoury ui
+{
+	// Parallel arrays - ZScript will not sort an array of structs in place,
+	// and these are built in slot order and never re-sorted.
+	private Array<int> slots;
+	private Array<String> names;
+	private Array<String> sprites;
+	// Is sprites[i] the FLOOR PICKUP, or a first-person fallback? See
+	// ArtFor - the panel defaults to the object and must not fit a canvas.
+	private Array<bool> floorArt;
+	private Array<String> classes;
+
+	// LAYER 1 - the spec sheet, straight off the class defaults. Every one of
+	// these is static data on a `class<Weapon>`, so all 36 slotted weapons
+	// have them and PB does not have to be loaded (weapons.zs:14-39).
+	private Array<String> ammo1;	// the ammo's own tag, or ""
+	private Array<int> use1;		// per shot
+	private Array<int> give1;		// on pickup
+	private Array<int> kick;
+	private Array<int> order;		// SelectionOrder
+	private Array<String> flags;	// the WEAPON.* ones worth saying out loud
+
+	// The ARMORY card's framing boxes, from the generated csh_weapon_crops
+	// lump. ONE PER WEAPON PHASE, keyed "CLASS|PHASE" - a box that frames the
+	// rest pose leaves the firing and reloading frames outside the glass, so
+	// each chain carries its own. A missing key means "no crop", which
+	// PDA_Viewport reads as the whole texture.
+	private Array<String> cropKey;
+	private Array<int> cropX, cropY, cropW, cropH;
+
+	// The discovery gate, read off csh_weapons - which CSH_WeaponLog writes.
+	// -1 means "the table has no row", which is what LOCKED means.
+	private Array<int> kills;
+	private Array<bool> held;
+
+	private bool built;
+
+	static CSH_Armoury Create()
+	{
+		return new("CSH_Armoury");
+	}
+
+	int Size() const { return names.Size(); }
+
+	int SlotAt(int i) const   { return (i >= 0 && i < slots.Size()) ? slots[i] : 0; }
+	String Ammo1At(int i) const { return (i >= 0 && i < ammo1.Size()) ? ammo1[i] : ""; }
+	int Use1At(int i) const   { return (i >= 0 && i < use1.Size()) ? use1[i] : 0; }
+	int Give1At(int i) const  { return (i >= 0 && i < give1.Size()) ? give1[i] : 0; }
+	int KickAt(int i) const   { return (i >= 0 && i < kick.Size()) ? kick[i] : 0; }
+	int OrderAt(int i) const  { return (i >= 0 && i < order.Size()) ? order[i] : 0; }
+	String FlagsAt(int i) const { return (i >= 0 && i < flags.Size()) ? flags[i] : ""; }
+
+	// The framing box for one weapon's CURRENT phase, in the texture's own
+	// pixels. Null when the generator has no row - which is the signal for
+	// "draw the whole texture", not an error.
+	PDA_Rect CropAt(int i, String phase) const
+	{
+		if(i < 0 || i >= classes.Size() || phase.Length() == 0) return null;
+
+		String want = classes[i] .. "|" .. phase;
+		want = want.MakeUpper();
+
+		for(int k = 0; k < cropKey.Size(); k++)
+		{
+			if(cropKey[k] != want) continue;
+			if(cropW[k] <= 0 || cropH[k] <= 0) return null;
+
+			return PDA_Rect.Make(cropX[k], cropY[k], cropW[k], cropH[k]);
+		}
+
+		return null;
+	}
+
+	// The gate. HeldAt false draws a locked row.
+	//
+	// `csh_unlock_all` opens every row for looking at - see CSH_Tab.Unlocked.
+	// It changes nothing about the kill counts beside them, which are still
+	// whatever this profile actually did.
+	bool HeldAt(int i) const
+	{
+		if(csh_unlock_all) return true;
+
+		return (i >= 0 && i < held.Size()) ? held[i] : false;
+	}
+	int KillsAt(int i) const  { return (i >= 0 && i < kills.Size()) ? kills[i] : 0; }
+
+	// The resolved class, for anything that wants to animate it. A
+	// class<Weapon> rather than a Name, because GetDefaultByType REFUSES a
+	// String or Name variable - PDA_SpriteView's header has the citation.
+	class<Weapon> TypeAt(int i) const
+	{
+		if(i < 0 || i >= classes.Size()) return null;
+
+		return (class<Weapon>)(classes[i]);
+	}
+
+	// How many of the roster have ever been held, for a heading that can say
+	// "11 OF 36" rather than implying the player owns everything.
+	int HeldCount() const
+	{
+		int n = 0;
+
+		for(int i = 0; i < held.Size(); i++)
+			if(held[i]) n++;
+
+		return n;
+	}
+	String NameAt(int i) const  { return (i >= 0 && i < names.Size()) ? names[i] : ""; }
+	String SpriteAt(int i) const { return (i >= 0 && i < sprites.Size()) ? sprites[i] : ""; }
+
+	// Does SpriteAt give the weapon as an OBJECT? False means the only art
+	// there is is first-person, which has to be cropped rather than fitted.
+	bool FloorArtAt(int i) const { return (i >= 0 && i < floorArt.Size()) ? floorArt[i] : false; }
+	String ClassAt(int i) const { return (i >= 0 && i < classes.Size()) ? classes[i] : ""; }
+
+	// How many weapons sit in one slot.
+	int CountInSlot(int slot) const
+	{
+		int n = 0;
+
+		for(int i = 0; i < slots.Size(); i++)
+			if(slots[i] == slot) n++;
+
+		return n;
+	}
+
+	// The first entry of a slot, or -1. Lets a pager page by SLOT.
+	int FirstOfSlot(int slot) const
+	{
+		for(int i = 0; i < slots.Size(); i++)
+			if(slots[i] == slot) return i;
+
+		return -1;
+	}
+
+	// Rebuild if the player changed - a different class has different slots.
+	//
+	// NOT idempotent like CSH_Roster, which is a fact about the loaded stack.
+	// This is a fact about the PAWN, and a pawn can be replaced mid-session by
+	// a class change or a morph.
+	void Sync()
+	{
+		if(built) return;
+
+		built = true;
+		Build();
+	}
+
+	private void Build()
+	{
+		slots.Clear();
+		names.Clear();
+		sprites.Clear();
+		floorArt.Clear();
+		classes.Clear();
+		ammo1.Clear();
+		use1.Clear();
+		give1.Clear();
+		kick.Clear();
+		order.Clear();
+		flags.Clear();
+		kills.Clear();
+		held.Clear();
+		cropKey.Clear();
+		cropX.Clear();
+		cropY.Clear();
+		cropW.Clear();
+		cropH.Clear();
+
+		// No pawn means the title screen, where there are no slots to read -
+		// SetupWeaponSlots runs for a player that exists. An empty armoury is
+		// the honest answer there; the tab says so rather than inventing a
+		// roster from a class walk that would be wrong in a different way.
+		let pm = players[consoleplayer].mo;
+		if(!pm) return;
+
+		// Slot 0 is the engine's "no slot" bucket, so the loop starts at 1 -
+		// the keys a player actually presses.
+		for(int sl = 1; sl <= 9; sl++)
+		{
+			int n = players[consoleplayer].weapons.SlotSize(sl);
+
+			for(int k = 0; k < n; k++)
+			{
+				class<Weapon> w = players[consoleplayer].weapons.GetWeapon(sl, k);
+				if(!w) continue;
+
+				if(!GetDefaultByType(w)) continue;
+
+				slots.Push(sl);
+				names.Push(NameFor(w));
+
+				String art;
+				bool onFloor;
+				[art, onFloor] = ArtFor(w);
+
+				sprites.Push(art);
+				floorArt.Push(onFloor);
+				classes.Push(String.Format("%s", w.GetClassName()));
+
+				SpecFor(w);
+			}
+		}
+
+		ReadCrops();
+		ReadGate();
+	}
+
+	// The generated framing boxes.
+	//
+	// GENERATED, not authored: tools/make_weapon_crops.py measures the alpha
+	// bounds of the weapon's READY chain. Read its header before changing a
+	// number here - the rule it implements was measured wrong twice first.
+	//
+	// A weapon with no row keeps a zero box, which PDA_Viewport reads as "the
+	// whole texture". So a stack the generator has never been run against
+	// draws loose rather than drawing nothing.
+	private void ReadCrops()
+	{
+		int lump = Wads.CheckNumForFullName("csh_weapon_crops.txt");
+		if(lump < 0) return;
+
+		Array<String> lines;
+		Wads.ReadLump(lump).Split(lines, "
+", TOK_SKIPEMPTY);
+
+		Array<String> f;
+
+		for(int n = 0; n < lines.Size(); n++)
+		{
+			String row = lines[n];
+
+			if(row.Length() == 0 || row.Left(2) == "//") continue;
+
+			// Split APPENDS and never clears (zstring.cpp:1265-1291), so a
+			// loop that reuses one array compares only the first row.
+			f.Clear();
+			row.Split(f, "|");
+
+			if(f.Size() < 6) continue;
+
+			// Kept keyed rather than expanded per roster entry: the table is
+			// about a hundred rows and the roster is read once, so a lookup
+			// costs nothing and the two stay independent.
+			String key = f[0] .. "|" .. f[1];
+
+			cropKey.Push(key.MakeUpper());
+			cropX.Push(f[2].ToInt());
+			cropY.Push(f[3].ToInt());
+			cropW.Push(f[4].ToInt());
+			cropH.Push(f[5].ToInt());
+		}
+	}
+
+	// The engine's own figures for one weapon, pushed in step with the arrays
+	// above. Split out only because Build's loop was already three deep.
+	private void SpecFor(class<Weapon> w)
+	{
+		readonly<Weapon> def = GetDefaultByType(w);
+
+		if(!def)
+		{
+			ammo1.Push(""); use1.Push(0); give1.Push(0);
+			kick.Push(0); order.Push(0); flags.Push("");
+			return;
+		}
+
+		// The ammo's TAG, not its class name: "12-gauge shotshells" is what
+		// the player is owed, and PB tags its ammo as fully as its weapons.
+		String an = "";
+
+		if(def.AmmoType1)
+		{
+			readonly<Actor> ad = GetDefaultByType(def.AmmoType1);
+
+			if(ad)
+			{
+				an = ad.GetTag("");
+
+				if(an.Length() == 0)
+					an = String.Format("%s", def.AmmoType1.GetClassName());
+			}
+		}
+
+		ammo1.Push(an);
+		use1.Push(def.AmmoUse1);
+		give1.Push(def.AmmoGive1);
+		kick.Push(def.Kickback);
+		order.Push(def.SelectionOrder);
+
+		// The flags worth saying out loud. Not all of them: a spec sheet is
+		// not a dump of the actor's bitfield, and most WEAPON.* flags mean
+		// nothing to a player.
+		String fl = "";
+
+		// `bExplosive` and `bBfg` are NOT read, and that is a portability
+		// decision rather than an oversight: both are UZDoom 5.0.3 only, and
+		// reading them cost this mod seven of the nine ports
+		// tools/port_matrix.ps1 tests. Two cosmetic words on a spec sheet are
+		// not worth that.
+		if(def.bMeleeWeapon)       fl = fl .. "MELEE ";
+		if(def.bPrimary_Uses_Both) fl = fl .. "USES BOTH AMMO ";
+		if(def.bNoAutofire)        fl = fl .. "NO AUTOFIRE ";
+		if(def.bNoAutoaim)         fl = fl .. "NO AUTOAIM ";
+		if(def.bWimpy_Weapon)      fl = fl .. "WIMPY ";
+
+		flags.Push(fl);
+	}
+
+	// Re-read the gate, keeping the roster.
+	//
+	// THE TWO ARE DIFFERENT KINDS OF FACT and this is why they are separated.
+	// The roster is a fact about the PAWN - it changes only when the player
+	// class does - so Sync caches it behind `built`. The gate is a fact about
+	// a TABLE that CSH_WeaponLog writes every 30 seconds DURING play, so
+	// caching it means a weapon picked up after the tab was first drawn stays
+	// locked forever.
+	//
+	// Measured: with the gate read only at Build, a live capture showed every
+	// row of slot 2 as UNRECORDED including the pistol in the player's hands.
+	void RefreshGate()
+	{
+		if(!built) return;
+
+		kills.Clear();
+		held.Clear();
+
+		ReadGate();
+	}
+
+	// The discovery gate and the kill counts, out of csh_weapons.
+	//
+	// Read through CSH_Table like every other store here, so the column order
+	// is named rather than positional and CSH_WeaponLog can add a column
+	// without this needing to know.
+	//
+	// A weapon with no row is LOCKED. That is the honest reading: the table
+	// only gains a row once a weapon has been in the player's hands.
+	private void ReadGate()
+	{
+		for(int i = 0; i < classes.Size(); i++)
+		{
+			kills.Push(0);
+			held.Push(false);
+		}
+
+		let t = CSH_Table.Open('csh_weapons', "CLASS;HELD;KILLS");
+		if(!t || t.Rows() == 0) return;
+
+		int cClass = t.ColOf("CLASS");
+		int cHeld = t.ColOf("HELD");
+		int cKills = t.ColOf("KILLS");
+
+		for(int r = 0; r < t.Rows(); r++)
+		{
+			String cn = t.Get(r, cClass);
+
+			for(int i = 0; i < classes.Size(); i++)
+			{
+				// The table stores what Sanitize made of the class name and
+				// Find compares uppercased, so compare the same way rather
+				// than trusting the two spellings to match.
+				if(classes[i].MakeUpper() != cn.MakeUpper()) continue;
+
+				held[i] = t.GetInt(r, cHeld) > 0;
+				kills[i] = t.GetInt(r, cKills);
+				break;
+			}
+		}
+	}
+
+	// The weapon's own name. PB tags its weapons in full - "UAC-B950 .45 ACP
+	// Pistol" - which is exactly what an armoury wants, so unlike a MONSTER
+	// name (CSH_Species) this needs no camel-splitting or suffix stripping.
+	// The class name is the fallback for a weapon that declares no tag.
+	//
+	// Takes the CLASS, not a default pointer: GetDefaultByType hands back a
+	// READONLY pointer, and a readonly<Weapon> will not convert to an `Actor`
+	// parameter. Resolving it inside each helper sidesteps that and matches
+	// how CSH_Species.NameOf is written.
+	private static String NameFor(class<Weapon> w)
+	{
+		let def = GetDefaultByType(w);
+		if(!def) return "";
+
+		String tag = def.GetTag("");
+
+		return tag.Length() > 0 ? tag : String.Format("%s", w.GetClassName());
+	}
+
+	// What to draw it with, best first.
+	//
+	// SPAWN is the floor pickup and is what the player learns to recognise on
+	// the ground. READY and PB's own READY3 loop are the first-person art, and
+	// are the fallback for a weapon with no pickup - the starting fist, mostly.
+	// Measured: all 29 slotted weapons resolve at the first step.
+	// The art, AND WHETHER IT IS THE WEAPON AS AN OBJECT.
+	//
+	// The second return is the one the panel needs. `Spawn` is the floor
+	// pickup - the weapon lying there, which is the thing a player recognises
+	// and the picture an armoury should lead with. Ready/Ready3 are
+	// FIRST-PERSON frames, and those are screen canvases: the gun fills 14-24%
+	// of one, sitting wherever it sits on the HUD. Fitted to a panel that is a
+	// hand in the corner of an empty rectangle, which is not a picture of a
+	// weapon at all.
+	//
+	// The fallback still earns its place - some picture beats none, and cropped
+	// through PDA_Viewport a first-person frame reads fine - but the caller has
+	// to be able to tell the two apart, and from a lump name it cannot.
+	//
+	// MEASURED on the live stack 2026-11-15 (`E:/tmp/art_dump.ps1`, 29 slotted
+	// weapons): 28 resolve from `Spawn`, 1 from `Ready`, 0 from `Ready3`, 0
+	// from nothing. The single fallback is PB_Fists, which has no floor sprite
+	// because fists are not an object you pick up - so this is not a gap to be
+	// closed, it is the one honest exception.
+	private static String, bool ArtFor(class<Weapon> w)
+	{
+		let def = GetDefaultByType(w);
+		if(!def) return "", false;
+
+		String a = CSH_TallyArt.FromChain(def.FindState('Spawn'), 24);
+		if(a.Length() > 0) return a, true;
+
+		a = CSH_TallyArt.FromChain(def.FindState('Ready'), 24);
+		if(a.Length() > 0) return a, false;
+
+		a = CSH_TallyArt.FromChain(def.FindState('Ready3'), 24);
+		return a, false;
+	}
+}

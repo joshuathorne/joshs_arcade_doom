@@ -145,33 +145,3 @@ class CSH_TabPanel : CSH_Tab
 		panel.Draw(f, page.LabelAlpha(page.Reveal(PDA_Page.ROW_STEP)));
 	}
 }
-
-// ============================================================================
-//  ARMORY - lifetime kills per damage source
-// ============================================================================
-//
-// A PLACEHOLDER FOR SOMETHING LARGER: the intent is a weapon showcase with a
-// link to a firing range. What is here is the honest version - what you have
-// actually killed things with, which is real data and worth keeping on the way
-// to the rest. See HANDOFF.md for what art Project Brutality actually has for
-// a showcase, which is less than you would hope for upgrades and more than you
-// would hope for base weapons.
-class CSH_TabArmory : CSH_TabPanel
-{
-	override String Label() { return "ARMORY"; }
-	override String Icon() { return "Graphics/cshicon/csh_tab_armory.png"; }
-	override int Order() { return 40; }
-	override int Contexts() { return PDA_Page.CTX_ALL; }
-
-	override CSH_ListPanel MakePanel() { return CSH_ArmoryPanel.Create(); }
-
-	override String EmptyText() { return "NO WEAPON HISTORY RECORDED YET"; }
-
-	override String SubLine(double p)
-	{
-		if(!panel || !page) return "";
-
-		return "LIFETIME KILLS   " .. page.Count(panel.Rows(), p)
-			   .. " SOURCES";
-	}
-}

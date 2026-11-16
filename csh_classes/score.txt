@@ -142,6 +142,14 @@ class CSH_PlayerScore
 	int		kills;
 	int		specials;
 
+	// Base point value of the monsters THIS player killed, summed as they die.
+	//
+	// The grade divides by this rather than by the map's mean monster value.
+	// Kills are never an unbiased sample of a map - a player fights the big
+	// things and infighting clears the trash - so a mean-based denominator
+	// grades composition instead of play. See Performance().
+	int		parEarned;
+
 	// Shots taken while magnifying, split by tier. Counted here rather than
 	// derived at the end, because a shot state is only visible on the tic the
 	// shot lands.
@@ -261,6 +269,7 @@ class CSH_PlayerScore
 		headshots = 0;
 		kills = 0;
 		specials = 0;
+		parEarned = 0;
 		scoped = 0;
 		sighted = 0;
 		denied = 0;
@@ -498,7 +507,7 @@ class CSH_ScoreHandler : EventHandler
 	// the per-map table. A table of its own would drift the first time a
 	// per-map record was evicted; a running session total would double-count a
 	// replay. Summing bests does neither.
-	String	setKey;			// "E81B", or empty without the map_titles mod
+	String	setKey;			// "E81B", or empty when the set has no fingerprint
 	int		setTotal;		// sum of bests across this set
 	int		setScored;		// how many of its maps have a record
 	int		setMapCount;	// how many maps the set holds
@@ -569,6 +578,18 @@ class CSH_ScoreHandler : EventHandler
 	int					prevFlameReady[MAXPLAYERS];
 	int					prevIceReady[MAXPLAYERS];
 
+	// What each player had set up when they last landed a hit, resolved at most
+	// once a tic - see CSH_LoadoutInfo for why the cache is load-bearing.
+	CSH_LoadoutInfo		loadSnap[MAXPLAYERS];
+
+	// The GEAR table's tokens, resolved to classes ONCE. The resolver walks
+	// AllClasses, which is thousands of entries, so nineteen separate walks is
+	// the kind of cost that belongs at registration and nowhere else.
+	private Array< class<Inventory> > gearType;
+
+	// The previous inventory dump, per player, for the probe's diff.
+	String				gearDump[MAXPLAYERS];
+
 	clearscope static CSH_ScoreHandler Get()
 	{
 		return CSH_ScoreHandler(EventHandler.Find("CSH_ScoreHandler"));
@@ -583,6 +604,15 @@ class CSH_ScoreHandler : EventHandler
 		// is resolved at compile time, so naming a class the add-on owns would
 		// make this mod fail to load without it. Null here simply means the
 		// GloryKills add-on is absent, and the checks below skip.
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			loadSnap[i] = new("CSH_LoadoutInfo");
+			loadSnap[i].Clear();
+			gearDump[i] = "";
+		}
+
+		ResolveGear();
+
 		gkFlameReady = FindOptionalInv('FlameBelchReady');
 		gkIceReady = FindOptionalInv('IceBombReady');
 
@@ -676,6 +706,98 @@ class CSH_ScoreHandler : EventHandler
 		if(CSH_Zones.Classify(damageType) == CSH_ZONE_NONE) return false;
 
 		return DescendsFrom(inflictor.GetClass(), pbProjectile);
+	}
+
+	// Resolve every GEAR token in ONE pass over AllClasses.
+	//
+	// Each name is matched against the class list as it is walked rather than
+	// walking the list per name, so adding a row to the table costs one string
+	// compare per class instead of a whole extra walk.
+	//
+	// A name with no class is left null, which is the normal case: the table
+	// names Project Brutality's tokens and arcade runs without PB.
+	private void ResolveGear()
+	{
+		gearType.Clear();
+
+		for(int i = 0; i < CSH_Gear.GEAR_COUNT; i++)
+			gearType.Push(null);
+
+		for(int c = 0; c < AllClasses.Size(); c++)
+		{
+			Name cn = AllClasses[c].GetClassName();
+
+			for(int i = 0; i < CSH_Gear.GEAR_COUNT; i++)
+			{
+				if(gearType[i] || CSH_Gear.TokenAt(i) != cn) continue;
+
+				gearType[i] = (class<Inventory>)(AllClasses[c]);
+				break;
+			}
+		}
+	}
+
+	// A GEAR row's class, or null where the mod that owns it is absent.
+	// Static, because CSH_Loadout.Resolve is static and has no handler of its
+	// own to hold the table.
+	clearscope static class<Inventory> GearClass(int i)
+	{
+		let h = Get();
+		if(!h || i < 0 || i >= h.gearType.Size()) return null;
+
+		return h.gearType[i];
+	}
+
+	// How many GEAR rows resolved to a real class. The readout reports this,
+	// because a table of nineteen rows against a stack that defines none of
+	// them is a feature that is present and inert.
+	clearscope int GearResolved() const
+	{
+		int n = 0;
+
+		for(int i = 0; i < gearType.Size(); i++)
+			if(gearType[i]) n++;
+
+		return n;
+	}
+
+	clearscope CSH_LoadoutInfo LoadoutOf(int pnum) const
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS) return null;
+		return loadSnap[pnum];
+	}
+
+	// Make sure a snapshot object exists for this player.
+	//
+	// OnRegister creates them, and that is NOT enough. A non-static
+	// EventHandler is serialized with the level and RESTORED on load rather
+	// than re-registered - OnRegister is called from RegisterHandler
+	// (events.cpp:275-281), which a deserialized handler never goes through.
+	// So a savegame written before `loadSnap` existed comes back with it null,
+	// and every consumer is null-guarded, which means the whole loadout layer
+	// would silently never work again for that session. That is this tree's
+	// worst-costing defect shape, and two lines retire it.
+	private void EnsureSnap(int pnum)
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS) return;
+		if(loadSnap[pnum]) return;
+
+		loadSnap[pnum] = new("CSH_LoadoutInfo");
+		loadSnap[pnum].Clear();
+	}
+
+	// This tic's snapshot for a player, resolving it if the tic has turned.
+	play CSH_LoadoutInfo Loadout(Actor source)
+	{
+		if(!source || !source.player) return null;
+
+		int pnum = source.PlayerNumber();
+		if(pnum < 0 || pnum >= MAXPLAYERS) return null;
+
+		EnsureSnap(pnum);
+
+		CSH_Loadout.Resolve(source, loadSnap[pnum]);
+		return loadSnap[pnum];
 	}
 
 	private static class<Inventory> FindOptionalInv(Name want)
@@ -1104,28 +1226,51 @@ class CSH_ScoreHandler : EventHandler
 		return p / SkillFactor();
 	}
 
-	// How well the player scored per monster they actually killed, against what
-	// a reference player scores per monster. 1.0 is exactly the reference.
+	// How well the player scored against what a reference player scores for
+	// THE SAME MONSTERS. 1.0 is exactly the reference.
 	//
-	// Per-unit on both sides, so **completion cancels out**. That is the whole
-	// point: par used to count every monster that spawned, so leaving a map
-	// half-finished halved the grade and D meant "did not finish" rather than
-	// "played badly" - clearing a whole map while breaking the chain on every
-	// single kill still scored C, so the bottom of the ladder could not be
-	// earned at all.
+	// Measured over the player's own kills on both sides, so **completion
+	// cancels out**. That is deliberate: par used to count every monster that
+	// spawned, so leaving a map half-finished halved the grade and D meant
+	// "did not finish" rather than "played badly" - clearing a whole map while
+	// breaking the chain on every single kill still scored C, so the bottom of
+	// the ladder could not be earned at all. Completion is reported separately
+	// and gates the top ranks instead.
 	//
-	// Completion is reported separately and gates the top ranks instead.
+	// WHY `parEarned` AND NOT A PER-MONSTER MEAN. This divided by
+	// EffectivePar()/mapMonsters - the map's AVERAGE monster - while the
+	// numerator was the monsters the player actually killed. Those agree only
+	// if the kills are an unbiased sample of the map, and they never are: a
+	// player fights the dangerous things while infighting and the environment
+	// clear the trash, and with ONE kill the player simply picks.
+	//
+	// Measured (E:/tmp/grade_par.py) on a 120-monster map, mean KillValue 17,
+	// par per monster 35.7: a single kill and nothing else graded C for a
+	// revenant, A for a cacodemon, S for a mancubus and SLAYER for a baron,
+	// because B only needs 0.90 x 35.7 = 32 points and a revenant is worth 30.
+	// Reported from play as "shooting a monster gives you a B".
+	//
+	// Dividing by the value of what you killed removes the monster from both
+	// sides. One kill is now 1/ParScale - x1 against a reference chain's mean
+	// x2.1, so 0.48, an F - whatever you shot. Honest play is untouched:
+	// killing everything with a mean x3 chain reads 1.43 either way.
 	clearscope double Performance(int pnum) const
 	{
 		if(mapMonsters <= 0) return 0;
 
 		let sc = GetScore(pnum);
-		if(!sc || sc.kills <= 0) return 0;
+		if(!sc || sc.kills <= 0 || sc.parEarned <= 0) return 0;
 
-		double parPer = EffectivePar() / mapMonsters;
-		if(parPer <= 0) return 0;
+		// EffectivePar() carries ParScale and the skill correction over the
+		// whole map; rescaling it by the player's share of the map's value
+		// applies both to the monsters they actually killed.
+		double p = double(mapPar);
+		if(p <= 0) return 0;
 
-		return (double(sc.score) / sc.kills) / parPer;
+		double parOwn = EffectivePar() * (double(sc.parEarned) / p);
+		if(parOwn <= 0) return 0;
+
+		return double(sc.score) / parOwn;
 	}
 
 	// How much of the map is dead, 0 to 1.
@@ -1636,6 +1781,7 @@ class CSH_ScoreHandler : EventHandler
 		}
 
 		sc.kills++;
+		sc.parEarned += KillValue(e.Thing);
 		AddTally(e.Thing, brain);
 
 		if(brain) NoteStyleKill(brain.srcIndex);
@@ -2327,8 +2473,15 @@ class CSH_ScoreHandler : EventHandler
 	// Returns the per-map source index, so the caller can stash it on the
 	// monster and credit the kill to whatever dealt the damage. -1 means there
 	// is nothing to attribute.
+	// `gearKey` is the fire mode, which counts toward VARIETY and deliberately
+	// does not reach the per-map index below. Switching the carbine from semi
+	// to burst mid-chain genuinely is a different way of dealing damage and
+	// should pay as one - but the map's DEADLIEST row is a tally per weapon,
+	// and folding the mode into its key would split one carbine into three
+	// entries and dilute the count that row exists to report.
 	int RegisterStyle(int pnum, Name damageType, Actor inflictor,
-					  Actor source, Actor victim, int moveBits)
+					  Actor source, Actor victim, int moveBits,
+					  String gearKey = "")
 	{
 		if(!csh_style_enabled || !csh_score_enabled) return -1;
 		if(pnum < 0 || pnum >= MAXPLAYERS) return -1;
@@ -2368,9 +2521,13 @@ class CSH_ScoreHandler : EventHandler
 			}
 		}
 
+		// The chain's fingerprint carries the fire mode; the map's index does
+		// not. See the note on the signature.
+		String varKey = key .. gearKey;
+
 		// Already counted for this chain - but the map-level index still has to
 		// come back, or every repeat hit would lose its attribution.
-		if(sc.HasStyle(key)) return StyleIndex(key);
+		if(sc.HasStyle(varKey)) return StyleIndex(key);
 
 		// A console can set the cap to anything, and this grows from a damage
 		// event.
@@ -2378,7 +2535,7 @@ class CSH_ScoreHandler : EventHandler
 
 		int idx = StyleIndex(key);
 
-		sc.NoteStyle(key);
+		sc.NoteStyle(varKey);
 
 		int n = sc.StyleSize();
 
@@ -2387,7 +2544,7 @@ class CSH_ScoreHandler : EventHandler
 		// actually producing rather than the ones this code assumes.
 		if(csh_debug_style)
 			Console.Printf("csh style: %-34s  %d this chain, %d this map",
-						   key, n, styleMap.Size());
+						   varKey, n, styleMap.Size());
 
 		// The first source in a chain is just "you hit something". Variety
 		// begins at the second.
@@ -2781,6 +2938,13 @@ class CSH_ScoreHandler : EventHandler
 
 	override void WorldLoaded(WorldEvent e)
 	{
+		// The loadout snapshots are stamped with a map time, and map time
+		// restarts at 0 on a new level - so a snapshot taken on tic 0 of the
+		// last map would be handed back as current on tic 0 of this one.
+		// Clear stamps them with a time no map reaches.
+		for(int i = 0; i < MAXPLAYERS; i++)
+			if(loadSnap[i]) loadSnap[i].Clear();
+
 		mapPar = 0;
 		mapMonsters = 0;
 		tallyName.Clear();
@@ -2906,6 +3070,19 @@ class CSH_ScoreHandler : EventHandler
 		if(e.Name == "csh_power")
 		{
 			SpendPower(e.Player);
+			return;
+		}
+
+		// The loadout probe. Dumps the pawn's items and diffs them against the
+		// last press, which is how a mode token belonging to any mod gets
+		// found - see the header of loadout.txt.
+		if(e.Name == "csh_loadout")
+		{
+			int pn = e.Player;
+
+			if(pn >= 0 && pn < MAXPLAYERS && playeringame[pn])
+				CSH_Loadout.Probe(pn, gearDump[pn]);
+
 			return;
 		}
 
@@ -3057,6 +3234,10 @@ class CSH_ScoreHandler : EventHandler
 	//
 	// Species WAS the answer here, to stop that fragmentation, and it went too
 	// far the other way - see the measurement in the function below.
+	// What a monster is called. The naming itself lives in CSH_Species, so
+	// the kill tally and the bestiary's roster of UNMET species cannot drift
+	// apart - a monster that is "CYBER PALADIN" when you kill it and
+	// "CyberPaladinGK" on the shelf is two species to a player.
 	//
 	// The earlier note that tags have "3% coverage" was counting Tag
 	// declarations in the pk3 text. That undercounts badly: tags are inherited
@@ -3065,80 +3246,7 @@ class CSH_ScoreHandler : EventHandler
 	// than the one that mattered.
 	private static String TallyNameFor(Actor mo)
 	{
-		// Identity is the class's DEFAULT TAG. Measured in game 2026-11-08 on
-		// the player's own stack, not parsed out of the pk3s.
-		//
-		// Species over-collapses. The GK packs hand whole groups of distinct
-		// monsters one shared species, so a species-keyed tally merged them
-		// into one row and most of the roster never appeared at all:
-		//   DemonGK / SpectreGK / VoidSpectreGK / MechDemonGK -> "Demon"
-		//   CyberBaronGK / CyberPaladinGK                     -> "Noble"
-		//   PlasmaZombieGK / ZombieScientistGK / ASGGuyGK     -> "Former_Human"
-		//
-		// The LIVE tag is no good either: PB names former humans individually
-		// ("Intern Bob K. Ortega"), which would give one row per zombie.
-		//
-		// The default tag is both. Where a class declares one it is a proper
-		// name - "Cyber Paladin", "Beam Revenant", "Arachnophyte" - and where
-		// it does not, GetTag falls back to the class name, which is stable
-		// per class and still distinct, so the individually-named zombies land
-		// on "ZOMBIE SCIENTIST" rather than merging into their species. No
-		// table, so it covers any monster pack without being updated.
-		String n = "";
-
-		let def = GetDefaultByType(mo.GetClass());
-		if(def) n = def.GetTag("");
-		if(n.Length() == 0) n = "" .. mo.GetClassName();
-
-		if(n.IndexOf("PB_") == 0) n = n.Mid(3);
-
-		int rl = int(n.Length());
-		if(rl > 2 && n.Mid(rl - 2, 2) == "GK") n = n.Mid(0, rl - 2);
-
-		// Split camel case into words so the text fallback reads as a name:
-		// FreshHorrorspawn -> FRESH HORRORSPAWN.
-		String spaced = "";
-		rl = int(n.Length());
-
-		for(int i = 0; i < rl; i++)
-		{
-			String ch = n.Mid(i, 1);
-
-			if(ch == "_")
-			{
-				spaced = spaced .. " ";
-				continue;
-			}
-
-			// A character with case that equals its own upper form is an
-			// uppercase letter; digits equal both forms and so never match.
-			bool upper = (ch == ch.MakeUpper() && ch != ch.MakeLower());
-
-			if(upper && i > 0)
-			{
-				String prev = n.Mid(i - 1, 1);
-				if(prev == prev.MakeLower() && prev != prev.MakeUpper())
-					spaced = spaced .. " ";
-			}
-
-			spaced = spaced .. ch;
-		}
-
-		n = spaced.MakeUpper();
-
-		// ; and | are the packed string's delimiters and a tag is free text.
-		String clean = "";
-		int len = int(n.Length());
-
-		for(int i = 0; i < len && int(clean.Length()) < 18; i++)
-		{
-			String ch = n.Mid(i, 1);
-			if(ch == ";" || ch == "|") continue;
-
-			clean = clean .. ch;
-		}
-
-		return clean;
+		return mo ? CSH_Species.NameOf(mo.GetClass()) : "";
 	}
 
 	// What this monster should be drawn as on the results grid: what it was
@@ -3373,6 +3481,99 @@ class CSH_ScoreHandler : EventHandler
 	// Same columns as the lifetime bestiary on purpose - one row format, one
 	// renderer, one card (UI.md). Switching the PDA between THIS MAP and
 	// BESTIARY changes which table is opened and nothing else.
+	// What died on THIS map, banked against the map so PROGRESS can show it
+	// again later. See csh_classes/progress.txt for the format and what it
+	// costs; the short version is one row per map, species packed into one
+	// field, and nothing stored here that the bestiary already holds once.
+	//
+	// Written from the same pass CaptureTally runs in, so the two cannot
+	// disagree about what the map's roster was.
+	private void BankMapSpecies()
+	{
+		if(csh_tally_page == 0 || tallyName.Size() == 0) return;
+
+		// Nothing to key it against. MapKey needs a level; SaveProgress also
+		// runs from OnUnregister, where there may not be one.
+		String key = CSH_Records.MapKey();
+		if(key.Length() == 0) return;
+
+		String packed = "";
+
+		for(int i = 0; i < tallyName.Size(); i++)
+		{
+			if(tallyCount[i] <= 0) continue;
+
+			// "=" and ":" are free inside a field - store.txt is explicit that
+			// only "|" and ";" are structural - so a name carrying one would
+			// corrupt the sub-format. Names come from CSH_Species.NameOf,
+			// which already strips the table's own delimiters but not these.
+			String nm = tallyName[i];
+			nm.Replace("=", " ");
+			nm.Replace(":", " ");
+
+			if(packed.Length() > 0) packed = packed .. ":";
+
+			packed = packed .. nm .. "=" .. tallyCount[i];
+		}
+
+		if(packed.Length() == 0) return;
+
+		let t = CSH_Table.Open('csh_map_tally',
+							   "MAP;SPECIES;SUMMARY;ZONES;ELEMENTS;SOURCES");
+
+		int cMap = t.ColOf("MAP");
+		int r = t.FindOrAdd(cMap, key.MakeUpper());
+
+		t.Set(r, t.ColOf("SPECIES"), packed);
+
+		// The whole detailed stat set for this map, so PROGRESS can show what
+		// THIS MAP shows rather than four figures. 255 chars a map measured -
+		// see the cvarinfo entry.
+		//
+		// All four are PIPE-JOINED LISTS and "|" is this table's own row
+		// separator, so they are stored with it rewritten. See Depipe.
+		t.Set(r, t.ColOf("SUMMARY"),  Depipe(csh_last_summary));
+		t.Set(r, t.ColOf("ZONES"),    Depipe(csh_last_zones));
+		t.Set(r, t.ColOf("ELEMENTS"), Depipe(csh_last_elements));
+		t.Set(r, t.ColOf("SOURCES"),  Depipe(csh_last_sources));
+
+		// Same cap and the same reason as the records table: a long library
+		// would otherwise grow this without bound. Oldest-trimmed rather than
+		// lowest-scored, because a map roster has no score to rank it by - the
+		// row just written is at the end, so Trim keeps the recent ones.
+		t.Trim(clamp(csh_records_max, 1, 2000));
+		t.Save();
+	}
+
+	// One of this mod's packed lists, made safe to put IN a table field.
+	//
+	// BOTH delimiters have to go, not just "|".
+	//
+	// "|" separates rows and ";" separates fields, so a value carrying either
+	// one corrupts the table - the row splits, fails the arity check, and is
+	// DROPPED, which loses the record silently. csh_last_sources carries both
+	// ("556X45MM;199|SHELL;142"), and a first version of this that rewrote
+	// only the pipe would have silently lost every map's source breakdown.
+	// Caught while writing the test payload, not by the compiler.
+	//
+	// "~" and "^" are structural to neither format and are not produced by any
+	// name this mod generates: CSH_Species.NameOf and CSH_Records.RecordTitle
+	// both strip the delimiters they could emit.
+	//
+	// CSH_SetRecords.Field is the other half and they must stay a pair.
+	//
+	// The local is not named `out`: that is a ZScript keyword - the out-
+	// parameter qualifier - and a variable of that name fails at its own
+	// declaration with "unexpected 'out', expecting ';'".
+	private static String Depipe(String s)
+	{
+		String safe = s;
+		safe.Replace("|", "~");
+		safe.Replace(";", "^");
+
+		return safe;
+	}
+
 	private void CaptureTally()
 	{
 		let c = CVar.FindCVar('csh_last_tally');
@@ -3575,7 +3776,8 @@ class CSH_ScoreHandler : EventHandler
 		if(!c) return;
 
 		// Fields 10-13 are the mapset. A reader must tolerate their absence:
-		// without the map_titles mod there is no set key to report.
+		// csh_set_records off, or a set that would not fingerprint, reports no
+		// set key.
 		// Field 14 is the style count. Readers check Size() before reaching for
 		// the later fields, so appending one does not break an older string.
 		// Fields 15-19 are the flawless flag, the most lethal source and its
@@ -3741,6 +3943,7 @@ class CSH_ScoreHandler : EventHandler
 
 		CaptureResults(pnum);
 		CaptureTally();
+		BankMapSpecies();
 		MergeBestiary();
 		MergeSkills(sc);
 		MergeArmory();

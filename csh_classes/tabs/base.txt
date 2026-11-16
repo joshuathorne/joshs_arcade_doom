@@ -69,6 +69,23 @@ class CSH_Tab : PDA_Tab
 	// and back does not restart someone else's animation.
 	PDA_SpriteView view;
 
+	// WHICH ROW THE CARD DESCRIBES, published by DrawRoster.
+	//
+	// A destination that draws the card itself - BESTIARY puts it in the left
+	// panel rather than under the grid - needs the selected row, and "the Nth
+	// USABLE row" is a rule the renderer already applies. Reading it here is
+	// what stops a second copy of that rule drifting from this one.
+	protected String rosterRow;
+
+	// Does the renderer draw the card under the grid?
+	//
+	// A destination that draws the card somewhere else turns this off, and
+	// gets the height back for cells. It is a CONSTANT per destination, not a
+	// function of what is selected - the reserve has to be decided before the
+	// layout, or a row with more lines would shrink the grid, which changes
+	// how many cells fit, which changes what is selected.
+	virtual bool RosterCard() { return true; }
+
 	// How much the figure column had to be squeezed to clear the footer.
 	//
 	// Per destination now. It was one field on the page shared by two columns
@@ -107,7 +124,9 @@ class CSH_Tab : PDA_Tab
 
 	// WHICH grid this destination navigates. Defaults to its own; a
 	// panel-backed destination returns the panel's list.
-	virtual PDA_Grid NavGrid()
+	// PDA_Tab declares this now - the framework forwards a press to it - so
+	// this is an override rather than the declaration it used to be.
+	override PDA_Grid NavGrid()
 	{
 		return grid;
 	}
@@ -138,6 +157,20 @@ class CSH_Tab : PDA_Tab
 		if(g && g.ScrollView(step)) CSH_Tab.Tick_();
 	}
 
+	// HOVER HIGHLIGHTS. IT DOES NOT SELECT.
+	//
+	// It used to: the cursor followed the pointer while the pointer moved,
+	// which is why there was a `moved` test at all - a resting pointer
+	// otherwise dragged the cursor back under itself every frame and the
+	// arrow keys were unusable for as long as the mouse lay over the grid.
+	//
+	// That was the wrong fix for the wrong problem. A grid with a PANEL
+	// beside it describing the selection makes the cost obvious: crossing the
+	// grid on the way to somewhere else rewrites what the panel is showing,
+	// so the thing described is whatever you last moved past rather than the
+	// thing you chose. Hover now lights the cell under the pointer and a
+	// CLICK commits it - which is also what makes a click mean something on a
+	// screen where it previously meant nothing.
 	override void Hover(double mx, double my, bool moved)
 	{
 		let g = NavGrid();
@@ -145,24 +178,19 @@ class CSH_Tab : PDA_Tab
 
 		g.hover = -1;
 		HitTest(mx, my);
+	}
 
-		int cell = g.hover;
-		if(cell < 0) return;
+	// The click that hover no longer does.
+	override void Activate()
+	{
+		let g = NavGrid();
+		if(!g || g.hover < 0 || g.hover == g.cursor) return;
 
-		// The selection follows the pointer only while the pointer is MOVING.
-		// Without that test a resting pointer drags the cursor back under
-		// itself every frame and the arrow keys are unusable for as long as
-		// the mouse lies over the grid.
-		if(!moved) return;
-
-		if(g.cursor != cell)
-		{
-			CSH_Tab.Tick_();
-			cellFlareTic = page ? page.pageTic : -1;
-		}
-
-		g.cursor = cell;
+		g.cursor = g.hover;
 		g.FollowCursor();
+
+		CSH_Tab.Tick_();
+		cellFlareTic = page ? page.pageTic : -1;
 	}
 
 	// The device's own cue, kept in one place so five destinations cannot
@@ -224,9 +252,20 @@ class CSH_Tab : PDA_Tab
 				   0.30 * u, true, 1.0);
 	}
 
+	// Are the discovery gates open?
+	//
+	// ONE test, read by the cell renderer, the bestiary's panel and the
+	// armoury's row gate, so a screen cannot be half unlocked.
+	protected static bool Unlocked()
+	{
+		return csh_unlock_all;
+	}
+
 	// The device's palette. A destination never names a colour - it names a
 	// ROLE, and the skin decides what that looks like. See PDA_Skin.
-	protected PDA_Skin Sk() const
+	// Virtual because MAP is also drawn with NO PAGE behind it, as the
+	// in-game automap overlay, and has to supply its own palette there.
+	protected virtual PDA_Skin Sk() const
 	{
 		return page ? page.skin : null;
 	}
@@ -247,10 +286,15 @@ class CSH_Tab : PDA_Tab
 	//
 	// `head` is what this destination calls its list; `src` is the packed
 	// rows. Neither is inferred - see the header on why the switch is gone.
-	protected void DrawRoster(Font f, double lx, double rx, double y, double u,
-							  String head, String src)
+	//
+	// Returns the BOTTOM it drew to, so a caller that has to lay something out
+	// under it - or size a scroll region around it - does not have to
+	// reconstruct the grid's arithmetic. Callers that stack nothing under it
+	// ignore the value, which is why adding it broke none of them.
+	protected double DrawRoster(Font f, double lx, double rx, double y,
+								double u, String head, String src)
 	{
-		if(!page || !grid) return;
+		if(!page || !grid) return y;
 
 		double hp = page.Reveal(PDA_Page.ROW_STEP);
 
@@ -265,12 +309,13 @@ class CSH_Tab : PDA_Tab
 			page.PText(f, "NOTHING RECORDED YET", lx,
 					   y + f.GetHeight() * 0.30 * u + 16 * u,
 					   Font.CR_DARKGRAY, 0.24 * u, false, page.LabelAlpha(hp));
-			return;
+
+			return y + f.GetHeight() * 0.30 * u + 40 * u;
 		}
 
 		Array<String> rows;
 		src.Split(rows, "|");
-		if(rows.Size() == 0) return;
+		if(rows.Size() == 0) return y;
 
 		page.PText(f, head, lx, y, Font.CR_GRAY, 0.30 * u, false,
 				   page.LabelAlpha(hp));
@@ -295,7 +340,8 @@ class CSH_Tab : PDA_Tab
 		// row count, which changes what is selected, which changes whether a
 		// card is drawn - a layout whose outcome decides its own inputs.
 		double gridTop = y;
-		double floorY = Screen.GetHeight() - 130 * u - CARD_H * u;
+		double floorY = Screen.GetHeight() - 130 * u
+					  - (RosterCard() ? CARD_H * u : 0);
 
 		grid.Layout(lx, rx, gridTop, floorY, u, cells);
 
@@ -306,8 +352,11 @@ class CSH_Tab : PDA_Tab
 			PDA_Chrome.Flare(lx, gridTop, rx - lx, grid.visRows * cellH, u,
 							 page.pageTic - page.viewFlareTic, Sk(), 16);
 
+		// Asked of the widget, like the cell positions below. The window is
+		// `visRows * cols` clamped to the cell count, and LastVisible is
+		// where that clamp lives (grid.txt:186).
 		int firstCell = grid.FirstVisible();
-		int lastCell = firstCell + grid.visRows * grid.cols;
+		int lastCell = grid.LastVisible();
 
 		int shown = 0;
 
@@ -315,7 +364,7 @@ class CSH_Tab : PDA_Tab
 		// than looked up afterwards: "the Nth usable row" is a count this loop
 		// is already keeping, and a second walk would have to repeat the
 		// malformed-row rule to agree with it.
-		String cardRow = "";
+		rosterRow = "";
 
 		for(int i = 0; i < rows.Size(); i++)
 		{
@@ -324,7 +373,7 @@ class CSH_Tab : PDA_Tab
 			Array<String> p;
 			rows[i].Split(p, ";");
 
-			if(shown == grid.cursor) cardRow = rows[i];
+			if(shown == grid.cursor) rosterRow = rows[i];
 
 			// Scrolled past, or below the fold. The slot is still consumed so
 			// the grid keeps its shape.
@@ -355,7 +404,13 @@ class CSH_Tab : PDA_Tab
 				CursorBox(cellX + 3 * u, cellY - 2 * u,
 						  cellW - 6 * u, cellH - 8 * u, u, la);
 
-			DrawCellArt(p[0], midX, baseY, cellW, artH, la);
+			// UNDISCOVERED is encoded as a count of ZERO, and it needs no
+			// new field: a species you have killed has at least one kill, so
+			// nothing else can mean it. The roster the bestiary merges in
+			// supplies those rows - see CSH_TabBestiary.
+			bool locked = !Unlocked() && p[2].ToInt() <= 0;
+
+			DrawCellArt(p[0], midX, baseY, cellW, artH, la, locked);
 
 			// The name, on EVERY cell.
 			//
@@ -373,17 +428,30 @@ class CSH_Tab : PDA_Tab
 			// is capped at 18 characters and 18 of the widest glyphs measure
 			// 1.11x the cell at every scale, so a fixed size put FRESH
 			// HORRORSPAWN through its neighbours.
+			// A locked slot does not name the monster. Knowing a cyber
+			// paladin EXISTS before meeting one is most of the surprise, and
+			// a bestiary that lists every name is a spoiler with a grid
+			// around it. The silhouette is the hint.
+			String label = locked ? "???" : p[1];
+
 			double ns = CELL_NAME_SCL * u;
 			double fit = cellW * 0.92;
-			double nw = f.StringWidth(p[1]) * ns;
+			double nw = f.StringWidth(label) * ns;
 
 			if(nw > fit && nw > 0) ns *= fit / nw;
 
-			page.PText(f, p[1], midX, baseY + 4 * u, Font.CR_GRAY, ns, true, la);
+			// CR_GRAY at a lower alpha, never CR_DARKGRAY: the page is drawn
+			// over the intermission backdrop and dark grey on that is simply
+			// not there. A capture showed the locked cells with no label at
+			// all, which read as the text having failed rather than as a
+			// deliberately quiet one.
+			page.PText(f, label, midX, baseY + 4 * u, Font.CR_GRAY, ns, true,
+					   locked ? la * 0.7 : la);
 
-			page.PText(f, "X" .. page.Count(p[2].ToInt(), cp), midX,
-					   baseY + 4 * u + f.GetHeight() * ns + 2 * u,
-					   Font.CR_WHITE, CELL_COUNT_SCL * u, true, la);
+			if(!locked)
+				page.PText(f, "X" .. page.Count(p[2].ToInt(), cp), midX,
+						   baseY + 4 * u + f.GetHeight() * ns + 2 * u,
+						   Font.CR_WHITE, CELL_COUNT_SCL * u, true, la);
 
 			shown++;
 		}
@@ -392,18 +460,30 @@ class CSH_Tab : PDA_Tab
 		// otherwise indistinguishable from the end of the list.
 		if(grid.Scrollable())
 			DrawScrollBar(f, rx - barW, gridTop, grid.visRows * cellH, u,
-						  firstCell, min(lastCell, cells), cells);
+						  firstCell, lastCell, cells);
 
-		DrawCard(f, lx, rx - barW,
-				 gridTop + grid.visRows * cellH + CARD_FOOT * u, u, cardRow);
+		double cardTop = gridTop + grid.visRows * cellH + CARD_FOOT * u;
+
+		if(!RosterCard()) return cardTop;
+
+		DrawCard(f, lx, rx - barW, cardTop, u, rosterRow);
+
+		return cardTop + (CARD_H - CARD_FOOT) * u;
 	}
 
 	// A cell's portrait, fitted and anchored centre-bottom so every monster
 	// stands on one line whatever its own sprite offsets are.
 	// DTA_CenterBottomOffset is what overrides them (alt_hud.zs:105-108 does
 	// the same for its key icons).
+	//
+	// `locked` draws the same art as a SILHOUETTE. STYLE_Stencil paints a
+	// texture as one flat colour through its own alpha mask, so the shape is
+	// exactly the monster's and nothing of its detail survives - which is the
+	// point: a locked slot has to say "something goes here and you have not
+	// met it", not "here is a greyed-out picture of it".
 	private void DrawCellArt(String sprite, double midX, double baseY,
-							 double cellW, double artH, double alpha)
+							 double cellW, double artH, double alpha,
+							 bool locked = false)
 	{
 		TextureID tex = sprite.Length() > 0
 					  ? TexMan.CheckForTexture(sprite, TexMan.Type_Any)
@@ -417,12 +497,22 @@ class CSH_Tab : PDA_Tab
 			{
 				double s = min(cellW * 0.82 / sz.x, artH / sz.y);
 
-				Screen.DrawTexture(tex, false, midX, baseY,
-								   DTA_DestWidth, int(sz.x * s),
-								   DTA_DestHeight, int(sz.y * s),
-								   DTA_CenterBottomOffset, 1,
-								   DTA_KeepRatio, true,
-								   DTA_Alpha, alpha);
+				if(locked)
+					Screen.DrawTexture(tex, false, midX, baseY,
+									   DTA_DestWidth, int(sz.x * s),
+									   DTA_DestHeight, int(sz.y * s),
+									   DTA_CenterBottomOffset, 1,
+									   DTA_KeepRatio, true,
+									   DTA_LegacyRenderStyle, STYLE_Stencil,
+									   DTA_FillColor, Sk().absent,
+									   DTA_Alpha, alpha * 0.75);
+				else
+					Screen.DrawTexture(tex, false, midX, baseY,
+									   DTA_DestWidth, int(sz.x * s),
+									   DTA_DestHeight, int(sz.y * s),
+									   DTA_CenterBottomOffset, 1,
+									   DTA_KeepRatio, true,
+									   DTA_Alpha, alpha);
 				return;
 			}
 		}
@@ -458,6 +548,24 @@ class CSH_Tab : PDA_Tab
 		// consistently showed as hard to read.
 		Screen.Dim(Sk().well, 0.55, int(lx), int(y - pad * 0.5),
 				   int(rx - lx), int((CARD_H - CARD_FOOT) * u - 4 * u));
+
+		// An UNDISCOVERED species - count zero, see the cell loop - has a card
+		// that says so and nothing else. Not its HP, not what it resists, and
+		// above all not a LIVE PREVIEW of it: the whole point of a locked slot
+		// is that the monster is still a surprise, and an animated one in the
+		// card would give away more than the name ever did.
+		if(p[2].ToInt() <= 0)
+		{
+			if(view) view.Show(null);
+
+			page.PText(f, "UNKNOWN SPECIES", lx + pad, y, Font.CR_DARKGRAY,
+					   0.26 * u, false, 1.0);
+
+			page.PText(f, "NOT YET ENCOUNTERED", lx + pad,
+					   y + f.GetHeight() * 0.26 * u + 4 * u, Font.CR_DARKGRAY,
+					   0.21 * u, false, 0.8);
+			return;
+		}
 
 		double nameScl = 0.26 * u;
 		double lineScl = 0.21 * u;

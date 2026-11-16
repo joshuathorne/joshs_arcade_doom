@@ -3,7 +3,7 @@ gameInfo
 	// Counter_IntentChain is gone from this list: the intent chain belongs to the
 	// counter system and registers itself there. Naming it here would be a
 	// dangling registration whenever that mod is absent.
-	addEventHandlers = "criticalShotsHandler", "csh_compatHandler", "CSH_UIEffects", "CSH_ScoreHandler", "CSH_ScoreHUD", "csh_CommitWatch", "csh_PBScale", "CSH_PSpriteGuard", "CSH_Replay", "CSH_ThreatPanel", "CSH_Clock", "CSH_MapIdent", "CSH_TitleCard"
+	addEventHandlers = "criticalShotsHandler", "csh_compatHandler", "CSH_UIEffects", "CSH_ScoreHandler", "CSH_ScoreHUD", "csh_CommitWatch", "csh_PBScale", "CSH_PSpriteGuard", "CSH_Replay", "CSH_ThreatPanel", "CSH_Clock", "CSH_MapIdent", "CSH_TitleCard", "CSH_WeaponLog", "CSH_MapOverlay"
 
 	// The end-of-level screen. Subclasses DoomStatusScreen and only adds to it,
 	// so the vanilla layout is preserved. gi.cpp:477 is the key.

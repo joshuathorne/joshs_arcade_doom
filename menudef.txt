@@ -22,81 +22,118 @@
 AddOptionMenu "OptionsMenu"
 	{
 	StaticText ""
-	Submenu "Josh's Arcade Doom", "csh_Menu"
+	Submenu "$CSH_TITLE", "csh_Menu"
+	}
+
+// ============================================================================
+//  The PDA on the main menu
+// ============================================================================
+//
+// NO SHIM AND NO DESCRIPTOR. The action below is a CLASS NAME, not a menu
+// name, and that is a documented path rather than a trick: M_SetMenu looks for
+// a MENUDEF descriptor first, and when there is none it falls through to
+// PClass::FindClass and instantiates the result directly IF it descends from
+// GenericMenu (common/menu/menu.cpp:571-585). CSH_ResultsPage is a PDA_Page,
+// which is a GenericMenu, so it opens with its own Init and nothing in
+// between.
+//
+// That matters because the alternatives are all worse: a ListMenu subclass
+// whose only job is to replace itself, or a CCMD the player has to bind. This
+// is one line and the engine's own dispatch.
+//
+// The page reads its own context at Init, so opened from here it knows it is
+// at the title screen - PDA_Page.ResolveContext - and the destinations that
+// make no sense there are simply absent from the rail.
+AddListMenu "MainMenu"
+	{
+	TextItem "$CSH_PDA_ENTRY", "p", "CSH_ResultsPage"
+
+	// The takeover gate. Setting Class on an ADDED block changes the class of
+	// the EXISTING descriptor and leaves its items alone (menudef.cpp:843-853),
+	// so the stock main menu is intact underneath and the option can be turned
+	// off again with nothing to restore.
+	Class "CSH_MainMenu"
 	}
 
 OptionMenu "csh_Menu"
 	{
-	Title "Josh's Arcade Doom"
+	Title "$CSH_TITLE"
 
-	Submenu "How It Works", "csh_About"
+	Submenu "$CSH_HOW_IT_WORKS", "csh_About"
 	StaticText " "
 
-	StaticText "Quick toggles", "gold"
-	option "Scoring",					"csh_score_enabled",		"OnOff"
-	option "Callout Popups",			"csh_score_callouts",		"OnOff"
-	option "Score HUD",					"csh_score_hud",			"OnOff"
+	StaticText "$CSH_QUICK_TOGGLES", "gold"
+	option "$CSH_SCORING",					"csh_score_enabled",		"OnOff"
+	option "$CSH_CALLOUT_POPUPS",			"csh_score_callouts",		"OnOff"
+	option "$CSH_SCORE_HUD",					"csh_score_hud",			"OnOff"
 	StaticText " "
 
-	Submenu "Features",					"csh_Features"
-	Submenu "What Scores",				"csh_Shots"
-	Submenu "Batman Beatdowns",			"csh_Batman"
-	Submenu "Incoming",					"csh_Threat"
-	Submenu "Screen & Sound",			"csh_Screen"
-	Submenu "Score HUD",				"csh_ScoreHUD"
-	Submenu "Results & Records",		"csh_Records"
-	Submenu "Chain Rewards",			"csh_Powers"
+	Submenu "$CSH_FEATURES",					"csh_Features"
+	Submenu "$CSH_WHAT_SCORES",				"csh_Shots"
+	Submenu "$CSH_BATMAN_BEATDOWNS",			"csh_Batman"
+	Submenu "$CSH_INCOMING",					"csh_Threat"
+	Submenu "$CSH_SCREEN_SOUND",			"csh_Screen"
+	Submenu "$CSH_SCORE_HUD",				"csh_ScoreHUD"
+	Submenu "$CSH_RESULTS_RECORDS",		"csh_Records"
+	Submenu "$CSH_CHAIN_REWARDS",			"csh_Powers"
 	StaticText " "
 
-	Submenu "Controls",					"csh_Controls"
-	Submenu "Diagnostics",				"csh_Diagnostics"
+	Submenu "$CSH_CONTROLS",					"csh_Controls"
+	Submenu "$CSH_DIAGNOSTICS",				"csh_Diagnostics"
 	}
 
 // ---------------------------------------------------------------- features
 OptionMenu "csh_Features"
 	{
-	Title "Features"
+	Title "$CSH_FEATURES"
 
-	StaticText "Whole systems on or off. Each is inert without the mod it reads", "gold"
-	StaticText "from, so leaving one on costs nothing.", "gold"
+	StaticText "$CSH_WHOLE_SYSTEMS_ON_OR_OFF_EACH_I", "gold"
+	StaticText "$CSH_FROM_SO_LEAVING_ONE_ON_COSTS_N", "gold"
 	StaticText " "
 
-	option "Scoring",					"csh_score_enabled",		"OnOff"
-	option "Style & Variety",			"csh_style_enabled",		"OnOff"
-	option "Hit Zones",					"csh_zone_enabled",			"OnOff"
-	option "Elemental Status",			"csh_elem_enabled",			"OnOff"
-	option "Elemental Combos",			"csh_elem_combos",			"OnOff",	"csh_elem_enabled"
+	option "$CSH_SCORING",					"csh_score_enabled",		"OnOff"
+	option "$CSH_STYLE_VARIETY",			"csh_style_enabled",		"OnOff"
+	option "$CSH_HIT_ZONES",					"csh_zone_enabled",			"OnOff"
+	option "$CSH_ELEMENTAL_STATUS",			"csh_elem_enabled",			"OnOff"
+	option "$CSH_ELEMENTAL_COMBOS",			"csh_elem_combos",			"OnOff",	"csh_elem_enabled"
 	StaticText " "
-	option "Slow Motion",				"csh_slowmo_enabled",		"OnOff"
-	option "Chain Rewards",				"csh_powers_enabled",		"OnOff"
-	option "Champions",					"csh_champ_enabled",		"OnOff"
+	option "$CSH_SLOW_MOTION",				"csh_slowmo_enabled",		"OnOff"
+	option "$CSH_CHAIN_REWARDS",				"csh_powers_enabled",		"OnOff"
+	option "$CSH_CHAMPIONS",					"csh_champ_enabled",		"OnOff"
 	StaticText " "
-	option "Glory Kill Scoring",		"csh_gk_enabled",			"OnOff"
-	option "Parry Scoring",				"csh_parry_enabled",		"OnOff"
-	StaticText "Needs the Parryable Projectiles mod; inert without it.", "gold"
+	option "$CSH_GLORY_KILL_SCORING",		"csh_gk_enabled",			"OnOff"
+	option "$CSH_PARRY_SCORING",				"csh_parry_enabled",		"OnOff"
+	StaticText "$CSH_NEEDS_THE_PARRYABLE_PROJECTILE", "gold"
 	StaticText " "
-	option "Practice Range Support",	"csh_range_enabled",		"OnOff"
+	option "$CSH_PRACTICE_RANGE_SUPPORT",	"csh_range_enabled",		"OnOff"
 	StaticText " "
-	option "Instant Replays",			"csh_replay_enabled",		"OnOff"
-	StaticText "Picks big chains and damage bursts as highlights. Needs the", "gold"
-	StaticText "Second Take mod; inert without it.", "gold"
+	option "$CSH_INSTANT_REPLAYS",			"csh_replay_enabled",		"OnOff"
+	StaticText "$CSH_PICKS_BIG_CHAINS_AND_DAMAGE_BU", "gold"
+	StaticText "$CSH_SECOND_TAKE_MOD_INERT_WITHOUT", "gold"
 	}
 
 // ------------------------------------------------------------- what scores
 OptionMenu "csh_Shots"
 	{
-	Title "What Scores"
+	Title "$CSH_WHAT_SCORES"
 
-	StaticText "Which named shots are recognised. Turning one off stops it", "gold"
-	StaticText "scoring, calling out, and counting toward your chain.", "gold"
+	StaticText "$CSH_WHICH_NAMED_SHOTS_ARE_RECOGNIS", "gold"
+	StaticText "$CSH_SCORING_CALLING_OUT_AND_COUNTI", "gold"
 	StaticText " "
 
-	option "Headshots",					"csh_headshot_enabled",		"OnOff"
-	option "Backstabs",					"csh_backstab_enabled",		"OnOff"
-	option "Airshots",					"csh_airshot_enabled",		"OnOff"
-	option "Overkills",					"csh_overkill_enabled",		"OnOff"
-	option "Revenge",					"csh_revenge_enabled",		"OnOff"
-	option "Magnified Shots",			"csh_scoped_enabled",		"OnOff"
+	option "$CSH_HEADSHOTS",					"csh_headshot_enabled",		"OnOff"
+	option "$CSH_BACKSTABS",					"csh_backstab_enabled",		"OnOff"
+	option "$CSH_AIRSHOTS",					"csh_airshot_enabled",		"OnOff"
+	option "$CSH_OVERKILLS",					"csh_overkill_enabled",		"OnOff"
+	option "$CSH_REVENGE",					"csh_revenge_enabled",		"OnOff"
+	option "$CSH_MAGNIFIED_SHOTS",			"csh_scoped_enabled",		"OnOff"
+	StaticText " "
+	StaticText "$CSH_WHAT_YOU_HAD_SET_UP", "gold"
+	option "$CSH_LOADOUT",					"csh_loadout_enabled",		"OnOff"
+	option "$CSH_VISION_DEVICES",			"csh_vision_enabled",		"OnOff"
+	option "$CSH_ALTERNATE_ATTACKS",			"csh_altfire_enabled",		"OnOff"
+	option "$CSH_NAME_THE_GUN_AND_MODE",		"csh_loadout_label",		"OnOff"
+	StaticText "$CSH_UNDER_EVERY_CALLOUT", "gold"
 	}
 
 // ------------------------------------------------------- batman beatdowns
@@ -105,56 +142,56 @@ OptionMenu "csh_Shots"
 // has a sound and a test command of its own.
 OptionMenu "csh_Batman"
 	{
-	Title "Batman Beatdowns"
+	Title "$CSH_BATMAN_BEATDOWNS"
 
-	StaticText "Hit something with your fists and a 1966 fight-card word", "gold"
-	StaticText "hangs in the air behind it. Needs Project Brutality's fists.", "gold"
+	StaticText "$CSH_HIT_SOMETHING_WITH_YOUR_FISTS", "gold"
+	StaticText "$CSH_HANGS_IN_THE_AIR_BEHIND_IT_NEE", "gold"
 	StaticText " "
 
-	option "Comic Word On Punches",		"csh_comic_enabled",		"OnOff"
-	StaticText "Replaces the callout popup on that hit.", "gold"
+	option "$CSH_COMIC_WORD_ON_PUNCHES",		"csh_comic_enabled",		"OnOff"
+	StaticText "$CSH_REPLACES_THE_CALLOUT_POPUP_ON", "gold"
 	StaticText " "
 
-	Slider "Sting Volume",				"csh_comic_vol",		0.0, 2.0, 0.05, 2,	"csh_comic_enabled"
-	StaticText "Its own volume, on top of the general callout stings.", "gold"
+	Slider "$CSH_STING_VOLUME",				"csh_comic_vol",		0.0, 2.0, 0.05, 2,	"csh_comic_enabled"
+	StaticText "$CSH_ITS_OWN_VOLUME_ON_TOP_OF_THE_G", "gold"
 	StaticText " "
 
-	SafeCommand "Try One Now",			"netevent csh_comic_test"
-	StaticText "Puts a word behind the monster you are looking at, and", "gold"
-	StaticText "plays the sting, without needing to land a punch.", "gold"
+	SafeCommand "$CSH_TRY_ONE_NOW",			"netevent csh_comic_test"
+	StaticText "$CSH_PUTS_A_WORD_BEHIND_THE_MONSTER", "gold"
+	StaticText "$CSH_PLAYS_THE_STING_WITHOUT_NEEDIN", "gold"
 	}
 
 // ---------------------------------------------------------- screen & sound
 OptionMenu "csh_Screen"
 	{
-	Title "Screen & Sound"
+	Title "$CSH_SCREEN_SOUND"
 
-	option "Callout Popups",			"csh_score_callouts",		"OnOff"
-	option "Style Callouts",			"csh_style_callouts",		"OnOff"
-	option "Equipment Callouts",		"csh_equip_callouts",		"OnOff"
-	Slider "Most Callouts At Once",		"csh_callout_max",		1, 12, 1, 0
+	option "$CSH_CALLOUT_POPUPS",			"csh_score_callouts",		"OnOff"
+	option "$CSH_STYLE_CALLOUTS",			"csh_style_callouts",		"OnOff"
+	option "$CSH_EQUIPMENT_CALLOUTS",		"csh_equip_callouts",		"OnOff"
+	Slider "$CSH_MOST_CALLOUTS_AT_ONCE",		"csh_callout_max",		1, 12, 1, 0
 	StaticText " "
 
-	option "Damage Floaters",			"csh_score_floaters",		"OnOff"
-	option "Hitmarkers",				"csh_hitmarker_enabled",	"OnOff"
-	option "Mark Countered Monsters",	"csh_mark_enabled",			"OnOff"
-	option "Chain Ring",				"csh_combo_ring",			"cshRingPos"
+	option "$CSH_DAMAGE_FLOATERS",			"csh_score_floaters",		"OnOff"
+	option "$CSH_HITMARKERS",				"csh_hitmarker_enabled",	"OnOff"
+	option "$CSH_MARK_COUNTERED_MONSTERS",	"csh_mark_enabled",			"OnOff"
+	option "$CSH_CHAIN_RING",				"csh_combo_ring",			"cshRingPos"
 	StaticText " "
 
-	option "Elemental Pips",			"csh_elem_pips",			"OnOff",	"csh_elem_enabled"
-	Slider "Pip Size",					"csh_elem_pipscale",	0.2, 1.5, 0.05, 2,	"csh_elem_pips"
-	StaticText "A pip reveals more as you close: which status, then what it has", "gold"
-	StaticText "taken off, then how much is left. Size pushes each reveal out.", "gold"
+	option "$CSH_ELEMENTAL_PIPS",			"csh_elem_pips",			"OnOff",	"csh_elem_enabled"
+	Slider "$CSH_PIP_SIZE",					"csh_elem_pipscale",	0.2, 1.5, 0.05, 2,	"csh_elem_pips"
+	StaticText "$CSH_A_PIP_REVEALS_MORE_AS_YOU_CLOS", "gold"
+	StaticText "$CSH_TAKEN_OFF_THEN_HOW_MUCH_IS_LEF", "gold"
 	StaticText " "
 
-	Slider "Callout Stings",			"csh_sting_vol",		0.0, 1.0, 0.05, 2
+	Slider "$CSH_CALLOUT_STINGS",			"csh_sting_vol",		0.0, 1.0, 0.05, 2
 	StaticText " "
 
-	StaticText "Map Title Card", "gold"
-	option "Map Title Card",			"csh_mapcard",			"cshCardPos"
-	Slider "Card Size",					"csh_mapcard_scale",	0.5, 2.0, 0.1, 1,	"csh_mapcard"
-	StaticText "The map number always shows; its name only when the mapset", "gold"
-	StaticText "really gave it one rather than inheriting the IWAD's.", "gold"
+	StaticText "$CSH_MAP_TITLE_CARD", "gold"
+	option "$CSH_MAP_TITLE_CARD",			"csh_mapcard",			"cshCardPos"
+	Slider "$CSH_CARD_SIZE",					"csh_mapcard_scale",	0.5, 2.0, 0.1, 1,	"csh_mapcard"
+	StaticText "$CSH_THE_MAP_NUMBER_ALWAYS_SHOWS_IT", "gold"
+	StaticText "$CSH_REALLY_GAVE_IT_ONE_RATHER_THAN", "gold"
 	}
 
 // ----------------------------------------------------------- threat panel
@@ -162,218 +199,244 @@ OptionMenu "csh_Screen"
 // Three is measured, not chosen - see csh_classes/threat.txt.
 OptionMenu "csh_Threat"
 	{
-	Title "Incoming"
+	Title "$CSH_INCOMING"
 
-	StaticText "Names the damaging shots closing on you, soonest first.", "gold"
-	StaticText "Never more than three at once - that is measured, not a cap.", "gold"
+	StaticText "$CSH_NAMES_THE_DAMAGING_SHOTS_CLOSI", "gold"
+	StaticText "$CSH_NEVER_MORE_THAN_THREE_AT_ONCE", "gold"
 	StaticText " "
 
-	option "Threat Panel",				"csh_threat_panel",		"OnOff"
-	option "Count Who Is Aiming",		"csh_threat_aimed",		"OnOff",	"csh_threat_panel"
-	option "Count What Is Cancelable",	"csh_threat_cancel",	"OnOff",	"csh_threat_panel"
-	option "Cancel Mark On The Crosshair", "csh_cancel_reticle",	"OnOff"
-	Slider "Crosshair Mark Size",		"csh_cancel_reticle_scale", 0.4, 3.0, 0.1, 1, "csh_cancel_reticle"
-	Slider "Panel Size",				"csh_threat_scale",	0.4, 2.0, 0.05, 2,	"csh_threat_panel"
-	Slider "Nudge Down",				"csh_threat_y",		0, 400, 10, 0,		"csh_threat_panel"
+	option "$CSH_THREAT_PANEL",				"csh_threat_panel",		"OnOff"
+	option "$CSH_COUNT_WHO_IS_AIMING",		"csh_threat_aimed",		"OnOff",	"csh_threat_panel"
+	option "$CSH_COUNT_WHAT_IS_CANCELABLE",	"csh_threat_cancel",	"OnOff",	"csh_threat_panel"
+	option "$CSH_CANCEL_MARK_ON_THE_CROSSHAIR", "csh_cancel_reticle",	"OnOff"
+	Slider "$CSH_CROSSHAIR_MARK_SIZE",		"csh_cancel_reticle_scale", 0.4, 3.0, 0.1, 1, "csh_cancel_reticle"
+	Slider "$CSH_PANEL_SIZE",				"csh_threat_scale",	0.4, 2.0, 0.05, 2,	"csh_threat_panel"
+	Slider "$CSH_NUDGE_DOWN",				"csh_threat_y",		0, 400, 10, 0,		"csh_threat_panel"
 	StaticText " "
-	StaticText "Shot names come from the Parryable Projectiles mod's measured", "gold"
-	StaticText "list. Without it, smoke trails may be named too.", "gold"
+	StaticText "$CSH_SHOT_NAMES_COME_FROM_THE_PARRY", "gold"
+	StaticText "$CSH_LIST_WITHOUT_IT_SMOKE_TRAILS_M", "gold"
 	}
 
 // ----------------------------------------------------------------- the HUD
 OptionMenu "csh_ScoreHUD"
 	{
-	Title "Score HUD"
+	Title "$CSH_SCORE_HUD"
 
-	option "Score HUD",					"csh_score_hud",			"OnOff"
-	option "HUD Corner",				"csh_score_hudpos",			"cshHudPos",	"csh_score_hud"
-	option "Background Panel",			"csh_score_hudpanel",		"OnOff",		"csh_score_hud"
-	Slider "HUD Scale",					"csh_score_hudscale",	0.4, 2.0, 0.05, 2,	"csh_score_hud"
+	option "$CSH_SCORE_HUD",					"csh_score_hud",			"OnOff"
+	option "$CSH_HUD_CORNER",				"csh_score_hudpos",			"cshHudPos",	"csh_score_hud"
+	option "$CSH_BACKGROUND_PANEL",			"csh_score_hudpanel",		"OnOff",		"csh_score_hud"
+	Slider "$CSH_HUD_SCALE",					"csh_score_hudscale",	0.4, 2.0, 0.05, 2,	"csh_score_hud"
 	StaticText " "
 
-	option "Name The Incoming Attack",	"csh_telegraph",			"OnOff",		"csh_score_hud"
-	StaticText "Needs the counter system. Warns you what is about to land.", "gold"
+	option "$CSH_NAME_THE_INCOMING_ATTACK",	"csh_telegraph",			"OnOff",		"csh_score_hud"
+	StaticText "$CSH_NEEDS_THE_COUNTER_SYSTEM_WARNS", "gold"
 	}
 
 // ------------------------------------------------------- results & records
 OptionMenu "csh_Records"
 	{
-	Title "Results & Records"
+	Title "$CSH_RESULTS_RECORDS"
 
-	option "Results Screen",			"csh_results_enabled",		"OnOff"
+	option "$CSH_RESULTS_SCREEN",			"csh_results_enabled",		"OnOff"
 	StaticText " "
-	option "Results Screen Mode",		"csh_tally_page",			"cshResultsPage"
-	StaticText "Instead of: the arcade screen IS the end-level screen, with", "gold"
-	StaticText "the engine's own figures on it, and the next map follows.", "gold"
-	Slider "Darken The Backdrop",		"csh_tally_dim",	0.0, 1.0, 0.02, 2
-	option "Console Look",				"csh_pda_chrome",	"OnOff"
-	StaticText "0 leaves the level's own intermission picture alone; 1 is a", "gold"
-	StaticText "black card.", "gold"
-	option "Show The Source Chart",		"csh_sources_page",			"cshTallyPage"
+	option "$CSH_RESULTS_SCREEN_MODE",		"csh_tally_page",			"cshResultsPage"
+	StaticText "$CSH_INSTEAD_OF_THE_ARCADE_SCREEN_I", "gold"
+	StaticText "$CSH_THE_ENGINE_S_OWN_FIGURES_ON_IT", "gold"
+	Slider "$CSH_DARKEN_THE_BACKDROP",		"csh_tally_dim",	0.0, 1.0, 0.02, 2
+	option "$CSH_CONSOLE_LOOK",				"csh_pda_chrome",	"OnOff"
+	option "$CSH_DEVICE_PALETTE",			"csh_pda_skin",		"cshPdaSkin"
+	option "$CSH_PDA_MAIN_MENU",			"csh_pda_mainmenu",	"OnOff"
+	option "$CSH_UNLOCK_ALL",				"csh_unlock_all",	"OnOff"
+	option "$CSH_MAP_OVERLAY",				"csh_map_overlay",	"OnOff"
+	option "$CSH_MAP_OVERLAY_VIEW",			"csh_map_overlay_view",	"cshMapView"
+	StaticText "$CSH_0_LEAVES_THE_LEVEL_S_OWN_INTER", "gold"
+	StaticText "$CSH_BLACK_CARD", "gold"
+	option "$CSH_SHOW_THE_SOURCE_CHART",		"csh_sources_page",			"cshTallyPage"
 	StaticText " "
-	option "Save Records",				"csh_record_autosave",		"OnOff"
-	option "One Record Per Mapset",		"csh_records_permapset",	"OnOff"
-	StaticText "Mapsets are told apart by their own lump sizes, so every wad's", "gold"
-	StaticText "MAP01 keeps its own best rather than sharing one.", "gold"
+	option "$CSH_SAVE_RECORDS",				"csh_record_autosave",		"OnOff"
+	option "$CSH_ONE_RECORD_PER_MAPSET",		"csh_records_permapset",	"OnOff"
+	StaticText "$CSH_MAPSETS_ARE_TOLD_APART_BY_THEI", "gold"
+	StaticText "$CSH_MAP01_KEEPS_ITS_OWN_BEST_RATHE", "gold"
 	}
 
 // ----------------------------------------------------------- chain rewards
 OptionMenu "csh_Powers"
 	{
-	Title "Chain Rewards"
+	Title "$CSH_CHAIN_REWARDS"
 
-	option "Chain Rewards",				"csh_powers_enabled",		"OnOff"
-	option "Use Them Automatically",	"csh_powers_autouse",		"OnOff",	"csh_powers_enabled"
+	option "$CSH_CHAIN_REWARDS",				"csh_powers_enabled",		"OnOff"
+	option "$CSH_USE_THEM_AUTOMATICALLY",	"csh_powers_autouse",		"OnOff",	"csh_powers_enabled"
 	StaticText " "
 
-	StaticText "What each chain tier banks. Set one to Nothing to disable it.", "gold"
-	option "x2  Tier",					"csh_pwr_tier2",			"cshPowerList",	"csh_powers_enabled"
-	option "x3  Tier",					"csh_pwr_tier3",			"cshPowerList",	"csh_powers_enabled"
-	option "x4  Tier",					"csh_pwr_tier4",			"cshPowerList",	"csh_powers_enabled"
-	option "x6  Tier",					"csh_pwr_tier6",			"cshPowerList",	"csh_powers_enabled"
-	option "x8+ Tier",					"csh_pwr_tier8",			"cshPowerList",	"csh_powers_enabled"
+	StaticText "$CSH_WHAT_EACH_CHAIN_TIER_BANKS_SET", "gold"
+	option "$CSH_X2_TIER",					"csh_pwr_tier2",			"cshPowerList",	"csh_powers_enabled"
+	option "$CSH_X3_TIER",					"csh_pwr_tier3",			"cshPowerList",	"csh_powers_enabled"
+	option "$CSH_X4_TIER",					"csh_pwr_tier4",			"cshPowerList",	"csh_powers_enabled"
+	option "$CSH_X6_TIER",					"csh_pwr_tier6",			"cshPowerList",	"csh_powers_enabled"
+	option "$CSH_X8_TIER",					"csh_pwr_tier8",			"cshPowerList",	"csh_powers_enabled"
 	}
 
 // ------------------------------------------------------------- diagnostics
 OptionMenu "csh_Diagnostics"
 	{
-	Title "Diagnostics"
+	Title "$CSH_DIAGNOSTICS"
 
-	StaticText "Developer readouts. All print to the console, all are noisy,", "gold"
-	StaticText "and none change what the mod does.", "gold"
+	StaticText "$CSH_DEVELOPER_READOUTS_ALL_PRINT_T", "gold"
+	StaticText "$CSH_AND_NONE_CHANGE_WHAT_THE_MOD_D", "gold"
 	StaticText " "
 
-	SafeCommand "Stack Report",			"netevent csh_report"
-	StaticText "What is loaded, whether the measured PB tables still", "gold"
-	StaticText "describe it, and which values differ from cvarinfo.txt.", "gold"
+	SafeCommand "$CSH_STACK_REPORT",			"netevent csh_report"
+	StaticText "$CSH_WHAT_IS_LOADED_WHETHER_THE_MEA", "gold"
+	StaticText "$CSH_DESCRIBE_IT_AND_WHICH_VALUES_D", "gold"
 	StaticText " "
-	option "Self-Test On Map Load",		"csh_selftest",				"cshSelfTest"
+	option "$CSH_SELF_TEST_ON_MAP_LOAD",		"csh_selftest",				"cshSelfTest"
 	StaticText " "
-	option "Damage Types",				"csh_debug_elements",		"OnOff"
-	option "Hit Zones",					"csh_debug_hitzones",		"OnOff"
-	option "Comic Cards",				"csh_debug_comic",			"OnOff"
-	option "Threat Panel",				"csh_debug_threat",			"OnOff"
+	option "$CSH_DAMAGE_TYPES",				"csh_debug_elements",		"OnOff"
+	option "$CSH_HIT_ZONES",					"csh_debug_hitzones",		"OnOff"
+	option "$CSH_COMIC_CARDS",				"csh_debug_comic",			"OnOff"
+	option "$CSH_THREAT_PANEL",				"csh_debug_threat",			"OnOff"
 
-	option "Finishers",					"csh_debug_finishers",		"OnOff"
-	option "Style Sources",				"csh_debug_style",			"OnOff"
-	option "Slow Motion",				"csh_debug_slowmo",			"OnOff"
-	option "Duplicate Damage Passes",	"csh_debug_passes",			"OnOff"
-	option "Stateless Weapon Layers",	"csh_debug_psprites",		"OnOff"
-	option "Tally Art",					"csh_debug_tallyart",		"cshTallyArt"
-	option "Record Saving",				"csh_commit_debug",			"OnOff"
+	option "$CSH_FINISHERS",					"csh_debug_finishers",		"OnOff"
+	option "$CSH_STYLE_SOURCES",				"csh_debug_style",			"OnOff"
+	option "$CSH_LOADOUT_ON_EVERY_HIT",		"csh_debug_loadout",		"OnOff"
+	option "$CSH_FULL_INVENTORY_DUMPS",		"csh_loadout_verbose",		"OnOff"
+	option "$CSH_SLOW_MOTION",				"csh_debug_slowmo",			"OnOff"
+	option "$CSH_DUPLICATE_DAMAGE_PASSES",	"csh_debug_passes",			"OnOff"
+	option "$CSH_STATELESS_WEAPON_LAYERS",	"csh_debug_psprites",		"OnOff"
+	option "$CSH_TALLY_ART",					"csh_debug_tallyart",		"cshTallyArt"
+	option "$CSH_RECORD_SAVING",				"csh_commit_debug",			"OnOff"
 	}
 
 OptionMenu "csh_About"
 	{
-	Title "How It Works"
+	Title "$CSH_HOW_IT_WORKS"
 
-	StaticText "GRADES", "gold"
-	StaticText "Par comes from the monsters this map actually spawned,"
-	StaticText "corrected for its size and for your skill. A grade means"
-	StaticText "the same thing on any map, at any difficulty."
+	StaticText "$CSH_GRADES", "gold"
+	StaticText "$CSH_PAR_COMES_FROM_THE_MONSTERS_TH"
+	StaticText "$CSH_CORRECTED_FOR_ITS_SIZE_AND_FOR"
+	StaticText "$CSH_THE_SAME_THING_ON_ANY_MAP_AT_A"
 	StaticText " "
-	StaticText "CANCELS", "gold"
-	StaticText "Beat a monster to its own blow with a kick, a punch, the"
-	StaticText "knife, or a shot to the groin, and the attack never lands."
-	StaticText "Close enough to the blow is a PERFECT CANCEL."
+	StaticText "$CSH_CANCELS", "gold"
+	StaticText "$CSH_BEAT_A_MONSTER_TO_ITS_OWN_BLOW"
+	StaticText "$CSH_KNIFE_OR_A_SHOT_TO_THE_GROIN_A"
+	StaticText "$CSH_CLOSE_ENOUGH_TO_THE_BLOW_IS_A"
 	StaticText " "
-	StaticText "BANKING", "gold"
-	StaticText "Crossing a multiplier tier banks a powerup, it does not"
-	StaticText "use it. Z spends the best one you are holding."
+	StaticText "$CSH_BANKING", "gold"
+	StaticText "$CSH_CROSSING_A_MULTIPLIER_TIER_BAN"
+	StaticText "$CSH_USE_IT_Z_SPENDS_THE_BEST_ONE_Y"
 	StaticText " "
-	StaticText "BULLET TIME", "gold"
-	StaticText "A perfect cancel sets off Bullet Time X, if you run it,"
-	StaticText "and pays a Crucible charge. Cancels earn the fuel; each"
-	StaticText "trigger spends some."
+	StaticText "$CSH_BULLET_TIME", "gold"
+	StaticText "$CSH_A_PERFECT_CANCEL_SETS_OFF_BULL"
+	StaticText "$CSH_AND_PAYS_A_CRUCIBLE_CHARGE_CAN"
+	StaticText "$CSH_TRIGGER_SPENDS_SOME"
 	StaticText " "
-	StaticText "STYLE", "gold"
-	StaticText "Damage from something you have not used this chain scores."
-	StaticText "Variety, not repetition."
+	StaticText "$CSH_STYLE", "gold"
+	StaticText "$CSH_DAMAGE_FROM_SOMETHING_YOU_HAVE"
+	StaticText "$CSH_VARIETY_NOT_REPETITION"
 	}
 
 OptionMenu "csh_Controls"
 	{
-	Title "Controls"
+	Title "$CSH_CONTROLS"
 
-	Control "Spend Banked Powerup",	"csh_usepower"
-	Control "Show Lifetime Totals",	"csh_showstats"
-	Control "Show Map Records",		"csh_showrecords"
+	Control "$CSH_KEY_POWER",	"csh_usepower"
+	Control "$CSH_SHOW_LIFETIME_TOTALS",	"csh_showstats"
+	Control "$CSH_KEY_MAPRECORDS",		"csh_showrecords"
 	StaticText " "
-	StaticText "Climbing a chain tier banks a powerup. The key above spends the", "gold"
-	StaticText "best one you are holding. Default bind is V.", "gold"
+	StaticText "$CSH_CLIMBING_A_CHAIN_TIER_BANKS_A", "gold"
+	StaticText "$CSH_BEST_ONE_YOU_ARE_HOLDING_DEFAU", "gold"
 	}
 
 optionValue "GibsOptions"
 	{
-	0, "Default"
-	1, "Always"
-	2, "Never"
+	0, "$CSH_DEFAULT"
+	1, "$CSH_ALWAYS"
+	2, "$CSH_NEVER"
 	}
 
 optionValue "soundeffects"
 	{
-	0, "None"
-	1, "HeadShot Voice"
-	2, "Ding"
+	0, "$CSH_NONE"
+	1, "$CSH_HEADSHOT_VOICE"
+	2, "$CSH_DING"
 	}
 
 optionValue "visualEffects"
 {
-	1, "Small Bloody Splatter"
-	2, "Large Bloody Splatter"
-	3, "Sharp Blue Flash"
-	4, "Small Round Red Flash"
-	5, "Large Round Blue/Red Flash"
-	6, "Blood Splat"
+	1, "$CSH_SMALL_BLOODY_SPLATTER"
+	2, "$CSH_LARGE_BLOODY_SPLATTER"
+	3, "$CSH_SHARP_BLUE_FLASH"
+	4, "$CSH_SMALL_ROUND_RED_FLASH"
+	5, "$CSH_LARGE_ROUND_BLUE_RED_FLASH"
+	6, "$CSH_BLOOD_SPLAT"
 }
 
 optionValue "cshPowerList"
 {
-	0,  "Nothing"
-	1,  "Overdrive - quad damage"
-	2,  "Adrenaline - speed"
-	3,  "Regeneration"
-	4,  "Invulnerability"
-	5,  "Time Stop"
-	6,  "Soul Sphere"
-	7,  "Megasphere"
-	8,  "Rage - berserk"
-	9,  "Invisibility"
-	10, "Backpack"
-	11, "Light Amp"
-	12, "Rad Suit"
-	13, "Medikit"
-	14, "Green Armor"
-	15, "Blue Armor"
+	0,  "$CSH_NOTHING"
+	1,  "$CSH_OVERDRIVE_QUAD_DAMAGE"
+	2,  "$CSH_ADRENALINE_SPEED"
+	3,  "$CSH_REGENERATION"
+	4,  "$CSH_INVULNERABILITY"
+	5,  "$CSH_TIME_STOP"
+	6,  "$CSH_SOUL_SPHERE"
+	7,  "$CSH_MEGASPHERE"
+	8,  "$CSH_RAGE_BERSERK"
+	9,  "$CSH_INVISIBILITY"
+	10, "$CSH_BACKPACK"
+	11, "$CSH_LIGHT_AMP"
+	12, "$CSH_RAD_SUIT"
+	13, "$CSH_MEDIKIT"
+	14, "$CSH_GREEN_ARMOR"
+	15, "$CSH_BLUE_ARMOR"
 }
 
 optionValue "cshCardPos"
 {
-	0, "Off"
-	1, "Top"
-	2, "Bottom"
+	0, "$CSH_OFF"
+	1, "$CSH_TOP"
+	2, "$CSH_BOTTOM"
 }
 
 optionValue "cshRingPos"
 {
-	0, "Off"
-	1, "At Crosshair"
-	2, "On HUD Block"
+	0, "$CSH_OFF"
+	1, "$CSH_AT_CROSSHAIR"
+	2, "$CSH_ON_HUD_BLOCK"
 }
 
 optionValue "cshHudPos"
 {
-	0, "Top Right"
-	1, "Top Left"
-	2, "Bottom Right"
-	3, "Bottom Left"
+	0, "$CSH_TOP_RIGHT"
+	1, "$CSH_TOP_LEFT"
+	2, "$CSH_BOTTOM_RIGHT"
+	3, "$CSH_BOTTOM_LEFT"
 }
 
 optionValue "cshTallyPage"
 	{
-	0, "Off"
-	1, "Before the level tally"
-	2, "After the level tally"
+	0, "$CSH_OFF"
+	1, "$CSH_BEFORE_THE_LEVEL_TALLY"
+	2, "$CSH_AFTER_THE_LEVEL_TALLY"
+	}
+
+// The palette, as a list rather than a bool: it names three looks and
+// will name more. PDA_Skin.Brutal() is taken off PB's own art.
+optionValue "cshPdaSkin"
+	{
+	0, "$CSH_SKIN_CONSOLE"
+	1, "$CSH_SKIN_BRUTAL"
+	2, "$CSH_SKIN_PLAIN"
+	3, "$CSH_SKIN_STATION"
+	}
+
+// Which view the TAB map opens in. "Last used" is the setting for somebody
+// who wants one view and not two - see csh_map_overlay_view.
+optionValue "cshMapView"
+	{
+	0, "$CSH_MAPVIEW_FLAT"
+	1, "$CSH_MAPVIEW_3D"
+	2, "$CSH_MAPVIEW_KEEP"
 	}
 
 // Its own list, not cshTallyPage's. The results page gained a mode that the
@@ -381,23 +444,23 @@ optionValue "cshTallyPage"
 // anyway (score.txt:3047), so sharing a list would mislabel both.
 optionValue "cshResultsPage"
 	{
-	0, "Off"
-	1, "Instead of the level tally"
-	2, "After the level tally"
-	3, "Before the level tally"
+	0, "$CSH_OFF"
+	1, "$CSH_INSTEAD_OF_THE_LEVEL_TALLY"
+	2, "$CSH_AFTER_THE_LEVEL_TALLY"
+	3, "$CSH_BEFORE_THE_LEVEL_TALLY"
 	}
 
 optionValue "cshSelfTest"
 	{
-	0, "Off"
-	1, "Once, on the next map"
-	2, "Every map"
+	0, "$CSH_OFF"
+	1, "$CSH_ONCE_ON_THE_NEXT_MAP"
+	2, "$CSH_EVERY_MAP"
 	}
 
 optionValue "cshTallyArt"
 	{
-	0, "Off"
-	1, "Counts only"
-	2, "Counts and the classes with no art"
+	0, "$CSH_OFF"
+	1, "$CSH_COUNTS_ONLY"
+	2, "$CSH_COUNTS_AND_THE_CLASSES_WITH_NO"
 	}
 

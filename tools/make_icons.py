@@ -122,6 +122,31 @@ ICONS = [
     # two tabs that mean different things must not share a shape.
     ("csh_tab_armory",   0xE54E, (165, 205, 235)),   # person-rifle
     ("csh_tab_skills",   0xF6DE, (165, 205, 235)),   # hand-fist
+
+    # The rail entries that were label-only.
+    #
+    # COMPASS and not a second map: PROGRESS already carries the folded map
+    # (f279), and two tabs that mean different things must not share a shape -
+    # the same call that put a fist on SKILLS rather than a podium.
+    #
+    # GEAR for settings and CIRCLE-PLAY for a new game are the two shapes
+    # nobody has to learn, which is the whole job of a rail icon: the label is
+    # already there, so the picture is only earning the glance.
+    # TOOLBOX for EQUIPMENT, and the candidates were rasterised and looked at
+    # rather than picked off a codepoint list - which is the same discipline
+    # the armoury note above records, and it paid again: f5d4 "backpack" is
+    # PRO, and in the free OTF it renders as the missing-glyph tofu box.
+    #
+    # boxes-stacked and box-open both lose at 18px for the retro set - three
+    # detached boxes mush into a blob and an open flap is too thin to survive
+    # the dilate. A toolbox keeps a handle over a solid body at both sizes,
+    # and it does not collide with the floppy disk the way a plain briefcase
+    # does once both are square.
+    ("csh_tab_equipment", 0xF552, (165, 205, 235)),  # toolbox
+
+    ("csh_tab_map",      0xF14E, (165, 205, 235)),   # compass
+    ("csh_tab_settings", 0xF013, (165, 205, 235)),   # gear
+    ("csh_tab_newgame",  0xF144, (165, 205, 235)),   # circle-play
 ]
 
 # The OTHERS cell on the results grid: everything the row cap left out,

@@ -155,6 +155,18 @@ class CSH_MapIdent : StaticEventHandler
 	// Scaling to a megawad needs "which SET is this", so this combines every
 	// map in the lump directory: the same answer on MAP01 and MAP29 of one
 	// set, a different one between two sets.
+	//
+	// SHADOWED COPIES ARE SKIPPED, which is what makes the count a count of
+	// MAPS rather than of lumps. A mapset replacing MAP01-13 does not remove
+	// the IWAD's copies - they are still in the directory, outranked - so
+	// counting lumps reported Equinox as 45 maps (32 + 13) when 32 are
+	// reachable, and folded 19 DOOM2 maps it never uses into its fingerprint.
+	//
+	// CheckNumForName returns the WINNING copy: the hash chains are built by
+	// prepending in load order, so a bucket's head is the highest-index and
+	// therefore last-loaded entry (filesystem.cpp:832-836, walked from the
+	// head at :521-523). So `== i` is true exactly once per distinct name,
+	// for the copy the engine would actually load.
 	private int, int ScanMapset()
 	{
 		if(!csh_set_records) return 0, 0;
@@ -176,14 +188,21 @@ class CSH_MapIdent : StaticEventHandler
 			   CSH_Records.IsMapDataLump(Wads.GetLumpName(i + 1)) &&
 			   !CSH_Records.IsMapDataLump(Wads.GetLumpName(i)))
 			{
+				if(Wads.CheckNumForName(Wads.GetLumpName(i),
+										Wads.ns_global) != i) continue;
+
 				isMap = true;
 				datalen = Wads.GetLumpLength(i + 1);
 			}
 			else
 			{
-				String full = Wads.GetLumpFullName(i).MakeLower();
-				if(full.IndexOf("maps/") == 0 && full.IndexOf(".wad") > 0)
+				String full = Wads.GetLumpFullName(i);
+				String low = full.MakeLower();
+
+				if(low.IndexOf("maps/") == 0 && low.IndexOf(".wad") > 0)
 				{
+					if(Wads.CheckNumForFullName(full) != i) continue;
+
 					isMap = true;
 					datalen = Wads.GetLumpLength(i);
 				}

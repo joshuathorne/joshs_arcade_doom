@@ -220,6 +220,27 @@ server bool		csh_range_enabled		= true;
 // magnification (weapons.zs:469 inverts it), and PB uses 0.80-0.995 to kick
 // the view OUT on recoil against 1.05-4.0 to aim IN - opposite sides of 1.0.
 server bool		csh_scoped_enabled		= true;
+// ------------------------------------------------------------ the loadout
+// What the player had SET UP when the shot landed: the gun, its fire mode,
+// what they are carrying, and whether they were looking through an imager.
+//
+// Three switches because they are three separate things to turn off. The
+// master stops the whole resolution - including the per-tic inventory walk -
+// and the other two decide whether the devices and the alternate attack are
+// recognised as conditions that pay.
+//
+// csh_loadout_label is the only one of these that is purely presentation:
+// whether the gun and the mode appear under a callout.
+server bool		csh_loadout_enabled		= true;
+server bool		csh_vision_enabled		= true;
+server bool		csh_altfire_enabled		= true;
+server bool		csh_loadout_label		= true;
+server bool		csh_loadout_verbose		= false;
+// Per scoring hit: what the loadout resolved, which condition bits it set,
+// what they multiplied, and the label that reached the callout. The only
+// evidence this half of the feature runs at all - everything else about it is
+// provable at map load.
+server bool		csh_debug_loadout		= false;
 server bool		csh_overkill_enabled	= true;
 server bool		csh_revenge_enabled		= true;
 // --------------------------------------------------------------------- scoring
@@ -315,6 +336,18 @@ nosave cheat string	csh_score_table			= "";
 // which packs to about 8,500 characters with art. The backstop in
 // MergeBestiary is set well above that and should never fire.
 nosave cheat string	csh_bestiary			= "";
+// Every weapon this player has ever HELD, and what each killed with it in
+// hand, as "CLASS;HELD;KILLS" rows. HELD is what gates the ARMORY rack; a
+// weapon with no row draws locked, like an undiscovered species.
+//
+// Named columns rather than positional, because this one will gain columns -
+// a first-seen map, a favourite - and csh_last_summary's positional format is
+// the standing argument for not doing that again.
+//
+// Ceiling: the live stack's roster is 36 weapons (29 PB plus 7 CorruptionCards
+// plush weapons, measured 2026-11-15), so this packs to a few hundred
+// characters and needs no backstop.
+nosave cheat string	csh_weapons			= "";
 // Lifetime technique counters, for the PDA's SKILLS tab. One count per shot
 // state, in CSH_ShotStates.TierAt order, joined by ":".
 //
@@ -401,6 +434,61 @@ server float		csh_tally_dim			= 0.72;
 // sweep that runs once when it opens. Background texture, not information, so
 // it is a toggle rather than a slider.
 server bool		csh_pda_chrome			= true;
+
+// Does the PDA REPLACE the engine's main menu?
+//
+// Off, the PDA is one entry on the main menu like any other. On, opening the
+// menu opens the PDA, and the stock menu is still underneath it untouched -
+// see csh_classes/mainmenu.txt for why that is a class on the existing
+// descriptor rather than a replacement for it.
+server bool		csh_pda_mainmenu		= false;
+// Opens every locked slot in the BESTIARY and the ARMORY.
+//
+// A LOOKING-AT switch, not a progression one. The gates exist because a
+// bestiary that lists every name is a spoiler with a grid around it - but
+// somebody building the screens, or just curious about what the loaded packs
+// contain, should not have to kill 376 species to see whether a cell draws.
+//
+// It unlocks the PRESENTATION and invents no data: an unmet species still
+// shows no kills and no damage, because there are none. What it gains is its
+// name, its portrait and its live preview.
+server bool		csh_unlock_all			= false;
+// Which palette the device wears. 0 console (the look the PDA was designed
+// in), 1 Project Brutality (warm gunmetal and cyan, taken off PB's own art),
+// 2 plain greys. A look, so it is the player's.
+server int		csh_pda_skin			= 0;
+// Which layers the MAP destination draws, as a bitmask: 1 walls, 2 inner
+// edges, 4 secrets you found, 8 secrets you missed, 16 what you left alive,
+// 32 what you left behind. Runtime data and not a player setting - the chips
+// under the map ARE its control surface, and a second copy of them in the
+// options tree is the menu growing back by accident. `nosave` so it follows
+// the player's config and stays out of savegames and off the wire.
+nosave int		csh_map_layers			= 63;
+// Whether the MAP destination opens in its 3D view. Runtime data like the
+// layer mask above, and with no menu entry for the same reason: the chip
+// under the map is its control surface, and it says which key does it.
+nosave bool		csh_map_3d				= false;
+// Which layers the map draws IN PLAY, as its own mask - see csh_map_layers
+// for the bits. Separate from the intermission's because the two want
+// different answers: at the end of a level, showing what you left behind is
+// the point; in play the same overlay is a monster radar, so it starts as
+// geometry and secrets only and the player turns on what they want.
+nosave int		csh_map_layers_play		= 15;
+// Does the device's map draw over the engine's automap when you press TAB?
+//
+// A player setting - whether a feature runs - and the only one of this
+// screen's switches that is, which is why it is the only one in the menu.
+server bool		csh_map_overlay			= true;
+// Which view the map opens in when you press TAB: 0 flat, 1 standing up,
+// 2 whichever you were last looking at.
+//
+// Its own setting rather than the device's `csh_map_3d`, because the two are
+// different questions. The PDA's MAP destination is a thing you sit and turn
+// over; the overlay is a thing you open mid-fight, and what you want there on
+// the FIRST frame is not necessarily where you left the other one.
+//
+// 2 is the setting for anybody who disagrees with that and wants one view.
+server int		csh_map_overlay_view	= 1;
 // Tics the results page ignores input for after it has finished counting.
 //
 // Reported as "any interaction dismisses the screen, even touching the
@@ -409,6 +497,25 @@ server bool		csh_pda_chrome			= true;
 // directions are key-downs. The fire button still held from the last kill of
 // the level therefore ate the card. 25 tics is about 0.7s.
 nosave string	csh_last_tally			= "";
+
+// What died on each MAP, one row per map, species packed into one field:
+//
+//   MAP01#1A2B ; IMP=90:DEMON=12 ; <summary> ; <zones> ; <elements> ; <sources>
+//
+// So PROGRESS can show a monster grid AND the full stat table per page,
+// instead of only the map you just finished.
+//
+// The last four are this mod's pipe-joined lists with "|" rewritten to "~",
+// because "|" separates ROWS here - see score.txt Depipe. Measured at 255
+// chars a map, which is three times less than the species list beside them. ~890 chars for a 40-species map and 200 rows at the records
+// cap - about an eighth of the 1,400,000-char ceiling store.txt measured.
+//
+// The sprite, HP, damage and resistances are NOT here: those belong to the
+// species and the bestiary holds one copy of each. The grid joins to it.
+//
+// nosave like every table - see store.txt on why a cvar this size carrying
+// CVAR_SERVERINFO is a netgame fatal.
+nosave string	csh_map_tally			= "";
 // ----------------------------------------------------------- results screen
 server bool		csh_results_enabled		= true;
 // Whether the mod hands Second Take anything to shoot. Its tuning numbers are
@@ -590,6 +697,24 @@ server noarchive float	csh_pointblank_factor = 1.25;
 //  PLAYER SETTINGS half above)
 server noarchive float	csh_ads_zoom = 1.10;
 server noarchive float	csh_scoped_zoom = 2.00;
+// ------------------------------------------------------------ the loadout
+// What a CONDITION is worth. A condition is something the player switched on
+// and left on, so it is true for every shot taken under it - which is why
+// these are multipliers on what a shot earned rather than values of their own.
+//
+// A flat value would pay for every body shot taken through the goggles. A
+// multiplier pays only where the shot already earned something, so the
+// headshot is worth more and the body shot is still worth what a body shot is
+// worth. See CSH_ShotStates.QualifyMult.
+//
+// 1.15 is deliberately small. Both devices make shots EASIER to take - the
+// imager paints a target through smoke and across a dark room - so the bonus
+// is for the equipment being part of the kill, not a reward for an advantage.
+// Paid once however many instruments are up.
+server noarchive float	csh_vision_mult = 1.15;
+// The alternate attack is a choice with a cost - usually ammunition, a longer
+// cycle, or both - so it is priced above the devices.
+server noarchive float	csh_altfire_mult = 1.25;
 server noarchive float	csh_longshot_range = 768.0;
 server noarchive float	csh_longshot_factor = 1.35;
 // (shared note: the settings it also describes are in the
@@ -834,22 +959,37 @@ server noarchive float	csh_rank_d = 0.50;
 // three still D - while a 4-to-8-kill chain reaches C and 9+ reaches B. 8 was
 // rejected as too soft: it grades a two-kill chain D and a three-kill chain C.
 //
-// ARCHIVED, so an existing config keeps 15. UNPLAYTESTED: this is the
-// arithmetic of the bar, not a judgement about how a real map plays.
-// E:\tmp\grade_cal.py prints the table.
-server noarchive int	csh_rank_refchain = 10;
+// 10 -> 12 on 2026-11-15, asked for from play. The baseline it is tuned
+// against changed in the same pass: Performance used to divide by the map's
+// MEAN monster value while counting the monsters actually killed, so killing
+// anything above average inflated the grade and one revenant read as a B.
+// With that gone (see Performance() in score.txt) the ladder measures chain
+// quality alone, and 10 left it loose - a 20-kill chain reached S. At 12 that
+// is an A and a 4-kill chain is D. 15 stays rejected for the reason above.
+//
+// NOARCHIVE, so every player gets this; the note here used to say ARCHIVED and
+// that stopped being true when the design constants were split out.
+// UNPLAYTESTED: this is the arithmetic of the bar, not a judgement about how a
+// real map plays. E:/tmp/grade_dials.py prints the table.
+server noarchive int	csh_rank_refchain = 12;
 // Completion is reported, not graded.
 //
-// The grade compares score per kill against par per monster, so clearing half
-// a map no longer halves the grade. It used to: par counted every monster that
-// spawned, so the old D meant "did not finish" and could not be earned by
-// playing badly at all - clearing a whole map while breaking the chain on
-// every single kill still scored C.
+// The grade compares the player's score against par for THE MONSTERS THEY
+// KILLED, so clearing half a map no longer halves the grade. It used to: par
+// counted every monster that spawned, so the old D meant "did not finish" and
+// could not be earned by playing badly at all - clearing a whole map while
+// breaking the chain on every single kill still scored C.
 //
 // The top ranks are still gated on clearing the map, so performance cannot be
-// farmed off three perfect kills and a quit.
+// farmed off a few good kills and a quit.
+//
+// 7 -> 5 on 2026-11-15: the cap was SS, which let a 20%-cleared map reach the
+// third-highest band on a strong chain. A is the ceiling for an unfinished
+// map now. The gate matters less than it did - a single kill grades F on its
+// own merits since the composition fix - but it is the only thing standing
+// between a short violent burst and the top of the ladder.
 server noarchive float	csh_rank_clearreq = 0.75;
-server noarchive int	csh_rank_clearcap = 7;
+server noarchive int	csh_rank_clearcap = 5;
 // Grades ignored the skill you picked, so the same score on I'm Too Young To
 // Die graded the same as on Nightmare. Par is divided by a danger coefficient
 // built from the skill's own properties, so a harder skill needs less score
@@ -1263,3 +1403,10 @@ server noarchive int	csh_replay_window = 70;		// tics the burst is measured over
 server noarchive int	csh_replay_interest = 8;	// interest sent per tier crossed
 server noarchive int	csh_replay_recheck = 70;	// tics between pushes to the engine
 server noarchive bool	csh_replay_debug = false;
+
+// What the MAP destination actually reads: the extent it fitted, the camera,
+// and how many live actors the overlay found. The one part of that screen that
+// depends on another mod's data is the actor sweep - `bIsMonster || bCountkill`
+// over the live thinker list - and a ui-scope iterator returning nothing looks
+// exactly like a layer that is switched off.
+server noarchive bool	csh_map_debug = false;

@@ -1,3 +1,19 @@
+# HANDOFF
+
+**START HERE — three handoffs from the same evening, written by agents working
+in this tree at once. Read all three; they do not overlap.**
+
+| File | Covers |
+|---|---|
+| `PDA-HANDOFF-2026-11-15-EVENING.md` | THE MAP (pan, zoom, 3D orbit, layers, the TAB overlay), BESTIARY, the species filter, SKILLS as a guide, the parry picker, rail icons, `csh_unlock_all` — and the three `Service` channels a mod can contribute over |
+| `PDA-HANDOFF-2026-11-15-B.md` | ARMORY, the PB skin, the NEW GAME destination, four framework widgets — **and one OPEN BUG: settings is not properly mouse-navigable** |
+| `PARRY-GUIDE-HANDOFF-2026-11-15.md` | the first module to actually use `guide.*` — the parry mod's four SKILLS pages — and the three things the framework grew for it: `KEYS` blocks with `PDA_Keycap` (the player's own binds, pad buttons drawn as buttons), `NewSmallFont` for body prose, and a media pane that does not scroll |
+
+`PDA-HANDOFF-2026-11-15.md` is the first session's and still describes each
+framework class accurately. Read it third.
+
+---
+
 # 2026-11-15, latest — READ `Addons/CUSTOM/PDA-HANDOFF-2026-11-15.md` FIRST
 
 That file is the whole picture: the framework's architecture, what is converted
@@ -795,13 +811,19 @@ all - PB ships no published lore, which is where this started.
 
 ## Not verified
 
-- **The PROGRESS set filter is proven, the set KEY path is not.** The probe
-  declares `maptitles_setkey`/`maptitles_mapcount` itself, because the harness
-  does not load the map-library mod. That exercises the filter - a row tagged
-  to set AAAA with a 9,999,999 OMEGA score is correctly absent from the board -
-  but the real `maptitles` cvars have never driven it. **The probe's CVARINFO
-  must never be loaded next to the real map-titles mod**: two archives
-  declaring one cvar is fatal (`d_main.cpp:1639`).
+- **The set KEY is now measured; the PROGRESS board on top of it is not.**
+  `csh_setkey` / `csh_mapcount` are ours as of 2026-11-15 (`CSH_MapIdent`) and
+  a live probe reads them back through `FindCVar`: DOOM2 32 maps / 88C2,
+  Equinox 32 / 24D2, Ancient Aliens 32 / 426E, Arrival 32 / A5AE - distinct
+  keys, correct counts. What is still unseen is the PROGRESS board rendering
+  with a real set key behind it; the filter itself was proven separately, a row
+  tagged to set AAAA with a 9,999,999 OMEGA score being correctly absent.
+  **A probe must never DECLARE those two cvars now that this mod does**: two
+  archives declaring one cvar is fatal (`d_main.cpp:1639`).
+- **The map title card has never been drawn on screen.** `CSH_TitleCard`
+  compiles, is registered, and the title it would draw is verified correct in
+  three mapsets - but the card itself, its position, size, fade and font
+  metrics, has only been reasoned about.
 - **Nothing in the save screen has been exercised by a real keypress.** The
   list, the thumbnails, the comment, the flags and both notices are confirmed
   in a capture. Loading a save, naming a save, the delete confirmation and the

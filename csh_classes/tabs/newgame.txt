@@ -1,0 +1,616 @@
+// ============================================================================
+//  CSH_TabNewGame - start a game, with the difficulty described rather than
+//  confirmed
+// ============================================================================
+//
+// The destination the main-menu takeover was missing. `csh_pda_mainmenu` can
+// put the PDA in front of the stock menu, but a device you cannot start a
+// game from is a reader, not a menu.
+//
+// ---------------------------------------------------------------------------
+// WHY IT IS A DESCRIPTION AND NOT A CONFIRMATION
+//
+// Measured on the real stack: all five of PB's skills set `MustConfirm`, and
+// what they put in it is not a question. It is a spec sheet -
+//
+//     Infant
+//     ---
+//     50% Enemy Health Reduction
+//     75% Damage Resistance
+//
+//     Keys are visible in Automap
+//     Player respawning is enabled
+//     ---
+//     Tourist mode.
+//
+// - which the stock menu can only show as a yes/no box AFTER you have
+// chosen, because a ListMenu has nowhere to put a paragraph. That is the same
+// shape as PB's PDAWEAPT weapon lore: authored content with nowhere good to
+// live.
+//
+// So this shows it BEFORE the choice, in a panel beside the list, and the
+// engine's own factors underneath for a skill that carries no text. Nothing
+// is confirmed, because nothing is hidden.
+//
+// ---------------------------------------------------------------------------
+// WHAT IT READS
+//
+// `AllEpisodes`, `AllSkills` and `PlayerClasses` are bare globals out of
+// `extend struct _` (doombase.zs:19-46), readonly, so a Menu may read every
+// one of them. Measured on the live stack: 1 episode, 5 skills, none hidden,
+// 1 player class (PB_PlayerPrawn) - so the episode and class steps are
+// skipped here, and both are still handled because another IWAD has them.
+//
+// `Menu.StartGameDirect(hasPlayerClass, randomPlayerClass, playerClass,
+// episode, skill)` is a `static native` on Menu (playermenu.zs:27) and is the
+// whole of starting a game.
+//
+// ---------------------------------------------------------------------------
+// THIS FILE IS WHY THE MOD IS UZDoom 5.0.3 ONLY
+//
+// `AllEpisodes` and `AllSkills` do not exist below UZDoom 5.0.3 - measured,
+// GZDoom 4.14.2 reports them as unknown identifiers - and ZScript resolves
+// identifiers across the whole ARCHIVE, so an unknown one does not disable a
+// class, it refuses the entire mod. This one destination took
+// tools/port_matrix.ps1 from 7 of 9 ports to 1 of 9. With this file excluded,
+// GZDoom 4.14.2, 4.12.2 and VKDoom all load clean again.
+//
+// That is a deliberate trade, not an oversight: a device you cannot start a
+// game from is not a main menu, and the stack this is built for is UZDoom
+// 5.0.3. The portable route, if the ports are ever wanted back, is
+// `MenuDescriptor.GetDescriptor('EpisodeMenu' / 'SkillMenu')` - the way
+// PDA_TabSettings already borrows the engine's own option rows - and it costs
+// the description panel, because MustConfirmText and the difficulty factors
+// hang off SkillInfo and nowhere else.
+//
+// ---------------------------------------------------------------------------
+// TITLE ONLY, ON PURPOSE
+//
+// Contexts() is CTX_TITLE. Starting a new game from inside a level throws
+// away the run in progress, and the one place that decision belongs is the
+// screen that already asks about it. A destination that appears mid-level
+// next to the bestiary, one keypress from ending your game, is not a
+// convenience.
+class CSH_TabNewGame : CSH_Tab
+{
+	override String Label() { return "NEW GAME"; }
+	override String Icon() { return "Graphics/cshicon/csh_tab_newgame.png"; }
+	override int Order() { return 5; }
+
+	// The main menu, and nowhere else. See the header.
+	override int Contexts() { return PDA_Page.CTX_TITLE; }
+
+	// Panel left, list right - the same 70/30 the armory uses, so the device
+	// reads one way wherever you are in it.
+	const LIST_FRAC = 0.30;
+	const ROW_H     = 44.0;
+	const TITLE_H   = 44.0;
+
+	// What a "---" separator costs, against a full line of text. Shorter on
+	// purpose: it is a rule, not a row.
+	const RULE_H    = 14.0;
+
+	enum ENewStep
+	{
+		STEP_EPISODE,
+		STEP_SKILL,
+	}
+
+	private int step;
+
+	// THE LAUNCH BUTTON.
+	//
+	// Picking a difficulty used to BE starting the game - one click, no way
+	// back, and the panel explaining what you just chose appeared at the same
+	// instant the level loaded. The list and the thing that acts on it are now
+	// two controls: a row selects and describes, and only this starts.
+	//
+	// Resolved in Draw and read by the input hooks, so the rect is wherever it
+	// was last actually drawn rather than wherever the layout maths says.
+	private double btnX, btnY, btnW, btnH;
+	private bool btnHot;		// pointer over it, or the keyboard is on it
+	private bool btnZone;		// the keyboard is on it
+
+	// The pointer, which Hover is the only thing that sees. The base's Hover
+	// keeps a cell index and not the coordinates.
+	private double ptrX, ptrY;
+
+	// Which episode has been picked. Only ever asked for when there is more
+	// than one; otherwise it stays 0, which is the only episode there is.
+	private int episode;
+
+	override void OnAttach()
+	{
+		Super.OnAttach();
+
+		grid = PDA_Grid.CreateList(ROW_H);
+
+		episode = 0;
+		step = (AllEpisodes.Size() > 1) ? STEP_EPISODE : STEP_SKILL;
+	}
+
+	override void OnEnter()
+	{
+		Super.OnEnter();
+
+		// Arriving starts over. A half-finished episode choice left from last
+		// visit is a trap, not a convenience.
+		episode = 0;
+		step = (AllEpisodes.Size() > 1) ? STEP_EPISODE : STEP_SKILL;
+
+		if(grid) grid.Reset();
+	}
+
+	private int Rows() const
+	{
+		return (step == STEP_EPISODE) ? AllEpisodes.Size() : AllSkills.Size();
+	}
+
+	// ---------------------------------------------------------------- input
+
+	// The pointer, kept because the button is not a grid cell and the base
+	// only records which cell is under it.
+	override void Hover(double mx, double my, bool moved)
+	{
+		ptrX = mx;
+		ptrY = my;
+
+		Super.Hover(mx, my, moved);
+
+		// A pointer on the button is not also on a row. Without this the row
+		// under it stays lit and the screen claims two things are hovered.
+		if(btnHot)
+		{
+			let g = NavGrid();
+			if(g) g.hover = -1;
+		}
+	}
+
+	// Down off the bottom row reaches the button, up leaves it - one cursor
+	// for both, which is the same shape the range picker's mode row uses and
+	// means there is nothing extra to discover.
+	override void Nav(int dx, int dy)
+	{
+		if(step != STEP_SKILL || AllSkills.Size() == 0)
+		{
+			btnZone = false;
+			Super.Nav(dx, dy);
+			return;
+		}
+
+		if(btnZone)
+		{
+			if(dy < 0)
+			{
+				btnZone = false;
+				CSH_Tab.Tick_();
+			}
+			return;
+		}
+
+		if(dy > 0 && grid && grid.cursor >= Rows() - 1)
+		{
+			btnZone = true;
+			CSH_Tab.Tick_();
+			return;
+		}
+
+		Super.Nav(dx, dy);
+	}
+
+	override void Activate()
+	{
+		// The button is the ONLY thing on this destination that starts a game.
+		if(step == STEP_SKILL && btnHot && grid
+		   && grid.cursor >= 0 && grid.cursor < AllSkills.Size())
+		{
+			Start(grid.cursor);
+			return;
+		}
+
+		// A click commits the row under the pointer, which is what the base
+		// does for every other destination. This one used to skip that and
+		// read the KEYBOARD cursor instead, so a click started whichever
+		// difficulty had last been arrowed to rather than the one clicked.
+		Super.Activate();
+
+		// On the skill list that is the whole of it: selecting describes.
+		if(step != STEP_EPISODE) return;
+
+		int i = grid ? grid.cursor : 0;
+		if(i < 0 || i >= AllEpisodes.Size()) return;
+
+		episode = i;
+
+		// An episode may declare that it has no difficulty of its own, in
+		// which case choosing it IS the whole choice and there is no list to
+		// put a button under.
+		if(AllEpisodes[i].mNoSkill) { Start(0); return; }
+
+		step = STEP_SKILL;
+		btnZone = false;
+		if(grid) grid.Reset();
+
+		CSH_Tab.Tick_();
+	}
+
+	override bool Back()
+	{
+		// The skill list unwinds to the episode list before Esc leaves - but
+		// only when there was an episode list to go back to.
+		if(step == STEP_SKILL && AllEpisodes.Size() > 1)
+		{
+			step = STEP_EPISODE;
+			if(grid) grid.Reset();
+
+			return true;
+		}
+
+		return false;
+	}
+
+	// The one line that starts a game.
+	//
+	// `hasPlayerClass` false lets the engine pick, which is right while the
+	// stack declares one class - measured: PlayerClasses is just
+	// PB_PlayerPrawn. A stack with several would want a class step, and this
+	// is where it would go.
+	private void Start(int skill)
+	{
+		Menu.StartGameDirect(false, false, null, episode, skill);
+	}
+
+	// ----------------------------------------------------------------- draw
+
+	override void Draw(Font f, double left, double right, double top, double u)
+	{
+		if(!page) return;
+
+		double H = Screen.GetHeight();
+		double cx = page.cx;
+		double y = top;
+
+		double p = page.Reveal(PDA_Page.ROW_STEP);
+
+		page.PText(f, "NEW GAME", cx, y, Font.CR_GRAY, 0.44 * u, true,
+				   page.LabelAlpha(p));
+
+		y += f.GetHeight() * 0.44 * u + 10 * u;
+
+		page.PText(f, step == STEP_EPISODE ? "CHOOSE AN EPISODE"
+										   : "CHOOSE A DIFFICULTY",
+				   cx, y, Font.CR_GOLD, 0.40 * u, true, page.LabelAlpha(p));
+
+		y += f.GetHeight() * 0.40 * u + 14 * u;
+
+		Screen.Dim(Sk().divider, 0.5, int(left), int(y),
+				   int(right - left), max(1, int(2 * u)));
+
+		y += 18 * u;
+
+		let box = PDA_Rect.Make(left, y, right - left,
+								max(0.0, H - 150 * u - y));
+
+		PDA_Rect panel, list;
+		[list, panel] = box.SplitRight(box.w * LIST_FRAC);
+
+		DrawList(f, list.Inset(4 * u), u);
+		DrawPanel(f, panel.Inset(8 * u), u);
+
+		DrawLaunch(f, panel.Inset(8 * u), box.Bottom(), H, u);
+
+		page.PText(f, step == STEP_EPISODE
+					   ? "ENTER   CHOOSE"
+					   : "ENTER   SELECT     LAUNCH   STARTS IT     ESC   BACK",
+				   left, H - 54 * u, Font.CR_DARKGRAY, 0.26 * u, false, 1.0);
+	}
+
+	// The button, under the panel describing what it would start. Drawn only
+	// on the skill step, because that is the only step it would act on.
+	private void DrawLaunch(Font f, PDA_Rect panel, double boxBottom, double H,
+							double u)
+	{
+		if(step != STEP_SKILL || AllSkills.Size() == 0 || !panel)
+		{
+			btnHot = false;
+			btnW = 0;
+			return;
+		}
+
+		btnH = 40 * u;
+		btnW = min(panel.w, 240 * u);
+		btnX = panel.Right() - btnW;
+		btnY = boxBottom + (H - 54 * u - boxBottom - btnH) * 0.5;
+
+		btnHot = btnZone
+			  || (ptrX >= btnX && ptrX <= btnX + btnW
+			   && ptrY >= btnY && ptrY <= btnY + btnH);
+
+		Screen.Dim(btnHot ? Sk().select : Sk().glass, btnHot ? 0.95 : 0.75,
+				   int(btnX), int(btnY), max(1, int(btnW)), max(1, int(btnH)));
+
+		// A border, and brighter when it is the thing that would act - this
+		// is the one control here with a consequence.
+		double t = max(1.0, 2 * u);
+		Color edge = btnHot ? Sk().accent : Sk().glassEdge;
+
+		Screen.Dim(edge, btnHot ? 0.95 : 0.45, int(btnX), int(btnY),
+				   max(1, int(btnW)), max(1, int(t)));
+		Screen.Dim(edge, btnHot ? 0.95 : 0.45, int(btnX),
+				   int(btnY + btnH - t), max(1, int(btnW)), max(1, int(t)));
+		Screen.Dim(edge, btnHot ? 0.75 : 0.35, int(btnX), int(btnY),
+				   max(1, int(t)), max(1, int(btnH)));
+		Screen.Dim(edge, btnHot ? 0.75 : 0.35, int(btnX + btnW - t),
+				   int(btnY), max(1, int(t)), max(1, int(btnH)));
+
+		double scl = 0.34 * u;
+
+		page.PText(f, "LAUNCH", btnX + btnW * 0.5,
+				   btnY + (btnH - f.GetHeight() * scl) * 0.5,
+				   btnHot ? Font.CR_WHITE : Font.CR_GRAY, scl, true, 1.0);
+	}
+
+	private void DrawList(Font f, PDA_Rect box, double u)
+	{
+		int n = Rows();
+		if(n == 0 || !box || box.Empty()) return;
+
+		grid.Layout(box.x, box.Right(), box.y, box.Bottom(), u, n);
+
+		if(grid.cursor >= n) grid.Reset();
+
+		int first = grid.FirstVisible();
+		int last = grid.LastVisible();
+
+		for(int i = first; i < last && i < n; i++)
+		{
+			double ry = grid.CellTop(i);
+			double rh = ROW_H * u;
+
+			double pr = page.Reveal(CSH_Tab.CELL_STEP);
+			double a = page.LabelAlpha(pr);
+
+			bool sel = (i == grid.cursor);
+
+			if(sel || i == grid.hover)
+				Screen.Dim(sel ? Sk().select : Sk().hover,
+						   (sel ? 0.9 : 0.5) * a, int(box.x), int(ry),
+						   max(1, int(box.w)), max(1, int(rh - 4 * u)));
+
+			if(sel)
+				Screen.Dim(Sk().accent, a, int(box.x), int(ry),
+						   max(1, int(3 * u)), max(1, int(rh - 4 * u)));
+
+			String lab = (step == STEP_EPISODE)
+					   ? StringTable.Localize(AllEpisodes[i].mEpisodeName)
+					   : SkillName(i);
+
+			double ls = 0.28 * u;
+			double fit = box.w - 16 * u;
+			double lw = f.StringWidth(lab) * ls;
+
+			if(lw > fit && lw > 0) ls *= fit / lw;
+
+			// A skill carries its OWN colour in MAPINFO, which is how the
+			// stock menu paints the list - so it is honoured here rather than
+			// overridden by the skin.
+			int col = (step == STEP_SKILL) ? AllSkills[i].GetTextColor()
+										   : Font.CR_WHITE;
+
+			if(col <= 0) col = Font.CR_WHITE;
+
+			page.PText(f, lab, box.x + 8 * u,
+					   ry + (rh - f.GetHeight() * ls) * 0.5, col, ls, false,
+					   a, grid.InkFor(i, Sk(), 0));
+		}
+	}
+
+	// The skill's menu name, which may be a $LANGUAGE key, with its own
+	// SkillName as the fallback the engine uses.
+	private String SkillName(int i) const
+	{
+		String nm = AllSkills[i].MenuName;
+
+		if(nm.Length() > 0) return StringTable.Localize(nm);
+
+		return String.Format("%s", AllSkills[i].SkillName);
+	}
+
+	// THE BODY, BUILT ONCE so the panel can be measured before it is drawn.
+	//
+	// The panel used to take the whole column and the text filled its top
+	// quarter, which read as a broken screen rather than as a description.
+	// A box that hugs its content needs the content's height, and the only
+	// honest way to know that is to build the lines first - so they are built
+	// here, and both the measure and the draw walk the same array.
+	//
+	// `rule` marks the "---" separators PB writes into its own text, which
+	// are drawn as a rule rather than as three hyphens.
+	private void BuildBody(int i, out Array<String> lines, out Array<int> rule)
+	{
+		// Split APPENDS and never clears (zstring.cpp:1265-1291).
+		lines.Clear();
+		rule.Clear();
+
+		if(step == STEP_EPISODE)
+		{
+			if(i < 0 || i >= AllEpisodes.Size()) return;
+
+			lines.Push("STARTS ON " .. AllEpisodes[i].mEpisodeMap);
+			rule.Push(0);
+			return;
+		}
+
+		if(i < 0 || i >= AllSkills.Size()) return;
+
+		String blurb = AllSkills[i].MustConfirmText;
+
+		if(blurb.Length() > 0)
+		{
+			Array<String> raw;
+			blurb.Split(raw, "\n");
+
+			// TRIMMED. PB writes this across several MAPINFO lines with `\`
+			// continuations and indents each one, so every split line arrives
+			// with that indent still attached - which made the "---" rule
+			// test miss and drew a tab's worth of gap in front of every row.
+			for(int k = 0; k < raw.Size(); k++)
+			{
+				String ln = Trim(raw[k]);
+
+				lines.Push(ln);
+				rule.Push(ln == "---" ? 1 : 0);
+			}
+
+			lines.Push("");
+			rule.Push(0);
+		}
+
+		// The engine's own figures, which every skill has whether or not it
+		// was described. A factor of exactly 1 says nothing, so it is left
+		// out rather than printed as "x1.00" three times.
+		AddFigure(lines, rule, "DAMAGE TAKEN", AllSkills[i].DamageFactor);
+		AddFigure(lines, rule, "MONSTER HEALTH", AllSkills[i].MonsterHealth);
+		AddFigure(lines, rule, "AMMO", AllSkills[i].AmmoFactor);
+
+		String flags = "";
+
+		if(AllSkills[i].FastMonsters)  flags = flags .. "FAST MONSTERS  ";
+		if(AllSkills[i].SlowMonsters)  flags = flags .. "SLOW MONSTERS  ";
+		if(AllSkills[i].PlayerRespawn) flags = flags .. "PLAYER RESPAWN  ";
+		if(AllSkills[i].EasyKey)       flags = flags .. "KEYS ON AUTOMAP  ";
+		if(AllSkills[i].DisableCheats) flags = flags .. "NO CHEATS  ";
+
+		if(flags.Length() > 0)
+		{
+			lines.Push("");
+			rule.Push(0);
+			lines.Push(flags);
+			rule.Push(2);
+		}
+	}
+
+	// Leading and trailing whitespace off a line. ZScript has no Trim, and
+	// the one case that matters here is an indent carried out of MAPINFO.
+	private static String Trim(String s)
+	{
+		int a = 0;
+		int b = s.Length();
+
+		while(a < b)
+		{
+			int c = s.ByteAt(a);
+			if(c != 32 && c != 9 && c != 13) break;
+			a++;
+		}
+
+		while(b > a)
+		{
+			int c = s.ByteAt(b - 1);
+			if(c != 32 && c != 9 && c != 13) break;
+			b--;
+		}
+
+		return (a == 0 && b == s.Length()) ? s : s.Mid(a, b - a);
+	}
+
+	// A figure line, as "LABEL<tab>VALUE" - the tab is the column split,
+	// keeps one array rather than two parallel ones for the same row.
+	private void AddFigure(out Array<String> lines, out Array<int> rule,
+						   String label, double factor)
+	{
+		if(abs(factor - 1.0) < 0.001) return;
+
+		lines.Push(label .. "\t" .. String.Format("x%.2f", factor));
+		rule.Push(3);
+	}
+
+	// What the choice MEANS. PB's own text first, the engine's factors under
+	// it - see the header for why this is a panel and not a prompt.
+	private void DrawPanel(Font f, PDA_Rect box, double u)
+	{
+		if(!box || box.Empty()) return;
+
+		int i = grid ? grid.cursor : 0;
+		double a = page.LabelAlpha(page.Reveal(PDA_Page.ROW_STEP));
+
+		Array<String> lines;
+		Array<int> rule;
+
+		BuildBody(i, lines, rule);
+
+		double scl = 0.24 * u;
+		double lh = f.GetHeight() * scl + 5 * u;
+
+		// Measured, not assumed: a rule is shorter than a line of text, and a
+		// blank line shorter still, so the three are counted separately.
+		double bodyH = 0;
+
+		for(int k = 0; k < lines.Size(); k++)
+			bodyH += (rule[k] == 1) ? RULE_H * u
+				   : (lines[k].Length() == 0) ? lh * 0.5 : lh;
+
+		// Title, body, and the padding the chrome panel needs at both ends.
+		double wantH = 36 * u + bodyH + 28 * u;
+
+		// Hug the content, but never grow past the column it was given.
+		let panel = PDA_Rect.Make(box.x, box.y, box.w,
+								  min(wantH, box.h));
+
+		PDA_Chrome.Panel(panel.x, panel.y, panel.w, panel.h, u, Sk(),
+						 0.85 * max(a, 0.01));
+
+		let inner = panel.Inset(14 * u);
+
+		String head = (step == STEP_EPISODE)
+					? StringTable.Localize(AllEpisodes[i].mEpisodeName)
+					: SkillName(i);
+
+		page.PText(f, head, inner.x, inner.y, Font.CR_GOLD, 0.34 * u,
+				   false, a);
+
+		double yy = inner.y + 36 * u;
+
+		for(int k = 0; k < lines.Size(); k++)
+		{
+			if(rule[k] == 1)
+			{
+				Screen.Dim(Sk().divider, 0.4 * a, int(inner.x),
+						   int(yy + RULE_H * u * 0.4),
+						   max(1, int(inner.w * 0.5)), max(1, int(u)));
+
+				yy += RULE_H * u;
+				continue;
+			}
+
+			if(lines[k].Length() == 0) { yy += lh * 0.5; continue; }
+
+			// A figure is "LABEL<tab>VALUE", right-aligned on the value.
+			if(rule[k] == 3)
+			{
+				Array<String> cell;
+				lines[k].Split(cell, "\t");
+
+				if(cell.Size() >= 2)
+				{
+					page.PText(f, cell[0], inner.x, yy, Font.CR_GRAY, scl,
+							   false, a);
+
+					page.PText(f, cell[1],
+							   inner.Right() - f.StringWidth(cell[1]) * scl,
+							   yy, Font.CR_WHITE, scl, false, a);
+				}
+
+				yy += lh;
+				continue;
+			}
+
+			page.PText(f, lines[k], inner.x, yy,
+					   rule[k] == 2 ? Font.CR_DARKGRAY : Font.CR_WHITE,
+					   scl, false, a);
+
+			yy += lh;
+		}
+	}
+
+}

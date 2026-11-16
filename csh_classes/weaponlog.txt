@@ -1,0 +1,249 @@
+// ============================================================================
+//  CSH_WeaponLog - which weapons the player has held, and what each has killed
+// ============================================================================
+//
+// The play side of ARMORY. It draws nothing and the UI never calls it: it
+// banks two facts into the `csh_weapons` table and the tab reads that.
+//
+//   HELD   has this weapon ever been in the player's hands
+//   KILLS  how many monsters died with it in hand
+//
+// HELD is what gates the rack. A weapon nobody has picked up draws as a locked
+// row, the way an undiscovered species already does in BESTIARY - the same
+// idiom, so the device behaves one way.
+//
+// ---------------------------------------------------------------------------
+// WHY THIS EXISTS AT ALL, AND WHAT IT FIXES
+//
+// ARMORY's two halves have never joined up. The rack is keyed on WEAPON
+// CLASSES and the SOURCES board on DAMAGE SOURCE names - "556X45MM", "SHELL" -
+// which are ammo and damage types rather than weapons: several weapons share
+// one and one weapon produces several. So a "kills with this weapon" figure
+// taken from that board would be a guess dressed as a measurement, and
+// tabs/armory.txt says so in its own header.
+//
+// A count taken from the weapon actually IN HAND is a different measurement,
+// and it is this one.
+//
+// ---------------------------------------------------------------------------
+// WHAT THE KILL COUNT IS, EXACTLY
+//
+// "Monsters that died while this weapon was in your hands." For hitscan and
+// melee - which is most of PB - the weapon in hand IS the weapon that fired,
+// so the figure is exact.
+//
+// It is approximate in one case: a projectile still in flight when you switch
+// weapons credits the weapon you switched TO. There is no fix available from
+// here, because nothing on a projectile points back at the weapon that made
+// it - `target` is the SHOOTER, not the gun - and tagging one at spawn would
+// mean hooking PB's own fire states. The column is named KILLS rather than
+// anything implying attribution, and this paragraph is why.
+//
+// ---------------------------------------------------------------------------
+// WHY WorldThingDied CANNOT TELL YOU WHO FIRED
+//
+// It populates ONLY `Thing` and `Inflictor` (events.cpp) - there is no
+// `source` on it, which is the trap CLAUDE.md records as having killed the
+// glory-kill hook. So the shooter is recovered from the inflictor:
+//
+//   hitscan and melee   Inflictor IS the player pawn
+//   a projectile        Inflictor is the missile, and its `target` is the
+//                       shooter
+//
+// and a null inflictor - a crush, a telefrag, A_Die - is unattributable and
+// skipped rather than credited to whatever happened to be held.
+class CSH_WeaponLog : EventHandler
+{
+	// Session state, parallel arrays in step. Built in the order weapons are
+	// first seen, which is also the order rows are appended.
+	private Array<String> wcls;
+	private Array<int> wkills;		// this session
+	private Array<int> wbanked;		// what the table already holds
+	private Array<bool> wheld;
+	private Array<bool> wheldBanked;
+
+	private int lastSaveTic;
+
+	// How often the periodic bank runs, in tics. WorldUnloaded and
+	// OnUnregister are the other two triggers - the same three the score
+	// handler uses, and for the reason its comment gives: quitting out of a
+	// map in progress fires neither of the other two.
+	const SAVE_EVERY = 35 * 30;
+
+	// ------------------------------------------------------------- the roster
+
+	// A weapon's slot in the session arrays, created on first sight.
+	private int Slot(String cname)
+	{
+		if(cname.Length() == 0) return -1;
+
+		for(int i = 0; i < wcls.Size(); i++)
+			if(wcls[i] == cname) return i;
+
+		wcls.Push(cname);
+		wkills.Push(0);
+		wbanked.Push(0);
+		wheld.Push(false);
+		wheldBanked.Push(false);
+
+		return wcls.Size() - 1;
+	}
+
+	// ---------------------------------------------------------------- held
+
+	// The weapon in hand, watched rather than hooked. A pickup is not the test
+	// a player would recognise - PB gives weapons the player never selects,
+	// and the armoury is about what you have USED - so this records the
+	// weapon once it is actually drawn.
+	override void WorldTick()
+	{
+		if(!csh_score_enabled) return;
+
+		let pm = players[consoleplayer].mo;
+
+		if(pm && pm.player && pm.player.ReadyWeapon)
+		{
+			int i = Slot(String.Format("%s",
+						 pm.player.ReadyWeapon.GetClassName()));
+
+			if(i >= 0) wheld[i] = true;
+		}
+
+		// The third trigger. level.maptime rather than a counter of our own,
+		// so a paused game does not bank on a clock nobody is playing.
+		if(level.maptime - lastSaveTic >= SAVE_EVERY)
+		{
+			lastSaveTic = level.maptime;
+			Bank();
+		}
+	}
+
+	// ---------------------------------------------------------------- kills
+
+	override void WorldThingDied(WorldEvent e)
+	{
+		if(!csh_score_enabled) return;
+		if(!e.Thing) return;
+
+		// Monsters only, and on the FLAGS rather than on a base class: the
+		// stack's monsters come from PB, two monster packs and the GK pack,
+		// and no base class spans them.
+		if(!e.Thing.bIsMonster && !e.Thing.bCountkill) return;
+
+		let pm = players[consoleplayer].mo;
+		if(!pm || !pm.player) return;
+
+		// Who fired. See the header - there is no `source` on this event.
+		Actor src = e.Inflictor;
+		if(!src) return;
+
+		if(src != pm && src.target) src = src.target;
+		if(src != pm) return;
+
+		if(!pm.player.ReadyWeapon) return;
+
+		int i = Slot(String.Format("%s",
+					 pm.player.ReadyWeapon.GetClassName()));
+
+		if(i >= 0) wkills[i]++;
+	}
+
+	// ----------------------------------------------------------- persistence
+
+	override void WorldUnloaded(WorldEvent e)
+	{
+		if(csh_score_enabled) Bank();
+	}
+
+	override void OnUnregister()
+	{
+		if(csh_score_enabled) Bank();
+
+		super.OnUnregister();
+	}
+
+	// ------------------------------------------------------------- the readout
+	//
+	// `netevent csh_weapons_report` banks immediately and prints what the
+	// table holds. A readout rather than a one-off probe, because this feature
+	// accumulates over real play and "is it recording?" is a question worth
+	// being able to ask at any point - the same reason `netevent csh_report`
+	// exists. It is also what makes the throttle testable without waiting
+	// SAVE_EVERY tics for it.
+	override void NetworkProcess(ConsoleEvent e)
+	{
+		if(e.Name != 'csh_weapons_report') return;
+
+		Bank();
+
+		let t = CSH_Table.Open('csh_weapons', "CLASS;HELD;KILLS");
+
+		if(!t || t.Rows() == 0)
+		{
+			Console.Printf("WEAPONLOG: no rows. session weapons seen: %d",
+						   wcls.Size());
+			return;
+		}
+
+		int cClass = t.ColOf("CLASS");
+		int cHeld = t.ColOf("HELD");
+		int cKills = t.ColOf("KILLS");
+
+		Console.Printf("WEAPONLOG: %d rows (session saw %d)",
+					   t.Rows(), wcls.Size());
+
+		int totalKills;
+
+		for(int r = 0; r < t.Rows(); r++)
+		{
+			Console.Printf("WEAPONLOG  %-28s held=%d kills=%d",
+						   t.Get(r, cClass), t.GetInt(r, cHeld),
+						   t.GetInt(r, cKills));
+
+			totalKills += t.GetInt(r, cKills);
+		}
+
+		Console.Printf("WEAPONLOG: %d kills banked", totalKills);
+	}
+
+	// Write the DIFFERENCE since the last bank, never the running total.
+	//
+	// This is the bug MergeBestiary's header records having shipped twice, so
+	// it is spelled out here: banking a running total on a throttle adds the
+	// whole session count again on every pass. `wbanked` is what is already in
+	// the table and the delta is what goes out.
+	private void Bank()
+	{
+		if(wcls.Size() == 0) return;
+
+		let t = CSH_Table.Open('csh_weapons', "CLASS;HELD;KILLS");
+		if(!t) return;
+
+		int cClass = t.ColOf("CLASS");
+		int cHeld = t.ColOf("HELD");
+		int cKills = t.ColOf("KILLS");
+
+		bool dirty;
+
+		for(int i = 0; i < wcls.Size(); i++)
+		{
+			int dKills = wkills[i] - wbanked[i];
+			bool dHeld = wheld[i] && !wheldBanked[i];
+
+			if(dKills <= 0 && !dHeld) continue;
+
+			int row = t.FindOrAdd(cClass, wcls[i]);
+			if(row < 0) continue;
+
+			if(dKills > 0) t.Bump(row, cKills, dKills);
+			if(dHeld) t.SetInt(row, cHeld, 1);
+
+			wbanked[i] = wkills[i];
+			if(wheld[i]) wheldBanked[i] = true;
+
+			dirty = true;
+		}
+
+		if(dirty) t.Save();
+	}
+}

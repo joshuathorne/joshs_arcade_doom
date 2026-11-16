@@ -60,6 +60,25 @@ enum CSH_ShotState
 	// CSH_ScoreHandler.PunchFlags for why neither the damage type nor a
 	// substring of the class name can be used.
 	CSH_PUNCH		= 1 << 19,
+
+	// ------------------------------------------------------------ conditions
+	//
+	// What the player had SET UP, as opposed to what the shot did. All three
+	// are QUIET - see CSH_ShotStates.IsQuiet - because each one is true for
+	// every shot taken under it, and a word that appears on every hit is not a
+	// callout. They are counted for the record and they multiply what the shot
+	// already earned.
+	//
+	// The imager and the goggles are separate bits because they are separate
+	// instruments: one reads emitted heat, the other amplifies the light that
+	// is there. They can both be up, and the multiplier is paid once.
+	//
+	// CSH_ALTFIRE is the weapon's alternate ATTACK, which is not the same as
+	// the engine's bAltFire latch - CSH_Loadout.AltAttack is where the two are
+	// told apart.
+	CSH_THERMAL		= 1 << 20,
+	CSH_NIGHTVIS	= 1 << 21,
+	CSH_ALTFIRE		= 1 << 22,
 }
 
 // ----------------------------------------------------------------- hit zones
@@ -180,6 +199,18 @@ class CSH_HitLocation
 	//    the shoulder a headshot.
 	//  - reject splash. Radius damage hands every victim the blast centre as
 	//    its hit point, so one rocket headshots the whole crowd.
+	// The hit offset projected onto the axis across a line of fire, as a
+	// fraction of the body radius. One copy, because the three callers below
+	// differ only in whose line it is.
+	//
+	// sin/cos take DEGREES in ZScript, which is what both angle sources give.
+	private clearscope static double Across(vector2 off, double ang, double r)
+	{
+		vector2 across = (-sin(ang), cos(ang));
+
+		return abs(off.x * across.x + off.y * across.y) / r;
+	}
+
 	clearscope static void Resolve(Actor mo, Actor inflictor, Actor source,
 								   int flags, out CSH_HitInfo hit)
 	{
@@ -215,17 +246,30 @@ class CSH_HitLocation
 		// shoulder graze (~1).
 		vector2 off = (inflictor.pos.x - mo.pos.x, inflictor.pos.y - mo.pos.y);
 
-		if(source && source != mo)
-		{
-			double ang = source.AngleTo(mo);
-			vector2 across = (-sin(ang), cos(ang));
-
-			hit.radialFrac = abs(off.x * across.x + off.y * across.y) / r;
-		}
+		// WHOSE line of fire, which is a different question per inflictor.
+		//
+		// A hitscan's puff sits on the trace, and the trace left the shooter
+		// this tic, so the shooter's current bearing IS that line and the
+		// perpendicular component is the aim offset itself.
+		//
+		// A missile flew its own heading, and either end may have moved since
+		// it left. Measuring it across the shooter's CURRENT bearing injects
+		// sin(drift): a dead-centre hit reads 0.34 at 20 degrees and 0.50 at
+		// 30, against head radii of 0.58 (Mancubus) to 0.88 (Demon) - so drift
+		// alone turns a headshot into a body hit.
+		//
+		// `angle` rather than Vel, because P_ExplodeMissile zeroes the
+		// velocity (p_mobj.cpp:1569) and can already have run by the time
+		// damage is being scaled. Yaw is the travel direction by construction:
+		// a missile spawns with its velocity derived FROM the yaw
+		// (p_mobj.cpp:7177-7178) and a seeker turns the yaw and re-derives
+		// from it (p_mobj.cpp:1955-1970).
+		if(inflictor.bMISSILE)
+			hit.radialFrac = Across(off, inflictor.angle, r);
+		else if(source && source != mo)
+			hit.radialFrac = Across(off, source.AngleTo(mo), r);
 		else
-		{
 			hit.radialFrac = off.Length() / r;
-		}
 
 		// "Off the ground" only counts for monsters that are supposed to be on
 		// it, otherwise every Cacodemon in the game is a permanent airshot.
@@ -255,7 +299,7 @@ class CSH_ShotStates
 	//
 	// This is a switch rather than a static const array because ZScript will
 	// not read a static const array from inside a static function.
-	const TIER_COUNT = 20;
+	const TIER_COUNT = 23;
 
 	// Guards csh_skills, which stores one lifetime count per TierAt index and
 	// so depends on that order. Bump it whenever TierAt's order changes - see
@@ -317,6 +361,14 @@ class CSH_ShotStates
 			// tier in its existing relative order.
 			case 18: return CSH_SCOPED;
 			case 19: return CSH_ADS;
+
+			// The conditions, appended - which leaves every stored csh_skills
+			// count where it is and needs no SKILLS_FORMAT bump. Their
+			// position in this order never reaches the callout, because
+			// Loudest skips them outright.
+			case 20: return CSH_THERMAL;
+			case 21: return CSH_NIGHTVIS;
+			case 22: return CSH_ALTFIRE;
 		}
 		return CSH_NONE;
 	}
@@ -372,14 +424,55 @@ class CSH_ShotStates
 		return CSH_NONE;
 	}
 
+	// A CONDITION rather than an event: true for every shot taken under it.
+	//
+	// The imager, the goggles and an alternate attack are all things the player
+	// switched ON and then left on, so each is set on every hit until they
+	// switch it off. Announcing one would put a word on screen for every shot,
+	// and scoring one flat would pay for every shot - so a quiet state is
+	// counted for the record, multiplies what the shot earned by its own
+	// merits, rides the callout's label, and never speaks.
+	//
+	// They stay in TierAt because the lifetime counters and the SKILLS roster
+	// are positional in that order and a condition is worth counting. Only the
+	// three readers below treat them differently.
+	clearscope static bool IsQuiet(int bit)
+	{
+		return (bit & (CSH_THERMAL | CSH_NIGHTVIS | CSH_ALTFIRE)) != 0;
+	}
+
 	clearscope static int Loudest(int shotFlags)
 	{
 		for(int i = 0; i < TIER_COUNT; i++)
 		{
 			int bit = TierAt(i);
+			if(IsQuiet(bit)) continue;
 			if(shotFlags & bit) return bit;
 		}
 		return CSH_NONE;
+	}
+
+	// What the conditions multiply the shot's award by.
+	//
+	// A multiplier rather than points, and that is the whole balance decision:
+	// a flat value would pay for every body shot taken through the goggles,
+	// where a multiplier pays only when the shot earned something on its own.
+	// A headshot through the imager is worth more than a headshot; a miss
+	// through the imager is still worth nothing.
+	//
+	// Paid ONCE for vision however many instruments are up, because looking
+	// through two of them is still looking through one pair of eyes.
+	clearscope static double QualifyMult(int shotFlags)
+	{
+		double m = 1.0;
+
+		if(shotFlags & (CSH_THERMAL | CSH_NIGHTVIS))
+			m *= max(1.0, csh_vision_mult);
+
+		if(shotFlags & CSH_ALTFIRE)
+			m *= max(1.0, csh_altfire_mult);
+
+		return m;
 	}
 
 	clearscope static String GetName(int bit)
@@ -413,6 +506,12 @@ class CSH_ShotStates
 			case CSH_KICK:			return "KICK!";
 			case CSH_KNIFE:			return "KNIFE!";
 			case CSH_THROWN:		return "THROWN!";
+
+			// Quiet: these never reach a callout. The words exist for the
+			// SKILLS roster, which labels a technique by this name.
+			case CSH_THERMAL:		return "THERMAL!";
+			case CSH_NIGHTVIS:		return "NIGHT VISION!";
+			case CSH_ALTFIRE:		return "ALT FIRE!";
 		}
 		return "";
 	}
@@ -441,6 +540,9 @@ class CSH_ShotStates
 			case CSH_KICK:			return Font.CR_YELLOW;
 			case CSH_KNIFE:			return Font.CR_ICE;
 			case CSH_THROWN:		return Font.CR_TEAL;
+			case CSH_THERMAL:		return Font.CR_FIRE;
+			case CSH_NIGHTVIS:		return Font.CR_DARKGREEN;
+			case CSH_ALTFIRE:		return Font.CR_GREY;
 		}
 		return Font.CR_UNTRANSLATED;
 	}
@@ -508,6 +610,12 @@ class CSH_ShotStates
 			case CSH_KICK:			return "Graphics/csh_kick.png";
 			case CSH_KNIFE:			return "Graphics/csh_knife.png";
 			case CSH_THROWN:		return "Graphics/csh_thrown.png";
+
+			// Drawn for the SKILLS roster, which needs a picture per row.
+			// Nothing puts these on the HUD.
+			case CSH_THERMAL:		return "Graphics/csh_thermal.png";
+			case CSH_NIGHTVIS:		return "Graphics/csh_nightvis.png";
+			case CSH_ALTFIRE:		return "Graphics/csh_altfire.png";
 		}
 		return "";
 	}
@@ -600,6 +708,10 @@ class CSH_ShotStates
 	}
 
 	// Total point value of every state a shot matched.
+	//
+	// The quiet conditions are skipped: they scale this total in QualifyMult
+	// instead of adding to it, so they have no GetScore row and could not
+	// contribute here even by accident.
 	clearscope static int ScoreOf(int shotFlags)
 	{
 		int total = 0;
@@ -607,6 +719,7 @@ class CSH_ShotStates
 		for(int i = 0; i < TIER_COUNT; i++)
 		{
 			int bit = TierAt(i);
+			if(IsQuiet(bit)) continue;
 			if(shotFlags & bit) total += GetScore(bit);
 		}
 		return total;
@@ -615,12 +728,21 @@ class CSH_ShotStates
 	// How many states a shot matched. The parry outcome escalates on this
 	// count - more true at once is worth more - rather than on which
 	// combination it was, because that space cannot be enumerated.
+	//
+	// Quiet conditions are excluded, so a parry taken with the goggles up
+	// escalates on what the catch DID. Including them would have raised the
+	// floor of every parry payout for the whole time a device was on, which
+	// is a change to an economy that is already calibrated.
 	clearscope static int CountOf(int shotFlags)
 	{
 		int n = 0;
 
 		for(int i = 0; i < TIER_COUNT; i++)
-			if(shotFlags & TierAt(i)) n++;
+		{
+			int bit = TierAt(i);
+			if(IsQuiet(bit)) continue;
+			if(shotFlags & bit) n++;
+		}
 
 		return n;
 	}

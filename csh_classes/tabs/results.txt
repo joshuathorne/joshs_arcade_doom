@@ -350,9 +350,9 @@ class CSH_TabResults : CSH_Tab
 	// --------------------------------------------------- the mapset figures
 	//
 	// Fields 10-13 and 18/19: where this map sits in its set. All of it needs
-	// map_titles for the set key, so missing is NORMAL and gets no rows rather
-	// than rows reading zero. PROGRESS is the destination that is about the
-	// set; these four are the glance from inside one of its maps.
+	// the set key, so missing is NORMAL and gets no rows rather than rows
+	// reading zero. PROGRESS is the destination that is about the set; these
+	// four are the glance from inside one of its maps.
 	private double DrawSetFigures(Font f, double lx, double rx, double y,
 								  double lh, double scl, in Array<String> sum)
 	{

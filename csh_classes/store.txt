@@ -414,17 +414,35 @@ class CSH_Table
 	String PackRows() const
 	{
 		String packed = "";
-		int w = cols.Size();
 
 		for(int r = 0; r < nrows; r++)
 		{
 			if(r > 0) packed = packed .. "|";
 
-			for(int c = 0; c < w; c++)
-			{
-				if(c > 0) packed = packed .. ";";
-				packed = packed .. cells[r * w + c];
-			}
+			packed = packed .. PackRow(r);
+		}
+
+		return packed;
+	}
+
+	// ONE row, in the same format.
+	//
+	// For a consumer that is building a packed list from somewhere ELSE and
+	// wants stored rows mixed into it - the bestiary interleaves its kill rows
+	// with locked slots for species it has never met, and a per-row pack is
+	// what stops it re-implementing the field join and getting the delimiter
+	// subtly wrong.
+	String PackRow(int r) const
+	{
+		if(r < 0 || r >= nrows) return "";
+
+		String packed = "";
+		int w = cols.Size();
+
+		for(int c = 0; c < w; c++)
+		{
+			if(c > 0) packed = packed .. ";";
+			packed = packed .. cells[r * w + c];
 		}
 
 		return packed;

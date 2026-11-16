@@ -1,0 +1,737 @@
+// ============================================================================
+//  CSH_Loadout - the weapon, the mode and the devices behind a hit
+// ============================================================================
+//
+// Everything so far asks what the SHOT did: where it landed, how far it
+// travelled, whether it cancelled an attack. This file asks what the PLAYER
+// had set up when they took it - which gun, which fire mode, what they were
+// carrying, and whether they were looking through an imager.
+//
+// ---------------------------------------------------------------------------
+// THE FOUR CHANNELS THAT ANSWER "WHICH MODE"
+//
+// There is no single way to ask a weapon what mode it is in. Measured across
+// Project Brutality's whole arsenal, the state lives in several places, and
+// each needs its own channel:
+//
+//   1. PLAYER TOKENS - a plain Inventory item on the pawn, set to 1 by the
+//      mode it names and to 0 by its siblings. The carbine's three fire modes
+//      work this way (Carbine.dec:858-890), and so do akimbo, the flamer's
+//      two streams, the M2's lightning mode and the rest of GEAR below.
+//      `FindInventory` reads these with no linkage to PB at all.
+//
+//   2. WHAT IT FIRED - the inflictor's class. This is the channel the style
+//      fingerprint already uses, and for anything that fires a DIFFERENT
+//      projectile per mode it is the most reliable of the three, because it
+//      describes the shot that actually arrived rather than the gun's state
+//      at the moment of impact.
+//
+//   3. THE ENGINE'S OWN LATCH - `Weapon.bAltFire`, set by FireWeaponAlt and
+//      cleared by FireWeapon (player.zs:386, :414). See AltAttack for what it
+//      really means, which is not what its name suggests.
+//
+//   4. A FIELD ON THE WEAPON, through ACS. `GetUserVariable` resolves a field
+//      by NAME at runtime, so the PB-specific names live in an ACS library as
+//      plain strings - see acsmodes.txt and `acs/csh_modes.acs`. This is what
+//      covers the rocket launcher, the grenade launcher, the shotgun, the
+//      minigun, the cryo rifle, the pistol and the SMG.
+//
+// WHAT ZSCRIPT ALONE CANNOT DO, and why channel 4 exists:
+// `invoker.rocketLauncherMode` (BaseWeapon.zc), `invoker.GrenadeMode`
+// (SuperGL.zs:28), the shotgun's `ShellsMode` (Shotgun.zs:25), the minigun's
+// `mode` (Minigun.zs:85) and the cryo rifle's two booleans are all plain
+// fields. Reading a field FROM ZSCRIPT requires a compile-time cast to the
+// owning class, and naming a PB class here would stop this mod loading
+// without PB - the same trap a string-literal class cast sets. ACS has no
+// such requirement, which is the whole reason channel 4 is written in it.
+//
+// This is why the probe below exists. `netevent csh_loadout` dumps every item
+// on the pawn and diffs it against the previous dump, so finding the token
+// behind any mod's mode is: press it, switch mode, press it again, read the
+// two lines that changed. The GEAR table was built that way and anything
+// missing from it can be added the same way.
+//
+// ---------------------------------------------------------------------------
+// WHY GEAR DOES NOT GET A SHOT STATE OF ITS OWN
+//
+// A fire mode is true for every shot taken in it, so a callout per mode would
+// fire on every hit - and a state that is always set is not a state. The three
+// bits this file DOES set (CSH_THERMAL, CSH_NIGHTVIS, CSH_ALTFIRE) have the
+// same property, which is why they are QUIET: counted for the record, worth a
+// multiplier on what the shot already earned, and never allowed to be the word
+// on screen. See CSH_ShotStates.IsQuiet.
+//
+// What gear does instead is NAME the moment. It rides the label of whatever
+// callout did fire - "HEADSHOT" over "BURST" - and a mode change counts as a
+// new way of dealing damage in the chain's variety tally, which is already
+// the mod's answer to "doing something different is worth more".
+//
+// The WEAPON's name is resolved and reported, and deliberately kept OFF that
+// label: see CSH_LoadoutInfo.Label. It reaches the readouts, the probe and the
+// self-test, where naming the gun is the point; the results screen already
+// tallies kills per weapon as DEADLIEST SOURCE.
+
+enum CSH_GearKind
+{
+	// A mode the weapon is switched into. Matched EXACTLY: these are plain
+	// Inventory tokens with no hierarchy, and a subclass test on one of them
+	// would be a walk with nothing to find.
+	CSH_GEAR_MODE,
+
+	// Something the player is carrying that changes the fight. Matched with
+	// subclass:true, because every mod replaces the stock powerups with its
+	// own subclass - PB's invisibility is PB_PowerInvis : PowerInvisibility
+	// (Powerups.zsc:200) and this mod's own chain rewards are
+	// CSH_Power_Damage : PowerDamage.
+	CSH_GEAR_HELD,
+}
+
+// ---------------------------------------------------------------- the registry
+//
+// One row per thing worth naming. A switch per column rather than a table of
+// structs, because ZScript will not read a static const array from inside a
+// static function - the same reason CSH_ShotStates is shaped this way.
+//
+// EVERY MODE ROW WAS VERIFIED TO BE A LATCH, not a request. Project Brutality's
+// weapon wheel hands out `Select*` tokens which the weapon consumes and then
+// zeroes - `SelectShotgun_Slugshot` is set to 0 in four places and to 1 in
+// none - so a row for one of those would be a feature that silently never
+// fires. tools/audit_loadout.py counts the sets, the clears and the reads for
+// every row below and fails on a row that is not a latch.
+//
+// Deliberately absent:
+//
+//   Zoomed          the iron-sights latch. Magnification already answers this
+//                   off the engine's FOV state, as SIGHTED and SCOPED.
+//   FragGrenadeSelected and the other four equipment selections. One of them
+//                   is always set - FragGrenadeSelected is a Player.StartItem
+//                   (ZSPlayer.zsc:77) - so it says nothing about a hit.
+//   RailgunInfrared the railgun's imager. It is a PowerLightAmp subclass
+//                   (RAILGUN.dec:1684), so NightVision below already sees it.
+class CSH_Gear
+{
+	const GEAR_COUNT = 19;
+
+	clearscope static Name TokenAt(int i)
+	{
+		switch(i)
+		{
+			// Carbine fire control (Carbine.dec:866-888).
+			case 0:  return 'SemiFire';
+			case 1:  return 'BurstFire';
+			case 2:  return 'CarbineFullAuto';
+
+			// Quad-barrel shotgun: all four at once, and the demon shell.
+			case 3:  return 'FullBlastMode';
+			case 4:  return 'BreathMode';
+
+			// Flamethrower: the nukage tank, and the blob stream.
+			case 5:  return 'FlamerNukageMode';
+			case 6:  return 'FlamerBlobStream';
+
+			// Heavy plasma rifle as a lightning gun (M2PLASMA.dec:475).
+			case 7:  return 'LightningGunMode';
+
+			// Railgun's laser, and the LMG's missile pod.
+			case 8:  return 'RailgunLaserMode';
+			case 9:  return 'LMGMicroMissiles';
+
+			// The Unmaker wound up past safe limits (Unmaker.dec:205-212).
+			case 10: return 'UnmakerFireSelected';
+
+			// The upgraded DMR's two modes. Plain tokens, so no ACS is needed:
+			// HDMRSniperMode is set once and READ 125 times (PBRIFLE.dec:86).
+			case 11: return 'HDMRSniperMode';
+			case 12: return 'HDMRGrenadeMode';
+
+			// Carried, and all SHORT-LIVED on purpose - see the note on
+			// OwnerAt about what is missing from this list and why. Every one
+			// is an engine class, matched with subclass:true so a mod's
+			// replacement counts.
+			case 13: return 'PowerDamage';
+			case 14: return 'PowerInvulnerable';
+			case 15: return 'PowerInvisibility';
+			case 16: return 'PowerTimeFreezer';
+			case 17: return 'PowerSpeed';
+			case 18: return 'PowerRegeneration';
+		}
+		return '';
+	}
+
+	clearscope static String WordAt(int i)
+	{
+		switch(i)
+		{
+			case 0:  return "SEMI";
+			case 1:  return "BURST";
+			case 2:  return "FULL AUTO";
+			case 3:  return "FULL BLAST";
+			case 4:  return "DEMON BREATH";
+			case 5:  return "NUKAGE";
+			case 6:  return "BLOB";
+			case 7:  return "LIGHTNING";
+			case 8:  return "LASER";
+			case 9:  return "MICRO MISSILES";
+			case 10: return "OVERCHARGE";
+			case 11: return "SNIPER";
+			case 12: return "GRENADE";
+			case 13: return "QUAD";
+			case 14: return "INVULNERABLE";
+			case 15: return "UNSEEN";
+			case 16: return "TIME STOP";
+			case 17: return "HASTE";
+			case 18: return "REGEN";
+		}
+		return "";
+	}
+
+	clearscope static int KindAt(int i)
+	{
+		return i >= 13 ? CSH_GEAR_HELD : CSH_GEAR_MODE;
+	}
+
+	// WHICH WEAPON THE MODE BELONGS TO, as a space-delimited list of exact
+	// lowercase class names. Empty means any weapon.
+	//
+	// THIS COLUMN EXISTS BECAUSE OF A MEASURED BUG. `CarbineFullAuto` is a
+	// `Player.StartItem` (ZSPlayer.zsc:74), so a PB player carries it from
+	// spawn whether or not they have ever held a carbine - and a live run
+	// caught the label reading "MARKSMAN RIFLE . FULL AUTO" on the starting
+	// DMR, a mode belonging to a different gun entirely.
+	//
+	// EXACT NAMES, NOT A SUBSTRING. The first version matched a fragment, and
+	// `"pb_autoshotgun".IndexOf("shotgun")` succeeds - so holding the assault
+	// shotgun read the PUMP shotgun's row. It failed safe only because
+	// `ShellsMode` is declared on PB_Shotgun rather than on PB_WeaponBase, and
+	// ACS resolves fields through parents (`FindSymbol(varname, true)`), so
+	// the day PB hoists that field the assault shotgun starts reporting
+	// another weapon's shell type. A list of names cannot do that, and
+	// tools/audit_loadout.py asserts every name here exists in the stack.
+	//
+	// WHAT IS NOT IN THE CARRIED LIST: berserk. `PowerStrength` is
+	// `Powerup.Duration 1` with `+INVENTORY.HUBPOWER` (powerups.zs), which is
+	// vanilla's level-long berserk - so a row for it would put the same word
+	// on every callout for the rest of a map. That is the thing this whole
+	// file is built to avoid: a state that is always set is not a state. The
+	// six that remain are all timed in seconds.
+	clearscope static String OwnerAt(int i)
+	{
+		switch(i)
+		{
+			case 0: case 1: case 2: return "pb_carbine";
+			case 3: case 4:         return "pb_quadsg";
+			case 5: case 6:         return "pb_flamethrower";
+			case 7:                 return "pb_m2plasma";
+			case 8:                 return "pb_railgun";
+			case 9:                 return "pb_lmg";
+			case 10:                return "pb_unmaker";
+
+			// PB_HDMR does not exist - the HDMR is disabled in PB
+			// (PBRIFLE.dec:108) and its tokens are read by the upgraded DMR.
+			case 11: case 12:       return "pb_dmr";
+		}
+
+		// Rows 13 and up are carried powerups, which belong to no gun. EVERY
+		// MODE row above is gated, and that is the invariant that makes mode
+		// resolution safe: an UNGATED mode row matches any weapon, and with
+		// first-match-wins it would shadow every row below it. `DualFiring`
+		// used to sit here ungated and did exactly that - see
+		// CSH_LoadoutInfo.wield.
+		return "";
+	}
+
+	// Does this weapon own that row? A whole-token test against the list, so
+	// `pb_shotgun` cannot match `pb_autoshotgun` in either direction.
+	//
+	// Shared with CSH_AcsModes so the two tables gate identically.
+	clearscope static bool Owns(String owners, String wcls)
+	{
+		if(owners.Length() == 0) return false;
+		if(wcls.Length() == 0) return false;
+
+		return (" " .. owners .. " ").IndexOf(" " .. wcls .. " ") >= 0;
+	}
+}
+
+// ------------------------------------------------------- one player's snapshot
+//
+// Resolved at most once per tic per player and reused for every hit of that
+// tic. A shotgun lands eight to twelve pellets in one tic and a PB bullet
+// reaches the damage hook twice, so without the cache a single trigger pull
+// walks the pawn's inventory several hundred times - and the pawn's inventory
+// under PB is dozens of items long.
+//
+// `tic` is seeded to a value no map time can equal, because maptime 0 is a
+// real tic and a zero default would make the first hit of a map read a blank
+// snapshot as a fresh one.
+class CSH_LoadoutInfo
+{
+	int		tic;
+
+	int		flags;		// the quiet condition bits this snapshot earned
+	String	weapon;		// the gun, tidied for a callout line
+	String	mode;		// the loudest fire mode, or ""
+	String	held;		// the loudest carried powerup, or ""
+
+	// THE TWO AMMO SLOTS, REPORTED AS SLOTS.
+	//
+	// Both are published raw rather than as "magazine" and "reserve", because
+	// which is which is a MOD'S convention and not the engine's. Measured over
+	// PB's weapons, it puts the pool in slot 1 and the loaded magazine in slot
+	// 2 - shotgun PB_Shell / PB_ShotgunMag, carbine PB_HighCalMag(90 at spawn)
+	// / XRifleAmmo(41), railgun PB_Cell / RailgunAmmo, rocket PB_RocketAmmo /
+	// RocketRounds, pistol PB_LowCalMag(60) / PB_PistolMag(16). Consistent
+	// across all five, and the reverse of the obvious guess.
+	//
+	// Vanilla Doom has no slot 2 at all, so a consumer that assumed "slot 2 is
+	// the magazine" would read an empty string off every stock weapon. Naming
+	// the slots keeps that decision with whoever knows the stack.
+	// WIELDING, a dimension of its own rather than a fire mode.
+	//
+	// It has to be separate. `DualFiring` was a mode row, ungated so it
+	// matched any weapon, and first-match-wins then skipped every row below it
+	// AND the whole ACS fallback - so dual-wielding pistols in burst with a
+	// suppressor reported only AKIMBO, and dual-wielding a carbine lost
+	// SEMI/BURST/FULL AUTO entirely. Wielding and fire mode are true at the
+	// same time, so they need two fields.
+	String	wield;
+
+	String	ammo1,  ammo2;		// the ammo's own Tag, or ""
+	int		amt1,   amt2;
+	int		max1,   max2;
+
+	void Clear()
+	{
+		tic = -1000000;
+		flags = 0;
+		weapon = "";
+		mode = "";
+		wield = "";
+		held = "";
+		ammo1 = ""; amt1 = 0; max1 = 0;
+		ammo2 = ""; amt2 = 0; max2 = 0;
+	}
+
+	// What goes on the callout's label line.
+	//
+	// THE GUN IS NOT IN IT, and that is the whole shape of this. The label
+	// draws in the arcade display font at about 0.8x its size
+	// (feedback.txt:145), so it is a second word on screen rather than a
+	// footnote - and the gun's name is known on every single hit, so putting
+	// it here meant every callout in the game grew a second word. The player
+	// is holding the gun; the mode is the half they can lose track of.
+	//
+	// So only what is SET gets named, which leaves the line empty most of the
+	// time and makes it mean something when it is not.
+	String Label() const
+	{
+		String s = mode;
+
+		if(wield.Length() > 0)
+			s = s.Length() > 0 ? s .. " . " .. wield : wield;
+
+		if(held.Length() > 0)
+			s = s.Length() > 0 ? s .. " . " .. held : held;
+
+		return s;
+	}
+
+	// The fragment that joins the chain's variety fingerprint. The MODE only:
+	// switching fire mode is a different way of dealing damage, where holding
+	// a powerup is the same way with a bigger number behind it.
+	// The MODE and the WIELDING both count: picking up a second gun is a
+	// different way of dealing damage in the same sense switching to burst is.
+	// A carried powerup is not - that is the same way with a bigger number.
+	String StyleKey() const
+	{
+		String k = "";
+
+		if(mode.Length() > 0)  k = k .. "|" .. mode;
+		if(wield.Length() > 0) k = k .. "|" .. wield;
+
+		return k;
+	}
+}
+
+class CSH_Loadout
+{
+	// ------------------------------------------------------------- the devices
+	//
+	// NIGHT VISION. PowerLightAmp is an ENGINE class, so naming it is safe
+	// anywhere - the prohibition on literal class names is about classes
+	// another MOD owns, which may be absent. subclass:true is what makes one
+	// test cover the whole family: PB's goggles are PB_PowerLightAmp :
+	// PowerTorch : PowerLightAmp (Powerups.zsc:252, powerups.zs:883) and its
+	// railgun imager is RailgunInfrared : PowerLightAmp (RAILGUN.dec:1684).
+	//
+	// PowerTorch being PowerLightAmp's child is the load-bearing fact: PB
+	// derives its goggles from PowerTorch, so a test written against
+	// PowerLightAmp only works because the inheritance runs that way.
+	clearscope static bool NightVision(Actor pm)
+	{
+		return pm && pm.FindInventory("PowerLightAmp", true) != null;
+	}
+
+	// THE THERMAL IMAGER, through the Service the thermal mod publishes.
+	//
+	// ServiceIterator.Find matches on a STRING (engine/service.zs:106-126), so
+	// nothing here names a class that mod owns and a null answer - which is
+	// what an absent mod gives - reads as "not looking through anything".
+	//
+	// Asked of the mod rather than inferred from the lens it hands the player:
+	// THV_Lens is withheld for the first 123 tics of a map and whenever
+	// another colormap owner has the screen (thv_scene.zs:368-400), so the
+	// item is a fact about the post-process pass, and the question here is
+	// what the PLAYER can see.
+	play static bool Thermal(int pnum)
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS) return false;
+
+		ServiceIterator it = ServiceIterator.Find("THV_Service");
+		if(!it) return false;
+
+		let s = it.Next();
+		return s && s.GetInt("vision", "", pnum) == 1;
+	}
+
+	// DID THIS SHOT COME OUT OF THE WEAPON'S ALTERNATE ATTACK?
+	//
+	// bAltFire alone does not answer that, and the measurement is the reason.
+	// Of PB's 29 AltFire state blocks, twelve are the IRON SIGHTS toggle - the
+	// shotgun's calls A_ZoomFactor(1.25) and returns to Ready2
+	// (Shotgun.zs:397-412) - so on those weapons the latch is left standing
+	// true and every ordinary shot taken while sighted in would claim to be an
+	// alternate attack.
+	//
+	// Magnification separates them with no per-weapon knowledge: a weapon
+	// whose alt fire was the sights is magnified while the latch is set, and
+	// one whose alt fire was a second attack is not. Both bands come off the
+	// engine's own FOV state, which CSH_ShotStates.Magnification already
+	// measures, and the threshold is the sights threshold itself - so one
+	// dial still means one thing.
+	clearscope static bool AltAttack(Actor source)
+	{
+		if(!source || !source.player) return false;
+
+		let w = source.player.ReadyWeapon;
+		if(!w || !w.bAltFire) return false;
+
+		return CSH_ShotStates.Magnification(source) < max(1.02, csh_ads_zoom);
+	}
+
+	// ----------------------------------------------------------- the gun's name
+	//
+	// The weapon's own Tag, reduced to the word a callout can carry.
+	//
+	// PB tags its weapons in full - "UAC-B950 .45 ACP Pistol", "MIXOM
+	// Perforator-240 Nailgun" - which is right for an armoury and far too long
+	// for a line under a callout. Measured over PB's 31 weapon tags, the LAST
+	// word identifies the weapon in 22 of them and the model code never does,
+	// so the last word is the rule.
+	//
+	// The nine it fails on all fail the same way: the last word is a generic
+	// noun that carries no weapon in it at all. "UAC-17 Compact Submachine
+	// Gun" and "UAC-349 Light Machine Gun" both end in GUN; the rocket and
+	// grenade launchers both end in LAUNCHER. For those the word before it is
+	// the name, and taking two words resolves all nine. A purely numeric last
+	// word - "Maschinenpistole 40", "Maschinengewehr 42" - is the same case.
+	//
+	// FOUR FAMILIES STILL SHARE A WORD, and that is deliberate. Measured:
+	// PB's four shotguns all reduce to SHOTGUN, its three plasma rifles to
+	// PLASMA RIFLE, the two DMRs to MARKSMAN RIFLE and the two miniguns to
+	// MINIGUN. Distinguishing them needs the qualifier in front, and the word
+	// in front is a model code as often as it is a name - "UAC-MkIII
+	// Railgun", "MIXOM Perforator-240 Nailgun" - so a rule that reaches for it
+	// produces UAC-MKIII RAILGUN as readily as PUMP SHOTGUN.
+	//
+	// It costs nothing to leave, because this line names the CONFIGURATION and
+	// the family noun is the subject it is attached to: SHOTGUN . FULL BLAST
+	// is the quad-barrel, because nothing else in the stack has a full-blast
+	// mode. The player is also holding the thing.
+	//
+	// tools/audit_loadout.py prints this rule's output for every tag in the
+	// loaded stack and lists the shared words, which is the only way to see
+	// that it still holds after a PB update renames something.
+	clearscope static String WeaponWord(Actor source)
+	{
+		if(!source || !source.player) return "";
+
+		let w = source.player.ReadyWeapon;
+		if(!w) return "";
+
+		String tag = w.GetTag("");
+		if(tag.Length() == 0) tag = String.Format("%s", w.GetClassName());
+
+		Array<String> words;
+		tag.Split(words, " ", TOK_SKIPEMPTY);
+
+		int n = words.Size();
+		if(n == 0) return "";
+
+		String last = words[n - 1].MakeUpper();
+
+		if(n > 1 && Generic(last))
+			return words[n - 2].MakeUpper() .. " " .. last;
+
+		return last;
+	}
+
+	// A last word that names a category instead of a weapon. Kept as its own
+	// test so the list is one thing to extend when a stack adds a weapon whose
+	// tag ends in another of these.
+	clearscope static bool Generic(String w)
+	{
+		if(w == "GUN" || w == "RIFLE" || w == "LAUNCHER" ||
+		   w == "CANNON" || w == "WEAPON" || w == "HANDS")
+			return true;
+
+		// "Maschinenpistole 40". A number alone identifies nothing, and the
+		// word in front of it is the whole name.
+		int b = w.ByteAt(0);
+		return b >= 0x30 && b <= 0x39;
+	}
+
+	// CAN THIS GUN'S MODE BE READ AT ALL, whatever it currently is?
+	//
+	// A different question from "what mode is it in", and the two must not
+	// share an answer. An empty mode means one of two things:
+	//
+	//   the weapon has a readable mode and none is set  -> nothing to say
+	//   the weapon keeps its mode in a field            -> cannot be said
+	//
+	// A caller that conflates them reports "no mode" for a homing rocket. So
+	// this answers the second question from the TABLE - does any row's owner
+	// gate match this weapon - and CSH_Service publishes it as `modeknown`.
+	//
+	// Measured: 2 of the 8 weapons Project Brutality gives a mode wheel to
+	// come out readable. tools/audit_loadout.py prints that table and will
+	// show it changing if PB moves a mode from a field onto the player.
+	clearscope static int ModeReadable(Actor source)
+	{
+		if(!source || !source.player || !source.player.ReadyWeapon) return 0;
+
+		String wcls = String.Format("%s",
+						source.player.ReadyWeapon.GetClassName());
+		wcls = wcls.MakeLower();
+
+		for(int i = 0; i < CSH_Gear.GEAR_COUNT; i++)
+		{
+			if(CSH_Gear.KindAt(i) != CSH_GEAR_MODE) continue;
+
+			String own = CSH_Gear.OwnerAt(i);
+
+			// An ungated row - akimbo - applies to every weapon, so it cannot
+			// be what makes one gun's mode knowable.
+			if(own.Length() == 0) continue;
+
+			if(CSH_Gear.Owns(own, wcls)) return 1;
+		}
+
+		// And the weapons whose mode only ACS can reach.
+		return CSH_AcsModes.Covers(wcls) ? 1 : 0;
+	}
+
+	// ------------------------------------------------------------------- ammo
+	//
+	// One ammo slot, read off the weapon.
+	//
+	// TWO POINTERS FOR ONE SLOT, and both are needed. `AmmoType1` is the CLASS
+	// the weapon declares; `Ammo1` is the INSTANCE in the player's inventory
+	// and is null until they own some (weapons.zs:29 against :14). A weapon
+	// picked up with an empty pool therefore knows what it eats and has
+	// nothing to count, which is a real state and not an error - so the name
+	// comes off the class and only the numbers need the instance.
+	//
+	// The name is the ammo's own Tag, which is what PB authors for its HUD -
+	// "Shotgun Shell", "Energy Cell". Unlike a WEAPON tag there is nothing to
+	// reduce: these are already short.
+	// The out parameter is `slotName` because `name` is the TYPE Name and
+	// ZScript identifiers are case-insensitive: a parameter called `name`
+	// fails at its own declaration with "Unexpected '=', expecting
+	// identifier" on first assignment. Same family as the reserved-word trap
+	// on `states` and `out`.
+	clearscope static void AmmoSlot(class<Ammo> type, Ammo live,
+									out String slotName, out int amount,
+									out int capacity)
+	{
+		slotName = "";
+		amount = 0;
+		capacity = 0;
+
+		if(!type) return;
+
+		let def = GetDefaultByType(type);
+		if(def)
+		{
+			String tag = def.GetTag("");
+			slotName = tag.Length() > 0
+					   ? tag : String.Format("%s", type.GetClassName());
+		}
+
+		if(!live) return;
+
+		amount = live.amount;
+
+		// The player's own cap, not the item's: a Backpack raises MaxAmount on
+		// the instance and the class default still reads the unbacked figure.
+		capacity = live.maxamount;
+	}
+
+	// -------------------------------------------------------------- resolution
+	//
+	// Fills `info` for this tic. Everything after the cache test runs at most
+	// once per player per tic; see the note on CSH_LoadoutInfo.
+	play static void Resolve(Actor source, CSH_LoadoutInfo info)
+	{
+		if(!info || !source || !source.player) return;
+		if(info.tic == level.maptime) return;
+
+		info.tic = level.maptime;
+		info.flags = 0;
+		info.weapon = "";
+		info.mode = "";
+		info.held = "";
+
+		if(!csh_loadout_enabled) return;
+
+		int pnum = source.PlayerNumber();
+
+		if(csh_vision_enabled)
+		{
+			if(Thermal(pnum))        info.flags |= CSH_THERMAL;
+			if(NightVision(source))  info.flags |= CSH_NIGHTVIS;
+		}
+
+		if(csh_altfire_enabled && AltAttack(source))
+			info.flags |= CSH_ALTFIRE;
+
+		info.weapon = WeaponWord(source);
+
+		// The gun in hand, lowercased once, for the owner gate below.
+		String wcls = "";
+
+		if(source.player.ReadyWeapon)
+		{
+			let w = source.player.ReadyWeapon;
+
+			wcls = String.Format("%s", w.GetClassName());
+			wcls = wcls.MakeLower();
+
+			AmmoSlot(w.AmmoType1, w.Ammo1, info.ammo1, info.amt1, info.max1);
+			AmmoSlot(w.AmmoType2, w.Ammo2, info.ammo2, info.amt2, info.max2);
+		}
+
+		// First match wins in each column, which makes the row order the
+		// priority order. Mutually exclusive in practice - PB zeroes a mode's
+		// siblings when it sets one - so this only decides between a mode and
+		// a powerup that happen to be true together, and they occupy separate
+		// columns anyway.
+		for(int i = 0; i < CSH_Gear.GEAR_COUNT; i++)
+		{
+			int kind = CSH_Gear.KindAt(i);
+
+			if(kind == CSH_GEAR_MODE && info.mode.Length() > 0) continue;
+			if(kind == CSH_GEAR_HELD && info.held.Length() > 0) continue;
+
+			class<Inventory> c = CSH_ScoreHandler.GearClass(i);
+			if(!c) continue;
+
+			// A mode only means something on the gun that owns it. Without
+			// this, PB's CarbineFullAuto start item labels every weapon in the
+			// game FULL AUTO - see CSH_Gear.OwnerAt.
+			String own = CSH_Gear.OwnerAt(i);
+			if(own.Length() > 0 && !CSH_Gear.Owns(own, wcls)) continue;
+
+			if(!source.FindInventory(c, kind == CSH_GEAR_HELD)) continue;
+
+			if(kind == CSH_GEAR_MODE) info.mode = CSH_Gear.WordAt(i);
+			else                      info.held = CSH_Gear.WordAt(i);
+		}
+
+		// The modes PB keeps on the WEAPON rather than on the player, read
+		// through ACS - see acsmodes.txt. Only when no token answered, because
+		// a token is cheaper and the two never cover the same weapon.
+		if(info.mode.Length() == 0)
+			info.mode = CSH_AcsModes.Resolve(source, wcls);
+
+		// Wielding, read independently so it can never displace the mode.
+		if(CSH_AcsModes.Akimbo(source))
+			info.wield = "AKIMBO";
+	}
+
+	// ------------------------------------------------------------- the probe
+	//
+	// What is actually on the pawn, and what CHANGED since the last press.
+	//
+	// This is the tool that makes the GEAR table extensible by anyone. A mode
+	// a weapon keeps in a field is invisible to this mod by name, but a mode it
+	// keeps in a token shows up here as a single line that appeared or
+	// vanished - so the procedure for finding one is: press the key, switch the
+	// mode, press it again, and read the diff.
+	//
+	// The previous dump is held as a joined string rather than an array
+	// because this is a developer key pressed seconds apart, and one string
+	// field survives a savegame the way a parallel pair of arrays does not.
+	play static void Probe(int pnum, out String prev)
+	{
+		let pm = players[pnum].mo;
+		if(!pm)
+		{
+			Console.Printf("\cgcsh loadout\c-: no pawn");
+			return;
+		}
+
+		Array<String> was;
+		prev.Split(was, "\t", TOK_SKIPEMPTY);
+
+		String now = "";
+		int n = 0;
+
+		Console.Printf("\cd---- csh loadout ----\c-");
+
+		for(Inventory it = pm.inv; it; it = it.inv)
+		{
+			String row = String.Format("%s=%d", it.GetClassName(), it.amount);
+
+			now = now .. row .. "\t";
+			n++;
+
+			bool isNew = true;
+			for(int i = 0; i < was.Size(); i++)
+				if(was[i] == row) { isNew = false; break; }
+
+			if(isNew && was.Size() > 0)
+				Console.Printf("  \cd+ %s\c-", row);
+			else if(csh_loadout_verbose)
+				Console.Printf("    %s", row);
+		}
+
+		for(int i = 0; i < was.Size(); i++)
+		{
+			if(now.IndexOf(was[i] .. "\t") < 0)
+				Console.Printf("  \cg- %s\c-", was[i]);
+		}
+
+		// The resolved verdict next to the raw list, because the point of the
+		// dump is usually to find out why the verdict says what it says.
+		let sc = CSH_ScoreHandler.Get();
+		let info = sc ? sc.LoadoutOf(pnum) : null;
+
+		if(info)
+		{
+			// Forced, because a snapshot already taken this tic would be
+			// returned unchanged and the probe is asking about NOW.
+			info.tic = -1000000;
+			Resolve(pm, info);
+
+			Console.Printf("  items %d | weapon '%s' mode '%s' held '%s'"
+						   " | thermal %d nv %d altfire %d",
+						   n, info.weapon, info.mode, info.held,
+						   (info.flags & CSH_THERMAL) != 0,
+						   (info.flags & CSH_NIGHTVIS) != 0,
+						   (info.flags & CSH_ALTFIRE) != 0);
+		}
+
+		prev = now;
+	}
+}

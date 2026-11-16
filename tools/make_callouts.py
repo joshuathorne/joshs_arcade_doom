@@ -105,6 +105,17 @@ CALLOUTS = {
     # alongside. The HUD colours match: CR_GREEN and CR_TEAL.
     "csh_scoped":     ("SCOPED!!!",     (60, 255, 120)),
     "csh_sighted":    ("SIGHTED!!!",    (90, 230, 190)),
+
+    # The conditions. These are QUIET states - nothing puts them on the HUD -
+    # so the art exists only for the SKILLS roster, which needs a picture per
+    # row. Colours match the HUD rows: CR_FIRE, CR_DARKGREEN, CR_GREY.
+    #
+    # Thermal takes the ironbow white-hot end rather than another orange;
+    # night vision takes the phosphor green an image intensifier actually
+    # produces.
+    "csh_thermal":    ("THERMAL!!!",    (255, 236, 170)),
+    "csh_nightvis":   ("NIGHT VISION",  (90, 255, 110)),
+    "csh_altfire":    ("ALT FIRE!!!",   (190, 198, 205)),
     "csh_revenge":    ("REVENGE!!!",    (255, 0, 122)),
 
     # Glory kills. Hooked off the "Execution" damage type, which both Project

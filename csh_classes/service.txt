@@ -1,0 +1,132 @@
+// ============================================================================
+//  CSH_Service - what this mod publishes to anything that asks
+// ============================================================================
+//
+// Arcade already KNOWS what the player is holding, what it is loaded with,
+// which fire mode it is in and which imager they are looking through. Until
+// now that knowledge went three places - a callout label, a console probe and
+// a self-test cvar - all of which are for a human reading them. Nothing could
+// ask the question from code.
+//
+// A Service is the engine's channel for that, and it is the same one the
+// thermal mod publishes on: ServiceIterator.Find matches on a STRING
+// (engine/service.zs:106-126) and InitServices instantiates every Service
+// subclass at startup (vmnatives.cpp:72-84), so declaring this class is the
+// whole of the registration. A caller links to nothing here, and gets 0 or ""
+// with this mod absent - one code path covers both.
+//
+//   ServiceIterator i = ServiceIterator.Find("CSH_Service");
+//   Service s = i.Next();
+//   if (s) s.GetString("weapon", "", pnum);
+//
+// EVERY REQUEST TAKES THE PLAYER NUMBER IN intArg. An unknown request answers
+// 0 or "", never a guess.
+//
+//   STRINGS
+//     weapon    the gun, reduced to the word a label can carry: "RAILGUN",
+//               "PLASMA RIFLE". See CSH_Loadout.WeaponWord for the rule and
+//               for the four weapon families that share a word.
+//     mode      the fire mode, where it is readable: "BURST", "FULL BLAST".
+//               "" means either no mode is set OR this weapon keeps its mode
+//               somewhere arcade cannot read - see `modeknown` below, because
+//               those two are NOT the same answer and a caller that treats
+//               them alike will report "no mode" for a homing rocket.
+//     wield     "AKIMBO" while dual wielding, else "". A DIMENSION OF ITS OWN,
+//               not a fire mode - you can be dual wielding AND in burst AND
+//               suppressed at once, so a consumer must read both.
+//     held      a carried powerup that changes the fight: "QUAD", "HASTE".
+//     ammo1     the Tag of the ammo in slot 1, "" if the weapon declares none
+//     ammo2     the Tag of the ammo in slot 2.
+//
+//               EXPECT A CLASS NAME HERE under Project Brutality, and it is
+//               not a fault. Measured live on the starting DMR: slot 1 answers
+//               "Rifle Round" 90/300 and slot 2 answers "DMRAmmo" 31/31. PB
+//               authors a Tag on the ammo POOLS, which are what a pickup
+//               message and a HUD name, and leaves its magazines untagged
+//               because nothing in PB ever displays one. The class name is
+//               the documented fallback, so a consumer that wants a pretty
+//               magazine name should use slot 1's tag - it is the same
+//               ammunition in a different container.
+//     label     mode and powerup joined, as the callout line shows them
+//
+//   INTEGERS
+//     amt1 max1 slot 1's amount and the player's own cap for it
+//     amt2 max2 slot 2's
+//     thermal   1 while the thermal imager is reading heat
+//     nightvis  1 while a light-amp goggle is up
+//     altfire   1 if the last attack came from the weapon's alternate fire
+//     modeknown 1 if this weapon's mode is READABLE at all, whatever it is.
+//               0 says arcade cannot see this gun's mode even in principle,
+//               which is the honest answer for the rocket launcher, the
+//               grenade launcher, the shotgun, the minigun, the pistol, the
+//               SMG, the DMR and the cryo rifle: Project Brutality keeps
+//               those in a field on the weapon, and reading a field needs a
+//               compile-time cast to a PB class.
+//
+// WHICH SLOT IS THE MAGAZINE IS NOT PUBLISHED, because it is a mod's
+// convention rather than the engine's. Measured over PB: slot 1 is the reserve
+// pool and slot 2 the loaded magazine, consistently, and the reverse of the
+// obvious guess. Vanilla Doom has no slot 2 at all. See the note on
+// CSH_LoadoutInfo's ammo fields.
+//
+// GetString and GetInt rather than the Data variants: ServiceIterator is
+// play/data scope, so RenderOverlay cannot reach AllServices and a ui variant
+// would have no callers that could use it.
+class CSH_Service : Service
+{
+	// The snapshot for a player, resolved if this tic has not been resolved
+	// yet. Costs nothing on repeat asks within a tic, which matters because a
+	// HUD asks several of these questions per frame.
+	private play CSH_LoadoutInfo Snap(int pnum)
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS || !playeringame[pnum]) return null;
+
+		let sc = CSH_ScoreHandler.Get();
+		if(!sc) return null;
+
+		return sc.Loadout(players[pnum].mo);
+	}
+
+	override String GetString(String request, String stringArg, int intArg,
+		double doubleArg, Object objectArg, Name nameArg)
+	{
+		let s = Snap(intArg);
+		if(!s) return "";
+
+		if(request == "weapon") return s.weapon;
+		if(request == "mode")   return s.mode;
+		if(request == "wield")  return s.wield;
+		if(request == "held")   return s.held;
+		if(request == "ammo1")  return s.ammo1;
+		if(request == "ammo2")  return s.ammo2;
+		if(request == "label")  return s.Label();
+
+		return "";
+	}
+
+	override int GetInt(String request, String stringArg, int intArg,
+		double doubleArg, Object objectArg, Name nameArg)
+	{
+		let s = Snap(intArg);
+		if(!s) return 0;
+
+		if(request == "amt1") return s.amt1;
+		if(request == "max1") return s.max1;
+		if(request == "amt2") return s.amt2;
+		if(request == "max2") return s.max2;
+
+		if(request == "thermal")  return (s.flags & CSH_THERMAL)  != 0;
+		if(request == "nightvis") return (s.flags & CSH_NIGHTVIS) != 0;
+		if(request == "altfire")  return (s.flags & CSH_ALTFIRE)  != 0;
+
+		// Answered from the TABLE rather than from this snapshot, because the
+		// question is about the weapon's design and not about its current
+		// state: a carbine sitting in no particular mode still has a readable
+		// one, and saying otherwise would make "" ambiguous for the only
+		// caller that cares about the difference.
+		if(request == "modeknown")
+			return CSH_Loadout.ModeReadable(players[intArg].mo);
+
+		return 0;
+	}
+}

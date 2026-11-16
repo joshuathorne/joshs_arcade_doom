@@ -17,8 +17,17 @@ full stop floating at cap height. Every glyph is therefore cropped to one shared
 vertical band, computed across the whole character set, and trimmed only
 horizontally.
 """
-import os, string
-from PIL import Image, ImageDraw, ImageFont
+import os, string, sys
+
+# Prefer whatever Pillow the interpreter already has, and fall back to the
+# E:/tmp/pylibs copy only if there is none - the same two-step the audits use.
+# Without it this script is simply unrunnable on this machine, which is how a
+# generated asset ends up hand-edited.
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+    sys.path.insert(0, "E:/tmp/pylibs")
+    from PIL import Image, ImageDraw, ImageFont
 
 FONT = "C:/Windows/Fonts/impact.ttf"
 PT = 72              # source size; the game scales from here
@@ -46,6 +55,11 @@ CHARS.update({
     ":": "CSHFCOLN",
     "/": "CSHFSLSH",
     "'": "CSHFAPOS",
+    # The locked-slot marker. The bestiary draws "???" over a silhouette for a
+    # species you have not met, and without this glyph StringWidth returns 0
+    # and the label draws NOTHING - which a capture showed as cells with no
+    # text at all, reading as a bug rather than as a deliberate blank.
+    "?": "CSHFQUES",
 })
 
 

@@ -53,6 +53,7 @@ GRIDSRC = os.path.join(PDA, "grid.txt")
 TABSRC = os.path.join(PDA, "tabs.txt")
 SAVESRC = os.path.join(PDA, "savepanel.txt")
 CELLSRC = os.path.join(ROOT, "csh_classes", "tabs", "base.txt")
+ARMORYSRC = os.path.join(ROOT, "csh_classes", "tabs", "armory.txt")
 
 
 def font_height():
@@ -113,9 +114,17 @@ def count_tabs():
     """
     srcs = sorted(glob.glob(os.path.join(ROOT, "csh_classes", "tabs", "*.txt")))
 
-    # The framework's own SAVE and LOAD arrive as PDA_SharedTabs and land on
-    # every rail, so they count toward the stack height too.
-    srcs.append(os.path.join(PDA, "tabsave.txt"))
+    # The framework's own PDA_SharedTabs land on every rail, so they count
+    # toward the stack height too - SAVE and LOAD from tabsave.txt, SETTINGS
+    # from tabsettings.txt.
+    #
+    # GLOBBED, not listed. This named tabsave.txt alone, and by the time the
+    # count was asserted against a cap it was reporting 11 where the engine
+    # reported 12 - tabsettings.txt had been added to the framework and this
+    # list had not followed. The whole argument of the docstring above is that
+    # a destination is found by being declared; a hand list here contradicts
+    # it, so the framework's tabs are discovered the same way the mod's are.
+    srcs += sorted(glob.glob(os.path.join(PDA, "tab*.txt")))
 
     n = 0
     for path in srcs:
@@ -158,6 +167,9 @@ BAR_W = const_from_source("BAR_W", GRIDSRC)
 CELL_ART_H = const_from_source("CELL_ART_H", CELLSRC)
 CELL_NAME_SCL = const_from_source("CELL_NAME_SCL", CELLSRC)
 CELL_COUNT_SCL = const_from_source("CELL_COUNT_SCL", CELLSRC)
+
+# ARMORY's heading scale, which the view chip shares a row with.
+HEAD_S = const_from_source("HEAD_S", ARMORYSRC)
 
 
 def sw(s):
@@ -239,6 +251,8 @@ def report(w, h):
     bad += tab_rail(u, left, right)
     bad += save_panel(u, h, left, right)
     bad += figure_column(u, w, left, right)
+    bad += progress_card(u, left, right)
+    bad += armory_chip(u, left, right)
     print()
 
     return bad
@@ -330,9 +344,16 @@ def tab_rail(u, left, right):
 
     It used to run horizontally across the top, and seven destinations did not
     fit - this check measured the overrun at 57px on 1280x1024, which is why it
-    is vertical now. A vertical rail cannot overrun no matter how many
-    destinations it grows, but it DOES eat width, so the question changed from
-    "does the rail fit" to "is there still a page next to it".
+    is vertical now. A vertical rail eats width rather than running out of it,
+    so the first question is "is there still a page next to it".
+
+    BUT IT CAN RUN OFF THE BOTTOM, and the docstring here used to claim it
+    could not "no matter how many destinations it grows". That is wrong and the
+    arithmetic says where: PDA_Layout puts REG_RAIL at y=0 with the full screen
+    height, so the stack is n * TAB_H * u against H, and u is at most H/1080.
+    The rail therefore fits exactly while n * TAB_H <= 1080 - seventeen
+    labelled destinations - and the eighteenth falls off the bottom at every
+    resolution at once. Twelve today.
     """
     tab_w = const_from_source("TAB_W", TABSRC) * u
     tab_h = const_from_source("TAB_H", TABSRC) * u
@@ -350,8 +371,18 @@ def tab_rail(u, left, right):
         flag += "  CONTENT SQUEEZED to %.0fpx" % left_over
         bad = 1
 
-    print("   %-10s w %4.0f  stack %4.0f   (%d tabs, %.0f left for content)%s"
-          % ("tab rail", tab_w, span, n, left_over, flag))
+    # The rail starts at y=0 (PDA_Layout REG_RAIL), so the whole screen height
+    # is the budget. Expressed in DESIGN units rather than pixels because the
+    # limit is a property of the design space, not of one resolution.
+    room = const_from_source("DESIGN_H")
+    cap = int(room // const_from_source("TAB_H", TABSRC))
+
+    if n * const_from_source("TAB_H", TABSRC) > room:
+        flag += "  RAIL OFF THE BOTTOM (%d tabs, cap %d)" % (n, cap)
+        bad = 1
+
+    print("   %-10s w %4.0f  stack %4.0f   (%d of %d tabs, %.0f for content)%s"
+          % ("tab rail", tab_w, span, n, cap, left_over, flag))
 
     return bad
 
@@ -438,6 +469,120 @@ def cell_stack(u):
             bad += 1
         print("   %-10s %7.0f .. %7.0f  (cell %.0f, frame %.0f)%s"
               % (tag, y0, y1, cell_h, frame_bot, flag))
+
+    return bad
+
+
+def armory_chip(u, left, right):
+    """Does ARMORY's view chip fit beside its heading?
+
+    Geometry mirrors CSH_TabArmory.DrawSourceChip and the heading above it:
+
+        srcW = 18*u + 7*u + sw(label)*0.26*u
+        srcX = right - srcW
+
+    Two ways it can go wrong, and the chip is the only control that reaches
+    SOURCES, so both of them are the view becoming unreachable rather than
+    merely untidy:
+
+        it runs past the content's left edge on a narrow screen, or
+        it runs under the CENTRED heading, which is drawn second and wins.
+
+    The heading is "ARMORY" at HEAD_S, read from the source.
+    """
+    label = "S  DAMAGE SOURCES"
+
+    scl = 0.26 * u
+    w = 18 * u + 7 * u + sw(label) * scl
+    x0 = right - w
+
+    head_half = sw("ARMORY") * HEAD_S * u * 0.5
+    cx = (left + right) * 0.5
+
+    bad = 0
+    flag = ""
+
+    if x0 < left - 0.5:
+        flag += "  CHIP OVERRUNS CONTENT by %.0fpx" % (left - x0)
+        bad += 1
+
+    if x0 < cx + head_half + 0.5:
+        flag += "  CHIP UNDER HEADING by %.0fpx" % (cx + head_half - x0)
+        bad += 1
+
+    print("   %-10s %7.0f .. %7.0f  (heading ends %.0f)%s"
+          % ("arm chip", x0, right, cx + head_half, flag))
+
+    # The key hint on the same destination, which grew when the wheel moved
+    # to the shelf and V took over the view strip. Drawn from `left` at
+    # 0.26, unscaled - it does not shrink to fit, so if it does not fit it
+    # is simply cut off.
+    hint = ("ARROWS WHEEL OR CLICK  PICK A WEAPON"
+            "     V  VIEW     S  DAMAGE SOURCES")
+
+    hw = sw(hint) * 0.26 * u
+    flag = ""
+
+    if left + hw > right + 0.5:
+        flag = "  HINT OVERRUNS by %.0fpx" % (left + hw - right)
+        bad += 1
+
+    print("   %-10s %7.0f .. %7.0f%s" % ("arm hint", left, left + hw, flag))
+
+    return bad
+
+
+def progress_card(u, left, right):
+    """Do the PROGRESS card's two columns fit inside the content rect?
+
+    Geometry mirrors CSH_TabProgress.DrawCardBody and Killed():
+
+        full   = right - left
+        twoCol = full >= 1500*u
+        cw     = min(full*0.52, 900*u)   when two columns
+        x0     = left
+        gx     = x0 + cw + 24*u
+        gr     = right
+
+    A grid column narrower than one cell plus the scrollbar gutter cannot
+    draw a single monster, which is the failure that looks like "the grid is
+    missing" rather than like a layout fault.
+    """
+    full = right - left
+    two_col = full >= 1500 * u
+
+    bad = 0
+    flag = ""
+
+    if two_col:
+        cw = min(full * 0.52, 900 * u)
+        gx = left + cw + 24 * u
+        gw = right - gx
+
+        need = CELL_W * u + BAR_W * u
+
+        if gx + gw > right + 0.5:
+            flag += "  COLUMNS OVERRUN by %.0fpx" % (gx + gw - right)
+            bad += 1
+
+        if gw < need:
+            flag += "  GRID COLUMN TOO NARROW (%.0f, needs %.0f)" % (gw, need)
+            bad += 1
+
+        cols = int(gw / (CELL_W * u)) if CELL_W * u > 0 else 0
+
+        print("   %-10s card %4.0f  grid %4.0f (%d cols)%s"
+              % ("prog card", cw, gw, cols, flag))
+    else:
+        # Stacked. The only way to overrun is a card wider than the content.
+        cw = min(full, 900 * u)
+
+        if cw > full + 0.5:
+            flag += "  CARD OVERRUNS by %.0fpx" % (cw - full)
+            bad += 1
+
+        print("   %-10s card %4.0f  (stacked, full %4.0f)%s"
+              % ("prog card", cw, full, flag))
 
     return bad
 
