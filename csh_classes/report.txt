@@ -307,14 +307,11 @@ class CSH_Report
 
 	// -- kit --
 	//
-	// Does EQUIPMENT still see PB's data? It arrives through the GENERATED
-	// csh_equipment.txt, which carries PB NAMES and no PB code, so the whole
-	// tab degrades silently: a PB rename drops rows one at a time and the
-	// screen just shows fewer things. Nothing else reports that.
-	//
-	// Both halves are counted separately because they fail separately - the
-	// equipment cards come from one PB file and the ammo sprite table from
-	// another.
+	// Does EQUIPMENT still see PB's data? It arrives through the generated
+	// csh_equipment.txt, which carries PB names and no PB code, so the tab
+	// degrades silently - a rename drops rows one at a time and the screen
+	// just shows fewer things. The two halves are counted separately because
+	// they come from different PB files and fail separately.
 	private static void Kit()
 	{
 		Console.Printf("\cj-- kit --\c-");
@@ -366,8 +363,7 @@ class CSH_Report
 
 			cards++;
 
-			// A Name variable, never a literal - the same rule the tab
-			// follows, and the reason this archive loads without PB.
+			// A Name variable, never a literal - see CSH_Kit.
 			Name an = f[4];
 			if ((class<Inventory>)(an)) cardsOk++;
 
@@ -421,8 +417,8 @@ class CSH_Report
 
 					let ad = GetDefaultByType(at);
 
-					// The authoring test the tab splits on: a Tag that is
-					// just the class name is a Tag nobody wrote.
+					// The tab's split: a Tag that is just the class name
+					// is a Tag nobody wrote.
 					if (ad && ad.GetTag("") != at.GetClassName()) tagged++;
 				}
 			}

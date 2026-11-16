@@ -4,22 +4,15 @@
 //
 // TWO VIEWS, and a CHIP on the heading swaps them:
 //
-//   RACK    the shelf and the panel. Every weapon on the right, the selected
-//           one large on the left, by its own pickup sprite. What the armoury
-//           is FOR.
-//   SOURCES lifetime kills per damage source, as a bar list. What was here
-//           before, and still the only per-weapon figure this mod banks.
+//   RACK    the shelf and the panel - every weapon on the right, the selected
+//           one large on the left by its pickup sprite.
+//   SOURCES lifetime kills per damage source, as a bar list.
 //
-// NOT ENTER, WHICH IS WHAT PROGRESS USES. The two destinations diverge here on
-// purpose. PROGRESS has nothing clickable in either view, so a click into the
-// body is free to mean "the other view"; this one's right-hand third is a
-// shelf of weapons, and there a click has to mean "that weapon" - which is
-// what it means on BESTIARY, whose shelf-and-panel this is. Reported as
-// exactly that: clicking a weapon took you somewhere else.
-//
-// So travel between the views is a control that is ON THE SCREEN - the chip,
-// and the S key written into its label - and ENTER goes back to meaning what
-// CSH_Tab says it means: commit the cell under the pointer. See Activate.
+// NOT ENTER, which is what PROGRESS uses. PROGRESS has nothing clickable, so
+// a click into the body can mean "the other view"; here the right-hand third
+// is a shelf of weapons and a click has to mean "that weapon". So the views
+// are swapped by a control that is ON SCREEN - the chip and its S key - and
+// ENTER keeps CSH_Tab's meaning: commit the cell under the pointer.
 //
 // ---------------------------------------------------------------------------
 // WHY THE TWO HALVES DO NOT JOIN UP YET
@@ -103,19 +96,9 @@ class CSH_TabArmory : CSH_Tab
 	private PDA_WeaponView gun;
 	private PDA_Strip modes;
 
-	// THE SOURCES CHIP, in real pixels, resolved by DrawSourceChip.
-	//
-	// SOURCES used to be reached by clicking ANYWHERE that was not the view
-	// strip, which on a destination whose right-hand third is a shelf of
-	// clickable weapons meant that picking a weapon threw the whole screen
-	// away and showed a list of damage types instead. Reported by the player,
-	// and the one thing a 70/30 panel-and-shelf cannot afford to get wrong:
-	// the shelf exists so that a click moves the PANEL.
-	//
-	// So the second view gets a control of its own - the view chip THIS MAP
-	// already uses for 2D/3D, a box that shows its own state with its key in
-	// the label - and the click goes back to meaning what it means everywhere
-	// else on the device.
+	// The SOURCES chip, in real pixels, resolved by DrawSourceChip. The view
+	// chip THIS MAP uses for 2D/3D: a box showing its own state with its key
+	// in the label.
 	private double srcX, srcW, srcY, srcH;
 	private bool srcHot;
 
@@ -178,9 +161,8 @@ class CSH_TabArmory : CSH_Tab
 
 	override void HitTest(double mx, double my)
 	{
-		// The chip is tested in BOTH views and BEFORE the mode branch,
-		// because it is the one control that is on screen whichever view is
-		// up - including the empty rack, where it is the only one.
+		// Tested in BOTH views and before the mode branch: it is the one
+		// control on screen whichever view is up.
 		srcHot = SourceChipAt(mx, my);
 
 		if(mode == MODE_SOURCES) { if(sources) sources.Hover(mx, my); return; }
@@ -190,9 +172,7 @@ class CSH_TabArmory : CSH_Tab
 		if(modes) modes.hover = modes.CellAt(mx, my);
 	}
 
-	// Is the pointer on the chip? A few pixels of slop on every edge, the
-	// same as THIS MAP's - the chip is small and a control you have to be
-	// precise about is a control that feels broken.
+	// A few pixels of slop on every edge, like THIS MAP's.
 	private bool SourceChipAt(double mx, double my) const
 	{
 		if(srcW <= 0 || srcH <= 0) return false;
@@ -208,49 +188,26 @@ class CSH_TabArmory : CSH_Tab
 		CSH_Tab.Tick_();
 	}
 
-	// NO Nav() OVERRIDE EITHER, and BOTH AXES GO TO THE SHELF - measured the
-	// hard way.
+	// NO Nav(), Wheel() OR Hover() OVERRIDE, and there must not be.
 	//
-	// The first version gave the horizontal to the view strip, which read as
-	// tidy and was broken: the shelf is a 2-COLUMN grid, a vertical step
-	// moves a whole ROW, and so only the even-numbered cells were reachable
-	// from the keyboard. Half the roster could not be selected at all - a
-	// probe aiming at cell 13 landed on 27.
+	// BOTH AXES GO TO THE SHELF. Giving the horizontal to the view strip read
+	// as tidy and was broken: the shelf is a 2-COLUMN grid, so only the
+	// even-numbered cells were reachable from the keyboard - a probe aiming
+	// at cell 13 landed on 27.
 	//
-	// So the arrows are CSH_Tab's, against NavGrid(), and the strip is worked
-	// by V and by a click. This method survived that fix as two branches that
-	// both called Super - a no-op override carrying a comment, which reads
-	// like travel is being intercepted when it is not.
+	// THE WHEEL SCROLLS THE SHELF. It cycled the view strip, on the reasoning
+	// that FollowCursor already drags the rows along - true, and beside the
+	// point: a wheel over a scrollable grid scrolls it, and a player reported
+	// exactly that. ScrollView drags the selection to the edge of the new
+	// view, so the panel follows.
+	//
+	// HOVER is CSH_Tab's, which clears the grid's hover and calls HitTest -
+	// and HitTest above already answers every question this screen has.
 
-	// NO Wheel() OVERRIDE HERE, AND THERE MUST NOT BE ONE.
-	//
-	// There was. It cycled the VIEW STRIP, on the reasoning that the shelf did
-	// not need the wheel - PDA_Grid.FollowCursor already drags the rows along
-	// behind the cursor, so the arrows alone can reach every cell. True, and
-	// beside the point: a wheel over a scrollable grid of pictures scrolls it,
-	// and a player reported exactly that. A control does not stop being
-	// expected because some other control can also do the job.
-	//
-	// So the wheel is left to CSH_Tab, which scrolls NavGrid() - the shelf in
-	// RACK and the source rows in SOURCES, one inherited line for both.
-	// PDA_Grid.ScrollView drags the selection to the edge of the new view, so
-	// the panel follows the wheel rather than describing a weapon that has
-	// scrolled off. The view strip keeps its click and gains V, below.
-
-	// NO Hover() OVERRIDE, for the same reason: CSH_Tab.Hover clears the
-	// grid's hover and calls HitTest, and HitTest above already answers every
-	// question this destination has - the chip, the panel's rows, the shelf's
-	// cells and the view strip. The override that was here repeated the
-	// strip's hit test that HitTest had just done, which is one copy of the
-	// geometry too many.
-
-	// A CLICK BELONGS TO WHATEVER IS UNDER IT, which is the whole fix: the
-	// chip, then the view strip, then the list - and NOTHING at all over the
-	// panel, where a click used to cost you the screen.
-	//
-	// There is no "swap on a click into dead space" branch any more. Travel
-	// between the two views is the chip and the S key, both of which say so
-	// on the screen, and Esc still unwinds SOURCES before it leaves.
+	// A CLICK BELONGS TO WHATEVER IS UNDER IT: the chip, then the view strip,
+	// then the list - and nothing over the panel. There is no "swap on a
+	// click into dead space" branch; the views are the chip and the S key,
+	// and Esc still unwinds SOURCES before it leaves.
 	override void Activate()
 	{
 		if(srcHot) { SwapMode(); return; }
@@ -269,17 +226,13 @@ class CSH_TabArmory : CSH_Tab
 		Super.Activate();
 	}
 
-	// THE TWO LETTERS, for a player who is not using the pointer.
+	// Letters rather than ENTER, which is the base class's "commit the cell
+	// under the pointer" - a key meaning two things depending on where the
+	// mouse rests is the ambiguity this removes. Both are written into the
+	// control they work.
 	//
-	// Letters rather than ENTER: ENTER is the base class's "commit the cell
-	// under the pointer", and a key that means two things depending on where
-	// the mouse happens to be resting is the ambiguity this whole change is
-	// removing. Both are written into what they work, so neither is a binding
-	// stated somewhere the player has to go and read.
-	//
-	//   S   the view chip - RACK or SOURCES. See DrawSourceChip.
-	//   V   the view strip - which picture of this weapon. Named for THIS
-	//       MAP's V, which is also "show me this another way".
+	//   S   the view chip - RACK or SOURCES.
+	//   V   the view strip - which picture of this weapon.
 	override bool TypedChar(int ch)
 	{
 		switch(ch)
@@ -298,10 +251,8 @@ class CSH_TabArmory : CSH_Tab
 		return false;
 	}
 
-	// Step the view strip, WRAPPING, because this is a cycle key and not
-	// travel: PDA_Strip.Move deliberately clamps - a strip you can see all of
-	// should not teleport under an arrow press - but a key whose whole job is
-	// "the next one" dead-ends on the last entry if it clamps too.
+	// WRAPPING, because this is a cycle key and not travel: PDA_Strip.Move
+	// clamps by design, and a "next one" key that clamps dead-ends.
 	private void CycleView(int step)
 	{
 		if(mode != MODE_RACK || !modes || modes.Size() < 2) return;
@@ -309,8 +260,7 @@ class CSH_TabArmory : CSH_Tab
 		int want = modes.cursor + step;
 		int n = modes.Size();
 
-		// Not a modulo: ZScript's % takes the sign of the left operand, so a
-		// step off the front of the strip gives -1 rather than n-1.
+		// Not a modulo: ZScript's % takes the sign of the left operand.
 		while(want < 0) want += n;
 		while(want >= n) want -= n;
 
@@ -385,12 +335,10 @@ class CSH_TabArmory : CSH_Tab
 		double cx = page.cx;
 		double y = top;
 
-		// THE CHIP IS DRAWN FIRST AND IN EVERY STATE, including the empty
-		// rack below. The sources board is a LIFETIME table out of the config
-		// - it reads fine with no pawn - so the title screen is the one place
-		// this destination has something to show and nothing else to show it
-		// with. Drawn before the early return, or it would be unreachable
-		// exactly there.
+		// FIRST, and in every state including the empty rack below: the
+		// sources board is a lifetime table out of the config and reads fine
+		// with no pawn, so drawing it after the early return would make it
+		// unreachable exactly where it is the only thing to show.
 		DrawSourceChip(f, right, y, u,
 					   page.LabelAlpha(page.Reveal(PDA_Page.ROW_STEP)));
 
@@ -441,25 +389,14 @@ class CSH_TabArmory : CSH_Tab
 		else                     DrawRack(f, left, right, y, u,
 										  H - CARD_BAND * u);
 
-		// What the keys do right now. The one place on this destination a
-		// player has to be told something rather than shown it.
-		//
-		// It used to claim the card needed the hint most "because zoom and pan
-		// are not guessable", and promised two controls this screen never had.
-		// They are deleted rather than wired up - see PDA_Viewport's header
-		// for the measurement that killed them.
+		// The one place here a player is told something rather than shown it.
 		page.PText(f, KeyHint(), left, H - 54 * u, Font.CR_DARKGRAY,
 				   0.26 * u, false, 1.0);
 	}
 
-	// The view chip: a box that shows its own state, with the key that works
-	// it written into the label.
-	//
-	// Modelled on THIS MAP's 2D/3D chip down to the geometry, because it is
-	// the same control doing the same job and two destinations that disagree
-	// about what a view toggle looks like are two destinations that read as
-	// two devices. Right-aligned on the title row, where the heading is
-	// centred and there is therefore always room.
+	// A box showing its own state, with its key in the label. THIS MAP's
+	// 2D/3D chip down to the geometry - the same control doing the same job.
+	// Right-aligned on the title row, where the heading is centred.
 	private void DrawSourceChip(Font f, double right, double y, double u,
 								double a)
 	{
@@ -473,16 +410,13 @@ class CSH_TabArmory : CSH_Tab
 		srcX = right - srcW;
 		srcH = max(f.GetHeight() * scl, bw);
 
-		// Centred on the HEADING's line rather than sharing its top edge: the
-		// title is drawn at nearly twice this scale, so a shared top puts the
-		// chip against the cap height of a much taller word and reads as
-		// something that slipped.
+		// Centred on the heading's line: the title is nearly twice this
+		// scale, so a shared top edge reads as something that slipped.
 		srcY = y + (f.GetHeight() * HEAD_S * u - srcH) * 0.5;
 
 		bool on = (mode == MODE_SOURCES);
 
-		// A ground under the hover, so a thing you can click says so before
-		// you click it.
+		// A thing you can click says so before you click it.
 		if(srcHot)
 			Screen.Dim(Sk().hover, 0.35 * a, int(srcX - 4 * u),
 					   int(srcY - 3 * u), max(1, int(srcW + 8 * u)),
@@ -495,9 +429,8 @@ class CSH_TabArmory : CSH_Tab
 		Color bc = on ? Sk().accent : Sk().rule;
 		double ba = (on ? 0.95 : 0.35) * a;
 
-		// Filled when the view is up, four edges when it is not - the state
-		// has to be visible without the label changing, or the chip reads as
-		// a button that moved rather than as a switch that is on.
+		// Filled when the view is up, four edges when not: the state has to
+		// read without the label changing.
 		if(on)
 			Screen.Dim(bc, 0.35 * a, int(srcX), int(by), max(1, int(bw)),
 					   max(1, int(bh)));
@@ -648,26 +581,14 @@ class CSH_TabArmory : CSH_Tab
 		double artH = chh * 0.62;
 		double midX = cx + (cw - 4 * u) * 0.5;
 
-		// A LOCKED CELL IS A SILHOUETTE, NOT AN EMPTY BOX.
+		// A LOCKED CELL IS A SILHOUETTE, not an empty box. The art is read
+		// whether the weapon is held or not: gating it gave a profile that
+		// had handled nothing a shelf of 29 blank boxes, which reads as a
+		// screen that failed to load.
 		//
-		// The art is read whether the weapon is held or not. It used to be
-		// `known ? SpriteAt(i) : ""`, which fell through to a grey rectangle -
-		// so a profile that had handled nothing got a shelf of 29 identical
-		// blank boxes, which reads as a screen that failed to load rather
-		// than as a rack you have not filled. Reported as the grid "not
-		// displaying".
-		//
-		// The stencil is the device's own convention for this and it is
-		// already written once, in CSH_Tab.DrawCellArt, for the grid the
-		// BESTIARY and THIS MAP share: fill the sprite's shape with
-		// Sk().absent. The armoury draws its own cells - its roster is weapon
-		// slots, not the shared seven-field row - so this is the second copy
-		// of the TREATMENT, kept deliberately identical so the two shelves
-		// read as one device.
-		//
-		// Nothing is given away by it. A weapon's shape is not a spoiler the
-		// way a monster's is - it is on the wall of every Doom shop screen -
-		// and the slot number and "???" already say what is and is not known.
+		// The stencil is CSH_Tab.DrawCellArt's treatment, copied deliberately
+		// so this shelf and the shared one read as one device. A weapon's
+		// shape is no spoiler, and "???" already says what is unknown.
 		String art = rack.SpriteAt(i);
 
 		TextureID tex = art.Length() > 0
@@ -799,16 +720,11 @@ class CSH_TabArmory : CSH_Tab
 	//            The one route that works is Level.SetCameraToTexture, which
 	//            is play scope and needs a live actor in real geometry - see
 	//            the range pedestal in ARMORY-DESIGN.
-	//   pickup   THE DEFAULT, and the weapon as an OBJECT - which is the
-	//            picture a player recognises. Measured per weapon on the live
-	//            stack 2026-11-15 (`E:/tmp/art_dump.ps1`): 28 of the 29
-	//            slotted weapons resolve a floor sprite off `Spawn`.
-	//   FPS      the first-person art, CROPPED through PDA_Viewport - for
-	//            anyone who picks a chain off the strip, and for the single
-	//            weapon with no floor sprite at all. That one is PB_Fists,
-	//            and it is not a gap: fists are not an object you pick up, so
-	//            there is no object to show. Reached by the FloorArtAt gate
-	//            in DrawPickup, never by "is the string empty".
+	//   pickup   THE DEFAULT - the weapon as an OBJECT. 28 of the 29 slotted
+	//            weapons resolve a floor sprite off `Spawn`.
+	//   FPS      the first-person art, CROPPED through PDA_Viewport - for a
+	//            chain picked off the strip, and for PB_Fists, which has no
+	//            object to show. Reached by DrawPickup's FloorArtAt gate.
 	private void DrawHero(Font f, PDA_Rect box, double u, double a)
 	{
 		if(!box || box.Empty()) return;
@@ -849,15 +765,10 @@ class CSH_TabArmory : CSH_Tab
 	// The floor pickup, fitted. False when the weapon has none, which is the
 	// cue to fall through to the first-person art.
 	//
-	// THE FloorArtAt GATE IS LOAD-BEARING, and leaving it out is the defect
-	// this had. CSH_Armoury.ArtFor falls back from `Spawn` to the Ready chains
-	// when a weapon has no floor sprite, so `SpriteAt` can hand back a
-	// FIRST-PERSON frame - and this method fits whatever it is given to the
-	// whole panel with no crop. For such a weapon that drew a hand in the
-	// corner of a mostly empty rectangle at full panel size, which is the
-	// exact effect PDA_Viewport exists to prevent. Asking whether the art is
-	// really an object, rather than whether there is any art, sends that case
-	// down to the cropped draw where it belongs.
+	// The FloorArtAt gate is load-bearing: ArtFor falls back to the Ready
+	// chains, so SpriteAt can hand back a FIRST-PERSON frame, and this fits
+	// whatever it is given to the whole panel with no crop. Asking whether
+	// the art is an OBJECT sends that case to the cropped draw instead.
 	private bool DrawPickup(PDA_Rect box, double u, double a)
 	{
 		if(!rack.FloorArtAt(shown)) return false;

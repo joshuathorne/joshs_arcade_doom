@@ -21,13 +21,18 @@
 // This destination supplies NONE of its own. `PDA_Guide.Discover` walks the
 // engine's `Service` list and takes entries from anything that answers, so a
 // mod adds a page here by subclassing `Service` - an ENGINE class - and keeps
-// every line of it in its own repo. It links to neither the PDA nor this mod,
+// every line of it in its own repo.
+//
+// A third field on an entry names its PARENT's key, which is how a mod keeps
+// its own pages under one row of a stack everybody writes into. Arcade's six
+// hang under ARCADE for that reason - six rows of ours was half the list
+// before the parry mod and the thermal imager added theirs. It links to neither the PDA nor this mod,
 // and with neither of us loaded it costs one allocation at startup.
 //
 // The protocol is three requests, documented in `pda/zscript/guide.txt`:
 //
 //   GetStringUI("guide.for")           "CSH_TabSkills", or "" for every host
-//   GetStringUI("guide.entries")       "TITLE;KEY|TITLE;KEY|..."
+//   GetStringUI("guide.entries")       "TITLE;KEY|TITLE;KEY;PARENT|..."
 //   GetStringUI("guide.page", KEY)     "HEAD;..|TEXT;..|IMAGE;..|VIDEO;.."
 //
 // So an empty SKILLS is the honest state of a stack with nothing installed,
@@ -36,7 +41,7 @@ class CSH_TabSkills : CSH_Tab
 {
 	override String Label() { return "SKILLS"; }
 	override String Icon() { return "Graphics/cshicon/csh_tab_skills.png"; }
-	override int Order() { return 1; }  // TEMP: capture
+	override int Order() { return 50; }
 
 	// Everywhere. A manual is not about the map you just finished, so it is
 	// as valid from the main menu as it is at an intermission.

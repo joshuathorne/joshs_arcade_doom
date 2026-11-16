@@ -1,38 +1,26 @@
 """
-Generate csh_equipment.txt - PB's equipment roster, as data.
+Generate csh_equipment.txt - PB's equipment roster and ammo art, as data.
 
-WHY THIS IS A BUILD STEP AND NOT A RUNTIME WALK
------------------------------------------------
-PB registers equipment by declaring `equipmentCard` subclasses, and
-`gb_equipmentmenu.Load()` walks AllClasses for them and calls each one's
-`InfoFiller(out tags, tokens, ownedtokens, ammotypes, img, sx, sy)`.
+A BUILD STEP BECAUSE ZSCRIPT CANNOT READ EITHER TABLE. PB registers equipment
+as `equipmentCard` subclasses; that registry can be ENUMERATED at runtime for
+free (`is` takes a class variable) but not READ - calling `InfoFiller` needs
+`equipmentCard(obj)`, a cast type is a literal, and a literal binds at compile
+time, which would make PB mandatory for this whole archive.
 
-A mod can DETECT that registry at runtime for free - `is` takes a class
-VARIABLE, so `(class<Object>)('equipmentCard')` enumerates the subclasses
-without naming a PB type in a cast. But it cannot READ one: calling
-InfoFiller needs `equipmentCard(obj)`, a cast type is a literal, and a literal
-binds at compile time - which would make PB a hard dependency of this whole
-archive. ZScript has no reflection. Measured and settled; see the project
-notes on PB's PDA data.
+Everything InfoFiller pushes is a STRING, though, and each resolves at runtime
+with no binding:
 
-So the rows are parsed here and validated at runtime. Everything InfoFiller
-pushes is a STRING, and every one of them is resolvable from a string with no
-binding at all:
+    tag    "$PB_FRAGGRENADE_TAG"             StringTable.Localize
+    owned  "PB_GrenadeToken"                 Actor.CountInv(Name)
+    ammo   "PB_GrenadeAmmo"                  Actor.CountInv(Name)
+    icon   "graphics/pywheel/Equip_Frag.png" TexMan.CheckForTexture
 
-    tag        "$PB_FRAGGRENADE_TAG"          StringTable.Localize
-    owned      "PB_GrenadeToken"              Actor.CountInv(Name)
-    ammo       "PB_GrenadeAmmo"               Actor.CountInv(Name)
-    icon       "graphics/pywheel/Equip_Frag.png"  TexMan.CheckForTexture
-
-That is the whole reason this works: the generated file carries no PB CODE,
-only names PB happens to use, and a row whose names do not resolve is dropped
-at load. With PB absent every row drops and the tab falls back to the
-engine-native ammo roster.
+So the file carries PB NAMES and no PB code, and CSH_Kit drops any row that
+fails to resolve - PB absent empties the category rather than breaking.
 
     python tools/make_equipment.py [path/to/project_brutality*.pk3]
 
-With no argument it searches Mods/Project Brutality for the newest staging
-pk3, so the usual case is no argument.
+With no argument it finds the newest staging pk3 under Mods/.
 """
 import glob
 import os
@@ -80,22 +68,12 @@ HEADER = "CLASS;TAG;TOKEN;OWNED;AMMO;ICON"
 # ---------------------------------------------------------------------------
 # THE SECOND SECTION: ammo art.
 #
-# PB's ammo pools have NO sprite in their Spawn state - measured, 0 of 30 -
-# which is why a walk of state chains finds nothing and why the equipment
-# shelf drew a gauge and no picture. The art is real; it is just assigned at
-# RUNTIME.
-#
-# `PB_Ammo.PB_SetAmmoSprite()` runs in PostBeginPlay and switches on the
-# class's own `ammotype` property to pick a four-character sprite base:
-#
-#     case 'lowcal': s = "MBLK"; break;
-#
-# and the POOL CLASSES THEMSELVES declare that property -
-# `PB_LowCalMag : PB_Ammo` with `PB_Ammo.ammotype 'lowcal'`. So pool -> sprite
-# is a join of two tables that are both plain text, and neither of them is
-# reachable from ZScript: a custom property cannot be read without casting to
-# the PB type that declares it, and a switch inside a method body cannot be
-# read at all.
+# PB's ammo pools have no sprite in their Spawn state (0 of 30), so a state
+# walk finds nothing. The art is assigned at RUNTIME:
+# `PB_Ammo.PB_SetAmmoSprite()` switches on the class's own `ammotype` property
+# in PostBeginPlay - `case 'lowcal': s = "MBLK";` - and the pool classes
+# declare that property themselves. Pool -> sprite is therefore a join of two
+# plain-text tables, neither readable from ZScript.
 AMMO_SECTION = "@ammoart"
 AMMO_HEADER = "CLASS;SPRITE"
 

@@ -436,25 +436,16 @@ class CSH_Armoury ui
 	// the ground. READY and PB's own READY3 loop are the first-person art, and
 	// are the fallback for a weapon with no pickup - the starting fist, mostly.
 	// Measured: all 29 slotted weapons resolve at the first step.
-	// The art, AND WHETHER IT IS THE WEAPON AS AN OBJECT.
+	// The art, AND whether it is the weapon as an OBJECT.
 	//
-	// The second return is the one the panel needs. `Spawn` is the floor
-	// pickup - the weapon lying there, which is the thing a player recognises
-	// and the picture an armoury should lead with. Ready/Ready3 are
-	// FIRST-PERSON frames, and those are screen canvases: the gun fills 14-24%
-	// of one, sitting wherever it sits on the HUD. Fitted to a panel that is a
-	// hand in the corner of an empty rectangle, which is not a picture of a
-	// weapon at all.
+	// `Spawn` is the floor pickup. Ready/Ready3 are first-person SCREEN
+	// CANVASES - the gun fills 14-24% of one - so fitted to a panel they are
+	// a hand in the corner of an empty rectangle. The fallback earns its
+	// place cropped through PDA_Viewport, but the caller has to tell the two
+	// apart and a lump name cannot.
 	//
-	// The fallback still earns its place - some picture beats none, and cropped
-	// through PDA_Viewport a first-person frame reads fine - but the caller has
-	// to be able to tell the two apart, and from a lump name it cannot.
-	//
-	// MEASURED on the live stack 2026-11-15 (`E:/tmp/art_dump.ps1`, 29 slotted
-	// weapons): 28 resolve from `Spawn`, 1 from `Ready`, 0 from `Ready3`, 0
-	// from nothing. The single fallback is PB_Fists, which has no floor sprite
-	// because fists are not an object you pick up - so this is not a gap to be
-	// closed, it is the one honest exception.
+	// Measured over 29 slotted weapons: 28 from `Spawn`, 1 from `Ready`, 0
+	// from `Ready3`. The one is PB_Fists, which has no object to pick up.
 	private static String, bool ArtFor(class<Weapon> w)
 	{
 		let def = GetDefaultByType(w);

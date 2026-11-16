@@ -2,39 +2,23 @@
 //  CSH_TabEquipment - EQUIPMENT: the kit, the ammo, the items
 // ============================================================================
 //
-// ARMORY's sibling, and deliberately the same screen: a 70/30 shelf and panel,
-// a selection that moves the panel with no "open" step, the wheel scrolling
-// the shelf, a click committing the cell under the pointer. If it reads like
-// the armoury that is the point - it is the same device showing a different
-// drawer, and a second layout would read as a second program.
+// ARMORY's sibling and deliberately the same screen - 70/30 shelf and panel,
+// selection moves the panel with no "open" step, wheel scrolls the shelf,
+// click commits the cell under the pointer.
 //
-// ---------------------------------------------------------------------------
-// WHERE IT HAS TO DIVERGE, AND WHY
+// It diverges in one place: a cell carries a GAUGE as well as a picture,
+// because "what am I low on" is what the screen is opened with and no sprite
+// answers that. Every entry resolves a picture by one of three routes - see
+// CSH_Kit.
 //
-// An armoury cell is a picture and nothing else. An equipment cell is a
-// picture AND a gauge, because the question this screen is opened with is
-// "what am I low on" and no sprite answers that.
-//
-// Every entry resolves a picture, by three different routes - see CSH_Kit:
-// PB's wheel icons for the equipment, the pool's own floor pickup for the
-// ammo, and the owning WEAPON's pickup for a magazine, which has no object of
-// its own. The gauge is on all of them.
-//
-// ---------------------------------------------------------------------------
-// CATEGORIES ARE CHIPS, NOT A SECOND VIEW
-//
-// Four categories - see CSH_Kit - and they are a FILTER on one shelf rather
-// than four screens. The chip row is THIS MAP's idiom, digits and all: the
-// number on a chip is the key that selects it, so there is no binding to
-// remember that the screen does not state. ARMORY's single chip is the
-// degenerate case of the same control.
+// The categories are a FILTER on one shelf, drawn as THIS MAP's chip row:
+// the number on a chip is the key that selects it.
 class CSH_TabEquipment : CSH_Tab
 {
 	override String Label() { return "EQUIPMENT"; }
 	override String Icon() { return "Graphics/cshicon/csh_tab_equipment.png"; }
 
-	// Between ARMORY (40) and the rest, because that is the order a player
-	// thinks about a loadout in: what I shoot, then what I shoot it with.
+	// Right after ARMORY (40): what I shoot, then what I shoot it with.
 	override int Order() { return 45; }
 	override int Contexts() { return PDA_Page.CTX_ALL; }
 
@@ -42,18 +26,15 @@ class CSH_TabEquipment : CSH_Tab
 	// under the grid - same as BESTIARY.
 	override bool RosterCard() { return false; }
 
-	// The 70/30 split is ARMORY's, READ FROM ARMORY. The two screens have to
-	// line up when you tab between them, and the same number written in two
-	// files is the kind that drifts the day one of them is tuned.
+	// The 70/30 split is read from ARMORY, so the two screens line up when
+	// you tab between them and the number cannot drift.
 	const GRID_COLS  = 2;
 
 	const HEAD_S     = 0.44;	// the heading, shared with the chip row
 	const CARD_TITLE = 44.0;
 	const CARD_BAND  = 150.0;
 
-	// The gauge, design units. Tall enough to read at a glance across a
-	// shelf, which is the whole reason it is the cell's picture.
-	const GAUGE_H    = 18.0;
+	const GAUGE_H    = 18.0;	// the gauge, design units
 
 	private CSH_Kit kit;
 
@@ -87,9 +68,7 @@ class CSH_TabEquipment : CSH_Tab
 		chipHover = -1;
 	}
 
-	// Arriving re-reads the kit. Unlike the armoury's roster these are LIVE
-	// NUMBERS - an amount changes every time the player fires - so CSH_Kit
-	// rebuilds rather than caching, and this is the cheap moment to do it.
+	// Live numbers, so the kit rebuilds rather than caching.
 	override void OnEnter()
 	{
 		Super.OnEnter();
@@ -106,10 +85,9 @@ class CSH_TabEquipment : CSH_Tab
 		Super.HitTest(mx, my);
 	}
 
-	// NO Nav() AND NO Wheel() OVERRIDE, for the reasons ARMORY's header
-	// records at length: both axes belong to the shelf because it is a
-	// two-column grid, and a wheel over a scrollable grid scrolls it. The
-	// categories are the chips and the digits; they take no travel.
+	// No Nav() or Wheel() override: both axes and the wheel belong to the
+	// shelf, for the reasons ARMORY records. The categories are the chips
+	// and the digits, and take no travel.
 
 	override void Activate()
 	{
@@ -119,7 +97,7 @@ class CSH_TabEquipment : CSH_Tab
 	}
 
 	// The digits pick a category, 0 being "all" - bound to the chips AS
-	// DRAWN, so the number on a chip is always the key that selects it.
+	// DRAWN, so the number on a chip is the key that selects it.
 	override bool TypedChar(int ch)
 	{
 		if(ch == 48) { GoCat(-1); return true; }
@@ -149,9 +127,7 @@ class CSH_TabEquipment : CSH_Tab
 
 		cat = want;
 
-		// The cursor is an index into a list that just changed length, so it
-		// cannot survive the change - and leaving it where it was points the
-		// panel at whatever happens to be there now.
+		// The cursor indexes a list that just changed length.
 		if(grid) grid.Reset();
 
 		shown = -1;
@@ -199,10 +175,8 @@ class CSH_TabEquipment : CSH_Tab
 				   int(left), int(y), int(right - left), max(1, int(2 * u)));
 		y += 20 * u;
 
-		// AN EMPTY KIT IS THE TITLE SCREEN, the same state ARMORY names: the
-		// roster comes from the pawn's inventory and its weapon slots, so
-		// with no pawn there is nothing to read. NOT the same as "nothing
-		// discovered" - a locked shelf still draws, see DrawCell.
+		// No pawn, so nothing to read - the same state ARMORY names. NOT
+		// "nothing discovered": a locked shelf still draws, see DrawCell.
 		if(!kit || kit.Size() == 0)
 		{
 			DrawEmpty(f, left, right, y + 20 * u, u,
@@ -250,14 +224,8 @@ class CSH_TabEquipment : CSH_Tab
 			   .. "     1-4  FILTER     0  ALL";
 	}
 
-	// ========================================================================
-	//  THE CHIP ROW
-	// ========================================================================
-	//
-	// One chip per category plus ALL, each showing how many of it the player
-	// is carrying - which turns the filter into a readout as well as a
-	// control, so "am I out of grenades" is answered before you click
-	// anything.
+	// One chip per category plus ALL, each carrying its own count - which
+	// makes the filter a readout too.
 	private void DrawChips(Font f, double left, double right, double y,
 						   double u, double a)
 	{
@@ -272,14 +240,10 @@ class CSH_TabEquipment : CSH_Tab
 		chipY = y;
 		chipH = max(f.GetHeight() * scl, 20 * u);
 
-		// Measure first, then shrink to fit - the discipline PDA_Strip and
-		// THIS MAP's own chip row both keep, because a row that runs off the
-		// content column is worse than a smaller one.
-		// EACH CHIP CARRIES ITS OWN COUNT, which turns the filter into a
-		// readout: "am I out of grenades" is answered before you click
-		// anything, and a category that is legitimately empty - ITEMS is, on
-		// a fresh pawn, see CSH_Kit.BuildItems - reads as empty rather than
-		// as a control that does nothing.
+		// Measure, then shrink to fit: a row that runs off the content
+		// column is worse than a smaller one.
+		// The count is what makes a legitimately empty category - ITEMS, on
+		// a fresh pawn - read as empty rather than as a dead control.
 		Array<String> labs;
 
 		labs.Push(String.Format("0 ALL %d", Held()));
@@ -309,8 +273,7 @@ class CSH_TabEquipment : CSH_Tab
 
 		for(int i = 0; i < labs.Size(); i++)
 		{
-			// Chip 0 is ALL, so chip i selects category i-1 - the same
-			// mapping Activate and TypedChar use.
+			// Chip 0 is ALL, so chip i selects category i-1.
 			int which = i - 1;
 			bool on = (cat == which);
 
@@ -323,9 +286,8 @@ class CSH_TabEquipment : CSH_Tab
 				Screen.Dim(Sk().hover, 0.35 * a, int(x), int(y - 3 * u),
 						   max(1, int(w)), max(1, int(chipH + 6 * u)));
 
-			// The selected chip is a filled panel and the rest are bare -
-			// the same "you are here" the rail uses, so one glance says which
-			// filter is on.
+			// Filled when selected, bare otherwise - the rail's "you are
+			// here".
 			if(on)
 				Screen.Dim(Sk().select, 0.9 * a, int(x), int(y - 3 * u),
 						   max(1, int(w)), max(1, int(chipH + 6 * u)));
@@ -393,9 +355,8 @@ class CSH_TabEquipment : CSH_Tab
 		int last = grid.LastVisible();
 
 		// CellLeft/CellTop take the ABSOLUTE index and subtract FirstVisible
-		// themselves - handing them a visible counter puts every cell
-		// off-screen the moment the shelf scrolls. ARMORY's shelf records the
-		// same trap.
+		// themselves; a visible counter puts every cell off-screen once the
+		// shelf scrolls.
 		for(int cell = first; cell < last && cell < rows.Size(); cell++)
 			DrawCell(f, grid.CellLeft(cell), grid.CellTop(cell), u,
 					 rows[cell], cell == grid.cursor, cell == grid.hover);
@@ -407,12 +368,8 @@ class CSH_TabEquipment : CSH_Tab
 					   0.22 * u, true, 1.0);
 	}
 
-	// One shelf cell: the icon if there is one, the name, and the GAUGE.
-	//
-	// An entry the player has none of still draws - the gauge reads empty and
-	// the name goes quiet, which is the same "locked but present" the two
-	// other shelves use. A shelf that hid what you are out of would hide
-	// exactly the thing you came to check.
+	// One shelf cell: icon, name, gauge. An entry the player has none of
+	// still draws - hiding what you are out of hides what you came to check.
 	private void DrawCell(Font f, double cx, double cy, double u, int i,
 						  bool sel, bool hot)
 	{
@@ -436,8 +393,6 @@ class CSH_TabEquipment : CSH_Tab
 		double midX = cx + (cw - 4 * u) * 0.5;
 		double artH = chh * 0.42;
 
-		// The icon, when the category has one. PB's wheel art for the kit;
-		// nothing for ammo, which is the measured case - see the header.
 		String icon = kit.IconAt(i);
 
 		if(icon.Length() > 0)
@@ -452,9 +407,8 @@ class CSH_TabEquipment : CSH_Tab
 				{
 					double s = min((cw - 24 * u) / sz.x, artH / sz.y);
 
-					// Dimmed to a silhouette when the player has none, the
-					// same treatment CSH_Tab.DrawCellArt gives a locked cell
-					// so the three shelves read as one device.
+					// Silhouetted when the player has none - the treatment
+					// CSH_Tab.DrawCellArt gives a locked cell.
 					if(have)
 						Screen.DrawTexture(tex, false, midX,
 										   cy + 10 * u + artH * 0.5,
@@ -477,8 +431,8 @@ class CSH_TabEquipment : CSH_Tab
 			}
 		}
 
-		// The name, fitted. On every cell, like the shared renderer's - two
-		// entries can read the same at a glance and the label is identity.
+		// On every cell: two entries can look alike and the label is
+		// identity.
 		String lab = kit.NameAt(i);
 
 		double ls = 0.20 * u;
@@ -504,12 +458,9 @@ class CSH_TabEquipment : CSH_Tab
 				   have ? Font.CR_GOLD : Font.CR_DARKGRAY, 0.20 * u, true, a);
 	}
 
-	// A fill bar. One body, so a cell and the panel cannot disagree about
-	// what full looks like.
-	//
-	// The colour is the READING, not decoration: a pool under a quarter is
-	// the single fact this screen exists to deliver, so it goes red there
-	// without the player having to compare two numbers.
+	// One body, so a cell and the panel cannot disagree about what full looks
+	// like. The colour is the READING, not decoration - a pool under a
+	// quarter goes red without the player comparing two numbers.
 	private void Gauge(double x, double y, double w, double h, double u,
 					   double frac, double a)
 	{
@@ -529,10 +480,8 @@ class CSH_TabEquipment : CSH_Tab
 				   max(1, int(w * frac)), max(1, int(h)));
 	}
 
-	// Point the panel at whatever the shelf's cursor is on. Called every
-	// frame rather than on a change event - the cursor moves from nav, from
-	// the pointer and from a scroll, and noticing each of those separately
-	// is how one gets missed. ARMORY's Follow carries the same note.
+	// Every frame rather than on a change event: the cursor moves from nav,
+	// the pointer and a scroll, and noticing each separately misses one.
 	private void Follow()
 	{
 		if(!kit || !grid || rows.Size() == 0) return;
@@ -609,8 +558,7 @@ class CSH_TabEquipment : CSH_Tab
 
 		// -------------------------------------------------------- the figure
 		//
-		// The amount LARGE, because it is the answer to the question the
-		// screen is opened with, and the ceiling small beside it.
+		// The amount large, the ceiling small beside it.
 		String amt = String.Format("%d", kit.AmountAt(shown));
 
 		page.PText(f, amt, pane.x, yy, Font.CR_GOLD, 0.95 * u, false, a);
@@ -637,10 +585,8 @@ class CSH_TabEquipment : CSH_Tab
 					 String.Format("%d%%", int(kit.FillAt(shown) * 100 + 0.5)),
 					 Font.CR_WHITE, p);
 
-		// WHICH WEAPONS DRAW ON IT - the one fact a weapon panel cannot give
-		// and the reason this screen is worth having beside the armoury. A
-		// pool shared by four guns empties four times as fast, and nothing
-		// else on the device says so.
+		// WHICH WEAPONS DRAW ON IT - the one fact the armoury cannot give.
+		// A pool shared by four guns empties four times as fast.
 		String who = kit.UsersAt(shown);
 
 		if(who.Length() > 0)

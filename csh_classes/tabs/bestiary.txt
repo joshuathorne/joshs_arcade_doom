@@ -237,24 +237,14 @@ class CSH_TabBestiary : CSH_Tab
 		double cx = page.cx;
 		double y = top;
 
-		// Built and empty is a different state from not built.
+		// THE GATE IS THE ROSTER, NOT THE KILL TABLE. It was `species == 0`,
+		// the rows banked in csh_bestiary, so a profile that had killed
+		// nothing got no grid at all while Rows() held a locked slot for
+		// every species in the stack. The dark part of the shelf is the
+		// reason to come back, and on a fresh profile it is the whole shelf.
 		//
-		// THE GATE IS THE ROSTER, NOT THE KILL TABLE, and getting that wrong
-		// hid the whole destination from exactly the player who needed it.
-		//
-		// It was `species == 0` - the number of rows banked in csh_bestiary -
-		// so a profile that had killed nothing got "NO SPECIES ARCHIVED YET"
-		// and no grid at all, while Rows() sat there with a LOCKED SLOT ready
-		// for every species in the loaded stack. The subline already says
-		// "0 / 68 SPECIES" correctly through Slots(), because that one asks
-		// the roster; this did not.
-		//
-		// The dark part of the shelf is the reason to come back - the header
-		// on Rows() says so - and on a fresh profile the dark part is the
-		// WHOLE shelf. That is when it most needs drawing, not least.
-		//
-		// So this now fires only when there is genuinely nothing to show:
-		// no history AND no roster, which means no monsters in the stack.
+		// Fires only when there is genuinely nothing: no history AND no
+		// roster.
 		if(Slots(species) == 0)
 		{
 			DrawEmpty(f, left, right, y + 40 * u, u,

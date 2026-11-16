@@ -5,80 +5,32 @@
 // The data behind EQUIPMENT, and CSH_Armoury's sibling: it draws nothing and
 // answers "what is in the kit, how full is it, and what uses it".
 //
-// ---------------------------------------------------------------------------
-// FOUR CATEGORIES, AND EVERY ONE OF THEM IS A MEASUREMENT
+// Four categories, built from what the PLAYER can reach rather than from a
+// class walk - 119 Ammo classes load and 18 have art, most of them Chex
+// Quest's, for the reason CSH_Armoury's header gives for weapons.
 //
-// A naive walk of `Ammo` subclasses was tried first and it is the wrong
-// roster for exactly the reason CSH_Armoury's header gives for weapons.
-// Measured on the live stack 2026-11-15 (`E:/tmp/art_probe`):
+//   KIT    PB's equipment, from the generated csh_equipment.txt. Names, not
+//          PB code, so each row resolves at runtime - PB absent empties the
+//          category rather than breaking the tab. tools/make_equipment.py.
+//   AMMO   the reserve pools, named by the player's weapons through
+//          AmmoType1/AmmoType2. Engine data; needs nothing loaded.
+//   MAGS   the per-weapon counters, split off by the tag test below and
+//          shown under the owning WEAPON's name and pickup - a magazine has
+//          no object of its own.
+//   ITEMS  what the pawn is actually carrying.
 //
-//   119 Ammo classes loaded, and only 18 of them have a floor sprite
+// AMMO vs MAGS is `tag == class name`: of the 30 types the weapons name, 7
+// carry a hand-written Tag and 23 fall back to the class name. An author who
+// wants a thing named writes a Tag. A substring test on "Mag"/"Left" misses
+// QSSGAmmoCounter and AutoShotgunAmmo.
 //
-// The 119 include Chex Quest's whole ammo set - MiniZorchRecharge,
-// PhasingZorchPack, PropulsorZorch - because game_support.pk3 ships other
-// games' content whether or not you are playing them, and those 18 with art
-// are almost all the engine's own. So the roster is built from what the
-// PLAYER can reach, the same way the armoury builds from weapon slots:
-//
-//   KIT        PB's equipment - grenades, mines, the leech. From the
-//              generated csh_equipment.txt, which is a list of NAMES and not
-//              PB code, so each row is resolved at runtime and dropped if it
-//              does not resolve. PB absent means this category is empty, not
-//              that the tab breaks. See tools/make_equipment.py.
-//   AMMO       the reserve pools - "Rifle Round", "Shotgun Shell". Named by
-//              the player's own weapons through AmmoType1/AmmoType2, which is
-//              engine data on class<Weapon> and needs nothing loaded.
-//   MAGS       the per-weapon counters - PB_PistolMag, LeftDMRAmmo. Same
-//              source, split off by the test below, and shown under the
-//              WEAPON's name and floor pickup: a magazine has no object of
-//              its own, and "PB_ShotgunMag" over an empty frame names an
-//              implementation detail and pictures nothing.
-//   ITEMS      powerups the pawn is actually carrying.
-//
-// ---------------------------------------------------------------------------
-// HOW AMMO IS TOLD FROM A MAGAZINE, AND WHY THE TEST IS THE TAG
-//
-// PB gives every weapon a magazine COUNTER that is an Ammo class, and those
-// are not ammo in the sense a player means it - nobody thinks about owning 9
-// PB_ShotgunMag. Measured over the 30 ammo types the player's 29 weapons
-// name:
-//
-//   Tag written by hand   7    "Rifle Round", "Shotgun Shell", "Fuel",
-//                              "Energy Cell", "Explosive Round",
-//                              "Pistol Round", "Demonic Energy"
-//   Tag == class name    23    PB_PistolMag, QSSGAmmoCounter, LeftDMRAmmo
-//
-// An author who wants a thing named writes a Tag; one that exists to hold a
-// number does not, and GetTag("") then falls back to the class name. So the
-// test is `tag == class name`, which is a fact about authoring intent rather
-// than a list of prefixes this file would have to keep chasing. A substring
-// test on "Mag" or "Left" was the alternative and it is wrong twice over:
-// QSSGAmmoCounter and AutoShotgunAmmo are magazines with neither word, and a
-// mod shipping a real ammo type called "Magnum Round" would be filed as
-// plumbing.
-//
-// ---------------------------------------------------------------------------
-// THE ART IS REAL AND A STATE WALK WILL NEVER FIND IT
-//
-// First measurement said there was none: all 30 ammo types resolve NO sprite
-// from their Spawn chain, which is the walk CSH_TallyArt does and the one the
-// armoury's weapons answer. That reading was right and the conclusion drawn
-// from it - "ammo has no picture, draw a gauge instead" - was wrong.
-//
-// PB's ammo pickups derive from `PB_Ammo`, which assigns the sprite in
-// PostBeginPlay from `PB_SetAmmoSprite()`, a switch on the class's own
-// `ammotype` property. The Spawn state really is empty; the sprite only
-// exists once an actor does. And the POOL CLASSES declare that property
-// themselves - `PB_LowCalMag : PB_Ammo` with `ammotype 'lowcal'`, which the
-// switch maps to "MBLK" - so pool to sprite is a join of two tables that are
-// both plain text and neither of which ZScript can read: a custom property
-// needs a cast to the PB type that declares it, and a switch inside a method
-// body is not reachable at all.
-//
-// So it is parsed at build time into the lump's @ammoart section and resolved
-// here by ArtFor, which VALIDATES the frame and falls back to no art. The
-// gauge stays regardless - it is the reading a player opens this screen for,
-// and it answers for every category including the ones that have no picture.
+// THE AMMO ART IS REAL AND A STATE WALK CANNOT FIND IT. All 30 resolve no
+// Spawn sprite, because PB_Ammo assigns it in PostBeginPlay from
+// PB_SetAmmoSprite() - a switch on the class's own `ammotype` property. Pool
+// to sprite is therefore a join of two tables ZScript cannot read (a custom
+// property needs a cast to the declaring PB type; a switch body is
+// unreachable), so it is parsed into the lump's @ammoart section and
+// validated here by ArtFor.
 class CSH_Kit ui
 {
 	// The categories, in rail order. KIT first because it is the one the
@@ -105,18 +57,7 @@ class CSH_Kit ui
 	// anything no weapon names - a grenade, a powerup.
 	private Array<String> users;
 
-	// POOL CLASS -> SPRITE BASE, from the generated lump's @ammoart section.
-	//
-	// PB's ammo pools DO have floor art and a walk of their state chains will
-	// never find it: PB_Ammo assigns the sprite in PostBeginPlay, switching on
-	// its own `ammotype` property, so the Spawn state is empty until an actor
-	// exists. Measured as 0 of 30 pools with art before this - which is what
-	// made the first version of this screen a shelf of gauges and no pictures.
-	//
-	// Both halves of the join are unreachable from ZScript: a custom property
-	// needs a cast to the PB type that declares it, and a switch inside a
-	// method body cannot be read at all. So it is parsed at build time, like
-	// the equipment rows above it.
+	// Pool class -> sprite base, from the lump's @ammoart section.
 	private Array<String> artCls, artSpr;
 
 	private bool built;
@@ -136,9 +77,8 @@ class CSH_Kit ui
 	int MaxAt(int i) const    { return (i >= 0 && i < maxima.Size()) ? maxima[i] : 0; }
 	String UsersAt(int i) const { return (i >= 0 && i < users.Size()) ? users[i] : ""; }
 
-	// HeldAt, so the tab's gate reads like the armoury's. An entry is "known"
-	// once the player has any of it - there is no lifetime table for kit, so
-	// the gate is the present tense rather than a banked history.
+	// Present tense, unlike the armoury's banked history: there is no
+	// lifetime table for kit.
 	bool HeldAt(int i) const
 	{
 		if(csh_unlock_all) return true;
@@ -146,8 +86,7 @@ class CSH_Kit ui
 		return AmountAt(i) > 0;
 	}
 
-	// How full, 0..1. The one figure every category can answer, and the
-	// picture an ammo cell draws instead of a sprite.
+	// How full, 0..1 - the one figure every category can answer.
 	double FillAt(int i) const
 	{
 		int m = MaxAt(i);
@@ -192,10 +131,8 @@ class CSH_Kit ui
 
 	// ------------------------------------------------------------------ build
 	//
-	// Re-read every time the tab is entered rather than cached like the
-	// armoury's roster: an AMOUNT is live. The armoury caches because a weapon
-	// slot only changes when the pawn does; a kit's numbers change every time
-	// the player fires.
+	// Rebuilt, never cached: an amount changes every time the player fires.
+	// CSH_Armoury can cache because a weapon slot only changes with the pawn.
 	void Sync()
 	{
 		built = true;
@@ -217,8 +154,7 @@ class CSH_Kit ui
 		let pm = players[consoleplayer].mo;
 		if(!pm) return;
 
-		// The art table first: BuildAmmo reads it, and a table loaded after
-		// its only reader is a table nobody uses.
+		// Before BuildAmmo, which reads it.
 		LoadArt();
 
 		BuildKit(pm);
@@ -228,10 +164,9 @@ class CSH_Kit ui
 
 	// --------------------------------------------------------------- the kit
 	//
-	// From the generated lump. Every field is a name, and every one is
-	// VALIDATED here - a row whose ammo class does not resolve is a row for
-	// equipment this stack does not have, which is the normal case with PB
-	// absent rather than an error worth printing.
+	// From the generated lump, every field validated. A row whose ammo class
+	// does not resolve is equipment this stack lacks - normal with PB absent,
+	// not an error worth printing.
 	private void BuildKit(Actor pm)
 	{
 		int lump = Wads.CheckNumForFullName("csh_equipment.txt");
@@ -249,9 +184,8 @@ class CSH_Kit ui
 
 			if(l.Length() == 0 || l.Left(1) == "#") continue;
 
-			// A section marker ends the equipment rows. Everything after it
-			// belongs to LoadArt, and reading on would hand Split a
-			// two-column row where six are expected.
+			// A section marker ends the equipment rows; reading on would hand
+			// Split a two-column row where six are expected.
 			if(l.Left(1) == "@") break;
 
 			Array<String> f;
@@ -263,9 +197,8 @@ class CSH_Kit ui
 			String ammo = f[4];
 			if(ammo.Length() == 0) continue;
 
-			// THE RESOLVE THAT MAKES PB OPTIONAL. A Name variable, never a
-			// literal - a literal in a class<> cast binds at compile time and
-			// would make this archive refuse to load without PB.
+			// A Name VARIABLE, never a literal: a literal in a class<> cast
+			// binds at compile time and would make PB mandatory.
 			Name an = ammo;
 			class<Inventory> ac = (class<Inventory>)(an);
 			if(!ac) continue;
@@ -273,9 +206,8 @@ class CSH_Kit ui
 			let ad = GetDefaultByType(ac);
 			if(!ad) continue;
 
-			// The tag is a StringTable key. Localize gives the key back
-			// unchanged when it is missing, so that is the test - the same
-			// one the project notes prescribe for a parsed row.
+			// Localize hands the key back unchanged when it is missing, so
+			// that is the test.
 			String tag = StringTable.Localize(f[1]);
 
 			if(tag.Length() == 0 || tag == f[1])
@@ -333,11 +265,8 @@ class CSH_Kit ui
 		}
 	}
 
-	// The pool's floor frame, or "" when there is none.
-	//
-	// VALIDATED, never trusted: the lump is generated against one PB build and
-	// a sprite that build renamed would otherwise draw as a missing texture
-	// rather than falling back to the gauge.
+	// The pool's floor frame, or "". Validated rather than trusted - the lump
+	// is generated against one PB build.
 	private String ArtFor(String cls) const
 	{
 		for(int i = 0; i < artCls.Size(); i++)
@@ -359,23 +288,17 @@ class CSH_Kit ui
 
 	// -------------------------------------------------------------- the ammo
 	//
-	// The player's weapons name their own ammo, so this needs nothing loaded
-	// and cannot pick up another game's content. Both barrels: AmmoType1 and
-	// AmmoType2.
+	// The weapons name their own, so this needs nothing loaded and cannot
+	// pick up another game's content. Both barrels.
 	private void BuildAmmo(Actor pm)
 	{
 		Array<String> seen;
 		Array<String> usedBy;
 
-		// The owning weapon's own floor pickup, for the magazine rows.
-		//
-		// A magazine is a COUNTER - there is no object in the world called
-		// "the DMR's magazine" and so no sprite of one, which is why 23 of
-		// these rows had no picture at all. The weapon it belongs to is the
-		// honest emblem: it is what the row is about, the player recognises
-		// it, and the armoury has already measured that 28 of 29 weapons
-		// resolve a Spawn sprite. The one that does not is PB_Fists, which
-		// has no ammo and so never reaches this loop.
+		// The owning weapon's name and floor pickup, which the magazine rows
+		// borrow - a counter has no object of its own. 28 of 29 weapons
+		// resolve a Spawn sprite; the one that does not is PB_Fists, which
+		// has no ammo and never reaches this loop.
 		Array<String> ownerArt;
 		Array<String> ownerName;
 
@@ -422,10 +345,8 @@ class CSH_Kit ui
 			}
 		}
 
-		// Already in the kit? A grenade's ammo is named by no weapon, but the
-		// leech draws on PB_DTech and so does the demon-tech rifle - so one
-		// class can legitimately reach both loops, and it must not appear
-		// twice on the shelf.
+		// One class can reach both loops - the leech and the demon-tech rifle
+		// share PB_DTech - and must not appear twice on the shelf.
 		for(int i = 0; i < seen.Size(); i++)
 		{
 			Name an = seen[i];
@@ -452,10 +373,7 @@ class CSH_Kit ui
 
 			String art = ArtFor(seen[i]);
 
-			// A magazine borrows its weapon's name and picture. Without this
-			// the row reads "PB_ShotgunMag" over an empty frame, which names
-			// an implementation detail and shows nothing - and the class name
-			// is still on the panel for anyone who wants it.
+			// The class name is still on the panel for anyone who wants it.
 			if(plumbing)
 			{
 				if(ownerName[i].Length() > 0) tag = ownerName[i];
@@ -469,20 +387,14 @@ class CSH_Kit ui
 
 	// ------------------------------------------------------------- the items
 	//
-	// WHAT THE PAWN IS CARRYING, not what the stack defines. The class walk
-	// is wrong here for a second reason on top of the Chex one: of the 12
-	// PowerupGiver classes with a tag and art, SEVEN are PB's own
-	// `*OnVisor` screen effects - BloodOnVisor, LavaOnVisor - which are
-	// internal actors a player never holds and whose tag is the class name.
-	// A roster built from what is in the inventory cannot contain them.
+	// What the pawn CARRIES, not what the stack defines: 7 of the 12 tagged
+	// PowerupGiver classes are PB's own *OnVisor screen effects, which an
+	// inventory walk cannot contain.
 	//
-	// THIS CATEGORY IS EMPTY ON A FRESH PAWN AND THAT IS CORRECT. Measured:
-	// 18 non-ammo items carried at spawn, and every one is a token or an
-	// engine internal with no author tag - IceBombReady, CantDoAction,
-	// isPlayer, PB_GrenadeToken, HexenArmor. The tag test rejects all 18, so
-	// a zero here is the filter working rather than failing. It fills when
-	// the player picks up something that was NAMED to be picked up, which is
-	// exactly what "special items" means.
+	// Empty on a fresh pawn is CORRECT - all 18 non-ammo items carried at
+	// spawn are untagged tokens (CantDoAction, isPlayer, HexenArmor) and the
+	// tag test rejects every one. It fills as things that were named to be
+	// picked up get picked up.
 	private void BuildItems(Actor pm)
 	{
 		for(Inventory it = pm.Inv; it != null; it = it.Inv)
@@ -510,10 +422,8 @@ class CSH_Kit ui
 
 	// ------------------------------------------------------------- internals
 
-	// The ceiling. The pawn's OWN item wins when it has one, because PB raises
-	// a backpack's max on the carried item rather than on the class default -
-	// so the class default understates it for exactly the player who went and
-	// found a backpack.
+	// The pawn's OWN item wins: PB raises a backpack's max on the carried
+	// item, not on the class default.
 	// `readonly<Inventory>`, because that is what GetDefaultByType hands back
 	// and ZScript will not quietly drop the qualifier - the error reads
 	// "Cannot convert Pointer<Class<Inventory>readonly> to
