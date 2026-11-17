@@ -218,10 +218,17 @@ class CSH_Tab : PDA_Tab
 	// would act, and a word in the middle.
 	//
 	// Drawing only - where it is, and what counts as hovering it, are the
-	// caller's, because no two of these are reached the same way: the launch
-	// button is the row below the skill list, the quit button is the only
-	// control on its page. Shared so the one control on this device that has
-	// a CONSEQUENCE looks the same wherever it appears.
+	// caller's. Shared so the one control on this device that has a
+	// CONSEQUENCE looks the same wherever it is drawn.
+	//
+	// The word's scale is a PROPORTION OF THE PLATE: a fixed 0.34 left LAUNCH
+	// drawn at its old size inside a box half again as tall. PLATE_ and not
+	// BTN_, because a caller sizing its own button names that BTN_H and a
+	// subclass const shadows this one case-insensitively - see
+	// tools/audit_name_collisions.py.
+	const PLATE_H    = 40.0;	// the plate this scale was measured against
+	const PLATE_TEXT =  0.34;
+
 	protected void Button(Font f, String label, double x, double y,
 						  double w, double h, double u, bool hot)
 	{
@@ -240,7 +247,9 @@ class CSH_Tab : PDA_Tab
 		Screen.Dim(edge, hot ? 0.75 : 0.35, int(x + w - t), int(y),
 				   max(1, int(t)), max(1, int(h)));
 
-		double scl = 0.34 * u;
+		// `h` carries the scale already, so the ratio is unitless and this
+		// comes out as PLATE_TEXT * u on a PLATE_H plate.
+		double scl = PLATE_TEXT * h / PLATE_H;
 
 		page.PText(f, label, x + w * 0.5, y + (h - f.GetHeight() * scl) * 0.5,
 				   hot ? Font.CR_WHITE : Font.CR_GRAY, scl, true, 1.0);

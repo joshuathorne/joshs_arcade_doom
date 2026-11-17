@@ -115,6 +115,16 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
   `Case`, `States`, `Class`, `Const`, `Replaces`; **clean**: `State`,
   `Default`, `Row`, `Flags`, `Color`. `State` passing while `States`
   fails is why this cannot be guessed from how keyword-ish a name looks.
+  **A THIRD SHAPE, measured 2026-11-17: a TYPE name breaks on assignment
+  and nowhere else.** `String name = x;` compiles and `return name;`
+  compiles, because both put `name` where an identifier is expected — but
+  the bare statement `name = x;` is read as the start of a declaration and
+  dies with `Unexpected '='  Expecting identifier`, pointing at a line
+  whose variable was declared happily twenty lines up. So a clean compile
+  does NOT clear a name: it clears the uses that file happens to make.
+  Every ZScript type is in this class — `name`, `color`, `sound`,
+  `state`, `vector2`, `class` — which is why `State` passed the 11-14 run
+  and would still break the moment something assigned to it.
 - **Never read a `static const` array from inside a `static` function.** ZScript
   reports `Unknown identifier`. Use a `switch` returning each element, or
   inheritance tests.

@@ -38,7 +38,7 @@
 // number must never change the game, so where the number is not already
 // sitting in a field, this layer reports 0 and the measured table supplies it.
 //
-// AUDIT-GAMEPLAY.md lists twelve things in this mod that write to the world.
+// Twelve things in this mod write to the world.
 // This is not a thirteenth.
 
 class csh_CommitWatch : StaticEventHandler

@@ -182,14 +182,35 @@ class CSH_ResultsPage : PDA_Page
 
 	// ------------------------------------------------------------- the words
 
-	// The map, in the header - so which run this is stays on screen whichever
-	// destination is open.
+	// WHAT IS LOADED, in the header - so which run this is stays on screen
+	// whichever destination is open.
+	//
+	// The pack and the map, live. It used to be field 0 of
+	// `csh_last_summary`, which is the lump of the map that last ENDED: in a
+	// level the header named the previous map until this one finished, and on
+	// the first map of a session it named nothing.
+	//
+	// Both halves are published by CSH_MapIdent on WorldLoaded, so this costs
+	// two cvar reads at frame rate rather than a lump pass.
 	override String HeaderText()
 	{
-		Array<String> sum;
-		csh_last_summary.Split(sum, "|");
+		return MapLine();
+	}
 
-		return sum.Size() > 0 ? sum[0] : "";
+	// "DOOM 2: HELL ON EARTH   MAP01   ENTRYWAY", or as much of it as is
+	// known. Empty at the title, where no map is loaded - CSH_TabNewGame puts
+	// the map it would START there instead.
+	private String MapLine() const
+	{
+		if(context == PDA_Page.CTX_TITLE) return "";
+
+		String pack = CSH_MapName.Pack();
+		String line = CSH_MapName.Line();
+
+		if(pack.Length() == 0) return line;
+		if(line.Length() == 0) return pack;
+
+		return pack .. "   " .. line;
 	}
 
 	// ------------------------------------------------------- leaving the page
@@ -236,7 +257,44 @@ class CSH_ResultsPage : PDA_Page
 	// behind it.
 	override String FooterLabel()
 	{
-		return (context == PDA_Page.CTX_TITLE) ? "NEW GAME" : "CONTINUE";
+		if(context != PDA_Page.CTX_TITLE) return "CONTINUE";
+
+		// NOT ON THE DESTINATION IT LEADS TO. A button in the corner saying
+		// NEW GAME, on the new game screen, next to the one that actually
+		// starts one, is two controls claiming the same job - and this one
+		// would have done nothing. An empty label is no footer (page.txt).
+		return (ActiveTab() is "CSH_TabNewGame") ? "" : "NEW GAME";
+	}
+
+	// THE MAP, BESIDE THE WAY BACK TO IT.
+	//
+	// The footer is CONTINUE in a level and at an intermission, and what it
+	// continues is worth naming next to it.
+	//
+	// It goes in the band between the bottom chassis rule and the plate -
+	// the strip PDA_Layout reserves so that no destination may draw there,
+	// which is what makes this safe over every tab rather than over the ones
+	// that happen to end short. 24 design units against a 14-unit line.
+	override void DrawFooter(Font f)
+	{
+		Super.DrawFooter(f);
+
+		String line = MapLine();
+		if(line.Length() == 0) return;
+
+		let r = lay.Region(PDA_Layout.REG_FOOTER);
+		if(!r || r.Empty()) return;
+
+		double scl = 0.22 * u;
+		double w = f.StringWidth(line) * scl;
+		double h = f.GetHeight() * scl;
+
+		// Right-aligned on the plate, which is the edge the eye is already
+		// on; a line drawn from the left margin would run INTO the button at
+		// a narrow aspect.
+		double y = max(lay.bandBot, lay.bandBot + (r.y - lay.bandBot - h) * 0.5);
+
+		PText(f, line, r.Right() - w, y, Font.CR_DARKGRAY, scl, false, 1.0);
 	}
 
 	// A LINK, not a launcher. Starting a game is an episode and a difficulty,

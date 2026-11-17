@@ -771,8 +771,8 @@ Still open, ranked by how likely they are to be wrong.
    `csh_cancel_reach` are gone from every CVARINFO in the tree and survive
    only in prose. Arcade keeps the REACTION - the `CSH_CRITICAL`/`CSH_PERFECT`
    shot flags, `RewardCancel`, `NoteDenied`, `CancelMark`, the amp cvars -
-   and decides nothing about what a cancel is. **Their open questions live in
-   `parry_cancel/HANDOFF.md` now. Do not chase them from here.**
+   and decides nothing about what a cancel is. **Their open questions belong
+   to that mod — see `parry_cancel/README.md`. Do not chase them from here.**
 
 ---
 
@@ -2134,7 +2134,7 @@ has already left the monster, derived with no stored data at all:
 | hitscan | `WorldHitscanFired` (`events.cpp:722`) | counted only - nothing is in flight |
 
 Behind `csh_commit_watch`. It writes nothing to the world, so it is a consumer,
-not a thirteenth entry on `AUDIT-GAMEPLAY.md`'s list.
+not a thirteenth entry on that list.
 
 **It never rolls anything.** `GetMissileDamage` PERFORMS the roll
 (`p_mobj.cpp:3274-3305`) - free for a literal, but a VMCall into the damage
@@ -2894,12 +2894,112 @@ dark brown.
     records. circle-xmark and xmark say CLOSE; the doors are a slab with a
     dot at 18px; power-off keeps its ring and gap at 22.2% coverage and
     collides with no tab on the rail.
-  - `CSH_Tab.Button` is now shared by the LAUNCH and QUIT buttons - the only
-    two controls on the device with a consequence, and they were about to be
-    two copies of the same 25 lines.
+  - `CSH_Tab.Button` draws the one control on the device with a consequence.
+    It was written for two - QUIT was going to be the second - but QUIT ended
+    up asking for a keypress rather than offering a plate, so LAUNCH is the
+    only caller. Its word scales with its plate (`BTN_TEXT` at `BTN_H`); a
+    fixed 0.34 left LAUNCH drawn small inside a box half again as tall.
   - NEW GAME's hint line stopped promising `ESC BACK`. `Back()` unwinds the
     skill list to the episode list, and on a one-episode stack there is no
     episode list, so the key now does nothing there.
+- **NEW GAME, reworked 2026-11-17** — all four things the user asked for, plus
+  what it now says about the thing it starts.
+  - **The regular difficulty is selected on arrival.** The engine picks a
+    default two ways: a skill marked `DefaultSkill` in MAPINFO, else the
+    MIDDLE of the menu list (`doommenu.cpp:1152-1155`). **Neither
+    `DefaultSkill` nor `LastSkill` is exposed to ZScript** — measured, no
+    declaration of either anywhere in `uzdoom.pk3`'s zscript — so the middle
+    is the only one of the two a mod can reproduce. On this stack they agree:
+    PB marks `Skill normal` DefaultSkill and it is index 2 of 5
+    (`zmapinfo.txt:57-59`), which is also what the engine's own `skill` cvar
+    holds at startup. That cvar is `CVAR_SERVERINFO|CVAR_LATCH`, not archived
+    — measured absent from `Game_Config/project_brutality.ini` — so reading it
+    instead would have tracked the last skill played within a session, which
+    is the engine menu's behaviour and not what was asked for.
+  - **LAUNCH is 64 units tall, up to 420 wide, and centred on the page.**
+    It was 40x240 and sat BELOW the content box in the footer band, level
+    with the device's own corner button. It belongs to the page rather than
+    to either column now, so both columns stop above it.
+    - **WHERE THEY STOP IS THE WORST CASE, never the current one.** The
+      description panel hugs its content, so placing the button under the
+      SELECTED one moved it by the difference between NIGHTMARE's ten lines
+      and HURT ME PLENTY's three — a control that jumps out from under the
+      pointer. Measured after the fix: the LAUNCH plate is pixel-identical
+      between the two selections (`E:/tmp/btn_rows.py`, ink 2642 vs 2642,
+      zero rows moved).
+    - The skill LIST is measured alongside the description, because on a
+      stack with more skills than this one it is the taller of the two — at
+      1080p it is 320px against the worst description's 319.
+    - `tools/audit_statscreen_bounds.py` gained `ng_column` for the budget:
+      at 1080p the box is 744px and the whole screen needs 455. Clean at all
+      12 resolutions.
+  - **The corner footer is gone on this destination.** `FooterLabel()`
+    returning `""` is now no footer at all in the framework — no plate, no
+    click target, the same way an empty `pda.tab` descriptor is no
+    destination. On every other title-screen destination it still reads
+    NEW GAME and still focuses this one.
+  - **The title bar says what LAUNCH would start**, asked for as
+    "Doom II: Entryway" — `DOOM 2: Hell on Earth   MAP01   ENTRYWAY` on the
+    live stack. The framework gained `PDA_Tab.HeaderText()`, which returns
+    `""` by default and lets the open destination speak for the bar; the line
+    it replaces names the map being PLAYED, which at the title is nothing.
+    Three measured sources, none of them guessed:
+    `Wads.GetLumpContainer` + `GetContainerName` for the FILE the start map
+    lives in (**`GetContainerName` takes a container index, not the lump
+    index its parameter is named for** — handed a lump it returns ""), the
+    engine's own `iwadinfo.txt` for that file's proper title when it is an
+    IWAD, and `LevelInfo.LookupLevelName` for the map. **`LevelName` is the
+    wrong field**: it is the raw MAPINFO value, and for the IWAD that is a
+    LANGUAGE key with no `$` on it (`HUSTR_1`). On the live stack that reads
+    `DOOM 2: Hell on Earth` over `MAP01   ENTRYWAY`. The episode's own name
+    is a third line, dropped when the pack line already contains it — a
+    mapset with no episode of its own leaves the IWAD's, so for stock Doom 2
+    both lines would say "Hell on Earth".
+    - A map nested as a whole wad under `maps/` in a pk3 is **not found by
+      `CheckNumForName` at all** (measured: PB's TITLEMAP), so `SourceFile`
+      walks the same two shapes `CSH_MapIdent.ScanMapset` does.
+    - `LevelInfo.GetLevelInfoCount()` is **not** a map count and is not shown:
+      measured 43 on DOOM2 + PB, against 32 maps.
+    - Resolved when the target changes, not per frame — it reads a lump and an
+      18 KB table, and a Menu draws at frame rate.
+    - The episode's own name and the map's author stay in the BODY, under the
+      description and over the button, each dropped when the pack line
+      already says it. Neither is drawn on this stack.
+- **The header says the same thing about a game IN PROGRESS** (user, same
+  session: "it should be in sync with a game in progress as well").
+  - `CSH_ResultsPage.HeaderText` was field 0 of `csh_last_summary`, which is
+    the lump of the map that last **ENDED** — so in a level it named the
+    PREVIOUS map, and on the first map of a session it named nothing
+    (measured: `csh_last_summary[0]` is empty on a fresh MAP01).
+  - It is `CSH_MapName.Pack()` + `Line()` now, both published by
+    `CSH_MapIdent` on WorldLoaded, so the header costs two cvar reads at
+    frame rate rather than a lump pass. Measured in a level: header reads
+    `DOOM 2: Hell on Earth   MAP01   Entryway`.
+  - **The same line is drawn above the CONTINUE button**, asked for. It goes
+    in the band between the bottom chassis rule and the footer plate — the
+    strip `PDA_Layout` reserves so no destination may draw there, 24 design
+    units against a 14-unit line — so it is safe over every tab rather than
+    over the ones that happen to end short.
+- **THE INHERITED-NAME TEST WAS STRIPPING THE IWAD'S OWN NAMES.** Measured
+  when the in-level header came back as bare `MAP01`: `OwnTitle` asked only
+  "is this the name the IWAD gives this slot", which is true for Doom 2's own
+  MAP01, so Doom 2 lost "Entryway" everywhere the title is read — the map
+  card and `RecordTitle` included.
+  - A map that IS the IWAD's own borrows nothing, and `SourceFile` +
+    `IWadTitle` can now tell. One rule, one home:
+    `CSH_MapName.OwnTitle(lump, title, file)`, used by the handler and by the
+    NEW GAME screen, with `Inherited` moved beside it.
+  - The mapset half is untouched: Equinox MAP01 still loses "Entryway",
+    because its file is not an IWAD.
+  - **`ZScript has no Trim` was wrong.** `String.StripLeftRight()` with no
+    argument strips `isspace`: the empty default is caught in the binding and
+    routed to the no-charset overload (`stringformat.cpp:595-607`,
+    `zstring.cpp:839`). The hand-rolled 26-line `Trim` is gone.
+  - `tools/audit_statscreen_bounds.py` **had been failing outright** since the
+    framework moved into `zscript/widgets/`, `shell/` and `screens/` — every
+    geometry constant it reads was behind a stale path. Fixed, plus a
+    `field_from_source` for PDA_Layout's gaps, which are fields and not
+    consts.
 - The `csh_` naming no longer matches the project name. Renaming cvars would
   reset the user's settings; renaming classes is churn. Left deliberately.
 

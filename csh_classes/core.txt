@@ -345,7 +345,7 @@ class csh_Brain : inventory
 		//      because it passes flags 0.
 		//
 		// So the multiplier was applied to its own output. What it cost, and
-		// the A/B that proved the fix, are in AUDIT-SCALING.md.
+		// the A/B that proved the fix.
 		//
 		// Both calls carry the same passive flag, inflictor, source and flags,
 		// so no argument tells them apart. What does: **PB's bullets are real
@@ -392,7 +392,7 @@ class csh_Brain : inventory
 		// bottom of this function. Multiplying them compounded: measured over the
 		// nine bonuses at their defaults, two of them reached 40x and all nine
 		// reached 911x against a 12x clamp, so the clamp was the balance and the
-		// sliders mostly were not. See AUDIT-SCALING.md.
+		// sliders mostly were not.
 		//
 		// Each site adds `factor - 1`, so a factor of 1.0 contributes nothing and
 		// the numbers keep the meaning they are tuned with.

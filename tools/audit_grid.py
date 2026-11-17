@@ -34,7 +34,7 @@ ROOT = os.path.join(HERE, "..")
 # live outside this tree. Still READ rather than retyped - a copy here is how
 # an audit ends up describing a layout that no longer exists.
 PDA = os.path.join(ROOT, "..", "pda", "zscript")
-GRID = os.path.join(PDA, "grid.txt")
+GRID = os.path.join(PDA, "widgets", "grid.txt")
 
 
 def defaults_from_source():

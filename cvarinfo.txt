@@ -26,7 +26,6 @@ server bool  	csh_backstab_enabled 	= false;
 //   mult = 1 + (maxmult - 1) * (1 - exp(-bonus / curve))
 // At 9.0 a lone heavy headshot lands on 4.12x against the 4.00x it used to
 // get, so ordinary shots are unchanged and only pile-ons are reined in.
-// See AUDIT-SCALING.md.
 //
 // 9.0 -> 3.0 on 2026-11-10, after the double-pass fix. 9.0 was chosen while
 // the whole composition was running TWICE per PB bullet, so what a player
@@ -385,6 +384,11 @@ server float	csh_mapcard_scale		= 1.0;
 // the library's maps do. Settled once per load by CSH_MapIdent, because both
 // the card (ui) and the record it banks (play) need the same answer.
 nosave noarchive string	csh_map_title = "";
+// The FILE this map came from, as a human would name it - id's own title for
+// an IWAD, else the wad's name. Settled with the line above, and for the same
+// reason: resolving it costs a lump lookup and an 18 KB table read, and the
+// device's header asks for it every frame.
+nosave noarchive string	csh_map_pack = "";
 // The loaded mapset: a fingerprint of it, and how many maps it holds.
 // Scanned ONCE a session - it is a full lump-directory pass, 69,762 lumps on
 // this stack - so these are published rather than recomputed.
@@ -638,7 +642,6 @@ server noarchive float	csh_damage_maxmult = 12.0;
 //   mult = 1 + (maxmult - 1) * (1 - exp(-bonus / curve))
 // At 9.0 a lone heavy headshot lands on 4.12x against the 4.00x it used to
 // get, so ordinary shots are unchanged and only pile-ons are reined in.
-// See AUDIT-SCALING.md.
 //
 // 9.0 -> 3.0 on 2026-11-10, after the double-pass fix. 9.0 was chosen while
 // the whole composition was running TWICE per PB bullet, so what a player

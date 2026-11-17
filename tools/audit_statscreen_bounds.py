@@ -48,10 +48,12 @@ FONTDEFS = os.path.join(ROOT, "fontdefs.txt")
 #   tabs/base.txt   cell CONTENT, which is this mod's - what it draws inside a
 #               cell, which the widget has no business knowing about.
 PDA = os.path.join(ROOT, "..", "pda", "zscript")
-LAYOUTSRC = os.path.join(PDA, "layout.txt")
-GRIDSRC = os.path.join(PDA, "grid.txt")
-TABSRC = os.path.join(PDA, "tabs.txt")
-SAVESRC = os.path.join(PDA, "savepanel.txt")
+LAYOUTSRC = os.path.join(PDA, "widgets", "layout.txt")
+GRIDSRC = os.path.join(PDA, "widgets", "grid.txt")
+TABSRC = os.path.join(PDA, "widgets", "tabs.txt")
+SAVESRC = os.path.join(PDA, "screens", "savepanel.txt")
+# The title bar's height, which decides where the content region starts.
+CHROMESRC = os.path.join(PDA, "widgets", "chrome.txt")
 CELLSRC = os.path.join(ROOT, "csh_classes", "tabs", "base.txt")
 ARMORYSRC = os.path.join(ROOT, "csh_classes", "tabs", "armory.txt")
 # The two-column card constants are CSH_Tab's, so ARMORY and EQUIPMENT
@@ -128,7 +130,8 @@ def count_tabs():
     # list had not followed. The whole argument of the docstring above is that
     # a destination is found by being declared; a hand list here contradicts
     # it, so the framework's tabs are discovered the same way the mod's are.
-    srcs += sorted(glob.glob(os.path.join(PDA, "tab*.txt")))
+    srcs += sorted(glob.glob(os.path.join(PDA, "**", "tab*.txt"),
+                             recursive=True))
 
     n = 0
     for path in srcs:
@@ -148,6 +151,22 @@ def const_from_source(name, path=None):
     m = re.search(r"const\s+%s\s*=\s*([0-9.]+)" % name, src)
     if not m:
         raise SystemExit("%s has no const %s" % (os.path.basename(path), name))
+    return float(m.group(1))
+
+
+def field_from_source(name, path=None):
+    """Pull `l.name = VALUE;` out of a source file.
+
+    PDA_Layout's gaps are FIELDS, not consts - a consumer is meant to be able
+    to hand the device a different canvas - so the defaults live in Default()
+    as assignments. Read rather than retyped, for the same reason as every
+    other number in this file.
+    """
+    path = path or LAYOUTSRC
+    src = open(path, encoding="utf-8").read()
+    m = re.search(r"\bl\.%s\s*=\s*([0-9.]+)" % name, src)
+    if not m:
+        raise SystemExit("%s has no field %s" % (os.path.basename(path), name))
     return float(m.group(1))
 
 
@@ -274,7 +293,7 @@ def report(w, h):
     # heading; the real one is shorter, so this is the pessimistic
     # case.
     bad += bestiary_card(u, max(120 * u, (h - 150 * u) - 300 * u))
-    bad += newgame_split(u, left, right)
+    bad += newgame_split(u, left, right, h)
     print()
 
     return bad
@@ -593,20 +612,22 @@ def bestiary_card(u, h):
     return bad
 
 
-def newgame_split(u, left, right):
-    """Do the difficulty options and their description both fit?
+def newgame_split(u, left, right, h):
+    """Do the difficulty options, their description and the launch block fit?
 
     Mirrors CSH_TabNewGame: the column splits LIST_FRAC to the options and the
-    rest to the description, and neither side wraps - the list clamps its
-    scale to fit and the description's line breaks come from MAPINFO.
+    rest to the description, neither side wraps, and the description column
+    now gives its bottom strip to the readout and the LAUNCH button.
 
-    Both samples are MEASURED IN ENGINE, not invented: on the PB stack the
-    longest skill name is 21 characters and the longest MustConfirmText line
-    is 59. Uppercase because CSHARCADE has no lowercase glyphs.
+    Both text samples are MEASURED IN ENGINE, not invented: on the PB stack
+    the longest skill name is 21 characters and the longest MustConfirmText
+    line is 59. Uppercase because CSHARCADE has no lowercase glyphs.
 
-    The failure this catches is the list clamping its own text back down -
+    Two failures this catches. The list clamping its own text back down -
     which is what "make them larger" was asked to fix, and would undo itself
-    silently if the fraction or the scale moved.
+    silently if the fraction or the scale moved. And the description no longer
+    fitting above the launch block: it hugs its content, so growing the button
+    does not make it look cramped, it makes it CLIP.
     """
     frac = const_from_source("LIST_FRAC", NEWGAMESRC)
     nscale = const_from_source("NAME_SCL", NEWGAMESRC)
@@ -631,6 +652,97 @@ def newgame_split(u, left, right):
 
     print("   %-10s list %4.0f (name %4.0f)  panel %4.0f (line %4.0f)%s"
           % ("new game", listw, nw, panelw, lw, flag))
+
+    bad += newgame_column(u, left, right, h)
+
+    return bad
+
+
+# The worst description on the PB stack, as (full lines, blanks, rules) -
+# measured 2026-11-17 against zmapinfo.txt by walking BuildBody: NIGHTMARE is
+# 10 full lines (8 of blurb, 2 figures), 2 blank lines and 2 "---" rules.
+# I'm Too Young To Die! is the runner-up at 9/3/2, and it is the longest only
+# in line COUNT, not height, because a blank costs half a line.
+NG_BODY = (10, 2, 2)
+
+# The NOTES over the button, at their worst: the episode's own name and an
+# author line. Neither is drawn on stock Doom 2 - the episode is dropped when
+# the pack name already contains it, and DOOM2.WAD declares no author - and
+# the pack and the start map are the title bar's, so this is the squeeze
+# rather than the usual case.
+NG_TGT_ROWS = 2
+
+# Skills on the PB stack, measured: baby, easy, normal, hard, HELL.
+NG_SKILLS = 5
+
+
+def newgame_column(u, left, right, h):
+    """Do the two columns and the launch block under them all fit?
+
+    CSH_TabNewGame stops its columns at the taller of the WORST description
+    and the whole skill list - never at the current one - so the button
+    underneath cannot move when the cursor does. The content box's budget is
+    therefore
+
+        max(tallest panel, ROW_H * skills) + BTN_GAP + (notes + gap + button)
+
+    and the failure is not a cramped screen: the panel hugs its content
+    (DrawPanel takes min(PanelH, box.h)), so running out of room cuts the
+    description off mid-sentence at the bottom of the box.
+
+    Everything here is read from the files that drive it: the content region's
+    top out of PDA_Layout and PDA_Chrome, the block's parts out of the tab.
+    """
+    rule_h = const_from_source("RULE_H", NEWGAMESRC)
+    panel_t = const_from_source("PANEL_T", NEWGAMESRC)
+    panel_b = const_from_source("PANEL_B", NEWGAMESRC)
+    btn_h = const_from_source("BTN_H", NEWGAMESRC)
+    btn_w = const_from_source("BTN_W", NEWGAMESRC)
+    btn_gap = const_from_source("BTN_GAP", NEWGAMESRC)
+    tgt_line = const_from_source("TGT_LINE", NEWGAMESRC)
+    frac = const_from_source("LIST_FRAC", NEWGAMESRC)
+
+    # REG_CONTENT's top: the title bar, the air under it, and the band gap.
+    # PDA_Page.HeaderHeight is (HEADER_BAR + 3) * u.
+    header = const_from_source("HEADER_BAR", CHROMESRC) + 3
+    top = (header + field_from_source("headerGap")
+           + field_from_source("bandGap")) * u
+
+    # The tab's own heading block, line for line with Draw().
+    y = top
+    y += FONT_H * 0.44 * u + 10 * u          # NEW GAME
+    y += FONT_H * 0.40 * u + 14 * u          # CHOOSE A DIFFICULTY
+    y += 18 * u                              # the rule, and the air under it
+
+    box_h = max(0.0, (h - 150 * u) - y)
+    panel_w = (right - left) * (1 - frac) - 16 * u
+
+    # The launch block, as ActionH builds it.
+    act = NG_TGT_ROWS * (FONT_H * tgt_line * u + 4 * u)
+    act += btn_gap * u + btn_h * u
+
+    # What the worst description wants, as PanelH measures it.
+    full, blank, rules = NG_BODY
+    lh = FONT_H * 0.24 * u + 5 * u
+    body = full * lh + blank * lh * 0.5 + rules * rule_h * u
+    want = panel_t * u + body + panel_b * u
+
+    # The list beside it: five skills on the PB stack, measured.
+    rows = const_from_source("ROW_H", NEWGAMESRC) * NG_SKILLS * u
+
+    need = max(want, rows) + btn_gap * u + act
+
+    bad = 0
+    flag = ""
+
+    if need > box_h:
+        flag += "  COLUMNS CLIPPED by %.0fpx" % (need - box_h)
+        bad += 1
+
+    print("   %-10s box %4.0f  worst desc %4.0f  list %4.0f  launch %4.0f"
+          "  need %4.0f  button %4.0f%s"
+          % ("ng column", box_h, want, rows, act, need,
+             min(panel_w, btn_w * u), flag))
 
     return bad
 

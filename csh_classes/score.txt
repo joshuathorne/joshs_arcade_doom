@@ -3792,6 +3792,14 @@ class CSH_ScoreHandler : EventHandler
 	// ------------------------------------------------------------ results card
 	// One archived string: MAP|score|par|rank|kills|headshots|specials|
 	// bestchain|gkbest|record.
+	//
+	// THIS DOES NOT MOVE OUT OF THE HANDLER. Measured: it sets resTitle,
+	// resRecord, resBody and resTimer ON the handler and reaches 8 of its
+	// methods and 22 of its fields across 73 sites, against 2 members and 2
+	// read-only sites for the records cluster that did move. That is a line
+	// through the middle of a class, not a seam. Reopen only with a reason
+	// better than file size - the results card needing to exist without the
+	// handler, say.
 	private void CaptureResults(int pnum)
 	{
 		if(!csh_results_enabled) return;

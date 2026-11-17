@@ -94,8 +94,8 @@ OURS = declared(all_text)
 #
 # This audit exists to prove nothing here reaches into a mod that may be
 # absent - Target Spy, Satan's Recall, PB. The pda mod is the opposite case: it
-# must load before this one or nothing here compiles at all, which README.md,
-# HANDOFF.md and the load order all say, and port_matrix.ps1 passes it as
+# must load before this one or nothing here compiles at all, which README.md
+# and the load order both say, and port_matrix.ps1 passes it as
 # `-Before`. So its classes are substrate and binding them at compile time is
 # correct - PDA_Grid as a typed field, PDA_StatusScreen as a base class.
 #
