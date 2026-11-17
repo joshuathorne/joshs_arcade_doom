@@ -257,57 +257,54 @@ class CSH_TabBestiary : CSH_Tab
 				   int(left), int(y), int(right - left), max(1, int(2 * u)));
 		y += 14 * u;
 
-		// -------------------------------------------------- the species panel
+		// ------------------------------------------------------- the body
 		//
-		// THE LEFT PANEL IS THE MONSTER, not a scoreboard.
-		//
-		// A bestiary's left page is the creature, not a scoreboard: lifetime
-		// figures say nothing about the species the cursor is on.
-		//
-		// The panel is NARROWER than the column it sits in. A card is a card;
-		// stretched to the full half-width it read as a second screen rather
-		// than as the thing describing the grid.
-		double panelW = (cx - 40 * u - left) * 0.78;
+		// PICTURE, FACTS, SHELF - the catalogue shape, from the base's
+		// SHELF_FRAC and ART_FRAC. The same three bands ARMORY and EQUIPMENT
+		// draw, so the three screens are one layout showing three catalogues.
+		double floorY = Screen.GetHeight() - 150 * u;
+
+		let body = PDA_Rect.Make(left, y, right - left, max(0.0, floorY - y));
+
+		PDA_Rect panel, shelf;
+		[shelf, panel] = body.SplitRight(body.w * SHELF_FRAC);
 
 		int colStart = page.revealAt;
 
-		// ------------------------------------------------- the roster, FIRST
+		// THE SHELF FIRST, because DrawRoster is what publishes `rosterRow`
+		// and both halves of the panel read it. Drawn the other way round
+		// they trail the grid by a frame, which reads as the preview showing
+		// the wrong monster the moment the selection moves.
 		//
-		// Before the panel, because DrawRoster is what publishes `rosterRow`
-		// and the panel reads it. Drawn the other way round the panel is
-		// always ONE FRAME BEHIND the grid - which is invisible on a still
-		// screen and reads, the moment the selection moves, as the preview
-		// showing the wrong monster.
-		//
-		// No heading: the figure above IS the roster's count, and a second
-		// copy of it over the grid is the same number twice.
-		DrawRoster(f, cx + 40 * u, right, y, u, "", Rows());
+		// No heading: the figure above IS the roster's count.
+		DrawRoster(f, shelf.x + 40 * u, shelf.Right(), shelf.y, u, "", Rows());
 
 		int colEnd = page.revealAt;
 		page.revealAt = colStart;
 
-		DrawSpecies(f, left, left + panelW, y, u);
+		PDA_Rect art, facts;
+		[facts, art] = panel.SplitRight(panel.w * (1.0 - ART_FRAC));
+
+		DrawSpecies(f, art, u);
+		DrawSpeciesFacts(f, facts.Inset(10 * u), u);
 
 		page.revealAt = max(page.revealAt, colEnd);
 	}
 
-	// ------------------------------------------------------- the species panel
+	// --------------------------------------------------------- the species
 	//
-	// The selected monster, full height: its own animation, what it is called,
-	// how many you have killed, what it takes to kill one, and the only
-	// numbers on this screen that are about THIS SPECIES rather than about the
-	// profile looking at it.
+	// THE CARD IS THE CREATURE. Its picture, what it is called, and what kind
+	// of thing it is - nothing else. The figures sit beside it in their own
+	// column, the way the armory puts a weapon's numbers beside the weapon.
 	//
 	// The row comes from `rosterRow`, which the shared renderer publishes -
 	// "the Nth USABLE row" is a rule it already applies, and a second copy of
 	// it here is the drift the shared row format exists to prevent.
-	private void DrawSpecies(Font f, double lx, double rx, double y, double u)
+	private void DrawSpecies(Font f, PDA_Rect box, double u)
 	{
-		double w = rx - lx;
-		if(w <= 0) return;
+		double lx = box.x, w = box.w, y = box.y, h = box.h;
 
-		double floorY = Screen.GetHeight() - 150 * u;
-		double h = max(120 * u, floorY - y);
+		if(w <= 0 || h <= 0) return;
 
 		PDA_Chrome.Panel(lx, y, w, h, u, Sk(), 0.9);
 
@@ -325,15 +322,12 @@ class CSH_TabBestiary : CSH_Tab
 		}
 
 		double pad = 16 * u;
-		double cy = y + pad;
 
 		// UNDISCOVERED is a count of zero - see Rows(). The panel says so and
 		// says nothing else: not its health, not what it resists, and above
 		// all not a live preview of it. The whole point of a locked slot is
 		// that the monster is still a surprise.
-		bool locked = !Unlocked() && p[2].ToInt() <= 0;
-
-		if(locked)
+		if(!Unlocked() && p[2].ToInt() <= 0)
 		{
 			if(view) view.Show(null);
 
@@ -345,28 +339,6 @@ class CSH_TabBestiary : CSH_Tab
 			return;
 		}
 
-		// THE FACTS SIT ON THE FLOOR OF THE CARD, and the monster gets
-		// everything above them.
-		//
-		// This was a top-down stack - art at a fixed 46% of the height, then
-		// the name, then the figures - so the figures landed in the MIDDLE
-		// and the bottom third of the card was empty. The figure block is a
-		// known height, so it can be measured and pinned, which is also what
-		// makes the space above it a real number rather than a leftover.
-		double scl = 0.26 * u;
-		double lh = f.GetHeight() * scl + 7 * u;
-
-		bool full = p.Size() >= 6;
-
-		// KILLED always; HEALTH, DAMAGE DEALT and AVERAGE only on a full row.
-		// Then the gap and the one line DrawResists draws, whichever branch
-		// it takes.
-		double factsH = lh + (full ? lh * 3 + lh * 0.4
-									 + f.GetHeight() * scl * 0.85 : 0);
-
-		double factsTop = y + h - pad - factsH;
-
-		// ----------------------------------------------------- the name block
 		double nameScl = 0.34 * u;
 		double fit = w - pad * 2;
 		double nw = f.StringWidth(p[1]) * nameScl;
@@ -378,14 +350,11 @@ class CSH_TabBestiary : CSH_Tab
 		double nameH = f.GetHeight() * nameScl + 4 * u
 					 + (hazard ? f.GetHeight() * 0.20 * u + 4 * u : 0);
 
-		// -------------------------------------------------------- the preview
-		//
 		// CLASS is field 6 and is APPENDED, so a row from a leaner source - or
 		// one banked before that column existed - simply has no preview and
 		// the panel reads as it otherwise would. Nothing fails; it is absent.
 		double availTop = y + pad;
-		double availH = max(0.0, factsTop - availTop - 8 * u);
-
+		double availH = max(0.0, h - pad * 2);
 		double artH = max(0.0, availH - nameH);
 		double drawnH = 0;
 
@@ -414,8 +383,6 @@ class CSH_TabBestiary : CSH_Tab
 
 		if(drawnH > 0)
 		{
-			// Draw bottom-anchors at y + h, so the box ends where the sprite
-			// should stand.
 			view.Draw(lx + pad, groupTop + drawnH - artH, w - pad * 2, artH,
 					  1.0);
 
@@ -426,9 +393,8 @@ class CSH_TabBestiary : CSH_Tab
 					   Font.CR_DARKGRAY, 0.18 * u, true, 0.8);
 		}
 
-		cy = groupTop + drawnH + 4 * u;
+		double cy = groupTop + drawnH + 4 * u;
 
-		// ----------------------------------------------------------- the name
 		page.PText(f, p[1], lx + w * 0.5, cy, Font.CR_GOLD, nameScl, true,
 				   1.0);
 		cy += f.GetHeight() * nameScl + 4 * u;
@@ -440,13 +406,32 @@ class CSH_TabBestiary : CSH_Tab
 		if(hazard)
 			page.PText(f, "ENVIRONMENTAL", lx + w * 0.5, cy,
 					   Font.CR_DARKGRAY, 0.20 * u, true, 0.9);
+	}
 
-		// ---------------------------------------------------------- the facts
-		cy = factsTop;
+	// ------------------------------------------------------------- the facts
+	//
+	// The numbers about THIS SPECIES, in their own column beside the card -
+	// no panel of their own, like the armory's figures.
+	private void DrawSpeciesFacts(Font f, PDA_Rect box, double u)
+	{
+		Array<String> p;
+		rosterRow.Split(p, ";");
+
+		if(p.Size() < 3 || box.w <= 0) return;
+
+		// A locked slot has nothing to say, and saying it would be a spoiler.
+		if(!Unlocked() && p[2].ToInt() <= 0) return;
+
+		double lx = box.x, rx = box.Right();
+		double scl = 0.26 * u;
+		double lh = f.GetHeight() * scl + 7 * u;
+		double cy = box.y;
 
 		int kills = max(1, p[2].ToInt());
 
-		cy = Fig(f, lx + pad, rx - pad, cy, lh, scl, "KILLED",
+		bool full = p.Size() >= 6;
+
+		cy = Fig(f, lx, rx, cy, lh, scl, "KILLED",
 				 String.Format("%d", p[2].ToInt()), Font.CR_WHITE);
 
 		// Fields 3-5 are appended, so a leaner row stops here with a name and
@@ -472,20 +457,20 @@ class CSH_TabBestiary : CSH_Tab
 			if(def) hp = def.health;
 		}
 
-		cy = Fig(f, lx + pad, rx - pad, cy, lh, scl, "HEALTH",
+		cy = Fig(f, lx, rx, cy, lh, scl, "HEALTH",
 				 String.Format("%d", hp), Font.CR_BRICK);
 
-		cy = Fig(f, lx + pad, rx - pad, cy, lh, scl, "DAMAGE DEALT",
+		cy = Fig(f, lx, rx, cy, lh, scl, "DAMAGE DEALT",
 				 String.Format("%d", p[4].ToInt()), Font.CR_SAPPHIRE);
 
 		// What one of them cost on average, which is the figure that compares
 		// across species - a total only says how many of them there were.
-		cy = Fig(f, lx + pad, rx - pad, cy, lh, scl, "AVERAGE",
+		cy = Fig(f, lx, rx, cy, lh, scl, "AVERAGE",
 				 String.Format("%d", p[4].ToInt() / kills), Font.CR_GRAY);
 
 		cy += lh * 0.4;
 
-		DrawResists(f, lx + pad, cy, w - pad * 2, u, scl, p[5]);
+		DrawResists(f, lx, cy, box.w, u, scl, p[5]);
 	}
 
 	// Only what deviates from 1.0.

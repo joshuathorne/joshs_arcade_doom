@@ -93,7 +93,7 @@ OURS = declared(all_text)
 # The PDA framework is a DECLARED PREREQUISITE, not a foreign mod.
 #
 # This audit exists to prove nothing here reaches into a mod that may be
-# absent - Target Spy, Second Take, PB. The pda mod is the opposite case: it
+# absent - Target Spy, Satan's Recall, PB. The pda mod is the opposite case: it
 # must load before this one or nothing here compiles at all, which README.md,
 # HANDOFF.md and the load order all say, and port_matrix.ps1 passes it as
 # `-Before`. So its classes are substrate and binding them at compile time is

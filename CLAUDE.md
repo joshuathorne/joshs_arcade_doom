@@ -169,8 +169,8 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
 - **Never derive HUD line spacing from constants.** Use the font's own metrics
   (`fnt.GetHeight() * scale`). Hardcoded advances tuned against one font
   overlapped by 40–85 units when the font changed.
-- **`csh_classes/replay.txt` must never name a Second Take class.** It reaches
-  that mod through `ServiceIterator.Find("SecondTake")`, which matches on a
+- **`csh_classes/replay.txt` must never name a Satan's Recall class.** It reaches
+  that mod through `ServiceIterator.Find("SatansRecall")`, which matches on a
   string (`engine/service.zs:106-126`), so arcade compiles and runs with that
   mod absent — verified standalone. It also must not try to BE the replay
   engine: it supplies judgement (a chain tier crossed, a damage burst) as

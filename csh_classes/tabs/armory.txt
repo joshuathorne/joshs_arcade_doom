@@ -77,7 +77,11 @@ class CSH_TabArmory : CSH_Tab
 	const VIEW_FOOT  = 56.0;
 
 	// One fire-mode row's icon, design units.
-	const MODE_ICON  = 26.0;
+	//
+	// PB's wheel art is a real picture of the mode - a dual-wield pair, a
+	// slug, a drum - and at 26 it was a thumbnail beside the name rather than
+	// the thing being named.
+	const MODE_ICON  = 64.0;
 
 	// The ammo pickup shown beside the AMMO figure.
 	const AMMO_ART   = 34.0;
@@ -778,7 +782,7 @@ class CSH_TabArmory : CSH_Tab
 		yy += f.GetHeight() * 0.24 * u + 8 * u;
 
 		double icon = MODE_ICON * u;
-		double scl = 0.24 * u;
+		double scl = 0.28 * u;
 
 		for(int m = 0; m < rack.ModeCount(shown); m++)
 		{
@@ -831,26 +835,43 @@ class CSH_TabArmory : CSH_Tab
 
 			if(lw > fit && lw > 0) ls *= fit / lw;
 
-			page.PText(f, nm, tx, yy + icon * 0.5 - f.GetHeight() * ls * 0.5,
+			// WHAT THE MODE DOES, on its own line under the name.
+			//
+			// A MODE IS A TITLE AND A DETAIL, which is the shape this row has
+			// now. PB publishes no prose for one - its wheel entry carries an
+			// icon, a name, a token and two scales - so the column is empty in
+			// the shipped table and the row collapses to just the name. It is
+			// here so a written table fills in without the panel changing.
+			double ny = yy + icon * 0.5 - f.GetHeight() * ls * 0.5;
+
+			String fx = open ? rack.ModeFactsAt(shown, m)
+							 : "NEEDS " .. rack.ModeGateAt(shown, m).MakeUpper();
+
+			if(!open && rack.ModeGateAt(shown, m).Length() == 0) fx = "";
+
+			double ds = 0.21 * u;
+
+			// Both lines centred on the icon as a block, so a mode with no
+			// detail still sits level with its picture.
+			if(fx.Length() > 0)
+				ny -= (f.GetHeight() * ds + 3 * u) * 0.5;
+
+			page.PText(f, nm, tx, ny,
 					   open ? Font.CR_WHITE : Font.CR_DARKGRAY, ls, false,
 					   open ? a : a * 0.75);
 
-			yy += icon + 6 * u;
-
-			// What a locked mode is waiting for. The class name is what the
-			// player would search a wiki for, so it is said plainly.
-			if(!open)
+			if(fx.Length() > 0)
 			{
-				String g = rack.ModeGateAt(shown, m);
+				double dw = f.StringWidth(fx) * ds;
 
-				if(g.Length() > 0 && yy + f.GetHeight() * 0.2 * u < box.Bottom())
-				{
-					page.PText(f, "NEEDS " .. g.MakeUpper(), tx,
-							   yy - 4 * u, Font.CR_DARKGRAY, 0.20 * u,
-							   false, a * 0.8);
-					yy += f.GetHeight() * 0.20 * u + 2 * u;
-				}
+				if(dw > fit && dw > 0) ds *= fit / dw;
+
+				page.PText(f, fx, tx,
+						   ny + f.GetHeight() * ls + 3 * u,
+						   Font.CR_DARKGRAY, ds, false, a * 0.85);
 			}
+
+			yy += icon + 10 * u;
 		}
 	}
 

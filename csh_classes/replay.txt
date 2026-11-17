@@ -1,6 +1,6 @@
 // Highlight selection.
 //
-// Second Take is a replay engine with no opinion about what is worth watching.
+// Satan's Recall is a replay engine with no opinion about what is worth watching.
 // This file is the opinion: a chain that has climbed far enough, or a burst of
 // damage big enough, is a highlight, and the engine gets told so.
 //
@@ -9,7 +9,7 @@
 // this file loads unchanged with it absent and simply does nothing.
 //
 // It COMPOSES with the engine's own default policy rather than replacing it.
-// Second Take arms provisionally on the first kill and plays a capture whose
+// Satan's Recall arms provisionally on the first kill and plays a capture whose
 // interest reaches its threshold, where a kill is worth 1. So without this
 // file only a large raw body count plays; with it, a long chain or a damage
 // spike pushes a modest moment over the line, and a spike with no kills at all
@@ -29,17 +29,17 @@ class CSH_Replay : EventHandler
 	private int lastPush[MAXPLAYERS];
 
 	// Who the moment is ABOUT: the thing that took the most damage inside the
-	// current window. Second Take follows it - orbits it, rides it when it is
+	// current window. Satan's Recall follows it - orbits it, rides it when it is
 	// thrown, pans to hold it from the floor - and following one actor is what
 	// makes a chain of explosions a story rather than footage.
 	//
-	// The player is never a candidate, and Second Take refuses one anyway.
+	// The player is never a candidate, and Satan's Recall refuses one anyway.
 	private Actor victim[MAXPLAYERS];
 	private int   victimDmg[MAXPLAYERS];
 
-	private Service SecondTake() const
+	private Service SatansRecall() const
 	{
-		ServiceIterator it = ServiceIterator.Find("SecondTake");
+		ServiceIterator it = ServiceIterator.Find("SatansRecall");
 		return it ? it.Next() : null;
 	}
 
@@ -64,7 +64,7 @@ class CSH_Replay : EventHandler
 	{
 		if(interest <= 0) return;
 
-		let s = SecondTake();
+		let s = SatansRecall();
 		if(!s) return;
 
 		if(level.time - lastPush[pnum] < max(1, csh_replay_recheck)) return;
@@ -83,7 +83,7 @@ class CSH_Replay : EventHandler
 		else if(s.GetInt("ready") == 1)
 		{
 			// The seed is the protagonist when there is one. Falling back to
-			// the player's pawn only centres the capture - Second Take will
+			// the player's pawn only centres the capture - Satan's Recall will
 			// not make a player the hero.
 			Actor seed = hero;
 			if(!seed) seed = players[pnum].mo;

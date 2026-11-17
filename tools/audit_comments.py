@@ -47,6 +47,7 @@ BUDGET = {
     "thermal": ("thermal",           1252),
     "parry":   ("parry_cancel",       723),
     "pda":     ("pda",               1839),
+    "recall":  ("satans_recall",       110),
 }
 
 RUN = 15        # consecutive // lines before it is an essay

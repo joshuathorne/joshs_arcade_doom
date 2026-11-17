@@ -74,6 +74,10 @@ class CSH_ResultsPage : PDA_Page
 		return SkinFor(csh_pda_skin);
 	}
 
+	// So a theme picked on the device's own settings page shows at once,
+	// rather than on the next time the PDA is opened.
+	override int SkinKey() { return csh_pda_skin; }
+
 	// The palette by number, as a static, because the in-game map overlay
 	// wears the same one and is not a page - CSH_MapOverlay has no MakeSkin
 	// to override and no business carrying a second copy of this switch.

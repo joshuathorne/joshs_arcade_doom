@@ -63,7 +63,7 @@ version "4.12"
 #include "csh_classes/species.txt"
 
 
-// Chooses which moments are worth a replay, and tells Second Take so.
+// Chooses which moments are worth a replay, and tells Satan's Recall so.
 // Loads unchanged with that mod absent.
 #include "csh_classes/replay.txt"
 

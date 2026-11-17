@@ -49,7 +49,8 @@ class CSH_SkillsGuide : Service
 	{
 		String doc = "ARCADE;arcade"
 				   .. "|SCORING;score;arcade"
-				   .. "|THE CHAIN;chain;arcade";
+				   .. "|THE CHAIN;chain;arcade"
+				   .. "|THE DAMAGE HUD;dmg;arcade";
 
 		if (CvBool('csh_style_enabled')) doc = doc .. "|STYLE;style;arcade";
 		if (CvBool('csh_elem_enabled'))  doc = doc .. "|ELEMENTS;elem;arcade";
@@ -66,6 +67,7 @@ class CSH_SkillsGuide : Service
 		if (key == "arcade")  return PageArcade();
 		if (key == "score")   return PageScore();
 		if (key == "chain")   return PageChain();
+		if (key == "dmg")     return PageDamage();
 		if (key == "style")   return PageStyle();
 		if (key == "elem")    return PageElements();
 		if (key == "gk")      return PageGlory();
@@ -184,6 +186,62 @@ class CSH_SkillsGuide : Service
 	}
 
 	// ---------------------------------------------------------------- STYLE
+
+	// ----------------------------------------------------------- THE DAMAGE HUD
+	//
+	// What a hit PUTS ON SCREEN, which no other page covers: the others
+	// explain where points come from, this one explains the marks.
+
+	private ui String PageDamage()
+	{
+		String doc = "HEAD;THE DAMAGE HUD"
+			.. "|TEXT;Every hit you land is reported in four places: the"
+			.. " crosshair, the monster, the middle of the screen, and the"
+			.. " score panel."
+			.. "|RULE;"
+			.. "|HEAD;THE CROSSHAIR";
+
+		doc = doc .. (CvBool('csh_hitmarker_enabled')
+			? "|TEXT;A mark flashes on the crosshair for each hit that lands."
+			  .. " It turns red when that hit was the one that killed."
+			  .. "|TEXT;" .. String.Format(
+				"At most %d are on screen at once.",
+				CvInt('csh_hitmarker_max'))
+			: "|NOTE;The hit mark is switched off. Options, Arcade Doom.");
+
+		doc = doc .. "|RULE;|HEAD;ON THE MONSTER";
+
+		doc = doc .. (CvBool('csh_score_floaters')
+			? "|TEXT;The points a hit earned float off the thing you hit, so"
+			  .. " the number is attached to what produced it."
+			  .. "|TEXT;" .. String.Format(
+				"At most %d float at once.", CvInt('csh_floater_max'))
+			: "|NOTE;Floating points are switched off. Options, Arcade Doom.");
+
+		if (CvBool('csh_elem_pips'))
+			doc = doc .. "|TEXT;A pip appears for each element the hit dealt."
+					  .. " See ELEMENTS.";
+
+		if (CvBool('csh_zone_enabled'))
+			doc = doc .. "|TEXT;Where a bullet landed is read from the"
+					  .. " monster's own hitbox rather than guessed, so a"
+					  .. " head, an arm and a leg are told apart.";
+
+		doc = doc .. "|RULE;|HEAD;THE CALLOUT"
+			.. "|TEXT;A word in the middle of the screen names what the hit"
+			.. " WAS - a critical, a headshot, a cancel."
+			.. "|TEXT;Two figures ride with it: the multiplier the shot earned"
+			.. " above the word, and the points it scored below."
+			.. "|TEXT;" .. String.Format(
+				"At most %d are shown at once. Past that the newest wins.",
+				CvInt('csh_callout_max'))
+			.. "|RULE;|HEAD;THE SCORE PANEL"
+			.. "|TEXT;The running total, the chain multiplier and the grade."
+			.. " The chain is what the multiplier comes from - see THE CHAIN.";
+
+		return doc
+			.. Clip("clips/damagehud.ivf");
+	}
 
 	private ui String PageStyle()
 	{
@@ -316,6 +374,15 @@ class CSH_SkillsGuide : Service
 	// No fallback value. These ship in this pk3's own cvarinfo.txt beside this
 	// file, so FindCVar cannot miss; the guards exist only so a null can never
 	// abort the VM. A fallback would be the declared default written twice.
+
+	// A VIDEO block for `path`, or nothing when that clip is not in the pk3.
+	// A page whose clip has not been recorded yet asks for no media and reads
+	// full width, rather than drawing the guide's MISSING banner.
+	private ui String Clip(String path)
+	{
+		return Wads.CheckNumForFullName(path) >= 0
+			 ? "|VIDEO;" .. path : "";
+	}
 
 	private ui int CvInt(Name cv)
 	{

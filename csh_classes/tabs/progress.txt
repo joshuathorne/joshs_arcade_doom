@@ -199,6 +199,22 @@ class CSH_TabProgress : CSH_Tab
 		return pager ? pager.Home() : false;
 	}
 
+	// OFF THE RAIL UNTIL THERE IS A CAMPAIGN. A progress screen with no maps
+	// recorded is a row that leads to a sentence saying so - and on a fresh
+	// profile that is every visit. The records are read here rather than
+	// cached because discovery runs once per page and a map finished since
+	// the last one should bring the row back.
+	override bool Listed()
+	{
+		let r = CSH_SetRecords.Create();
+
+		if(!r) return false;
+
+		r.Sync();
+
+		return r.Rows() > 0;
+	}
+
 	// ----------------------------------------------------------------- draw
 
 	override void Draw(Font f, double left, double right, double top, double u)

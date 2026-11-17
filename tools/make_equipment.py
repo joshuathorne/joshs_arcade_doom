@@ -89,7 +89,11 @@ AMMO_HEADER = "CLASS;SPRITE"
 # entry in the else. The gate is a class NAME, so it resolves at runtime with
 # CountInv and the tab can draw an unfound mode as locked instead of hiding it.
 MODE_SECTION = "@weaponmodes"
-MODE_HEADER = "WEAPON;ALIAS;ICON;GATE"
+# FACTS is the fifth and is EMPTY: PB publishes no prose about what a mode
+# does - PB_SpecialWheel_Mode carries img, Alias, tokentogive and two scales,
+# and its language lumps hold names only. The column exists so a hand-written
+# table can fill it without touching the reader.
+MODE_HEADER = "WEAPON;ALIAS;ICON;GATE;FACTS"
 
 # `PB_WeaponBase.WheelInfo PB_PumpShotgunWheel`, inside a weapon's Default.
 WHEELINFO = re.compile(r'(?i)PB_WeaponBase\.WheelInfo\s+"?(\w+)"?')
@@ -447,7 +451,7 @@ def main():
         f.write("# %s\n" % MODE_HEADER)
 
         for weap, alias, icon, gate in modes:
-            f.write("%s;%s;%s;%s\n" % (weap, alias, icon, gate))
+            f.write("%s;%s;%s;%s;%s\n" % (weap, alias, icon, gate, ""))
 
     print("wrote %s" % OUT)
     print("  source:  %s" % os.path.basename(pk3))

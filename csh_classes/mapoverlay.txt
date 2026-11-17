@@ -59,6 +59,9 @@ class CSH_MapOverlay : EventHandler
 	// States/Class/Const/Replaces.
 	private ui CSH_TabMap chart;
 	private ui PDA_Skin skin;
+
+	// Which palette `skin` was built from. -1 is "never built".
+	private ui int skinWas;
 	private ui int hintTic;
 
 	// Was the automap open last frame? The rising edge is what seeds the view
@@ -205,6 +208,19 @@ class CSH_MapOverlay : EventHandler
 	// touch these fields at all.
 	private ui void EnsureMap()
 	{
+		// THE PALETTE IS CHECKED EVERY CALL, the chart built once. A theme
+		// changed mid-session has to reach the overlay too, and this guard
+		// returning early is what stopped it: a skin is cheap to rebuild,
+		// a chart is not.
+		// `!skin` as well as the compare: a field starts at 0 and 0 is a real
+		// palette, so a session opening on CONSOLE would match on the first
+		// call and never build one at all.
+		if(!skin || skinWas != csh_pda_skin)
+		{
+			skinWas = csh_pda_skin;
+			skin = CSH_ResultsPage.SkinFor(csh_pda_skin);
+		}
+
 		if(chart) return;
 
 		chart = CSH_TabMap(new("CSH_TabMap"));
@@ -213,8 +229,6 @@ class CSH_MapOverlay : EventHandler
 		// No page: this is the destination driven headless. OnAttach is what
 		// reads the layer mask and the 3D flag out of the cvars.
 		chart.OnAttach();
-
-		skin = CSH_ResultsPage.SkinFor(csh_pda_skin);
 	}
 
 	// ----------------------------------------------------------------- input

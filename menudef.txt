@@ -74,6 +74,7 @@ OptionMenu "csh_Menu"
 	Submenu "$CSH_INCOMING",					"csh_Threat"
 	Submenu "$CSH_SCREEN_SOUND",			"csh_Screen"
 	Submenu "$CSH_SCORE_HUD",				"csh_ScoreHUD"
+	Submenu "$CSH_THE_DEVICE",				"csh_Device"
 	Submenu "$CSH_RESULTS_RECORDS",		"csh_Records"
 	Submenu "$CSH_CHAIN_REWARDS",			"csh_Powers"
 	StaticText " "
@@ -109,7 +110,7 @@ OptionMenu "csh_Features"
 	StaticText " "
 	option "$CSH_INSTANT_REPLAYS",			"csh_replay_enabled",		"OnOff"
 	StaticText "$CSH_PICKS_BIG_CHAINS_AND_DAMAGE_BU", "gold"
-	StaticText "$CSH_SECOND_TAKE_MOD_INERT_WITHOUT", "gold"
+	StaticText "$CSH_SATANS_RECALL_MOD_INERT_WITHOUT", "gold"
 	}
 
 // ------------------------------------------------------------- what scores
@@ -229,6 +230,25 @@ OptionMenu "csh_ScoreHUD"
 	}
 
 // ------------------------------------------------------- results & records
+// ------------------------------------------------------------------ device
+// The PDA's own look and reach. These were filed under RESULTS & RECORDS,
+// which is where the device is FIRST seen rather than what they are about -
+// a palette is not a result, and nobody looking for the theme would open that
+// page to find it.
+OptionMenu "csh_Device"
+	{
+	Title "$CSH_THE_DEVICE"
+
+	option "$CSH_DEVICE_PALETTE",			"csh_pda_skin",		"cshPdaSkin"
+	option "$CSH_CONSOLE_LOOK",				"csh_pda_chrome",	"OnOff"
+	StaticText " "
+	option "$CSH_PDA_MAIN_MENU",			"csh_pda_mainmenu",	"OnOff"
+	option "$CSH_UNLOCK_ALL",				"csh_unlock_all",	"OnOff"
+	StaticText " "
+	option "$CSH_MAP_OVERLAY",				"csh_map_overlay",	"OnOff"
+	option "$CSH_MAP_OVERLAY_VIEW",			"csh_map_overlay_view",	"cshMapView"
+	}
+
 OptionMenu "csh_Records"
 	{
 	Title "$CSH_RESULTS_RECORDS"
@@ -239,12 +259,6 @@ OptionMenu "csh_Records"
 	StaticText "$CSH_INSTEAD_OF_THE_ARCADE_SCREEN_I", "gold"
 	StaticText "$CSH_THE_ENGINE_S_OWN_FIGURES_ON_IT", "gold"
 	Slider "$CSH_DARKEN_THE_BACKDROP",		"csh_tally_dim",	0.0, 1.0, 0.02, 2
-	option "$CSH_CONSOLE_LOOK",				"csh_pda_chrome",	"OnOff"
-	option "$CSH_DEVICE_PALETTE",			"csh_pda_skin",		"cshPdaSkin"
-	option "$CSH_PDA_MAIN_MENU",			"csh_pda_mainmenu",	"OnOff"
-	option "$CSH_UNLOCK_ALL",				"csh_unlock_all",	"OnOff"
-	option "$CSH_MAP_OVERLAY",				"csh_map_overlay",	"OnOff"
-	option "$CSH_MAP_OVERLAY_VIEW",			"csh_map_overlay_view",	"cshMapView"
 	StaticText "$CSH_0_LEAVES_THE_LEVEL_S_OWN_INTER", "gold"
 	StaticText "$CSH_BLACK_CARD", "gold"
 	option "$CSH_SHOW_THE_SOURCE_CHART",		"csh_sources_page",			"cshTallyPage"

@@ -82,7 +82,7 @@ class CSH_Armoury ui
 	// the pump shotgun's Dragon's Breath needs DragonBreathUpgrade. Resolved
 	// LIVE in ModeHeld rather than at Build, because you can find the upgrade
 	// with this screen open.
-	private Array<String> modeWeap, modeName, modeIcon, modeGate;
+	private Array<String> modeWeap, modeName, modeIcon, modeGate, modeFacts;
 
 	// The @ammoart table, for AmmoArtFor. Same section CSH_Kit reads.
 	private Array<String> artCls, artSpr;
@@ -179,6 +179,15 @@ class CSH_Armoury ui
 
 		return TexMan.CheckForTexture(modeIcon[r], TexMan.Type_Any).IsValid()
 			 ? modeIcon[r] : "";
+	}
+
+	// What this mode DOES, when somebody has written it down. "" otherwise,
+	// and the panel simply draws the name.
+	String ModeFactsAt(int i, int m) const
+	{
+		int r = ModeRow(i, m);
+
+		return r < 0 ? "" : StringTable.Localize(modeFacts[r]);
 	}
 
 	// Is this mode available? An ungated mode always is. A gated one needs
@@ -295,6 +304,7 @@ class CSH_Armoury ui
 		modeWeap.Clear();
 		modeName.Clear();
 		modeIcon.Clear();
+		modeFacts.Clear();
 		modeGate.Clear();
 		artCls.Clear();
 		artSpr.Clear();
@@ -468,6 +478,11 @@ class CSH_Armoury ui
 			modeName.Push(f[1]);
 			modeIcon.Push(f[2]);
 			modeGate.Push(f[3]);
+
+			// FACTS is the fifth and is empty in the shipped table - PB
+			// publishes no prose about a mode. The column is read so a
+			// hand-written one needs no change here.
+			modeFacts.Push(f.Size() > 4 ? f[4] : "");
 		}
 	}
 
