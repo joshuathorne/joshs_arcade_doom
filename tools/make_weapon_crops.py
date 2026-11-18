@@ -250,13 +250,33 @@ def main(argv):
             x, y = box[0], box[1]
             w, h = box[2] - box[0], box[3] - box[1]
 
+            # HOW FAR THE SUBJECT ENDS FROM WHERE IT STARTED, as a percentage
+            # of the framing box. A chain that comes home repeats seamlessly;
+            # one that ends somewhere else has to be played BACK or its
+            # repeat is a twitch - PB's scope raises take four tics and then
+            # hold for forty-one, so the cut reads as a vibration rather than
+            # as the scope coming down. See PDA_SpriteView.SetPingPong.
+            #
+            # Measured over 84 chains: 30 come home at 6% or less and the
+            # rest run from 10% to 46%, so the two populations are separated
+            # but not by a gap - csh_view_return picks where the line sits.
+            ends = [bb for _sz, bb, _off in frames if bb]
+            travel = 0
+
+            if len(ends) >= 2:
+                a, b = ends[0], ends[-1]
+                dx = ((b[0] + b[2]) - (a[0] + a[2])) / 2.0
+                dy = ((b[1] + b[3]) - (a[1] + a[3])) / 2.0
+                travel = int(round(100.0 * (dx * dx + dy * dy) ** 0.5
+                                   / max(1, max(w, h))))
+
             # A degenerate box frames nothing and would zoom a sliver to fill
             # the panel. Leave it out - a missing row means "whole texture".
             if w * h < 0.02 * cw * ch:
                 continue
 
             canvases[f'{cls} {phase}'] = (cw, ch, w, h)
-            rows.append(f'{cls}|{phase}|{x}|{y}|{w}|{h}')
+            rows.append(f'{cls}|{phase}|{x}|{y}|{w}|{h}|{travel}|{len(frames)}')
 
     # Build the whole string THEN open the file. io.open(path, 'w') truncates
     # AT OPEN, so a one-liner that opens and then raises destroys the previous
@@ -271,7 +291,11 @@ def main(argv):
         '// different rectangles and a per-frame crop makes it leap about while',
         '// the chain plays.',
         '//',
-        '// CLASS|PHASE|x|y|w|h',
+        '// TRAVEL is how far the subject ends from where it started, as a',
+        '// percentage of the box; FRAMES is how many it took. Short and',
+        '// travelling is a toggle and swings back - see csh_view_return.',
+        '//',
+        '// CLASS|PHASE|x|y|w|h|TRAVEL|FRAMES',
     ]
     body += rows
 

@@ -491,6 +491,23 @@ server bool		csh_debug_psprites		= false;
 
 
 // --------------------------------------------------------------------------
+// The ARMORY's view strip
+// --------------------------------------------------------------------------
+//
+// WHEN A WEAPON ANIMATION SWINGS BACK instead of cutting to frame one. A
+// chain ending where it began repeats seamlessly; one ending elsewhere does
+// not - PB's scope raises run four tics and hold forty-one, so the cut
+// drops the gun and climbs again in a ninth of a second.
+//
+// TWO conditions, because a LONG chain that travels is a performance and
+// rewinding a 45-frame reload is absurd, where a SHORT one is a toggle and
+// has to untoggle. Over the 84 chains in csh_weapon_crops.txt this selects
+// eight - six scope and akimbo toggles, plus PB_Deagle and PB_M1Plasma
+// FIRE, which end on a raised slide and read as the recoil settling.
+server noarchive int	csh_view_return        = 12;
+server noarchive int	csh_view_return_frames = 8;
+
+// --------------------------------------------------------------------------
 // Damage composition and the shot states
 // --------------------------------------------------------------------------
 server noarchive float	csh_headshot_factor_p = 2.0;

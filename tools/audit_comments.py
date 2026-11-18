@@ -54,11 +54,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
 #
 # arcade 2678 -> 2597 and pda 2087 -> 2163 with NEW GAME and the board
 # widget, same rule again.
+#
+# pda 2157 -> 2475 on 2026-11-18, and arcade is unchanged because its side
+# was already taken: measured across the two commits that moved the device's
+# screens out of the arcade, arcade fell 2938 -> 2595 (-343) and pda rose
+# 2177 -> 2495 (+318). Same rule a fourth time - the lines changed owner, and
+# the tree's total fell 25 because the move trimmed as it went. pda is left
+# 20 over, which is its own debt from before the move and not part of it.
 BUDGET = {
     "arcade":  ("joshs_arcade_doom", 2595),
     "thermal": ("thermal",           1252),
     "parry":   ("parry_cancel",       723),
-    "pda":     ("pda",               2157),
+    "pda":     ("pda",               2475),
     "recall":  ("satans_recall",       110),
 }
 

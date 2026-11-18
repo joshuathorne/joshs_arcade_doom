@@ -22,3 +22,9 @@ PB_Nailgun|Graphics/cshmodel/csh_mdl_pb_nailgun.png|24|6|192
 PB_M1Plasma|Graphics/cshmodel/csh_mdl_pb_m1plasma.png|24|6|192
 PB_DTechRifle|Graphics/cshmodel/csh_mdl_pb_dtechrifle.png|24|6|192
 PB_Railgun|Graphics/cshmodel/csh_mdl_pb_railgun.png|24|6|192
+PB_ChainsawPickup|Graphics/cshmodel/csh_mdl_pb_chainsawpickup.png|24|6|192
+PB_AutoshotgunUpgrade|Graphics/cshmodel/csh_mdl_pb_autoshotgunupgrade.png|24|6|192
+PB_HDMRUpgrade|Graphics/cshmodel/csh_mdl_pb_hdmrupgrade.png|24|6|192
+PB_SGMagazine|Graphics/cshmodel/csh_mdl_pb_sgmagazine.png|24|6|192
+PB_MinigunUpgrade|Graphics/cshmodel/csh_mdl_pb_minigunupgrade.png|24|6|192
+PB_M1PlasmaPickup|Graphics/cshmodel/csh_mdl_pb_m1plasmapickup.png|24|6|192

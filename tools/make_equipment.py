@@ -98,6 +98,61 @@ MODE_HEADER = "WEAPON;ALIAS;ICON;GATE;FACTS"
 # `PB_WeaponBase.WheelInfo PB_PumpShotgunWheel`, inside a weapon's Default.
 WHEELINFO = re.compile(r'(?i)PB_WeaponBase\.WheelInfo\s+"?(\w+)"?')
 
+# ---------------------------------------------------------------------------
+# THE FOURTH SECTION: upgrades.
+#
+# PB ships eight `PB_UpgradeItem` subclasses. Each is a floor pickup that
+# turns a weapon you already hold into a different one - the minigun's
+# tri-barrel, the DMR's heavy receiver, the flamethrower's three-tank rig -
+# and the ARMORY had no idea any of them existed.
+#
+# EVERY FIELD IS DERIVED FROM THE PICKUP STATE, which matters because
+# make_weapon_models.py's header claims the weapon link is "only DERIVABLE
+# for two of them" and that is what kept this out. It is derivable for all
+# eight: the Pickup state names its weapon outright.
+#
+#   WEAPON   the first `A_GiveInventory("PB_x")` whose name is in the
+#            player class's own WeaponSlot roster. Matching against the
+#            roster rather than taking the first PB_ name is what stops
+#            PB_ShotgunMag - an ammo class - being read as the weapon.
+#
+#   TOKEN    the inventory flag that says the upgrade is HELD, taken as the
+#            FIRST name its refusal guard tests that it also grants. Every
+#            one of these opens with `if(!FindInventory(<flag>) || ...)` or
+#            the same test in TryPickup, because a pickup has to refuse
+#            itself once you have it - so the flag it sets is the first
+#            thing it asks about. Transient markers like DrumMagNotInserted
+#            are granted and never tested and drop out on their own.
+#
+#            Source order is what disambiguates. PB_SGMagazine tests three
+#            things it also grants - DragonBreathUpgrade, PB_ShotgunMag and
+#            PumpshotgunMagazine - and only the order says which is the
+#            upgrade. A grant of MORE THAN ONE is a pool rather than a flag
+#            and is dropped before the order is consulted.
+#
+#   TAG      the second argument of A_SetWeaponTag, which PB uses to rename
+#            the weapon in place. Four of the eight carry one.
+#
+#   SPRITE   the editor's own `//$Sprite`, else the first DRAWABLE frame of
+#            the Spawn state. Zero-tic frames are skipped for the reason the
+#            engine never shows one: PB opens these with a `VGUN A 0` voxel
+#            handoff that has no picture.
+UPGRADE_SECTION = "@upgrades"
+UPGRADE_HEADER = "WEAPON;UPGRADE;TOKEN;TAG;SPRITE"
+
+UPGRADE_BLOCK = re.compile(
+    r'(?is)(?:^|\n)\s*(?:class|actor)\s+(\w+)\s*:\s*PB_UpgradeItem\b'
+    r'(.*?)(?=(?:\n\s*(?:class|actor)\s+\w+\s*:)|\Z)')
+
+GRANTS = re.compile(r'(?i)A_(?:Give|Set)Inventory\s*\(\s*"(\w+)"\s*(?:,\s*(\d+))?')
+GUARDS = re.compile(r'(?i)(?:FindInventory|CountInv)\s*\(\s*"(\w+)"')
+SETTAG = re.compile(r'(?i)A_SetWeaponTag\s*\(\s*"\w+"\s*,\s*"([^"]+)"')
+EDSPRITE = re.compile(r'(?i)//\s*\$Sprite\s+(\w+)')
+
+# `SPRT A 10 ...` - a state line with a real duration. The 0-tic ones are
+# skipped by the same test the engine uses.
+FRAMELINE = re.compile(r'(?im)^\s*([A-Z0-9_]{4})\s+([A-Z])\s+(-?\d+)')
+
 # An actor or class header, at the start of a line. Used to SLICE, never to
 # search backwards from a match: the weapon's property sits in a file that
 # also declares its tokens, and "nearest preceding header" picks up a token.
@@ -375,6 +430,111 @@ def weapon_modes(pk3):
     return out, len(wheel_of), len(modes_of)
 
 
+def weapon_roster(z):
+    """The player class's own WeaponSlot list - the same source the ARMORY
+    builds its rack from, so an upgrade can only claim a weapon the rack
+    actually shows. Keyed by the FOLDED name onto PB's own spelling."""
+    out = {}
+
+    for n in z.namelist():
+        if not n.lower().endswith(("zsplayer.zsc", "zsplayer.zs")):
+            continue
+
+        t = z.read(n).decode("latin-1")
+
+        for m in re.finditer(r"Player\.WeaponSlot\s+\d+\s*,([^;]*);", t, re.I):
+            for w in re.findall(r'"([^"]+)"', m.group(1)):
+                out[w.lower()] = w
+
+    return out
+
+
+def spawn_sprite(body):
+    """The first frame of the Spawn state that the engine would actually
+    show. See UPGRADE_SECTION on why a zero-tic frame is not a picture."""
+    i = re.search(r"(?im)^\s*Spawn\s*:", body)
+    if not i:
+        return ""
+
+    for m in FRAMELINE.finditer(body, i.end()):
+        spr, frame, tics = m.group(1), m.group(2), int(m.group(3))
+
+        if spr.upper() == "TNT1" or tics == 0:
+            continue
+
+        return "%s%s0" % (spr.upper(), frame.upper())
+
+    return ""
+
+
+def weapon_upgrades(pk3):
+    """Every PB_UpgradeItem, joined to the weapon it upgrades.
+
+    Returns (rows, skipped) where a skipped entry carries its own reason -
+    an upgrade that cannot be resolved is REPORTED rather than guessed at,
+    because a wrong join here puts the wrong gun on the card.
+    """
+    z = zipfile.ZipFile(pk3)
+    roster = weapon_roster(z)
+    rows, skipped = [], []
+
+    for n in z.namelist():
+        if not n.lower().endswith(SCAN_EXT):
+            continue
+
+        try:
+            t = z.read(n).decode("latin-1")
+        except Exception:
+            continue
+
+        if "PB_UpgradeItem" not in t:
+            continue
+
+        for m in UPGRADE_BLOCK.finditer(t):
+            cls, body = m.group(1), m.group(2)
+
+            # ZScript class names are CASE-INSENSITIVE, and PB spells this
+            # one both ways: the slot roster says PB_AutoShotgun and the
+            # upgrade gives PB_Autoshotgun. Fold both sides or the join
+            # silently loses a weapon.
+            granted = GRANTS.findall(body)
+
+            # ZScript class names are CASE-INSENSITIVE, and PB spells this
+            # one both ways: the slot roster says PB_AutoShotgun and the
+            # upgrade gives PB_Autoshotgun. Fold both sides or the join
+            # silently loses a weapon.
+            weapon = next((roster[g.lower()] for g, _n in granted
+                           if g.lower() in roster), "")
+
+            if not weapon:
+                skipped.append((cls, "grants no weapon in the slot roster"))
+                continue
+
+            flags = {g.lower() for g, n in granted
+                     if not (n and int(n) > 1)}
+
+            token = ""
+
+            for g in GUARDS.findall(body):
+                if g.lower() not in flags: continue
+                if g.lower() == weapon.lower(): continue
+                if g.lower() in roster: continue
+
+                token = g
+                break
+
+            tag = SETTAG.search(body)
+            spr = EDSPRITE.search(body)
+
+            rows.append((weapon, cls, token,
+                         tag.group(1) if tag else "",
+                         spr.group(1).upper() if spr else spawn_sprite(body)))
+
+    rows.sort()
+
+    return rows, skipped
+
+
 def main():
     pk3 = sys.argv[1] if len(sys.argv) > 1 else find_pk3()
 
@@ -403,6 +563,13 @@ def main():
     art, ncases, ntypes = ammo_art(pk3)
 
     modes, nweap, nwheel = weapon_modes(pk3)
+
+    upgrades, upskipped = weapon_upgrades(pk3)
+
+    if not upgrades:
+        raise SystemExit(
+            "parsed no upgrades - PB ships eight PB_UpgradeItem subclasses, "
+            "so an empty table means the declaration shape changed")
 
     if not modes:
         raise SystemExit(
@@ -453,6 +620,19 @@ def main():
         for weap, alias, icon, gate in modes:
             f.write("%s;%s;%s;%s;%s\n" % (weap, alias, icon, gate, ""))
 
+        f.write("\n")
+        f.write("# Upgrades: a floor pickup that turns a weapon you already\n")
+        f.write("# hold into a different one. TOKEN is in the player's\n")
+        f.write("# inventory once it has been taken, so the card can ask.\n")
+        f.write("# TAG is the name PB renames the weapon to, SPRITE the\n")
+        f.write("# pickup's own floor frame. Every field is parsed out of\n")
+        f.write("# the Pickup state - see the header.\n")
+        f.write("%s\n" % UPGRADE_SECTION)
+        f.write("# %s\n" % UPGRADE_HEADER)
+
+        for row in upgrades:
+            f.write(";".join(row) + "\n")
+
     print("wrote %s" % OUT)
     print("  source:  %s" % os.path.basename(pk3))
     print("  cards:   %d" % len(rows))
@@ -463,6 +643,14 @@ def main():
           % (len(art), ncases, ntypes))
     print("  modes:    %d rows (%d weapons name a wheel, %d wheels parsed)"
           % (len(modes), nweap, nwheel))
+
+    print("  upgrades: %d" % len(upgrades))
+    for weap, cls, token, tag, spr in upgrades:
+        print("    %-18s <- %-24s %-26s %-9s %s"
+              % (weap, cls, token or "(grants the weapon)", spr or "-", tag))
+
+    for cls, why in upskipped:
+        print("    SKIPPED %-24s %s" % (cls, why))
 
 
 if __name__ == "__main__":

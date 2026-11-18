@@ -36,14 +36,18 @@ THE BOUNDING BOX IS THE UNION OF EVERY ANGLE. Fitting each frame to its own
 bounds makes the weapon pulse as it spins - the same lesson
 make_weapon_crops.py already carries.
 
-WHAT IS DELIBERATELY NOT DONE: the UPGRADED variants. PB has four more
-blocks that are the same weapon after its upgrade - PB_MinigunUpgrade (the
-tri-barrel), PB_AutoshotgunUpgrade, PB_HDMRUpgrade, PB_SGMagazine - and
-showing one when the player holds that upgrade would be the better card.
-The link is only DERIVABLE for two of them: PB_HDMRUpgrade gives PB_DMR and
-PB_SGMagazine gives PB_Shotgun, while the other two grant tokens that name
-no weapon. Half a mapping and half a guess is not a rule, so the card shows
-the base model and this note is here for whoever finds the other half.
+THE UPGRADED VARIANTS ARE RENDERED TOO. PB_MinigunUpgrade (the tri-barrel),
+PB_AutoshotgunUpgrade, PB_HDMRUpgrade and PB_SGMagazine are the same weapon
+after its upgrade, and PB_ChainsawPickup and PB_M1PlasmaPickup are pickups
+for weapons the rack already lists - six more blocks, keyed by their own
+class name.
+
+This note used to say the weapon link was "only DERIVABLE for two of them"
+and that half a mapping was not a rule. That was wrong, and it is what kept
+the upgrades off the card: every PB_UpgradeItem names its weapon outright in
+its own Pickup state, so the join is parsed rather than guessed. It is
+make_equipment.py that does the joining, into @upgrades; here the class name
+is enough, because the ARMORY looks a sheet up by class either way.
 
     python tools/make_weapon_models.py [path/to/project_brutality*.pk3]
 
@@ -149,6 +153,30 @@ def roster(z):
                              re.I):
             for name in re.findall(r'"([^"]+)"', m.group(2)):
                 out.append((int(m.group(1)), name))
+
+    return out
+
+
+# The upgrades, by class name only. What each one upgrades is make_equipment's
+# job; a sheet is keyed by class, so all this needs is the roster.
+UPGRADE = re.compile(
+    r'(?im)^\s*(?:class|actor)\s+(\w+)\s*:\s*PB_UpgradeItem\b')
+
+
+def upgrades(z):
+    out = []
+
+    for n in z.namelist():
+        if not n.lower().endswith((".zs", ".zsc", ".zc", ".dec", ".txt")):
+            continue
+
+        try:
+            t = z.read(n).decode("latin-1")
+        except Exception:
+            continue
+
+        if "PB_UpgradeItem" in t:
+            out += UPGRADE.findall(t)
 
     return out
 
@@ -459,6 +487,11 @@ def main(argv):
 
     if not want:
         raise SystemExit("no Player.WeaponSlot lines in %s" % pk3)
+
+    # Slot 0: an upgrade is not in a slot of its own. The column is only
+    # printed, and a pickup that sits in no slot is the honest thing to show.
+    want += [(0, u) for u in upgrades(z) if u not in dict(
+        (c, s) for s, c in want)]
 
     os.makedirs(OUT_ART, exist_ok=True)
 
