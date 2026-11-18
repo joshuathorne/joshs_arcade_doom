@@ -1,9 +1,9 @@
 // Records and persistence.
 //
-// Split out of CSH_ScoreHandler on 2026-11-10, which was 3,581 lines and 90
-// methods - about a third of this mod's ZScript in one class. This cluster
-// was the safe cut: every method here is static and works on cvar-backed
-// string tables, so none of it touches live scoring state. The two places it
+// Separate from CSH_ScoreHandler, which is 3,581 lines and 90 methods -
+// about a third of this mod's ZScript in one class. Every method here is
+// static and works on cvar-backed string tables, so none of it touches live
+// scoring state. The two places it
 // does reach back into the handler - RankIndex, and Get() for the set figures
 // PrintRecords reports - are spelled out rather than hidden.
 //
@@ -90,7 +90,7 @@ class CSH_Records
 
 			for(int i = hdr + 1; i < hdr + 13 && i < total; i++)
 			{
-				if(!IsMapDataLump(Wads.GetLumpName(i))) break;
+				if(!PDA_MapName.IsMapDataLump(Wads.GetLumpName(i))) break;
 
 				h = h * 31 + Wads.GetLumpLength(i);
 			}
@@ -112,29 +112,13 @@ class CSH_Records
 		return String.Format("%s#%04X", base, h);
 	}
 
-	// Not private: CSH_MapIdent's set scan asks the same question, and the
-	// list of lump names belongs in one place.
-	clearscope static bool IsMapDataLump(String n)
-	{
-		String u = n.MakeUpper();
-
-		return u == "TEXTMAP" || u == "THINGS" || u == "LINEDEFS" ||
-			   u == "SIDEDEFS" || u == "VERTEXES" || u == "SECTORS" ||
-			   u == "SEGS" || u == "SSECTORS" || u == "NODES" ||
-			   u == "REJECT" || u == "BLOCKMAP" || u == "BEHAVIOR" ||
-			   u == "DIALOGUE" || u == "ZNODES" || u == "LIGHTMAP" ||
-			   u == "ENDMAP";
-	}
-
-	// The loaded mapset's fingerprint, scanned once a session by
-	// CSH_MapIdent. This used to come from the standalone map_titles mod
-	// through its own cvar; the scan is ours now, so there is no mod left to
-	// be absent and no FindCVar guard to carry.
+	// The loaded mapset's fingerprint, scanned once a session by the device
+	// (PDA_MapName).
 	static String SetKeyNow()
 	{
 		if(!csh_set_records) return "";
 
-		int key = CSH_MapName.SetKey();
+		int key = PDA_MapName.SetKey();
 		if(key == 0) return "";
 
 		return String.Format("%04X", key);
@@ -142,7 +126,7 @@ class CSH_Records
 
 	static int SetMapCountNow()
 	{
-		return CSH_MapName.MapCount();
+		return PDA_MapName.MapCount();
 	}
 
 	// Total of the best on every map tagged with this set, and how many have
@@ -210,10 +194,10 @@ class CSH_Records
 	// parse. This is the same approach War Trophies uses for its own stats.
 	// One lookup for all three readers below.
 	//
-	// Through CSH_Table - see csh_classes/store.txt. The old version split the
-	// whole table on ";" then each entry on "=" then the value on ":", three
-	// nested formats in one function, with the row's meaning carried by field
-	// POSITION. Columns are named now.
+	// Through CSH_Table - see csh_classes/store.txt - so the columns are
+	// NAMED. Split by hand it is three nested formats in one function - ";"
+	// for the table, "=" for an entry, ":" for a value - with the row's
+	// meaning carried by field position.
 	// ------------------------------------------------------- the score table
 	//
 	// ONE place that knows which cvar the records live in and what shape they
@@ -231,8 +215,8 @@ class CSH_Records
 	//   TITLE    the level's own name, for a board a human can read
 	//   SET      the mapset fingerprint, so one set can be filtered out
 	//
-	// And the ENGINE's own figures for that run, added 2026-11-15 so PROGRESS
-	// can show a map's completion rather than only its score. Read from
+	// And the ENGINE's own figures for that run, so PROGRESS can show a map's
+	// completion rather than only its score. Read from
 	// `level` at the moment the record is banked - a play-scope writer has
 	// them directly and needs no bridge.
 	//
@@ -275,7 +259,7 @@ class CSH_Records
 	// "MAP01#1A2B" is a correct key and an unreadable one - it does not say
 	// which of 94 MAP01s it is. The title alongside it fixes that.
 	//
-	// Through CSH_MapName, so a name the mapset INHERITED from the IWAD is
+	// Through PDA_MapName, so a name the mapset INHERITED from the IWAD is
 	// stored as nothing rather than as a wrong answer. This read level.LevelName
 	// raw and so filed Equinox MAP01 under "Entryway" - a lie in the one column
 	// that exists to tell two MAP01s apart. See mapident.txt.
@@ -284,7 +268,7 @@ class CSH_Records
 	// they have to go or the next read is corrupt.
 	static String RecordTitle()
 	{
-		String t = CSH_MapName.Title();
+		String t = PDA_MapName.Title();
 		if(t.Length() == 0) return "";
 
 		String clean = "";
@@ -357,10 +341,9 @@ class CSH_Records
 	// Keep the table bounded by dropping whole records, lowest score first,
 	// NEVER the one just written.
 	//
-	// Counted in ROWS now. It used to be a character budget, which before that
-	// was Mid(len - 3500) - a cut at whatever character landed on the boundary,
-	// which could leave a readable score under a truncated map name: a phantom
-	// record, there forever.
+	// Counted in ROWS, not characters. A character budget cuts at whatever
+	// lands on the boundary, which can leave a readable score under a
+	// truncated map name: a phantom record, there forever.
 	//
 	// The just-written row is protected explicitly, because sorting by score
 	// would otherwise evict a player's first run on a hard map the moment they
@@ -377,9 +360,9 @@ class CSH_Records
 		// Outside the kept window: move it into the last surviving slot, so
 		// the trim drops the next-lowest instead of this one.
 		//
-		// CopyRow, not a column-by-column copy. This USED to name its five
-		// columns, which meant every column added after it was silently
-		// dropped from exactly one row - the one the player had just earned.
+		// CopyRow, not a column-by-column copy. Naming the columns here
+		// means every column added later is silently dropped from exactly
+		// one row - the one the player just earned.
 		if(at >= cap) t.CopyRow(at, cap - 1);
 
 		t.Trim(cap);

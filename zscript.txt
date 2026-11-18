@@ -49,9 +49,6 @@ version "4.12"
 #include "csh_classes/comic.txt"
 #include "csh_classes/threat.txt"
 // Which map this is, whether its name is really its own, and the card
-// that says so. mapident.txt comes BEFORE records.txt: RecordTitle asks
-// it for the title it banks.
-#include "csh_classes/mapident.txt"
 #include "csh_classes/titlecard.txt"
 #include "csh_classes/records.txt"
 #include "csh_classes/report.txt"
@@ -87,6 +84,7 @@ version "4.12"
 // by. The data behind ARMORY; see its header for what PB actually ships.
 #include "csh_classes/weapons.txt"
 
+
 // The play side of ARMORY: which weapons have been held, and what each has
 // killed. Banks into csh_weapons; the tab reads the table, never this.
 #include "csh_classes/weaponlog.txt"
@@ -114,14 +112,9 @@ version "4.12"
 #include "csh_classes/tabs/progress.txt"
 #include "csh_classes/tabs/armory.txt"
 #include "csh_classes/tabs/equipment.txt"
-#include "csh_classes/tabs/map.txt"
 
-// The same map, drawn over the engine's automap. After the destination,
-// whose body it calls.
-#include "csh_classes/mapoverlay.txt"
 #include "csh_classes/tabs/bestiary.txt"
 #include "csh_classes/tabs/skills.txt"
-#include "csh_classes/tabs/newgame.txt"
 #include "csh_classes/tabs/quit.txt"
 #include "csh_classes/tabs/placeholders.txt"
 

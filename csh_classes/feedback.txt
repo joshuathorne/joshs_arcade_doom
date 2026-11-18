@@ -168,7 +168,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 // Combo tier-up. Drawn as text rather than from baked art: the multiplier is
 // open-ended, so there is no finite set of graphics that could cover it. The
 // CSHARCADE font is the same face the art was generated from, so an x137 reads
-// exactly like the old x8 PNG did.
+// exactly like an x8 PNG.
 class CSH_Effect_MultPop : CSH_TimedEffect
 {
 	String	text;
@@ -393,7 +393,7 @@ class CSH_Effect_ElemPip : UIEffect
 	//
 	// Draw runs once a FRAME; PlayUpdate runs once a TIC, and play scope is
 	// the only scope that may call csh_Brain's own accessors. Caching here
-	// means Draw does no inventory lookup at all, which it used to do twice.
+	// means Draw does no inventory lookup at all, rather than two.
 	int		stacks;
 	int		dmg;
 	bool	decaying;
@@ -1071,7 +1071,7 @@ class CSH_Feedback
 	// labels the pips already carry, in the incoming element's colour.
 	//
 	// Quieter than a named combo on purpose. The named six keep the big
-	// graphic and the sting; this is twenty-odd combinations that used to be
+	// graphic and the sting; this is twenty-odd combinations that would be
 	// silent, so it has to be legible without becoming the loudest thing on
 	// screen - and there is no csh/<pair> lump to play, which is the same
 	// reason every named combo borrows a shot-state sting.

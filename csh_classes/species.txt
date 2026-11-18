@@ -18,7 +18,7 @@
 // ---------------------------------------------------------------------------
 // WHAT THE WALK COSTS, MEASURED
 //
-// On the player's own stack - PB staging + the monster pack + GK - 2026-11-15:
+// On the player's own stack - PB staging + the monster pack + GK:
 //
 //   9795 classes walked, 583 pass the monster filter, 376 distinct names,
 //   0 untagged, 52 friendly, and the whole walk takes 2 ms.
@@ -31,7 +31,7 @@ class CSH_Species
 {
 	// The display name for a monster class.
 	//
-	// Identity is the class's DEFAULT TAG. Measured in game 2026-11-08 on the
+	// Identity is the class's DEFAULT TAG. Measured in game on the
 	// player's own stack, not parsed out of the pk3s.
 	//
 	// Species over-collapses. The GK packs hand whole groups of distinct
@@ -132,12 +132,12 @@ class CSH_Species
 	// IS THIS A SPECIES, OR THE SAME MONSTER IN A DIFFERENT STATE?
 	//
 	// The test is `bCountkill`: does the LEVEL count this thing in its monster
-	// total. It used to be `bIsMonster || bCountkill`, and the second half of
+	// total. `bIsMonster || bCountkill` is the obvious test, and its second half
 	// that was doing all the damage - reported from play as "a lot of
 	// duplication in the sprite grid".
 	//
 	// Measured on the loaded stack rather than guessed (E:/tmp/roster.txt,
-	// dumped from a live run): 239 classes passed the old test, and 65 of them
+	// dumped from a live run): 239 classes pass that test, and 65 of them
 	// were NOT countkill. Every single one is a state or a prop, not a
 	// species:
 	//
@@ -450,7 +450,7 @@ class CSH_Roster ui
 		// carry different tiers - BaronOfHell is unranked where PB_BaronGK
 		// is tier 4. Sharing that walk put 239 cells on a shelf of 171.
 		//
-		// A better rank has to MOVE the cell, so the old one is removed and
+		// A better rank has to MOVE the cell, so the lower one is removed and
 		// the ordered insert places it again.
 		int have = IndexOf(name);
 

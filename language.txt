@@ -75,7 +75,7 @@ DAMNUM_TYPECOLOR_DISINTEGRATE    = "DamGreen";
 DAMNUM_TYPECOLOR_SLIME           = "DamGreen";
 
 // ----------------------------------------------------------------- explosive
-// The largest hole in the old table. ExplosiveImpact is PB's single most-used
+// The largest hole a partial table leaves. ExplosiveImpact is PB's single most-used
 // damage type - 25 DamageType properties and 356 Death states, dealt by
 // rockets, thrown grenades, prox mines, the BFG and barrels - and it had no
 // colour at all, while DamNums' own default painted plain Explosive DamGold,
@@ -152,20 +152,7 @@ CSH_TITLE = "Josh's Arcade Doom";
 CSH_PDA_ENTRY = "PDA";
 
 // The option that hands the whole main menu to the PDA.
-CSH_PDA_MAIN_MENU = "PDA Replaces Main Menu";
 CSH_UNLOCK_ALL = "Unlock All Bestiary And Armory Entries";
-CSH_MAP_OVERLAY = "PDA Map Replaces Automap";
-CSH_MAP_OVERLAY_VIEW = "Automap Opens In";
-CSH_MAPVIEW_FLAT = "Flat";
-CSH_MAPVIEW_3D = "3D";
-CSH_MAPVIEW_KEEP = "Last Used";
-CSH_KEY_MAP_KEYS = "Map: Toggle Keys";
-CSH_KEY_MAP_MONSTERS = "Map: Toggle Monsters";
-CSH_KEY_MAP_ITEMS = "Map: Toggle Items";
-CSH_KEY_MAP_VIEW = "Map: Flat / 3D";
-CSH_KEY_MAP_ZOOMIN = "Map: Zoom In";
-CSH_KEY_MAP_ZOOMOUT = "Map: Zoom Out";
-CSH_KEY_MAP_FIT = "Map: Fit";
 CSH_HOW_IT_WORKS = "How It Works";
 CSH_QUICK_TOGGLES = "Quick toggles";
 CSH_SCORING = "Scoring";
@@ -254,13 +241,6 @@ CSH_RESULTS_SCREEN = "Results Screen";
 CSH_RESULTS_SCREEN_MODE = "Results Screen Mode";
 CSH_INSTEAD_OF_THE_ARCADE_SCREEN_I = "Instead of: the arcade screen IS the end-level screen, with";
 CSH_THE_ENGINE_S_OWN_FIGURES_ON_IT = "the engine's own figures on it, and the next map follows.";
-CSH_DARKEN_THE_BACKDROP = "Darken The Backdrop";
-CSH_CONSOLE_LOOK = "Console Look";
-CSH_DEVICE_PALETTE = "Device Palette";
-CSH_SKIN_CONSOLE = "Console";
-CSH_SKIN_BRUTAL = "Project Brutality";
-CSH_SKIN_PLAIN = "Plain";
-CSH_SKIN_STATION = "UAC Station";
 CSH_0_LEAVES_THE_LEVEL_S_OWN_INTER = "0 leaves the level's own intermission picture alone; 1 is a";
 CSH_BLACK_CARD = "black card.";
 CSH_SHOW_THE_SOURCE_CHART = "Show The Source Chart";

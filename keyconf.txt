@@ -17,21 +17,7 @@ alias csh_showrecords "netevent csh_records"
 // first version of this read raw scancodes and ate 1-7 and 0 - the weapon
 // slots - plus the arrows, which is a screen deciding what the rest of the
 // keyboard means. These do nothing until the player binds them.
-addmenukey "$CSH_KEY_MAP_KEYS"      csh_mapkeys
-addmenukey "$CSH_KEY_MAP_MONSTERS"  csh_mapmonsters
-addmenukey "$CSH_KEY_MAP_ITEMS"     csh_mapitems
-addmenukey "$CSH_KEY_MAP_VIEW"      csh_mapview
-addmenukey "$CSH_KEY_MAP_ZOOMIN"    csh_mapzoomin
-addmenukey "$CSH_KEY_MAP_ZOOMOUT"   csh_mapzoomout
-addmenukey "$CSH_KEY_MAP_FIT"       csh_mapfit
 
-alias csh_mapkeys     "netevent csh_map_keys"
-alias csh_mapmonsters "netevent csh_map_monsters"
-alias csh_mapitems    "netevent csh_map_items"
-alias csh_mapview     "netevent csh_map_view"
-alias csh_mapzoomin   "netevent csh_map_zoomin"
-alias csh_mapzoomout  "netevent csh_map_zoomout"
-alias csh_mapfit      "netevent csh_map_fit"
 
 // Developer: the stack report. No default bind - it is typed, not pressed.
 alias csh_stackreport "netevent csh_report"

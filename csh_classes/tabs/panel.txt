@@ -1,5 +1,5 @@
 // ============================================================================
-//  CSH_ListPanel / CSH_TabPanel - a destination that is a scrolling board
+//  PDA_Board / CSH_TabPanel - a destination that is a scrolling board
 // ============================================================================
 //
 // PROGRESS and ARMORY are the same screen twice: a heading, a big figure, a
@@ -7,55 +7,23 @@
 // They had TWO copies of all of it - including their own Nav, Wheel and Hover,
 // which differed only in which list they named.
 //
-// So there are two bases here and between them the whole shape:
-//
-//   CSH_ListPanel  what a board IS: a PDA_Grid, Sync, Layout, Hover, Draw, and
-//                  the two figures a heading needs. Both panels already had
-//                  exactly this surface, so becoming subclasses of it cost
-//                  them nothing and gave the tab something to hold.
-//
-//   CSH_TabPanel   what a board DESTINATION is: the heading, the rule, the
-//                  layout call and the draw, once. A subclass says which panel
-//                  to build and what the three lines of heading read.
+// WHAT A BOARD IS is the framework's - PDA_Board, a grid and five virtuals.
+// What is left here is what a board DESTINATION is: the heading, the rule,
+// the layout call and the draw, once. A subclass says which board to build
+// and what the three lines of heading read.
 //
 // Input comes free. CSH_Tab's hooks work against a virtual NavGrid(), so
 // returning the panel's list is the entire wiring - see CSH_Tab.
-class CSH_ListPanel ui
-{
-	// The grid every board scrolls with. The widget owns the cursor, the
-	// scroll, the clamp and the hit-test; a panel owns only its rows.
-	PDA_Grid list;
-
-	// The palette, handed over by the owner before Draw - a panel is not a
-	// page and has no skin of its own.
-	PDA_Skin skin;
-
-	// How many rows, and the figure its heading leads with.
-	virtual int Rows() const { return 0; }
-	virtual int Total() const { return 0; }
-
-	// Re-read whatever this board is a view of. Called once per frame before
-	// layout, because the data is in cvars that play scope rewrites.
-	virtual void Sync() {}
-
-	virtual void Layout(double left, double right, double top, double floorY,
-						double unit) {}
-
-	virtual void Hover(double mx, double my) {}
-
-	virtual void Draw(Font f, double alpha) {}
-}
-
 // A destination that shows one board.
 class CSH_TabPanel : CSH_Tab
 {
 	// Built in OnAttach by MakePanel(), so a subclass is a factory and a few
 	// strings.
-	CSH_ListPanel panel;
+	PDA_Board panel;
 
 	// ------------------------------------------------------ what to override
 
-	virtual CSH_ListPanel MakePanel() { return null; }
+	virtual PDA_Board MakePanel() { return null; }
 
 	// The three lines of heading. `p` is the reveal progress for the figure,
 	// so a subclass can count it up with page.Count().

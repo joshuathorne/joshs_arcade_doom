@@ -321,7 +321,7 @@ class CSH_ShotStates
 	// The parry family sits together: the two outcomes that are rarer than the
 	// catch above it, the flourish below.
 	//
-	// INSERTING IS NO LONGER FREE. This comment used to say that reordering
+	// INSERTING IS NOT FREE. Reordering
 	// changed nothing "because the only thing that reads an index is this
 	// switch". There is a second reader now and it is a PERSISTED one:
 	// csh_skills is a positional vector, one lifetime count per index, sitting
@@ -549,7 +549,8 @@ class CSH_ShotStates
 
 	// Every value is a cvar. They were hardcoded here, which is the one place
 	// in the mod that contradicted "tune in cvars, not in code" - the defaults
-	// are the numbers that used to be literals, so nothing moved by converting
+	// are the numbers the code would otherwise carry as literals, so nothing
+	// moves by converting
 	// them.
 	//
 	// CSH_GLORYKILL has no entry on purpose. It is never set into shotFlags
@@ -585,8 +586,8 @@ class CSH_ShotStates
 
 	// Callout art. One graphic per state, all 200x200 with a heavy black
 	// outline over a saturated fill, all built by tools/make_callouts.py from
-	// the measurements and colours of the two the mod originally shipped. The
-	// untouched hand-drawn originals remain in the 1.2 folder.
+	// the measurements and colours of the two hand-drawn originals, which are
+	// kept untouched in the 1.2 folder.
 	clearscope static String GetGraphic(int bit)
 	{
 		switch(bit)

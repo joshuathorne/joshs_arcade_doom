@@ -11,7 +11,7 @@
 # question a config file cannot: is the number I edited actually in
 # effect, or is something overriding it?
 #
-# cvars|305
+# cvars|286
 csh_ads_zoom|float|const|1.10
 csh_airshot_enabled|bool|player|true
 csh_airshot_factor|float|const|1.5
@@ -31,7 +31,14 @@ csh_callout_jitter|float|const|1.0
 csh_callout_max|int|player|3
 csh_callout_x|int|const|960
 csh_callout_y|int|const|520
+csh_cancel_amp|float|const|1.0
+csh_cancel_amp_perfect|float|const|1.0
 csh_cancel_crucible|int|const|1
+csh_cancel_denied_cap|int|const|200
+csh_cancel_denied_weight|float|const|0.5
+csh_cancel_equip|float|const|1.5
+csh_cancel_equip_perfect|float|const|4.0
+csh_cancel_name|bool|const|true
 csh_cancel_reticle|bool|player|true
 csh_cancel_reticle_scale|float|player|1.0
 csh_chain_guard|int|const|10
@@ -66,13 +73,6 @@ csh_commit_debug|bool|player|false
 csh_commit_dmg|int|runtime|0
 csh_commit_tics|int|runtime|0
 csh_commit_watch|bool|const|true
-csh_cancel_amp|float|const|1.0
-csh_cancel_amp_perfect|float|const|1.0
-csh_cancel_denied_cap|int|const|200
-csh_cancel_denied_weight|float|const|0.5
-csh_cancel_equip|float|const|1.5
-csh_cancel_equip_perfect|float|const|4.0
-csh_cancel_name|bool|const|true
 csh_critical_effect|int|const|3
 csh_critical_sound|int|const|2
 csh_critical_vol|float|const|1.0
@@ -142,19 +142,10 @@ csh_loadout_label|bool|player|true
 csh_loadout_verbose|bool|player|false
 csh_longshot_factor|float|const|1.35
 csh_longshot_range|float|const|768.0
-csh_map_3d|bool|runtime|true
-csh_map_debug|bool|const|false
-csh_map_layers|int|runtime|63
-csh_map_layers_play|int|runtime|15
-csh_map_markscale|float|const|1.0
-csh_map_overlay|bool|player|true
-csh_map_overlay_view|int|player|1
 csh_map_tally|string|runtime|
-csh_map_title|string|runtime|
 csh_mapcard|int|player|1
 csh_mapcard_scale|float|player|1.0
 csh_mapcard_time|int|const|140
-csh_mapcount|int|runtime|0
 csh_mark_enabled|bool|player|true
 csh_mark_label|bool|const|true
 csh_mark_scale|float|const|1.0
@@ -170,9 +161,6 @@ csh_parry_impact_escalate|float|const|0.5
 csh_parry_maxcount|int|const|16
 csh_parry_perfectbonus|float|const|1.5
 csh_parry_score|int|const|350
-csh_pda_chrome|bool|player|true
-csh_pda_mainmenu|bool|player|false
-csh_pda_skin|int|player|0
 csh_pointblank_factor|float|const|1.25
 csh_pointblank_range|float|const|96.0
 csh_powers_autouse|bool|player|false
@@ -236,7 +224,6 @@ csh_score_table|string|runtime|
 csh_selftest|int|runtime|0
 csh_selftest_result|string|runtime|
 csh_set_records|bool|const|true
-csh_setkey|int|runtime|0
 csh_skills|string|runtime|
 csh_slowmo_btcharge|bool|const|true
 csh_slowmo_cost|float|const|1.0
@@ -272,10 +259,6 @@ csh_style_value|int|const|150
 csh_style_window|int|const|70
 csh_tag_mult|bool|const|false
 csh_tag_points|bool|const|true
-csh_tally_animate|bool|const|true
-csh_tally_animspeed|float|const|1.0
-csh_tally_dim|float|player|0.72
-csh_tally_holdtics|int|const|25
 csh_tally_page|int|player|1
 csh_threat_aimed|bool|player|true
 csh_threat_cancel|bool|player|true

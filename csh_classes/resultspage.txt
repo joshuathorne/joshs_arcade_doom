@@ -40,17 +40,13 @@ class CSH_ResultsPage : PDA_Page
 		return f ? f : BigFont;
 	}
 
-	override bool Chrome() { return csh_pda_chrome; }
-
-	override bool Animate() { return csh_tally_animate; }
-
 	// The device's palette, with the parts of it the player can set.
 	//
 	// A palette is a whole FACTORY rather than a field, which is why choosing
 	// one is a switch and not a list of overrides.
 	//
 	// `dim` is applied afterwards so it survives whichever is picked. It is a
-	// skin field precisely so this is the whole wiring: at the old fixed 0.88
+	// skin field precisely so this is the whole wiring: at a fixed 0.88
 	// the intermission behind the page was technically still there and might
 	// as well not have been, and every figure on the page is outlined, so a
 	// lighter ground costs no legibility.
@@ -77,27 +73,19 @@ class CSH_ResultsPage : PDA_Page
 
 	override PDA_Skin MakeSkin()
 	{
-		return SkinFor(csh_pda_skin);
+		return SkinFor(pda_palette);
 	}
 
-	// So a theme picked on the device's own settings page shows at once,
-	// rather than on the next time the PDA is opened.
-	override int SkinKey() { return csh_pda_skin; }
-
-	// The palette by number, as a static, because the in-game map overlay
-	// wears the same one and is not a page - CSH_MapOverlay has no MakeSkin
-	// to override and no business carrying a second copy of this switch.
+	// THE DEVICE'S PALETTE, WEARING THIS MOD'S ART.
+	//
+	// The four palettes and the backdrop are PDA_Skin.ByIndex's. What this
+	// adds is the part that is ours, and that the framework ships none of on
+	// purpose: an emblem, the nine-slice art and a face.
+	//
+	// Static because it is wanted outside a page.
 	static PDA_Skin SkinFor(int which)
 	{
-		PDA_Skin s;
-
-		switch(which)
-		{
-			case SKIN_BRUTAL:  s = PDA_Skin.Brutal();  break;
-			case SKIN_PLAIN:   s = PDA_Skin.Plain();   break;
-			case SKIN_STATION: s = PDA_Skin.Station(); break;
-			default:           s = PDA_Skin.Default(); break;
-		}
+		PDA_Skin s = PDA_Skin.ByIndex(which);
 
 		// The watermark is the CONSUMER'S to supply: the framework ships no
 		// art on purpose, so PDA_Skin.Station() resolves no file and a
@@ -135,31 +123,10 @@ class CSH_ResultsPage : PDA_Page
 			s.SetPlateArt("Graphics/cshui/csh_plate9.png", 6, 23, 30, 23);
 		}
 
-		// THE BACKDROP SLIDER, COMPENSATED FOR A LIT GROUND.
-		//
-		// Three of the four skins sit on black, so the slider's value is the
-		// whole backplate. The UAC Station sheet is slate - Color(22,31,35),
-		// luminance 29 - and that colour is ADDED as the world is taken away,
-		// so at the same setting its backplate reads 30% brighter: over a 255
-		// highlight it composites to 93 where the others reach 71.
-		//
-		// Scaling by ref/(ref - groundLum) puts them back on the same footing.
-		// The reference is a 75% grey, the brightness of a lit wall rather
-		// than a specular highlight, and at this cvar's 0.72 that lands the
-		// sheet on 0.85. Both ends of the slider survive it: 0 still leaves
-		// the level's own picture alone and 1 is still a black card.
-		double ref = 192.0;
-
-		double lum = 0.2126 * s.ground.r + 0.7152 * s.ground.g
-					 + 0.0722 * s.ground.b;
-
-		s.dim = clamp(csh_tally_dim * ref / max(1.0, ref - lum), 0.0, 1.0);
-
 		return s;
 	}
 
 	// ------------------------------------------------------------ the pacing
-	override double RevealSpeed() { return csh_tally_animspeed; }
 
 	// ------------------------------------------------------------- the voice
 	//
@@ -186,7 +153,7 @@ class CSH_ResultsPage : PDA_Page
 	// one.
 	override void FocusChanged()
 	{
-		Cue(csh_pda_skin == SKIN_BRUTAL ? "PDAOPEN"
+		Cue(pda_palette == SKIN_BRUTAL ? "PDAOPEN"
 										: "intermission/nextstage");
 	}
 
@@ -209,7 +176,7 @@ class CSH_ResultsPage : PDA_Page
 	// WHAT IS LOADED, in the header - so which run this is stays on screen
 	// whichever destination is open.
 	//
-	// The pack and the map, live. It used to be field 0 of
+	// The pack and the map, live. Reading field 0 of
 	// `csh_last_summary`, which is the lump of the map that last ENDED: in a
 	// level the header named the previous map until this one finished, and on
 	// the first map of a session it named nothing.
@@ -228,8 +195,8 @@ class CSH_ResultsPage : PDA_Page
 	{
 		if(context == PDA_Page.CTX_TITLE) return "";
 
-		String pack = CSH_MapName.Pack();
-		String line = CSH_MapName.Line();
+		String pack = PDA_MapName.Pack();
+		String line = PDA_MapName.Line();
 
 		if(pack.Length() == 0) return line;
 		if(line.Length() == 0) return pack;
@@ -237,24 +204,29 @@ class CSH_ResultsPage : PDA_Page
 		return pack .. "   " .. line;
 	}
 
-	// WHERE AN INTERMISSION LANDS, said rather than sorted.
+	// WHERE THE DEVICE LANDS, said rather than sorted.
 	//
 	// The framework falls back to the first tab on the rail, which was the
-	// tally only because it carried the lowest Order of the destinations the
+	// tally only because it had the lowest Order of the destinations the
 	// intermission shows. NEW GAME at Order 5 took that place, and a finished
 	// map opened on an offer to start another one.
 	//
-	// THIS MAP, which is the destination that exists only here. The user
-	// settled it by reasoning it out: the current-map screen is MOMENTARY, so
-	// nobody is left paging around a board they did not ask for, and PROGRESS
-	// stays the campaign board you visit deliberately. Swap the class for
-	// CSH_TabProgress to land on that instead. By CLASS either way: a label
-	// can be localised or reworded.
+	// AN INTERMISSION lands on THIS MAP, which exists only there. A PAUSE
+	// lands on PROGRESS. Both override the slot the framework remembers
+	// (PDA_Bridge.lastTabLevel): the device opened mid-game is a glance at
+	// the run, and a glance wants the same place every time.
+	//
+	// By CLASS - a label can be localised or reworded.
 	override int RestoreTab()
 	{
-		if(context == PDA_Page.CTX_INTERMISSION)
+		Name want = 'None';
+
+		if(context == PDA_Page.CTX_INTERMISSION) want = 'CSH_TabResults';
+		else if(context == PDA_Page.CTX_LEVEL)   want = 'CSH_TabProgress';
+
+		if(want != 'None')
 			for(int i = 0; i < tabs.Size(); i++)
-				if(tabs[i] is "CSH_TabResults") return i;
+				if(tabs[i].GetClassName() == want) return i;
 
 		return Super.RestoreTab();
 	}
@@ -272,14 +244,14 @@ class CSH_ResultsPage : PDA_Page
 	{
 		if(!pageFull) return true;	// still counting: a press finishes it
 
-		return fullTic < 0 || pageTic - fullTic >= max(0, csh_tally_holdtics);
+		return fullTic < 0 || pageTic - fullTic >= max(0, pda_reveal_hold);
 	}
 
 	// ----------------------------------------------- the device owns the title
 	//
 	// AT THE TITLE THERE IS NO WAY BACK, because there is nothing behind the
 	// device except the stock menu it stands in for. Whether it was reached
-	// through `csh_pda_mainmenu` or through the entry on that menu, once it is
+	// through `pda_mainmenu` or through the entry on that menu, once it is
 	// up it IS the menu - so Esc stays here and the footer is a way FORWARD.
 	//
 	// The ways out are the ones a main menu has: start a game, load one, or
@@ -309,7 +281,7 @@ class CSH_ResultsPage : PDA_Page
 		// NEW GAME, on the new game screen, next to the one that actually
 		// starts one, is two controls claiming the same job - and this one
 		// would have done nothing. An empty label is no footer (page.txt).
-		return (ActiveTab() is "CSH_TabNewGame") ? "" : "NEW GAME";
+		return (ActiveTab() is "PDA_TabNewGame") ? "" : "NEW GAME";
 	}
 
 	// THE MAP, BESIDE THE WAY BACK TO IT.
@@ -343,17 +315,4 @@ class CSH_ResultsPage : PDA_Page
 		PText(f, line, r.Right() - w, y, Font.CR_DARKGRAY, scl, false, 1.0);
 	}
 
-	// A LINK, not a launcher. Starting a game is an episode and a difficulty,
-	// which is a destination's worth of choosing - this goes to it.
-	override bool FooterAct()
-	{
-		if(context != PDA_Page.CTX_TITLE) return false;
-
-		for(int i = 0; i < tabs.Size(); i++)
-			if(tabs[i] is "CSH_TabNewGame") { Focus(i); return true; }
-
-		// Nothing to go to is still not a reason to close the device: at the
-		// title there is nowhere to close TO. Handled, and nothing happens.
-		return true;
-	}
 }

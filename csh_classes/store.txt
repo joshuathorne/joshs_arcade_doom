@@ -89,7 +89,7 @@ class CSH_Table
 	// `columns` is the canonical header, e.g. "SPRITE;NAME;KILLS".
 	//
 	// Whatever is stored wins for ORDER - so a reader built against a newer
-	// header still finds the old columns where they are - and any canonical
+	// header still finds the existing columns where they are - and any canonical
 	// column the stored data lacks is appended empty.
 	static CSH_Table Open(Name cvarName, String columns)
 	{
@@ -443,7 +443,7 @@ class CSH_Table
 	// The ONE place a value is made safe for this format.
 	//
 	// Only "|" and ";" are structural, so only those are removed - ":" and "="
-	// stay legal inside a field, which the old scattered strippers took out
+	// stay legal inside a field, which scattered per-site strippers take out
 	// for no reason. Newlines go because a value containing one makes the
 	// config writer emit a multi-line heredoc (configfile.cpp:812-818), which
 	// is valid but is not what any reader here expects.

@@ -67,7 +67,7 @@ class CSH_Finishers
 	// Name comparison already folds case: FName hashes through tolower
 	// (superfasthash.cpp:75-76) and compares with stricmp (name.cpp:116), so
 	// 'Execution' matches a DECORATE "execution" on its own. The lowercased
-	// string pass this function used to carry was dead weight.
+	// string pass would be dead weight here.
 	clearscope static int Classify(Name damageType)
 	{
 		if(damageType == 'Execution')  return CSH_FIN_EXECUTION;
@@ -103,11 +103,11 @@ class CSH_Elements
 	// invent their own names.
 	//
 	// The Name pass is not a case-sensitivity hazard, which is what the string
-	// pass used to be here for: FName hashes through tolower
+	// pass would be for: FName hashes through tolower
 	// (superfasthash.cpp:75-76) and compares with stricmp (name.cpp:116), so
 	// 'Fire' already matches PB's DECORATE "fire" and its ZScript 'Fire'
 	// alike. It matters because this runs once per pellet - a shotgun blast is
-	// eight to twelve calls in one tic - and the old path allocated a String
+	// eight to twelve calls in one tic - and allocating a String
 	// and walked thirty-five substring searches every time.
 	clearscope static int Classify(Name damageType)
 	{

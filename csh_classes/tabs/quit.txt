@@ -32,10 +32,10 @@
 // ---------------------------------------------------------------------------
 // IT IS AN ACTION, NOT A DESTINATION
 //
-// Clicking QUIT used to open a page holding one sentence and a button, and
-// the button opened the engine's confirmation - two decisions for one intent,
-// and the first had nothing in it. IsAction() sends the rail click straight
-// to Activate(), so there is exactly one question and the engine asks it.
+// A page holding one sentence and a button, where the button opens the
+// engine's confirmation, is two decisions for one intent and the first has
+// nothing in it. IsAction() sends the rail click straight to Activate(), so
+// there is exactly one question and the engine asks it.
 //
 // The keyboard still travels here, because a rail entry that cannot be
 // focused cannot be reached without a mouse. Focused, this draws a prompt
@@ -51,10 +51,9 @@ class CSH_TabQuit : CSH_Tab
 	// of them. Measured off a capture, which is the only way to see it.
 	override int Order() { return 990; }
 
-	// EVERYWHERE, asked for 2026-11-17. It was the title only, arguing that
-	// the footer already leaves a level - but the footer goes back to the
-	// GAME, and a device standing in for the main menu has to carry the
-	// menu's last row wherever it is open. The engine asks its own
+	// EVERYWHERE, not the title alone. The footer leaves a level, but it
+	// goes back to the GAME - and a device standing in for the main menu has
+	// to carry the menu's last row wherever it is open. The engine asks its own
 	// confirmation either way, so nothing here quits unprompted.
 	override int Contexts() { return PDA_Page.CTX_ALL; }
 

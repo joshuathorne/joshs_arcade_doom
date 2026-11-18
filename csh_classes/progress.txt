@@ -5,7 +5,7 @@
 // THE DATA ONLY. It parses `csh_score_table`, filters it to one mapset, sorts
 // it, and answers questions about it. It draws nothing and owns no widget.
 //
-// It used to be CSH_ProgressPanel and it used to draw a scrolling list, which
+// A scrolling list of maps,
 // is why it was built on a PDA_Grid. PROGRESS is a PAGING screen now - one
 // page per map, with that map's own figures - so the list, its grid, its
 // layout and its scrollbar are gone and what is left is the part that was

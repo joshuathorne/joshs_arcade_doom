@@ -179,7 +179,7 @@ class CSH_UIEffects : EventHandler
 	play static void CapEffects(class<UIEffect> type, int keep)
 	{
 		// keep == 0 means none of this kind, which is a legitimate request -
-		// it used to return early and silently cap nothing.
+		// returning early here silently caps nothing.
 		if(keep < 0) return;
 
 		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));

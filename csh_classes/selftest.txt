@@ -118,7 +118,7 @@ class CSH_Diagnostics
 			headOk, headNo, wHeld, wZero, wNone);
 
 		// Two mapsets should print different keys for the same map name. They
-		// used to print the same one and shared a record.
+		// would print the same one and share a record.
 		String keyLine = String.Format("key %s", CSH_Records.MapKey());
 
 		// If this line reads scaled=0 on a map full of PB monsters, the

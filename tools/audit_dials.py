@@ -86,9 +86,8 @@ PLAYER = {
     "csh_score_hud", "csh_score_hudpos", "csh_score_hudpanel",
     "csh_score_hudscale",
     # results and records
-    "csh_tally_page", "csh_tally_dim", "csh_pda_chrome", "csh_sources_page",
-    "csh_pda_skin", "csh_pda_mainmenu", "csh_map_overlay",
-    "csh_unlock_all", "csh_map_overlay_view",
+    "csh_results_enabled", "csh_tally_page", "csh_sources_page",
+    "csh_unlock_all",
     "csh_record_autosave",
     "csh_records_permapset",
     # chain rewards

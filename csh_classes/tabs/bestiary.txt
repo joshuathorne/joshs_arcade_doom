@@ -68,7 +68,7 @@ class CSH_TabBestiary : CSH_Tab
 
 		// Without a roster - which cannot happen, but a tab that draws nothing
 		// because one allocation failed is worse than one that falls back to
-		// the old behaviour.
+		// the behaviour without one.
 		if(!roster || roster.Size() == 0) return t.PackRows();
 
 		int cName = t.ColOf("NAME");

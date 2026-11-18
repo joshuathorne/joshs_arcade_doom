@@ -59,7 +59,11 @@ ARMORYSRC = os.path.join(ROOT, "csh_classes", "tabs", "armory.txt")
 # The two-column card constants are CSH_Tab's, so ARMORY and EQUIPMENT
 # cannot drift into different proportions.
 TABBASESRC = os.path.join(ROOT, "csh_classes", "tabs", "base.txt")
-NEWGAMESRC = os.path.join(ROOT, "csh_classes", "tabs", "newgame.txt")
+# NEW GAME is the FRAMEWORK'S screen now, so its geometry is read from
+# there. The check stays here because this is where the bounds harness
+# lives and the screen is still one this stack draws.
+NEWGAMESRC = os.path.join(HERE, "..", "..", "pda", "zscript",
+                          "screens", "tabnewgame.txt")
 
 
 def font_height():

@@ -16,7 +16,7 @@
 // Reads `csh_armory`, which CSH_ScoreHandler.MergeArmory banks. That cvar is
 // `nosave`, so like every other lifetime table here it lives in the config and
 // not in savegames - see csh_classes/progress.txt for what that means.
-class CSH_ArmoryPanel : CSH_ListPanel
+class CSH_ArmoryPanel : PDA_Board
 {
 	const ROW_H   = 42.0;
 	const NAME_W  = 420.0;		// the weapon-name column
@@ -166,12 +166,7 @@ class CSH_ArmoryPanel : CSH_ListPanel
 			bool on = (i == list.cursor);
 			bool hot = (i == list.hover);
 
-			if(on)
-				Screen.Dim(Color(46, 62, 78), 0.92 * alpha,
-						   int(lx), int(ry), int(lw), int(rowH - 2 * u));
-			else if(hot)
-				Screen.Dim(Color(34, 44, 56), 0.70 * alpha,
-						   int(lx), int(ry), int(lw), int(rowH - 2 * u));
+			RowGround(lx, ry, lw, rowH - 2 * u, alpha, on, hot);
 
 			double ty = ry + (rowH - f.GetHeight() * scl) * 0.5;
 
@@ -184,16 +179,8 @@ class CSH_ArmoryPanel : CSH_ListPanel
 			// comparison a weapon board is for is between the weapons.
 			if(topKills > 0 && barW > 0)
 			{
-				double frac = double(kills[i]) / topKills;
-
-				Screen.Dim(Color(30, 40, 50), 0.55 * alpha,
-						   int(barX), int(ry + rowH * 0.3),
-						   int(barW), max(1, int(rowH * 0.34)));
-
-				Screen.Dim(on ? Color(235, 205, 110) : Color(120, 165, 200),
-						   (on ? 0.95 : 0.70) * alpha,
-						   int(barX), int(ry + rowH * 0.3),
-						   max(1, int(barW * frac)), max(1, int(rowH * 0.34)));
+				ShareBar(barX, ry + rowH * 0.3, barW, rowH * 0.34,
+						 double(kills[i]) / topKills, alpha, on);
 			}
 
 			String n = String.Format("%d", kills[i]);

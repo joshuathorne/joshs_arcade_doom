@@ -201,7 +201,7 @@ class CSH_WeaponLog : EventHandler
 
 	// Write the DIFFERENCE since the last bank, never the running total.
 	//
-	// This is the bug MergeBestiary's header records having shipped twice, so
+	// This is the defect MergeBestiary's header records shipping twice, so
 	// it is spelled out here: banking a running total on a throttle adds the
 	// whole session count again on every pass. `wbanked` is what is already in
 	// the table and the delta is what goes out.

@@ -19,19 +19,15 @@ server bool  	csh_headshot_enabled 	= true;
 server bool  	csh_backstab_enabled 	= false;
 // How fast extra bonuses stop mattering. Lower is harsher.
 //
-// Bonuses used to MULTIPLY, which compounded off the chart - measured over the
-// nine of them at their defaults, two reached 40x and all nine reached 911x
-// against the 12x clamp, so the clamp was doing the balancing and the sliders
-// mostly were not. They are summed now and fed through
+// BONUSES SUM, they do not multiply. Multiplied, they compound off the
+// chart: measured over the nine at their defaults, two reach 40x and all
+// nine reach 911x against the 12x clamp, so the clamp does the balancing and
+// the sliders do not. Summed, they feed through
 //   mult = 1 + (maxmult - 1) * (1 - exp(-bonus / curve))
-// At 9.0 a lone heavy headshot lands on 4.12x against the 4.00x it used to
-// get, so ordinary shots are unchanged and only pile-ons are reined in.
 //
-// 9.0 -> 3.0 on 2026-11-10, after the double-pass fix. 9.0 was chosen while
-// the whole composition was running TWICE per PB bullet, so what a player
-// felt was this curve SQUARED. Applied once it left the default feature set
-// spanning 1.30x to 2.53x - fourteen per cent of the 12x cap, with the top of
-// the range landing below what an ordinary shot used to feel like.
+// The curve is applied ONCE per shot. At 9.0 it spans 1.30x to 2.53x over
+// the default feature set - fourteen per cent of the 12x cap - which is a
+// headshot reading as weaker than a plain body shot.
 //
 // The budget is smaller than it looks, which is the real reason this has to
 // be tighter: csh_backstab_enabled is FALSE by default, so the one large
@@ -45,11 +41,9 @@ server bool  	csh_backstab_enabled 	= false;
 //     3.0     1.88x      2.69x           4.99x        36%
 //     2.0     2.29x      3.43x           6.40x        49%
 //
-// 3.0 keeps an ordinary shot near what it felt like before (1.88x against
-// 1.69x) while a headshot on an airborne target at range still reads as
-// dramatic. 2.0 reproduces the old CEILING almost exactly (6.40 against
-// 6.41) but inflates every plain body shot to 2.29x, which is a different
-// game. UNPLAYTESTED: this is arithmetic over the defaults, not a
+// 3.0 puts an ordinary shot at 1.88x while a headshot on an airborne target
+// at range still reads as dramatic. 2.0 reaches a similar ceiling (6.40) but
+// inflates every plain body shot to 2.29x, which is a different game. UNPLAYTESTED: this is arithmetic over the defaults, not a
 // measurement of feel. E:\tmp\scaling_live.py prints the table.
 server bool		csh_debug_hitzones		= false;
 // What the comic card saw. The whole feature rests on Project Brutality's
@@ -65,13 +59,11 @@ server bool		csh_debug_comic			= false;
 server bool		csh_debug_threat		= false;
 server bool		csh_debug_elements		= false;
 // ----------------------------------------------------------- slow motion
-// Fuel decides how OFTEN a slowdown fires; csh_slowmo_time decides how LONG it
-// lasts. Those used to be one number and that was the bug: a trigger spent
-// whatever fuel it held, so the gain was the real ceiling and the duration
-// slider was unreachable. At the old defaults a perfect cancel earned 1.2s
-// and then spent exactly that - never the 2.5s it claimed - and every
-// slowdown in the game was the shortest one the economy could produce.
-// One number, one job now: a trigger costs csh_slowmo_cost and always runs
+// Fuel decides how OFTEN a slowdown fires; csh_slowmo_time decides how LONG
+// it lasts. TWO NUMBERS, because one cannot do both: a trigger that spends
+// whatever fuel it holds makes the gain the real ceiling, the duration slider
+// unreachable, and every slowdown the shortest the economy can produce.
+// One number, one job: a trigger costs csh_slowmo_cost and always runs
 // for csh_slowmo_time.
 server bool		csh_slowmo_enabled		= true;
 // ------------------------------------------------- cancelled-target marker
@@ -191,6 +183,8 @@ server bool		csh_sources_page		= true;
 // (d_main.cpp:1698-1702), so nothing is transmitted and nothing is serialised
 // into savegames - which is also right, since loading a save should not
 // restore the last map's tally.
+nosave string	csh_last_tally			= "";
+nosave string	csh_map_tally			= "";
 nosave string	csh_last_sources		= "";
 server bool		csh_style_callouts		= true;
 server bool		csh_airshot_enabled		= true;
@@ -258,15 +252,14 @@ server float	csh_sting_vol			= 0.75;
 server bool		csh_parry_enabled		= true;
 // How many of each kind of indicator may be on screen at once.
 //
-// Capping used to be each spawner's own job and only 2 of 13 did it, so four of
-// the five paths that put a word on screen were unlimited. An area weapon - a
-// flamethrower lights a dozen monsters in one tic, and each one wants a pip, a
-// hitmarker, a floater and possibly a combo callout - could fill the screen
-// several times over before anything gave way. The cap is applied in
-// PushEffect now, so every path is covered by construction.
+// APPLIED IN PushEffect, so every path is covered by construction. Left to
+// each spawner it is a cap 2 of 13 of them honour, and an area weapon - a
+// flamethrower lights a dozen monsters in one tic, each wanting a pip, a
+// hitmarker, a floater and possibly a combo callout - fills the screen
+// several times over before anything gives way.
 server int		csh_callout_max			= 3;
 // How long one monster must wait before it can advance the chain again. Held
-// separately from the hitmarker token, which used to govern both.
+// separately from the hitmarker token: one token cannot govern both.
 server int		csh_combo_ring			= 1;
 // --------------------------------------------------------------- elements
 // A read-only layer over damage Project Brutality already deals. Fire, ice and
@@ -332,7 +325,7 @@ nosave cheat string	csh_bestiary			= "";
 // the standing argument for not doing that again.
 //
 // Ceiling: the live stack's roster is 36 weapons (29 PB plus 7 CorruptionCards
-// plush weapons, measured 2026-11-15), so this packs to a few hundred
+// plush weapons, measured), so this packs to a few hundred
 // characters and needs no backstop.
 nosave cheat string	csh_weapons			= "";
 // Lifetime technique counters, for the PDA's SKILLS tab. One count per shot
@@ -380,38 +373,26 @@ server bool		csh_records_permapset	= true;
 //   0 off  1 top  2 bottom
 server int		csh_mapcard				= 1;
 server float	csh_mapcard_scale		= 1.0;
-// The map's OWN name, or empty when it inherited the IWAD's - which 9.4% of
-// the library's maps do. Settled once per load by CSH_MapIdent, because both
-// the card (ui) and the record it banks (play) need the same answer.
-nosave noarchive string	csh_map_title = "";
-// The FILE this map came from, as a human would name it - id's own title for
-// an IWAD, else the wad's name. Settled with the line above, and for the same
-// reason: resolving it costs a lump lookup and an 18 KB table read, and the
-// device's header asks for it every frame.
-nosave noarchive string	csh_map_pack = "";
-// The loaded mapset: a fingerprint of it, and how many maps it holds.
-// Scanned ONCE a session - it is a full lump-directory pass, 69,762 lumps on
-// this stack - so these are published rather than recomputed.
-nosave noarchive int	csh_setkey = 0;
-nosave noarchive int	csh_mapcount = 0;
 // -------------------------------------------------- intermission tally
 // Arcade figures and a kill breakdown added to the end-of-level screen.
 // The results screen.
 //
-// 1 means *before* the engine's level tally, which is where it reads best and
-// is the default. Value 1 used to mean "after"; the meaning was swapped rather
-// than the default changed, because the cvar is archived and a new default
-// would never have reached a config that already had one.
+// 1 means *before* the engine's level tally, which is where it reads best.
 //
-// Earlier attempts, for the record: a card over the next map (unreadable, the
-// level had started) and a column in the engine's tally (every figure stated
-// twice, in the engine's font).
+// THE NUMBERING IS NOT A LIST ORDER. This cvar is archived, so a config that
+// has launched the game already reads 1 and no new default can reach it -
+// which makes 1 "whatever is currently wanted" by construction, and the
+// values it displaced live further up the range.
+//
+// Two placements that do not work, so they are not offered: a card over the
+// next map is unreadable because the level has started, and a column inside
+// the engine's tally states every figure twice, in the engine's font.
 // 0 off, 1 INSTEAD of the level tally, 2 after it, 3 before it.
 //
-// 1 has now been redefined TWICE, both times for the same reason: the cvar is
-// archived and already reads 1 in a config that has launched the game, so a
-// new default cannot reach anybody. Giving 1 the newly-wanted behaviour
-// delivers it with no action from the player; the old meaning moved to 3.
+// 1 IS "WHATEVER IS CURRENTLY WANTED", not a position in the list. The cvar
+// is archived and already reads 1 in a config that has launched the game, so
+// a new default cannot reach anybody; giving 1 the wanted behaviour delivers
+// it with no action from the player, and what it displaces moves up.
 //
 // In mode 1 this page carries the engine's own figures - monsters, items,
 // secrets, time, par, total - because nothing else is going to show them.
@@ -421,11 +402,9 @@ server int		csh_tally_page			= 1;
 // 0 leaves the backdrop untouched and the page floats on it; 1 is a black
 // card. 0.72 keeps the level's own background legible underneath - the point
 // of mode 1 is that this IS the end-level screen, not a page covering one.
-server float		csh_tally_dim			= 0.72;
 // The console look on the results page: scanlines, corner brackets and the
 // sweep that runs once when it opens. Background texture, not information, so
 // it is a toggle rather than a slider.
-server bool		csh_pda_chrome			= true;
 
 // Does the PDA REPLACE the engine's main menu?
 //
@@ -433,7 +412,6 @@ server bool		csh_pda_chrome			= true;
 // menu opens the PDA, and the stock menu is still underneath it untouched -
 // see csh_classes/mainmenu.txt for why that is a class on the existing
 // descriptor rather than a replacement for it.
-server bool		csh_pda_mainmenu		= false;
 // Opens every locked slot in the BESTIARY and the ARMORY.
 //
 // A LOOKING-AT switch, not a progression one. The gates exist because a
@@ -445,74 +423,6 @@ server bool		csh_pda_mainmenu		= false;
 // shows no kills and no damage, because there are none. What it gains is its
 // name, its portrait and its live preview.
 server bool		csh_unlock_all			= false;
-// Which palette the device wears. 0 console (the look the PDA was designed
-// in), 1 Project Brutality (warm gunmetal and cyan, taken off PB's own art),
-// 2 plain greys. A look, so it is the player's.
-server int		csh_pda_skin			= 0;
-// Which layers the MAP destination draws, as a bitmask: 1 walls, 2 inner
-// edges, 4 secrets you found, 8 secrets you missed, 16 what you left alive,
-// 32 what you left behind. Runtime data and not a player setting - the chips
-// under the map ARE its control surface, and a second copy of them in the
-// options tree is the menu growing back by accident. `nosave` so it follows
-// the player's config and stays out of savegames and off the wire.
-nosave int		csh_map_layers			= 63;
-// Whether the MAP destination opens in its 3D view. Runtime data like the
-// layer mask above, and with no menu entry for the same reason: the button
-// under the map is its control surface, and the controls line beside it says
-// which key does the same thing.
-//
-// TRUE, because the flat view is the one a player can reconstruct from the
-// engine's own automap and the standing one is the reason this screen exists.
-// The view is remembered from here on, so this is only what it opens as once.
-nosave bool		csh_map_3d				= true;
-// Which layers the map draws IN PLAY, as its own mask - see csh_map_layers
-// for the bits. Separate from the intermission's because the two want
-// different answers: at the end of a level, showing what you left behind is
-// the point; in play the same overlay is a monster radar, so it starts as
-// geometry and secrets only and the player turns on what they want.
-nosave int		csh_map_layers_play		= 15;
-// Does the device's map draw over the engine's automap when you press TAB?
-//
-// A player setting - whether a feature runs - and the only one of this
-// screen's switches that is, which is why it is the only one in the menu.
-server bool		csh_map_overlay			= true;
-// Which view the map opens in when you press TAB: 0 flat, 1 standing up,
-// 2 whichever you were last looking at.
-//
-// Its own setting rather than the device's `csh_map_3d`, because the two are
-// different questions. The PDA's MAP destination is a thing you sit and turn
-// over; the overlay is a thing you open mid-fight, and what you want there on
-// the FIRST frame is not necessarily where you left the other one.
-//
-// 2 is the setting for anybody who disagrees with that and wants one view.
-server int		csh_map_overlay_view	= 1;
-// Tics the results page ignores input for after it has finished counting.
-//
-// Reported as "any interaction dismisses the screen, even touching the
-// mouse". ScreenJobResponder hands every event to StatusScreen.OnEvent, which
-// treats ANY key-down as "advance" - and a mouse button and both wheel
-// directions are key-downs. The fire button still held from the last kill of
-// the level therefore ate the card. 25 tics is about 0.7s.
-nosave string	csh_last_tally			= "";
-
-// What died on each MAP, one row per map, species packed into one field:
-//
-//   MAP01#1A2B ; IMP=90:DEMON=12 ; <summary> ; <zones> ; <elements> ; <sources>
-//
-// So PROGRESS can show a monster grid AND the full stat table per page,
-// instead of only the map you just finished.
-//
-// The last four are this mod's pipe-joined lists with "|" rewritten to "~",
-// because "|" separates ROWS here - see score.txt Depipe. Measured at 255
-// chars a map, which is three times less than the species list beside them. ~890 chars for a 40-species map and 200 rows at the records
-// cap - about an eighth of the 1,400,000-char ceiling store.txt measured.
-//
-// The sprite, HP, damage and resistances are NOT here: those belong to the
-// species and the bestiary holds one copy of each. The grid joins to it.
-//
-// nosave like every table - see store.txt on why a cvar this size carrying
-// CVAR_SERVERINFO is a netgame fatal.
-nosave string	csh_map_tally			= "";
 // ----------------------------------------------------------- results screen
 server bool		csh_results_enabled		= true;
 // Whether the mod hands Satan's Recall anything to shoot. Its tuning numbers are
@@ -552,10 +462,9 @@ nosave noarchive int csh_commit_tics = 0;
 // at impact and cannot be read ahead. Cost comes from csh_attacks.txt; this
 // channel only reports what was seen.
 nosave noarchive int csh_commit_dmg = 0;
-// The commit layer's readout used to ride on the intent chain's
-// csh_intent_debug, which has moved to the cancel system. Its readout is its
-// own, so it gets its own switch rather than a runtime lookup of a foreign
-// cvar.
+// Its own switch rather than a runtime lookup of the cancel system's
+// csh_intent_debug: this readout is this layer's, and sharing one means a
+// foreign cvar deciding whether this mod says anything.
 server bool		csh_commit_debug		= false;
 // Counts how many PASSIVE ModifyDamage passes one monster gets in a tic.
 // Source says a PB bullet produces two (MathNMixins.zsc:513 and
@@ -586,7 +495,6 @@ server bool		csh_debug_psprites		= false;
 // --------------------------------------------------------------------------
 server noarchive float	csh_headshot_factor_p = 2.0;
 server noarchive float	csh_headshot_factor_h = 4.0;
-// 10.0 until 2026-11-10, which was out of band by a factor of eighteen.
 //
 // Bonuses are SUMMED and then composed by the curve, so a factor is really a
 // claim about this shot's share of the whole budget. Measured at the shipped
@@ -635,19 +543,15 @@ server noarchive bool	csh_headshot_nosplash = true;
 server noarchive float	csh_damage_maxmult = 12.0;
 // How fast extra bonuses stop mattering. Lower is harsher.
 //
-// Bonuses used to MULTIPLY, which compounded off the chart - measured over the
-// nine of them at their defaults, two reached 40x and all nine reached 911x
-// against the 12x clamp, so the clamp was doing the balancing and the sliders
-// mostly were not. They are summed now and fed through
+// BONUSES SUM, they do not multiply. Multiplied, they compound off the
+// chart: measured over the nine at their defaults, two reach 40x and all
+// nine reach 911x against the 12x clamp, so the clamp does the balancing and
+// the sliders do not. Summed, they feed through
 //   mult = 1 + (maxmult - 1) * (1 - exp(-bonus / curve))
-// At 9.0 a lone heavy headshot lands on 4.12x against the 4.00x it used to
-// get, so ordinary shots are unchanged and only pile-ons are reined in.
 //
-// 9.0 -> 3.0 on 2026-11-10, after the double-pass fix. 9.0 was chosen while
-// the whole composition was running TWICE per PB bullet, so what a player
-// felt was this curve SQUARED. Applied once it left the default feature set
-// spanning 1.30x to 2.53x - fourteen per cent of the 12x cap, with the top of
-// the range landing below what an ordinary shot used to feel like.
+// The curve is applied ONCE per shot. At 9.0 it spans 1.30x to 2.53x over
+// the default feature set - fourteen per cent of the 12x cap - which is a
+// headshot reading as weaker than a plain body shot.
 //
 // The budget is smaller than it looks, which is the real reason this has to
 // be tighter: csh_backstab_enabled is FALSE by default, so the one large
@@ -661,11 +565,9 @@ server noarchive float	csh_damage_maxmult = 12.0;
 //     3.0     1.88x      2.69x           4.99x        36%
 //     2.0     2.29x      3.43x           6.40x        49%
 //
-// 3.0 keeps an ordinary shot near what it felt like before (1.88x against
-// 1.69x) while a headshot on an airborne target at range still reads as
-// dramatic. 2.0 reproduces the old CEILING almost exactly (6.40 against
-// 6.41) but inflates every plain body shot to 2.29x, which is a different
-// game. UNPLAYTESTED: this is arithmetic over the defaults, not a
+// 3.0 puts an ordinary shot at 1.88x while a headshot on an airborne target
+// at range still reads as dramatic. 2.0 reaches a similar ceiling (6.40) but
+// inflates every plain body shot to 2.29x, which is a different game. UNPLAYTESTED: this is arithmetic over the defaults, not a
 // measurement of feel. E:\tmp\scaling_live.py prints the table.
 // (shared note: the settings it also describes are in the
 //  PLAYER SETTINGS half above)
@@ -728,16 +630,16 @@ server noarchive bool	csh_zone_trusthead = true;
 //
 // PB has already multiplied a head hit by that monster's own dmgHeadMult
 // before the damage reaches us - MonDMGMult defaults to 2.0 head against 1.5
-// torso (PBMonster.zsc:1925) - so the mod's own csh_headshot_factor_* used to
-// land on top and multiply the same headshot a second time. Measured, that
-// made a head hit worth x2.67 of a torso hit instead of PB's intended x1.33.
+// torso (PBMonster.zsc:1925). Letting this mod's own csh_headshot_factor_*
+// land on top multiplies the same headshot a second time: measured, a head
+// hit worth x2.67 of a torso hit against PB's intended x1.33.
 //
 //   1.0  defer entirely - PB owns the damage outright. A head hit is then
 //        worth x1.33 of a body hit, which is PB's own intended figure.
 //   1.5  THE DEFAULT. A deliberate arcade premium on top of PB's: x2.0 of a
 //        body hit. Headshots still read as special without the mod squaring
 //        a multiplier PB had already applied.
-//   2.0  reproduces the old accidental stacking exactly: x2.67.
+//   2.0  stacks on PB's multiplier outright: x2.67.
 //
 // This replaces csh_headshot_factor_* on these hits rather than scaling it,
 // and the per-species csh_Profiles headScale stands down with it, because
@@ -793,8 +695,8 @@ server noarchive bool	csh_style_moves = true;
 // point value was a cvar. The defaults are exactly the numbers that were in the
 // code, so nothing changes until a slider moves.
 //
-// There is no glory-kill entry: that bit is never set into shotFlags and is
-// only used to pick the callout, so its value in the registry was unreachable.
+// There is no glory-kill entry: that bit is never set into shotFlags and
+// only picks the callout, so a value in the registry would be unreachable.
 // Executions are priced by csh_gk_score.
 server noarchive int	csh_val_perfect = 250;
 server noarchive int	csh_val_parry = 220;
@@ -856,7 +758,7 @@ server noarchive bool	csh_combo_breakondamage = true;
 server noarchive int	csh_callout_x = 960;
 server noarchive int	csh_callout_y = 520;
 // How long one monster must wait before it can advance the chain again. Held
-// separately from the hitmarker token, which used to govern both.
+// separately from the hitmarker token: one token cannot govern both.
 // (shared note: the settings it also describes are in the
 //  PLAYER SETTINGS half above)
 server noarchive int	csh_chain_guard = 10;
@@ -889,9 +791,9 @@ server noarchive int	csh_combo_rung8 = 40;
 // Grades and par
 // --------------------------------------------------------------------------
 // ============================================================================
-//  Tuning that used to be hardcoded
+//  Tuning
 // ============================================================================
-// Every number below was a literal in score.txt. They are all guesswork and
+// Every number below is guesswork and
 // only play can calibrate them, so they have to be reachable without a rebuild.
 
 // ------------------------------------------------------------- grade ladder
@@ -902,8 +804,8 @@ server noarchive int	csh_combo_rung8 = 40;
 // Chosen from simulation so the whole ladder is reachable by real play rather
 // than by a perfect run: breaking the chain on every kill is F, holding
 // 15-kill chains is around B, 60-kill chains reach SSS, and 200-kill chains
-// with shot and style bonuses reach OMEGA. A flawless map is no longer the
-// entry fee for the top rung.
+// with shot and style bonuses reach OMEGA. A flawless map is not the entry
+// fee for the top rung.
 server noarchive float	csh_rank_omega = 14.0;
 server noarchive float	csh_rank_apocalypse = 10.0;
 server noarchive float	csh_rank_annihilator = 7.0;
@@ -924,16 +826,14 @@ server noarchive float	csh_rank_d = 0.50;
 // against a reference map size, so the ladder means the same thing everywhere.
 // Par is what a REFERENCE player scores, not a flawless one.
 //
-// It used to be built from an unbroken chain across the whole map, which made
-// the top of the ladder a lottery: ANNIHILATOR needed a literally perfect
-// chain, so it wanted the perfect map, the perfect fight and the perfect
-// difficulty all at once. The reference chain resets every csh_rank_refchain
-// kills instead, which is a fixed quality bar and - unlike a flawless chain -
-// does not get better just because the map is bigger.
+// THE REFERENCE CHAIN RESETS every csh_rank_refchain kills. Built instead
+// from an unbroken chain across the whole map, the top of the ladder is a
+// lottery: ANNIHILATOR then needs a literally perfect chain, which wants the
+// perfect map, the perfect fight and the perfect difficulty at once. A fixed
+// reset is a quality bar that does not get easier because the map is bigger.
 //
-// 15 -> 10 on 2026-11-10. This cvar IS the grade's calibration - everything
-// else in the ladder is a ratio against it - and at 15 the bar was a mean
-// multiplier of x2.47, which translates to:
+// THIS CVAR IS THE GRADE'S CALIBRATION - everything else in the ladder is a
+// ratio against it. At 15 the bar is a mean multiplier of x2.47:
 //
 //   player's average chain      ref 15    ref 12    ref 10     ref 8
 //     resets every  2 kills        F         F         F         D
@@ -955,35 +855,32 @@ server noarchive float	csh_rank_d = 0.50;
 // three still D - while a 4-to-8-kill chain reaches C and 9+ reaches B. 8 was
 // rejected as too soft: it grades a two-kill chain D and a three-kill chain C.
 //
-// 10 -> 12 on 2026-11-15, asked for from play. The baseline it is tuned
-// against changed in the same pass: Performance used to divide by the map's
-// MEAN monster value while counting the monsters actually killed, so killing
-// anything above average inflated the grade and one revenant read as a B.
-// With that gone (see Performance() in score.txt) the ladder measures chain
-// quality alone, and 10 left it loose - a 20-kill chain reached S. At 12 that
-// is an A and a 4-kill chain is D. 15 stays rejected for the reason above.
+// 12, asked for from play. Performance measures chain quality alone - it
+// must not divide by the map's MEAN monster value while counting the
+// monsters actually killed, or anything above average inflates the grade and
+// one revenant reads as a B (see Performance() in score.txt). Against that
+// baseline 10 is loose: a 20-kill chain reaches S. At 12 it is an A and a
+// 4-kill chain is D. 15 is rejected for the reason above.
 //
-// NOARCHIVE, so every player gets this; the note here used to say ARCHIVED and
-// that stopped being true when the design constants were split out.
+// NOARCHIVE, so every player gets this.
 // UNPLAYTESTED: this is the arithmetic of the bar, not a judgement about how a
 // real map plays. E:/tmp/grade_dials.py prints the table.
 server noarchive int	csh_rank_refchain = 12;
 // Completion is reported, not graded.
 //
 // The grade compares the player's score against par for THE MONSTERS THEY
-// KILLED, so clearing half a map no longer halves the grade. It used to: par
-// counted every monster that spawned, so the old D meant "did not finish" and
-// could not be earned by playing badly at all - clearing a whole map while
-// breaking the chain on every single kill still scored C.
+// KILLED, so clearing half a map does not halve the grade. Par counted
+// against every monster that SPAWNED makes D mean "did not finish" and
+// unearnable by playing badly: clearing a whole map while breaking the chain
+// on every single kill still scores C.
 //
 // The top ranks are still gated on clearing the map, so performance cannot be
 // farmed off a few good kills and a quit.
 //
-// 7 -> 5 on 2026-11-15: the cap was SS, which let a 20%-cleared map reach the
-// third-highest band on a strong chain. A is the ceiling for an unfinished
-// map now. The gate matters less than it did - a single kill grades F on its
-// own merits since the composition fix - but it is the only thing standing
-// between a short violent burst and the top of the ladder.
+// 5, so A is the ceiling for an unfinished map. At 7 the cap is SS, which
+// lets a 20%-cleared map reach the third-highest band on a strong chain. The
+// gate is light - a single kill grades F on its own merits - but it is the
+// only thing between a short violent burst and the top of the ladder.
 server noarchive float	csh_rank_clearreq = 0.75;
 server noarchive int	csh_rank_clearcap = 5;
 // Grades ignored the skill you picked, so the same score on I'm Too Young To
@@ -1040,8 +937,8 @@ server noarchive int	csh_elem_decay = 24;
 // a target already carrying it", so INFERNO was true on every fire tick after
 // the first. With ModifyDamage running twice per PB bullet over 8-12 shotgun
 // pellets, one trigger pull into a burning monster could award it twenty times
-// over. 14 tics is the same shape the headshot path has always used to stop a
-// shotgun multiplying once per pellet.
+// over. 14 tics is the same guard the headshot path uses to stop a shotgun
+// multiplying once per pellet.
 server noarchive int	csh_elem_comboguard = 14;
 // Count the damage each element actually deals and show it: on the combo
 // callout for the monster in front of you, and per type at the level end.
@@ -1173,9 +1070,8 @@ server noarchive bool	csh_gk_holdchain = true;
 // Chain at which a Project Brutality fatality calls itself RIP AND TEAR
 // instead of BRUTALITY, and a glory kill likewise.
 //
-// Was the literal 5, written TWICE in one function
-// (CSH_Finishers.GetGraphic) - a player-facing threshold with no dial and
-// two places to remember. Found by the 2026-11-10 audit.
+// A player-facing threshold, so it is a dial rather than a literal written
+// twice in CSH_Finishers.GetGraphic.
 server noarchive int	csh_gk_ripandtear = 5;
 server noarchive int	csh_gk_bankevery = 3;
 server noarchive float	csh_gk_chainbonus = 0.5;
@@ -1188,13 +1084,11 @@ server noarchive int	csh_gk_stale = 35;
 // Slow motion
 // --------------------------------------------------------------------------
 // ----------------------------------------------------------- slow motion
-// Fuel decides how OFTEN a slowdown fires; csh_slowmo_time decides how LONG it
-// lasts. Those used to be one number and that was the bug: a trigger spent
-// whatever fuel it held, so the gain was the real ceiling and the duration
-// slider was unreachable. At the old defaults a perfect cancel earned 1.2s
-// and then spent exactly that - never the 2.5s it claimed - and every
-// slowdown in the game was the shortest one the economy could produce.
-// One number, one job now: a trigger costs csh_slowmo_cost and always runs
+// Fuel decides how OFTEN a slowdown fires; csh_slowmo_time decides how LONG
+// it lasts. TWO NUMBERS, because one cannot do both: a trigger that spends
+// whatever fuel it holds makes the gain the real ceiling, the duration slider
+// unreachable, and every slowdown the shortest the economy can produce.
+// One number, one job: a trigger costs csh_slowmo_cost and always runs
 // for csh_slowmo_time.
 // (shared note: the settings it also describes are in the
 //  PLAYER SETTINGS half above)
@@ -1294,9 +1188,9 @@ server noarchive float	csh_comic_rise = 0.95;
 // its intended width. The word is placed in the world, so the level clips it;
 // three traces measure the space first and the word shrinks into it.
 //
-// 1.0 means never shrink - the old behaviour, which let a word vanish into the
-// wall a monster was backed against. 0.0 means shrink however far the geometry
-// says, which measured 40% of size on an ordinary Mancubus in MAP01. The floor
+// 1.0 means never shrink, which lets a word vanish into the wall a monster
+// is backed against. 0.0 means shrink however far the geometry says, which
+// measured 40% of size on an ordinary Mancubus in MAP01. The floor
 // lets the ENDS enter the wall once the word would otherwise get too small,
 // which is the least damaging place to lose one.
 server noarchive float	csh_comic_minsize = 0.65;
@@ -1325,7 +1219,7 @@ server noarchive float	csh_threat_range = 1400.0;
 // can be read is noise. A shot from across a room still counts down through
 // this floor; one fired point blank simply never gets a row.
 //
-// 0 shows everything, which is what the panel did before this was measured.
+// 0 shows everything, however little warning it gives.
 server noarchive float	csh_threat_minlead = 7.0;
 // ------------------------------------------------------------------- records
 // How many map records to keep. The table is one archived string, so it cannot
@@ -1344,7 +1238,6 @@ server noarchive bool	csh_set_records = true;
 //
 // gameinfo's intermissioncounter turns this off as well, so a mod or a
 // player who has already disabled the engine's count-up gets the same here.
-server noarchive bool	csh_tally_animate = true;
 // Tics the results page ignores input for after it has finished counting.
 //
 // Reported as "any interaction dismisses the screen, even touching the
@@ -1354,8 +1247,6 @@ server noarchive bool	csh_tally_animate = true;
 // the level therefore ate the card. 25 tics is about 0.7s.
 // (shared note: the settings it also describes are in the
 //  PLAYER SETTINGS half above)
-server noarchive int	csh_tally_holdtics = 25;
-server noarchive float	csh_tally_animspeed = 1.0;
 // ----------------------------------------------------------- results screen
 // (shared note: the settings it also describes are in the
 //  PLAYER SETTINGS half above)
@@ -1383,17 +1274,4 @@ server noarchive int	csh_replay_interest = 8;	// interest sent per tier crossed
 server noarchive int	csh_replay_recheck = 70;	// tics between pushes to the engine
 server noarchive bool	csh_replay_debug = false;
 
-// How big a monster, item or key mark is drawn on the map, as a multiple of
-// 9 design pixels across. The marks used to be `max(2.0, 3.0 * u)` squares,
-// which is TWO PIXELS at 1600x900 and the same shape for all three - measured
-// off a capture, and reported from play as unreadable. They are shapes now;
-// this is the size of them. Clamped to 0.4..3.0 where it is read, because a
-// console can set anything.
-server noarchive float	csh_map_markscale = 1.0;
 
-// What the MAP destination actually reads: the extent it fitted, the camera,
-// and how many live actors the overlay found. The one part of that screen that
-// depends on another mod's data is the actor sweep - `bIsMonster || bCountkill`
-// over the live thinker list - and a ui-scope iterator returning nothing looks
-// exactly like a layer that is switched off.
-server noarchive bool	csh_map_debug = false;

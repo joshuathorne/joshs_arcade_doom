@@ -196,7 +196,7 @@ class CSH_Gear
 	// caught the label reading "MARKSMAN RIFLE . FULL AUTO" on the starting
 	// DMR, a mode belonging to a different gun entirely.
 	//
-	// EXACT NAMES, NOT A SUBSTRING. The first version matched a fragment, and
+	// EXACT NAMES, NOT A SUBSTRING. Matching a fragment, and
 	// `"pb_autoshotgun".IndexOf("shotgun")` succeeds - so holding the assault
 	// shotgun read the PUMP shotgun's row. It failed safe only because
 	// `ShellsMode` is declared on PB_Shotgun rather than on PB_WeaponBase, and
@@ -232,7 +232,7 @@ class CSH_Gear
 		// MODE row above is gated, and that is the invariant that makes mode
 		// resolution safe: an UNGATED mode row matches any weapon, and with
 		// first-match-wins it would shadow every row below it. `DualFiring`
-		// used to sit here ungated and did exactly that - see
+		// sitting here ungated does exactly that - see
 		// CSH_LoadoutInfo.wield.
 		return "";
 	}

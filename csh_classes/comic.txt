@@ -80,7 +80,7 @@ class CSH_ComicWord : VisualThinker
 		{
 			// Re-measured each tic, because the monster this is pinned to is
 			// being knocked backwards into whatever is behind it. One trace -
-			// the lateral fit stays as it was measured at spawn, since
+			// the lateral fit stays as measured at spawn, since
 			// resizing the word mid-flight would read as pulsing.
 			double ang = viewer.AngleTo(victim);
 			double d = back;

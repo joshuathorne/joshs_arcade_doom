@@ -239,14 +239,9 @@ OptionMenu "csh_Device"
 	{
 	Title "$CSH_THE_DEVICE"
 
-	option "$CSH_DEVICE_PALETTE",			"csh_pda_skin",		"cshPdaSkin"
-	option "$CSH_CONSOLE_LOOK",				"csh_pda_chrome",	"OnOff"
 	StaticText " "
-	option "$CSH_PDA_MAIN_MENU",			"csh_pda_mainmenu",	"OnOff"
 	option "$CSH_UNLOCK_ALL",				"csh_unlock_all",	"OnOff"
 	StaticText " "
-	option "$CSH_MAP_OVERLAY",				"csh_map_overlay",	"OnOff"
-	option "$CSH_MAP_OVERLAY_VIEW",			"csh_map_overlay_view",	"cshMapView"
 	}
 
 OptionMenu "csh_Records"
@@ -258,7 +253,6 @@ OptionMenu "csh_Records"
 	option "$CSH_RESULTS_SCREEN_MODE",		"csh_tally_page",			"cshResultsPage"
 	StaticText "$CSH_INSTEAD_OF_THE_ARCADE_SCREEN_I", "gold"
 	StaticText "$CSH_THE_ENGINE_S_OWN_FIGURES_ON_IT", "gold"
-	Slider "$CSH_DARKEN_THE_BACKDROP",		"csh_tally_dim",	0.0, 1.0, 0.02, 2
 	StaticText "$CSH_0_LEAVES_THE_LEVEL_S_OWN_INTER", "gold"
 	StaticText "$CSH_BLACK_CARD", "gold"
 	option "$CSH_SHOW_THE_SOURCE_CHART",		"csh_sources_page",			"cshTallyPage"
@@ -428,25 +422,6 @@ optionValue "cshTallyPage"
 	0, "$CSH_OFF"
 	1, "$CSH_BEFORE_THE_LEVEL_TALLY"
 	2, "$CSH_AFTER_THE_LEVEL_TALLY"
-	}
-
-// The palette, as a list rather than a bool: it names three looks and
-// will name more. PDA_Skin.Brutal() is taken off PB's own art.
-optionValue "cshPdaSkin"
-	{
-	0, "$CSH_SKIN_CONSOLE"
-	1, "$CSH_SKIN_BRUTAL"
-	2, "$CSH_SKIN_PLAIN"
-	3, "$CSH_SKIN_STATION"
-	}
-
-// Which view the TAB map opens in. "Last used" is the setting for somebody
-// who wants one view and not two - see csh_map_overlay_view.
-optionValue "cshMapView"
-	{
-	0, "$CSH_MAPVIEW_FLAT"
-	1, "$CSH_MAPVIEW_3D"
-	2, "$CSH_MAPVIEW_KEEP"
 	}
 
 // Its own list, not cshTallyPage's. The results page gained a mode that the

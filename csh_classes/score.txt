@@ -31,7 +31,7 @@
 // obvious ones. Two measured examples:
 //
 //  - The monster pack's MeleeZombie opens Spawn on `ZMFW S 0`, but frame S of
-//    ZMFW was renamed to OLD_ZMFWS* and no longer exists, so the sprite has
+//    ZMFW carries no frame S - it ships as OLD_ZMFWS* - so the sprite has
 //    frames A-F only (MeleeZombie.zsc:60, Sprites/Monsters/MeleeZombieman/).
 //  - Project Brutality and the GK packs open most monsters on a zero-tic TNT1
 //    dispatch frame that picks a variant.
@@ -95,10 +95,24 @@ class CSH_TallyArt
 	// PB is a zero-tic TNT1, so the walk carries on past it into whatever is
 	// physically next, which is normally one of the animations the jump was
 	// choosing between.
-	clearscope static String FromChain(State s, int limit)
+	clearscope static String FromChain(State s, int limit, bool ownBlock = false)
 	{
+		State base = s;
+
 		for(int i = 0; i < limit && s; i++, s = s.NextState)
 		{
+			// STOP WHERE THE LABEL'S OWN RUN STOPS, for a caller that wants
+			// the actor's own art rather than the first frame it can find.
+			//
+			// InStateSequence walks from the base while each successor is
+			// MEMORY-CONTIGUOUS with the last (`thisstate == basestate+1`,
+			// p_mobj.cpp:458-471), which is exactly "still inside the block
+			// this label opened". A chain whose label is a bare `goto` into a
+			// base class - PB_WeaponBase's Ready is one - leaves on the first
+			// step, and what it would have found there belongs to the base
+			// and to every weapon that inherits it.
+			if(ownBlock && !s.InStateSequence(base)) return "";
+
 			String n = FromState(s);
 			if(n.Length() > 0) return n;
 		}
@@ -253,10 +267,9 @@ class CSH_PlayerScore
 
 	// The one place a chain ends.
 	//
-	// Both callers used to zero combo and comboTimer themselves, which is
-	// exactly how the style set would have been left behind on a break - the
-	// next chain would have started holding the last one's sources and scored
-	// nothing for them.
+	// ONE PLACE, because a caller zeroing combo and comboTimer itself leaves
+	// the style set behind: the next chain then starts holding the last
+	// one's sources and scores nothing for them.
 	void BreakChain()
 	{
 		combo = 0;
@@ -388,7 +401,7 @@ class CSH_ScoreHandler : EventHandler
 	// them anyway.
 	//
 	// Parallel to tallyName, like tallyCount and tallySprite - adding a struct
-	// array here would mean ZScript could no longer sort the tally in place.
+	// array here would stop ZScript sorting the tally in place.
 	Array<int> tallyHealth;		// spawn health, off the class defaults
 	Array<int> tallyTook;		// damage the player put into the whole species
 
@@ -435,9 +448,9 @@ class CSH_ScoreHandler : EventHandler
 	// Monsters the map killed: crushers, slime, Massacre, and the handful whose
 	// killer nothing could establish. The third and last bucket, so that
 	// mapMonsters - (kills + mapInfights + mapOther) is monsters left alive and
-	// every figure on the page is accounted for. Without it those deaths used
-	// to be credited to the player, because the old credit chain fell back to
-	// whoever the victim was chasing - see SlayerOf.
+	// every figure on the page is accounted for. Without it those deaths are
+	// credited to the player, because the credit chain falls back to whoever
+	// the victim was chasing - see SlayerOf.
 	int		mapOther;
 
 	int		mapChampions;
@@ -452,8 +465,9 @@ class CSH_ScoreHandler : EventHandler
 	// The record as it stood when the map began. Never written during play.
 	//
 	// mapHighScore has to follow the live run so the right figure gets saved,
-	// so the HUD's BEST line used to turn into a second copy of the score the
-	// moment you passed it, permanently gold, with the number you beat gone.
+	// so without this the HUD's BEST line becomes a second copy of the score
+	// the moment you pass it, permanently gold, with the number you beat
+	// gone.
 	int		mapPrevBest;
 	String	mapPrevRank;
 
@@ -566,7 +580,7 @@ class CSH_ScoreHandler : EventHandler
 	// behind them. Standing our own headshot bonus down on a BD 'Head' would be
 	// deferring to a multiplier that was never applied.
 	//
-	// Null without PB, which is what keeps the vanilla path exactly as it was.
+	// Null without PB, which is what keeps the vanilla path untouched.
 	class<Actor>		pbProjectile;
 
 	// Champions' two token bases, resolved by name so neither mod needs the
@@ -1151,7 +1165,7 @@ class CSH_ScoreHandler : EventHandler
 	// still be something left to climb towards when it does.
 	// Takes a performance ratio, where 1.0 is the reference player.
 	//
-	// F is the floor now. D used to be, and it was unreachable by bad play -
+	// F IS THE FLOOR. With D as the floor it is unreachable by bad play -
 	// it only ever meant an unfinished map.
 	clearscope static String RankFor(double r)
 	{
@@ -1257,7 +1271,7 @@ class CSH_ScoreHandler : EventHandler
 	// THE SAME MONSTERS. 1.0 is exactly the reference.
 	//
 	// Measured over the player's own kills on both sides, so **completion
-	// cancels out**. That is deliberate: par used to count every monster that
+	// cancels out**. That is deliberate: par counting every monster that
 	// spawned, so leaving a map half-finished halved the grade and D meant
 	// "did not finish" rather than "played badly" - clearing a whole map while
 	// breaking the chain on every single kill still scored C, so the bottom of
@@ -1302,7 +1316,7 @@ class CSH_ScoreHandler : EventHandler
 
 	// How much of the map is dead, 0 to 1.
 	//
-	// The ENGINE's two cancels, not this mod's. It used to be
+	// The ENGINE's two cancels, not this mod's. Reading
 	// sc.kills / mapMonsters, and that could not reach 1.0 on this stack: a
 	// player who killed every monster on MAP01 was told CLEARED 55%, with
 	// nothing on the page to explain the missing 45%.
@@ -1760,7 +1774,7 @@ class CSH_ScoreHandler : EventHandler
 		// is the number of monsters that died and the page can be read as an
 		// account instead of three figures that nearly agree.
 		//
-		// It used to be two resolutions. Infighting worked from the inflictor,
+		// ONE RESOLUTION, not two. Infighting worked from the inflictor,
 		// and credit worked from a chain that fell back to `e.Thing.target`.
 		//
 		// That fallback is right exactly half the time, and the engine is what
@@ -1775,9 +1789,9 @@ class CSH_ScoreHandler : EventHandler
 		// Massacre and A_Die were all credited to the player, because a
 		// monster that dies to the map is usually chasing the player when it
 		// does. MEASURED, not reasoned: with three identical victims all
-		// pointed at the player, the old chain called the crusher-style death
+		// pointed at the player, a chain that stops there calls the crusher-style death
 		// a player kill and the new one files it under ENVIRONMENT
-		// (E:/tmp/account_probe, 2026-11-14).
+		// (E:/tmp/account_probe).
 		//
 		// Resolving from the lethal blow's own DamageSource sidesteps the
 		// whole question: it does not depend on that assignment happening, and
@@ -1867,7 +1881,7 @@ class CSH_ScoreHandler : EventHandler
 	// their own - a boss victim and a last-instant catch - and defaults to 1.0,
 	// so the damage path is unchanged.
 	//
-	// The damage figure both callers used to pass is gone: a shot state is
+	// No caller passes a damage figure: a shot state is
 	// priced by what it IS, never by how hard it hit, so nothing in here ever
 	// read it.
 	int AwardShot(int pnum, Actor monster, int shotFlags, double mult = 1.0)
@@ -2329,7 +2343,7 @@ class CSH_ScoreHandler : EventHandler
 
 	// Fire a slowdown, if there is fuel for one.
 	//
-	// Fuel is a rate limit, not a duration budget. It used to be both: the
+	// Fuel is a rate limit, not a duration budget. As both, the
 	// trigger spent min(fuel, csh_slowmo_time), so a perfect cancel that had
 	// just earned 1.2s of fuel got a 1.2s slowdown and the 2.5s duration
 	// slider never applied to anything. Every slowdown anyone has seen in this
@@ -3392,7 +3406,7 @@ class CSH_ScoreHandler : EventHandler
 	// would never fill up.
 	// 400 species. The loaded stack is 312 distinct identities, so this keeps
 	// every one of them and still bounds a stack that ships more. Counted in
-	// ROWS, which is a number you can check against a roster - the old cap was
+	// ROWS, which is a number you can check against a roster, rather than
 	// 20,000 CHARACTERS, a guess that nobody could evaluate.
 	const BESTIARY_ROWS = 400;
 
@@ -3455,9 +3469,9 @@ class CSH_ScoreHandler : EventHandler
 			if(t.Get(r, cSprite).Length() == 0)
 				t.Set(r, cSprite, tallySprite[i]);
 
-			// The class, for the PDA's animated card. Filled when missing for
-			// the same reason the sprite is: a row banked before this column
-			// existed simply gains it on the next kill of that species.
+			// The class, for the PDA's animated card. Filled when missing,
+			// like the sprite: a row with the column empty gains it on the
+			// next kill of that species.
 			if(t.Get(r, cClass).Length() == 0 && i < tallyClass.Size())
 				t.Set(r, cClass, tallyClass[i]);
 
@@ -3872,7 +3886,7 @@ class CSH_ScoreHandler : EventHandler
 	}
 
 	// The run so far, on demand from the records key. The end-of-map summary
-	// is the intermission's own page now (CSH_StatusScreen); it used to be
+	// is the intermission's own page (CSH_StatusScreen), rather than
 	// this same card drawn over the *next* level, which put the one screen
 	// that should have been a results screen on top of a map in progress.
 	void ShowLiveResults(int pnum)
@@ -4104,12 +4118,12 @@ class CSH_ScoreHandler : EventHandler
 	// Lifetime kills per damage source.
 	//
 	// CSH_Table, not a hand-rolled parser - see csh_classes/store.txt for why
-	// that matters. What used to be sixty lines of find-merge-pack, with its
+	// that matters. Sixty lines of find-merge-pack, with its
 	// own copy of the Split bug, is now six: FindOrAdd is the lookup, Bump is
 	// the accumulate, and both exist once.
 	//
-	// The old hand-packed string (";NAME;count|...") is not readable as this
-	// format and is correctly discarded rather than misparsed: its first
+	// A hand-packed string (";NAME;count|...") is not readable as this format
+	// and is correctly discarded rather than misparsed: its first
 	// "|"-field is ";NAME" whose ToInt is 0, which is not FORMAT, so Open
 	// treats the table as absent. That is the version branch earning its one
 	// character.

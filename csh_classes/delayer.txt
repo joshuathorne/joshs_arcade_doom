@@ -47,7 +47,7 @@ class csh_JustAttacked : csh_HeadshotDelayer { }
 
 // The chain-advance guard.
 //
-// This used to share the csh_Hitmarker token with the hitmarker effect, which
+// Sharing the csh_Hitmarker token with the hitmarker effect means
 // tied how often a monster may advance the chain to the lifetime of a UI
 // token. Its age is overwritten from csh_chain_guard when it is given.
 class csh_ChainGuard : csh_Delayer

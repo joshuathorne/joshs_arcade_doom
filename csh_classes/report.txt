@@ -9,7 +9,8 @@
 // csh_attacks.txt (1,463 attacks), csh_projectiles.txt and rangemon.txt.
 // Each is stamped with the pk3 it came from. **Nothing checked that stamp
 // against the pk3 actually loaded**, which is the failure this exists to
-// catch: update PB and every table silently describes the old one, while the
+// catch: update PB and every table silently describes the previous one,
+// while the
 // menu looks perfectly healthy and every downstream number is wrong.
 //
 // It answers three questions a config file cannot:

@@ -464,8 +464,8 @@ class csh_Brain : inventory
 
 		// One cancel per tic. A shotgun lands several hitscans in the same tic
 		// and the verdict does not change until the owner's next DoEffect, so
-		// without this every pellet scores the same cancel. The old code got
-		// this for free from isStunned flipping inside the hit - that state now
+		// without this every pellet scores the same cancel. `isStunned`
+		// flipping inside the hit would give it for free, but that state
 		// belongs to the cancel system and is not ours to read.
 		if(verdict > 0 && lastCancelTic != level.maptime)
 		{
@@ -526,8 +526,8 @@ class csh_Brain : inventory
 		//
 		// Lowercased first, because PB names damage types inconsistently
 		// across DECORATE and ZScript - the same reason CSH_Elements does it.
-		// Memoised on the handler: this used to format and lowercase two
-		// strings on every damaging hit, twice per PB bullet, per pellet.
+		// Memoised on the handler: formatting and lowercasing two strings
+		// here runs on every damaging hit, twice per PB bullet, per pellet.
 		if(csh_style_moves && sc)
 			shotFlags |= sc.StyleMoveFlags(damageType, inflictor);
 
@@ -816,8 +816,8 @@ class csh_Brain : inventory
 
 		// ------------------------------------------------- hitmarker and chain
 		// Both fire on any landed shot, not only one that matched a state: the
-		// chain used to advance inside AwardShot, so ordinary body shots never
-		// moved it and the multiplier sat on x1 forever.
+		// chain advancing inside AwardShot means ordinary body shots never
+		// move it and the multiplier sits on x1 forever.
 		//
 		// Separate tokens, because they answer different questions - how often a
 		// marker may be drawn, and how often one monster may advance the chain.
@@ -859,7 +859,7 @@ class csh_Brain : inventory
 		// share so a readout can show both.
 		//
 		// `damage` here is PB's OUTPUT, not the weapon's base - PB's
-		// locational pass ran before this and replaced the damage type with
+		// locational pass runs before this and replaces the damage type with
 		// the zone it chose, which is how csh_PBScale knows where the hit
 		// landed. Nothing here changes the damage: this is measurement of a
 		// factor that was already applied, which is the whole point of the

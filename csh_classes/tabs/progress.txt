@@ -369,7 +369,7 @@ class CSH_TabProgress : CSH_Tab
 		double cw = twoCol ? min(full * 0.52, 900 * u) : min(full, 900 * u);
 		double x0 = twoCol ? left : (left + right - cw) * 0.5;
 
-		// SIZED TO ITS CONTENT, and no longer capped by the room available.
+		// SIZED TO ITS CONTENT, not capped by the room available.
 		//
 		// The cap was what made the card hide things: clamped to the viewport,
 		// a long card lost its last rows with nothing to say they existed. It

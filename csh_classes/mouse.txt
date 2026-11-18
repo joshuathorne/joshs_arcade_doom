@@ -2,7 +2,7 @@
 //  CSH_Clock - a wall clock for play scope, which cannot have one of its own
 // ============================================================================
 //
-// The input mailbox that used to live here is PDA_Input, in the pda mod. It was
+// The input mailbox is PDA_Input, in the pda mod. It is
 // never arcade's: a cursor, nav travel, a wheel and a menu's tick count are
 // what any PDA page runs on, and keeping them here meant the framework had to
 // name a class in this mod to read its own input. Read PDA_Input's header for

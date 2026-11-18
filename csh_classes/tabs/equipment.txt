@@ -629,7 +629,7 @@ class CSH_TabEquipment : CSH_Tab
 
 	// THE AMMO, beside the thing that spends it.
 	//
-	// Ammo used to be a category of its own - a shelf of pools with nothing
+	// Ammo as a category of its own is a shelf of pools with nothing
 	// to attach them to. What a player wants is what THIS takes, so the row
 	// carries its own: the floor sprite of the class it spends, and the class
 	// name under it.

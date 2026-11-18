@@ -17,7 +17,7 @@
 //
 // 1 had its meaning swapped a second time, for the same reason it was swapped
 // the first: the cvar is archived and already reads 1 in the user's config, so
-// a new default would never reach them. The old behaviour of 1 - the page,
+// a new default would never reach them. The displaced behaviour of 1 - the page,
 // then the engine tally - is now 3. See 6e.
 class CSH_StatusScreen : PDA_StatusScreen
 {
@@ -25,7 +25,7 @@ class CSH_StatusScreen : PDA_StatusScreen
 
 	override int PageMode() { return csh_tally_page; }
 
-	override bool Animate() { return csh_tally_animate; }
+	override bool Animate() { return pda_reveal; }
 
 	override bool HasContent() { return HasRun(); }
 

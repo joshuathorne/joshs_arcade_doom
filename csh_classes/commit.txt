@@ -8,7 +8,7 @@
 //               distance/Speed, exactly, with nothing stored
 //   hitscan     NOT OBSERVED. WorldHitscanFired would show it, but that event
 //               is GZDoom 4.14.0+ and overriding it is a hard load failure
-//               below that - see the note where the override used to be.
+//               below that - see ModifyDamage.
 //   melee       WorldThingDamaged, which the rest of the mod already reads
 //
 // DAMAGE is the exception, and it was worth finding out the hard way: PB
@@ -58,7 +58,7 @@ class csh_CommitWatch : StaticEventHandler
 
 	// Shots currently IN FLIGHT, not a value latched when one spawned.
 	//
-	// The first version published at spawn and cleared every tic, so a reader
+	// Publishing at spawn and clearing every tic means a reader
 	// sampling even once a second almost never landed on a spawn tic and read
 	// 0 - measured, it reported 0 for an entire session while the prediction
 	// channel beside it was working. What a consumer wants is "the soonest

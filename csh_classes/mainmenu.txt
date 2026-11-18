@@ -49,11 +49,11 @@ class CSH_MainMenu : ListMenu
 	{
 		Super.Ticker();
 
-		if(handed || !csh_pda_mainmenu) return;
+		if(handed || !pda_mainmenu) return;
 
 		// THE NAME GOES THROUGH A VARIABLE, NEVER A LITERAL.
 		//
-		// Measured 2026-11-15, in this exact spot:
+		// Measured in this exact spot:
 		//
 		//   (class<Menu>)('CSH_ResultsPage')  ->  NULL
 		//   Name n = 'CSH_ResultsPage';

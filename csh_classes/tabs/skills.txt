@@ -6,14 +6,11 @@
 // page of whatever the entry needs - paragraphs, a picture, a clip.
 //
 // ---------------------------------------------------------------------------
-// WHAT THIS USED TO BE, AND WHY IT IS NOT
+// IT TEACHES NOTHING OF ITS OWN
 //
-// Five hard-coded lessons with live numbers read out of the mod's own cvars,
-// paged with PDA_Pager, plus a second MODE for the record roster - and 274
-// lines of prose in `CSH_Lessons` to feed the first half. All of it is gone,
-// class and content both, because the content is being handled differently
-// and a tutorial only its own mod can write is the wrong shape for a device
-// that other mods contribute to.
+// A tutorial only its own mod can write is the wrong shape for a device that
+// other mods contribute to, so there are no hard-coded lessons here and no
+// prose to feed them.
 //
 // ---------------------------------------------------------------------------
 // THE ENTRIES COME FROM ANYWHERE

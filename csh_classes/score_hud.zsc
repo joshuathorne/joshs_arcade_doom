@@ -259,7 +259,7 @@ class CSH_ScoreHUD : EventHandler
 		// Always shown, even at x1 with no chain running. A number that appears
 		// and disappears cannot be read at a glance mid-fight; one that always
 		// sits in the same place can, and it is the only place the multiplier
-		// is stated now that the popups no longer carry it.
+		// is stated here, because the popups do not carry it.
 		bool showCombo = csh_combo_enabled;
 		bool showBest  = (sc.mapPrevBest > 0);
 		bool showGK    = (csh_gk_enabled && ps.gkChain > 0);

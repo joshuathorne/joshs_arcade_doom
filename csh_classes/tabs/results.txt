@@ -8,7 +8,7 @@
 // hit zones, elements.
 //
 // It is the LAST of the eight to move onto PDA_Tab and it is the one that made
-// the framework necessary: the old page held this body AND the other seven,
+// the framework necessary: one page holding this body AND the other seven,
 // dispatched by a `gridView` enum, so adding a destination meant touching an
 // enum, a switch, a Built() table and two per-view save arrays. This file is
 // that enum's last branch, and deleting the switch is what the move was for.
@@ -131,7 +131,8 @@ class CSH_TabResults : CSH_Tab
 		// The grid reveals in PARALLEL with this column, not after it.
 		//
 		// Reveal() hands out slots from one running cursor in draw order and
-		// the figures are drawn first, so every cell used to wait for every
+		// the figures are drawn first, so a shared counter makes every cell wait
+	// for every
 		// row to arrive before the first monster appeared - on a map with the
 		// engine block and all the optional rows that is most of a second of
 		// watching an empty grid. The cursor is rewound to here before the
@@ -598,12 +599,12 @@ class CSH_TabResults : CSH_Tab
 
 	// "SET 1A2B - 32 MAPS", or empty when the set could not be fingerprinted.
 	//
-	// CSH_MapName reads the two cvars CSH_MapIdent publishes, which is how a
+	// PDA_MapName reads the two cvars CSH_MapIdent publishes, which is how a
 	// ui-scope tab reaches a figure settled in play scope.
 	private static String MapsetContext()
 	{
-		int key = CSH_MapName.SetKey();
-		int count = CSH_MapName.MapCount();
+		int key = PDA_MapName.SetKey();
+		int count = PDA_MapName.MapCount();
 
 		if(key == 0 || count <= 0) return "";
 

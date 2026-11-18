@@ -20,7 +20,7 @@
 // ---------------------------------------------------------------------------
 // WHAT CHANGED IN THE MOVE
 //
-// The renderer used to branch on a `gridView` enum to pick its own heading, so
+// A renderer branching on a `gridView` enum to pick its own heading means
 // it knew which of the three callers it was serving. It does not any more: the
 // heading is a PARAMETER and the row source is a parameter. A destination says
 // what it is showing and what to call it, and the renderer draws cells. That
@@ -30,7 +30,7 @@
 //
 // The three input hooks are written ONCE here, against a virtual NavGrid(). A
 // panel-backed destination overrides that to return its panel's list and gets
-// all three free; ARMORY and PROGRESS each used to carry their own copy,
+// all three free. A copy in ARMORY and another in PROGRESS is two copies,
 // differing only in which list they named.
 class CSH_Tab : PDA_Tab
 {
@@ -78,10 +78,6 @@ class CSH_Tab : PDA_Tab
 	// One cell arrives every CELL_STEP tics - seventeen of them at the row
 	// spacing would make the screen outstay its welcome.
 	const CELL_STEP = 2;
-
-	// Every destination owns its grid, so a cursor and a scroll are per
-	// destination for free.
-	PDA_Grid grid;
 
 	// When the selected cell last changed, in page tics. -1 is "never".
 	int cellFlareTic;
@@ -145,13 +141,6 @@ class CSH_Tab : PDA_Tab
 
 	// WHICH grid this destination navigates. Defaults to its own; a
 	// panel-backed destination returns the panel's list.
-	// PDA_Tab declares this now - the framework forwards a press to it - so
-	// this is an override rather than the declaration it used to be.
-	override PDA_Grid NavGrid()
-	{
-		return grid;
-	}
-
 	// Which cell the pointer is over. The default asks the grid directly; a
 	// panel works out its own rows and sets `hover` itself.
 	virtual void HitTest(double mx, double my)
@@ -180,7 +169,7 @@ class CSH_Tab : PDA_Tab
 
 	// HOVER HIGHLIGHTS. IT DOES NOT SELECT.
 	//
-	// It used to: the cursor followed the pointer while the pointer moved,
+	// Following it: the cursor tracks the pointer while the pointer moves,
 	// which is why there was a `moved` test at all - a resting pointer
 	// otherwise dragged the cursor back under itself every frame and the
 	// arrow keys were unusable for as long as the mouse lay over the grid.
@@ -201,7 +190,7 @@ class CSH_Tab : PDA_Tab
 		HitTest(mx, my);
 	}
 
-	// The click that hover no longer does.
+	// The click, which hover does not do.
 	override void Activate()
 	{
 		let g = NavGrid();
@@ -229,30 +218,14 @@ class CSH_Tab : PDA_Tab
 	const PLATE_H    = 40.0;	// the plate this scale was measured against
 	const PLATE_TEXT =  0.34;
 
+	// The plate is PDA_Chrome's; this says which proportions this mod draws
+	// it at. PLATE_TEXT/PLATE_H is unitless, so a taller plate gets larger
+	// lettering with it.
 	protected void Button(Font f, String label, double x, double y,
 						  double w, double h, double u, bool hot)
 	{
-		Screen.Dim(hot ? Sk().select : Sk().glass, hot ? 0.95 : 0.75,
-				   int(x), int(y), max(1, int(w)), max(1, int(h)));
-
-		double t = max(1.0, 2 * u);
-		Color edge = hot ? Sk().accent : Sk().glassEdge;
-
-		Screen.Dim(edge, hot ? 0.95 : 0.45, int(x), int(y),
-				   max(1, int(w)), max(1, int(t)));
-		Screen.Dim(edge, hot ? 0.95 : 0.45, int(x), int(y + h - t),
-				   max(1, int(w)), max(1, int(t)));
-		Screen.Dim(edge, hot ? 0.75 : 0.35, int(x), int(y),
-				   max(1, int(t)), max(1, int(h)));
-		Screen.Dim(edge, hot ? 0.75 : 0.35, int(x + w - t), int(y),
-				   max(1, int(t)), max(1, int(h)));
-
-		// `h` carries the scale already, so the ratio is unitless and this
-		// comes out as PLATE_TEXT * u on a PLATE_H plate.
-		double scl = PLATE_TEXT * h / PLATE_H;
-
-		page.PText(f, label, x + w * 0.5, y + (h - f.GetHeight() * scl) * 0.5,
-				   hot ? Font.CR_WHITE : Font.CR_GRAY, scl, true, 1.0);
+		PDA_Chrome.Plate(f, page, label, x, y, w, h, u, hot,
+						 PLATE_TEXT / PLATE_H);
 	}
 
 	// The device's own cue, kept in one place so five destinations cannot
@@ -327,10 +300,6 @@ class CSH_Tab : PDA_Tab
 	// ROLE, and the skin decides what that looks like. See PDA_Skin.
 	// Virtual because MAP is also drawn with NO PAGE behind it, as the
 	// in-game automap overlay, and has to supply its own palette there.
-	protected virtual PDA_Skin Sk() const
-	{
-		return page ? page.skin : null;
-	}
 
 	// A lifetime counter, by name.
 	//
@@ -415,7 +384,7 @@ class CSH_Tab : PDA_Tab
 		// A destination change replaces every cell at once, so the flare is
 		// the grid rather than one cell - otherwise the biggest change on the
 		// page is the only one with no acknowledgement.
-		if(csh_pda_chrome && page.viewFlareTic >= 0)
+		if(pda_chrome_on && page.viewFlareTic >= 0)
 			PDA_Chrome.Flare(lx, gridTop, rx - lx, grid.visRows * cellH, u,
 							 page.pageTic - page.viewFlareTic, Sk(), 16);
 
@@ -461,7 +430,7 @@ class CSH_Tab : PDA_Tab
 			// The cursor flares as it ARRIVES, which is the half of the
 			// console look that means something - the layer underneath is
 			// deliberately almost invisible. See PDA_Chrome.
-			if(shown == grid.cursor && csh_pda_chrome && cellFlareTic >= 0)
+			if(shown == grid.cursor && pda_chrome_on && cellFlareTic >= 0)
 				PDA_Chrome.Flare(cellX + 3 * u, cellY - 2 * u,
 								 cellW - 6 * u, cellH - 8 * u, u,
 								 page.pageTic - cellFlareTic, Sk());
@@ -481,7 +450,7 @@ class CSH_Tab : PDA_Tab
 
 			// The name, on EVERY cell.
 			//
-			// It used to be drawn only when there was no sprite, which made
+			// Drawing it only when there is no sprite makes
 			// the grid unreadable in the one way it is most often read: two
 			// rows CAN hold the same picture and still be different monsters.
 			// Identity is the class's default tag, so the rows are distinct,
