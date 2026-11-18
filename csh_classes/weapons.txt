@@ -194,12 +194,24 @@ class CSH_Armoury ui
 
 	// The same lookup BY CLASS, which is what an upgrade needs: its sheet is
 	// keyed by the pickup's own class, not by the weapon it upgrades.
+	//
+	// FOLDED, because the two sides come from different places and PB spells
+	// one weapon both ways: it DECLARES `PB_Autoshotgun` and lists
+	// `PB_AutoShotgun` in Player.WeaponSlot. The roster keys on
+	// `GetClassName()` - the declaration - and the generator keys on the
+	// slot string, so a case-sensitive compare lost the autoshotgun's sheet
+	// while its crops, which already folded, came through. ZScript class
+	// names are case-insensitive; every join onto one has to be.
 	String, int, int, int ModelFor(String c) const
 	{
 		if(c.Length() > 0)
+		{
+			c = c.MakeUpper();
+
 			for(int k = 0; k < mdlCls.Size(); k++)
 				if(mdlCls[k] == c)
 					return mdlSheet[k], mdlFrames[k], mdlCols[k], mdlCell[k];
+		}
 
 		return "", 0, 0, 0;
 	}
@@ -210,6 +222,8 @@ class CSH_Armoury ui
 	{
 		String c = ClassAt(i);
 		if(c.Length() == 0) return 0;
+
+		c = c.MakeUpper();
 
 		int n = 0;
 
@@ -224,6 +238,8 @@ class CSH_Armoury ui
 	{
 		String c = ClassAt(i);
 		if(c.Length() == 0 || m < 0) return -1;
+
+		c = c.MakeUpper();
 
 		int n = 0;
 
@@ -780,7 +796,8 @@ class CSH_Armoury ui
 
 			if(f.Size() < 5) continue;
 
-			mdlCls.Push(f[0]);
+			// Folded here so ModelFor compares like with like - see there.
+			mdlCls.Push(f[0].MakeUpper());
 			mdlSheet.Push(f[1]);
 			mdlFrames.Push(f[2].ToInt());
 			mdlCols.Push(f[3].ToInt());
@@ -853,7 +870,7 @@ class CSH_Armoury ui
 			if(f.Size() < 4 || f[0].Length() == 0 || f[1].Length() == 0)
 				continue;
 
-			modeWeap.Push(f[0]);
+			modeWeap.Push(f[0].MakeUpper());
 			modeName.Push(f[1]);
 			modeIcon.Push(f[2]);
 			modeGate.Push(f[3]);
