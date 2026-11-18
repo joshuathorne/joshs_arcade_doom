@@ -61,16 +61,16 @@ PB_StunGrenadeAmmo;STNG
 # available - empty when the mode always is.
 @weaponmodes
 # WEAPON;ALIAS;ICON;GATE;FACTS
-PB_Carbine;$PB_CARBINE_WHEEL_SINGLE;sprites/weapons/Slot 4/Carbine/CB00Z0.png;;
+PB_Carbine;$PB_CARBINE_WHEEL_AKIMBO;graphics/pywheel/Carbine_Dual.png;;
 PB_Carbine;$PB_WHEEL_FULL;graphics/pywheel/Carbine_Auto.png;;
 PB_Carbine;$PB_WHEEL_BURST;graphics/pywheel/Carbine_Burst.png;;
 PB_Carbine;$PB_WHEEL_SEMI;graphics/pywheel/Carbine_Semi.png;;
+PB_Carbine;$PB_CARBINE_WHEEL_SCOPE;graphics/pywheel/Carbine_Scope.png;;
 PB_Carbine;$PB_CARBINE_WHEEL_REFLEX;graphics/pywheel/Carbine_Reflex.png;;
 PB_CryoRifle;$PB_CRYO_WHEEL_MISSILE;graphics/pywheel/CryoRifle_Missile.png;;
 PB_CryoRifle;$PB_CRYO_WHEEL_BEAM;graphics/pywheel/cryorifle_beam.png;;
 PB_CryoRifle;$PB_CRYO_WHEEL_SPEAR;graphics/pywheel/CryoRifle_Spear.png;;
 PB_CryoRifle;$PB_CRYO_WHEEL_FLAK;graphics/pywheel/CryoRifle_Flak.png;;
-PB_DMR;$PB_HDMR_WHEEL_SINGLE;graphics/pywheel/hdmr_single.png;;
 PB_DMR;$PB_HDMR_WHEEL_AKIMBO;graphics/pywheel/hdmr_dual.png;;
 PB_DMR;$PB_HDMR_WHEEL_AIM;graphics/pywheel/hdmr_grenade_off.png;;
 PB_DMR;$PB_HDMR_WHEEL_GRENADE;graphics/pywheel/hdmr_grenade_on.png;;
@@ -78,13 +78,11 @@ PB_DMR;$PB_HDMR_WHEEL_DMR;graphics/pywheel/hdmr_normal.png;;
 PB_DMR;$PB_HDMR_WHEEL_SNIPER;graphics/pywheel/hdmr_sniper.png;;
 PB_Minigun;$PB_MINIGUN_WHEEL_CHAINGUN;graphics/pywheel/Minigun_1.png;MinigunUpgraded;
 PB_Minigun;$PB_MINIGUN_WHEEL_GATLING;graphics/pywheel/Minigun_2.png;MinigunUpgraded;
-PB_Pistol;$PB_PISTOL_WHEEL_SINGLE;graphics/pywheel/PISTOL_0.png;;
+PB_Minigun;$PB_MINIGUN_WHEEL_TRIPLE;graphics/pywheel/Minigun_3.png;MinigunUpgraded;
 PB_Pistol;$PB_PISTOL_WHEEL_AKIMBO;graphics/pywheel/PISTOL_4.png;;
 PB_Pistol;$PB_WHEEL_SEMI;graphics/pywheel/PISTOL_3.png;;
 PB_Pistol;$PB_WHEEL_BURST;graphics/pywheel/PISTOL_2.png;;
-PB_Pistol;$PB_PISTOL_WHEEL_SUPPRESSOFF;graphics/pywheel/PISTOL_0.png;;
 PB_Pistol;$PB_PISTOL_WHEEL_SUPPRESSON;graphics/pywheel/PISTOL_1.png;;
-PB_QuadSG;$PB_QSG_WHEEL_SINGLE;graphics/pywheel/Quad_Single.png;;
 PB_QuadSG;$PB_QSG_WHEEL_AKIMBO;graphics/pywheel/Quad_Dual.png;;
 PB_QuadSG;$PB_QSG_WHEEL_HALF;graphics/pywheel/Quad_Half.png;;
 PB_QuadSG;$PB_QSG_WHEEL_FULL;graphics/pywheel/Quad_Full.png;;
@@ -95,10 +93,10 @@ PB_RocketLauncher;$PB_RL_WHEEL_LOCKON;graphics/pywheel/rocket_homing.png;;
 PB_RocketLauncher;$PB_RL_WHEEL_GUIDED;graphics/pywheel/rocket_laser.png;;
 PB_RocketLauncher;Multi Rocket Mode;graphics/pywheel/multirocket.png;;
 PB_RocketLauncher;Scope Mode;graphics/pywheel/rocketscope.png;;
-PB_SMG;$PB_SMG_WHEEL_SINGLE;sprites/weapons/Slot 2/UACSMG/Pickup/ATFLB0.png;;
+PB_SMG;$PB_SMG_WHEEL_AKIMBO;graphics/pywheel/SMG/SMG_DUAL.png;;
 PB_SMG;$PB_WHEEL_BURST;graphics/pywheel/SMG/SMG_BURST.png;;
 PB_SMG;$PB_WHEEL_FULL;graphics/pywheel/SMG/SMG_FULLAUTO.png;;
-PB_SMG;$PB_PISTOL_WHEEL_SUPPRESSOFF;sprites/weapons/Slot 2/UACSMG/Pickup/ATFLB0.png;;
+PB_SMG;$PB_PISTOL_WHEEL_SUPPRESSON;sprites/weapons/Slot 2/UACSMG/Pickup/ATFLA0.png;;
 PB_Shotgun;$PB_SG_WHEEL_BUCKSHOT;graphics/pywheel/SG_Buck.png;;
 PB_Shotgun;$PB_SG_WHEEL_SLUG;graphics/pywheel/SG_Slug.png;;
 PB_Shotgun;$PB_SG_WHEEL_DBREATH;graphics/pywheel/SG_DB.png;DragonBreathUpgrade;

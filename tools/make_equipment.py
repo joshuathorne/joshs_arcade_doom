@@ -158,11 +158,22 @@ FRAMELINE = re.compile(r'(?im)^\s*([A-Z0-9_]{4})\s+([A-Z])\s+(-?\d+)')
 # also declares its tokens, and "nearest preceding header" picks up a token.
 ACTORHEAD = re.compile(r'(?im)^[ \t]*(?:actor|class)\s+(\w+)')
 
-# One mode's three fields. Read per STATEMENT rather than per block, because a
-# container assigns them to a local in any order and some modes sit inside an
-# `if`. Keyed on the local's name, which is what ties the three together.
-MODEFIELD = re.compile(
-    r'(?i)(\w+)\s*\.\s*(img|Alias|tokentogive)\s*=\s*"([^"]*)"')
+# ONE FACE PER ALLOCATION. What ties a face's fields together is the `new`
+# that opens it, NOT the local's name - PB writes the two branches of a toggle
+# with the same local, so keying on the name loses one of them. See
+# _mode_rows.
+ALLOC = re.compile(r'(?i)new\s*\(\s*"PB_SpecialWheel_Mode"\s*\)')
+ALIAS = re.compile(r'(?i)\.\s*Alias\s*=\s*"([^"]*)"')
+IMG = re.compile(r'(?i)\.\s*img\s*=\s*"([^"]*)"')
+TOKTOGIVE = re.compile(r'(?i)\.\s*tokentogive\s*=\s*"(\w*)"')
+
+# A face that is the ABSENCE of a capability. Dropped only when its toggle
+# has another face to fall back on, so a weapon whose only mode is named
+# this way keeps it. There is no structural signal for this - PB writes
+# `if(!akimboMode)` for "single vs akimbo" and `if(!burstFire)` for "burst
+# vs full auto" in exactly the same shape - so it is a named list on
+# purpose, and a short one.
+ABSENCE = ("_WHEEL_SINGLE", "_SUPPRESSOFF")
 
 # `if(requester.FindInventory("DragonBreathUpgrade"))` - the unlock gate.
 GATE = re.compile(r'(?i)FindInventory\s*\(\s*"(\w+)"')
@@ -287,31 +298,21 @@ def ammo_art(pk3):
 def _mode_rows(body):
     """Modes of one container, as (alias, icon, gate), in declaration order.
 
-    Walks the body once tracking brace depth so each mode knows which if- or
-    else-branch it sits in. A `gate` survives only if the matching else holds
-    the NOTAVAILABLE placeholder.
+    ONE FACE PER ALLOCATION. A wheel entry is a toggle, written as an
+    `if(!weapon.someMode) ... else ...` with a `new ("PB_SpecialWheel_Mode")`
+    in each branch - and PB REUSES THE VARIABLE NAME across the two, so
+    `smg_dualwield` is assigned in both. An index keyed by variable silently
+    keeps whichever branch is written second: measured, that lost 5 of the 53
+    faces, on three wheels, and left the carbine advertising SINGLE CARBINE
+    with no akimbo row at all. Splitting at the allocation is the fix, and it
+    is exact - 53 allocations against 53 Alias assignments.
+
+    `gate` survives only if the matching else holds the NOTAVAILABLE
+    placeholder.
     """
-    # (depth, gate, is_else) for the conditional we are inside, if any.
-    stack = []
-    branches = {}        # id -> {"gate":, "if":[idx], "else":[idx]}
     rows = []
-    depth = 0
-    i = 0
-    pending = None       # a branch whose `{` has not been seen yet
 
-    fields, order = {}, []
-
-    tokens = list(MODEFIELD.finditer(body))
     gates = {m.start(): m for m in GATE.finditer(body)}
-    elses = [m.start() for m in re.finditer(r'(?i)\belse\b', body)]
-
-    # Index the modes by position so the walk can attribute them.
-    for m in tokens:
-        var, key, val = m.group(1), m.group(2).lower(), m.group(3)
-        if var not in fields:
-            fields[var] = {"_at": m.start()}
-            order.append(var)
-        fields[var][key] = val
 
     # Which conditional region each position falls in.
     regions = []         # (start, end, gate, is_else)
@@ -364,12 +365,16 @@ def _mode_rows(body):
         if "NOTAVAILABLE" in chunk.upper():
             unlock.add(gate)
 
-    for var in order:
-        f = fields[var]
-        if "alias" not in f:
+    starts = [m.start() for m in ALLOC.finditer(body)]
+
+    for i, at in enumerate(starts):
+        chunk = body[at:starts[i + 1] if i + 1 < len(starts) else len(body)]
+
+        al = ALIAS.search(chunk)
+        if not al:
             continue
 
-        alias = f["alias"]
+        alias = al.group(1)
 
         # PB's stand-in for a mode you have not unlocked. We draw the real
         # mode silhouetted instead, so this row would be a duplicate of
@@ -377,15 +382,41 @@ def _mode_rows(body):
         if "NOTAVAILABLE" in alias.upper():
             continue
 
-        gate, is_else = region_of(f["_at"])
+        # THE LAST img, which is the unsuppressed one. A face carries two
+        # when the weapon has a silencer that reskins it - `if(hasSilencer)
+        # SMG_DUAL_SUPPRESSED else SMG_DUAL` - and the plain picture is what
+        # a reference card wants. The suppressed variants are PB's only
+        # cross-axis art and nothing here draws them.
+        imgs = IMG.findall(chunk)
+        tk = TOKTOGIVE.search(chunk)
+
+        gate, is_else = region_of(at)
 
         # Only an unlock survives, and only on the branch that needs it.
         if gate and (is_else or gate not in unlock):
             gate = ""
 
-        rows.append((alias, f.get("img", ""), gate))
+        rows.append((alias, imgs[-1] if imgs else "", gate,
+                     tk.group(1) if tk else ""))
 
-    return rows
+    # ONE ROW PER CAPABILITY, not per face.
+    #
+    # Both faces of a toggle share a `tokentogive`, so they group by it. A
+    # toggle whose faces are two real modes keeps both - BURST and FULL AUTO
+    # are different things the gun does. A toggle whose second face is the
+    # ABSENCE of the first keeps only the capability: "Single Pistol" is the
+    # pistol not being akimbo, and "Detach Suppressor" is an instruction to
+    # somebody who already has one. Seven rows, and the ARMORY is a
+    # reference rather than a control - it says what a weapon can do, where
+    # PB's wheel says what you may switch to from where you are standing.
+    faces = {}
+
+    for r in rows:
+        faces.setdefault(r[3], []).append(r)
+
+    return [r[:3] for r in rows
+            if not (r[3] and len(faces[r[3]]) > 1
+                    and r[0].upper().endswith(ABSENCE))]
 
 
 def weapon_modes(pk3):
