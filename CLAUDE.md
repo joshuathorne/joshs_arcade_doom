@@ -252,6 +252,7 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
 | Persist across sessions | A CVARINFO cvar + the `CommitRecord` throttle pattern | `csh_classes/score.txt`, `cvarinfo.txt` |
 | Use another mod's class optionally | `FindOptionalInv()` — runtime lookup, never a literal cast | `csh_classes/score.txt` |
 | Add art | `tools/make_callouts.py` / `make_icons.py`, then rerun | `tools/` |
+| Show a weapon's 3D model | `tools/make_weapon_models.py` - a menu cannot draw one, so it is pre-rendered to angle sheets | `tools/`, `csh_weapon_models.txt` |
 | Add a sound | `tools/make_sounds.py` (stdlib synthesis) | `tools/` |
 | Add a glyph to the arcade font | `tools/make_font.py`, regenerates `fontdefs.txt` | `tools/` |
 | Add a PLAYER setting | `cvarinfo.txt` PLAYER half, `menudef.txt`, and the `PLAYER` set in `audit_dials.py` — same pass | three places, on purpose |
