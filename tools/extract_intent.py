@@ -41,6 +41,18 @@ MAX_FOLLOW = 6         # how deep to chase Goto / named A_Jump
 
 CLASS = re.compile(r"^\s*(?:actor|class)\s+([A-Za-z0-9_]+)"
                    r"\s*(?::\s*([A-Za-z0-9_]+))?", re.I)
+
+# A LOCAL VARIABLE, not a declaration.
+#
+# DECORATE's keyword is `ACTOR` and ZScript's TYPE is `Actor`; case-insensitively
+# they are one string, so `Actor hitActor = traceData.HitActor;` matched CLASS
+# and everything after it was filed under "hitActor". PB_Monster declares
+# `Monster;` 1900 lines into its body with eight such lines above it, so the
+# flag landed elsewhere and PB_Monster - the base of every PB monster - parsed
+# as not a monster.
+#
+# A declaration never ends in `;` or `,` and never carries an `=`.
+VARDECL = re.compile(r"=|[;,]$")
 LABEL = re.compile(r"^\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)?)\s*:\s*(?://.*)?$")
 FRAME = re.compile(r"^\s*([A-Z0-9_#]{4})\s+([A-Z\[\]#]+)\s+(-?\d+)\s*(.*)$", re.I)
 GOTO = re.compile(r"^\s*goto\s+([A-Za-z0-9_.]+)", re.I)
@@ -148,7 +160,7 @@ def parse(paths):
                 continue
 
             m = CLASS.match(line)
-            if m:
+            if m and not VARDECL.search(line.strip()):
                 name = m.group(1)
                 cur = classes.setdefault(name.lower(), {
                     "name": name, "parent": (m.group(2) or "").lower(),

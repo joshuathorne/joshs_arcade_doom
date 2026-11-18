@@ -110,6 +110,17 @@ ICONS = [
     ("csh_tab_quit",     0xF011),   # power-off
 ]
 
+# The same three contributed destinations make_icons.py draws, in the 1-bit
+# treatment, written into the mods that own them. See make_icons.py for why
+# these glyphs. Measured on this grid: clone 41.7%, heart 36.4%,
+# earth-americas 36.1% - inside the 25-52% band the set already sits in, and
+# none needs a HEAVY entry.
+FOREIGN = [
+    ("pda_tab_cards",     0xF24D, "../../pda/graphics"),
+    ("fm_tab_encounters", 0xF004, "../../FuckableMonsters/hand/graphics"),
+    ("pdacat_tab_planet", 0xF57D, "../../pda_catalog/build/icons"),
+]
+
 # A per-glyph thicken multiplier, for strokes still too fine after the
 # standard pass.
 #
@@ -154,7 +165,7 @@ def grid_mask(cp, heavy=1.0):
     return m.point(lambda v: 255 if v >= THRESH else 0)
 
 
-def sheet(name, cp, ink, suffix):
+def sheet(name, cp, ink, suffix, out=None):
     heavy = HEAVY.get(name, 1.0)
     m = grid_mask(cp, heavy)
 
@@ -169,7 +180,7 @@ def sheet(name, cp, ink, suffix):
 
     img = Image.new("RGBA", m.size, ink + (0,))
     img.putalpha(m)
-    img.save(os.path.join(OUT, name + suffix + ".png"))
+    img.save(os.path.join(out or OUT, name + suffix + ".png"))
 
     return sum(1 for v in m.getdata() if v) // (SCALE * SCALE)
 
@@ -194,6 +205,20 @@ def main():
               % (name, on, GRID * GRID, 100.0 * on / (GRID * GRID)))
 
     print("wrote %d icons to %s" % (len(ICONS) * 2, os.path.normpath(OUT)))
+
+    # The contributed tabs' art, into the mods that contribute them.
+    for name, cp, dest in FOREIGN:
+        d = os.path.join(HERE, dest)
+        if not os.path.isdir(d):
+            raise SystemExit("no such mod folder: %s" % os.path.normpath(d))
+
+        on = sheet(name, cp, INK, "_r", d)
+        sheet(name, cp, INK_HOT, "H_r", d)
+
+        print("%-20s %3d/%d cells  %4.1f%%  -> %s"
+              % (name, on, GRID * GRID, 100.0 * on / (GRID * GRID),
+                 os.path.normpath(d)))
+
     return 0
 
 

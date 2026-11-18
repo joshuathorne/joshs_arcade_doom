@@ -51,10 +51,12 @@ class CSH_TabQuit : CSH_Tab
 	// of them. Measured off a capture, which is the only way to see it.
 	override int Order() { return 990; }
 
-	// The title, and nowhere else. Quitting mid-level throws away the run,
-	// and the device already has a way out of a level: the footer says
-	// CONTINUE there and the game is still behind it.
-	override int Contexts() { return PDA_Page.CTX_TITLE; }
+	// EVERYWHERE, asked for 2026-11-17. It was the title only, arguing that
+	// the footer already leaves a level - but the footer goes back to the
+	// GAME, and a device standing in for the main menu has to carry the
+	// menu's last row wherever it is open. The engine asks its own
+	// confirmation either way, so nothing here quits unprompted.
+	override int Contexts() { return PDA_Page.CTX_ALL; }
 
 	// The rail click comes here instead of opening a page. See the header.
 	override bool IsAction() { return true; }

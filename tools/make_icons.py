@@ -169,6 +169,42 @@ ICONS = [
     ("csh_tab_quit",     0xF011, (165, 205, 235)),   # power-off
 ]
 
+# ICONS FOR DESTINATIONS THIS MOD DOES NOT OWN, asked for 2026-11-17.
+#
+# Three tabs on this device come from somewhere else: the framework's own
+# Corruption Cards screen, Fuckable Monsters' ENCOUNTERS, and the map
+# catalogue's COMPENDIUM. The art for a tab belongs with the mod that
+# contributes it - otherwise a bare PDA rail, or anyone else's consumer,
+# still draws them as label-only rows - so the OUTPUT goes there even though
+# the generator stays here, which is where this tree's Font Awesome pipeline
+# is. Re-running keeps every copy in step.
+#
+# Chosen the way the quit icon was: rasterised at BOTH sizes and looked at,
+# because the 18-pixel Station grid is where a glyph dies.
+#
+#   clone          two offset cards, and the only card-ish glyph that
+#                  survives the grid - layer-group (51.5%) and both dice come
+#                  out as blobs.
+#   heart          reads at 18px and stays restrained on a rail that also
+#                  carries a skull; venus loses its cross, the people glyphs
+#                  turn to clumps.
+#   earth-americas a whole world of mapsets, asked for as a planet, and the
+#                  only one of nine planet glyphs that keeps recognisable
+#                  continents at 18px - globe and earth-oceania flatten to a
+#                  plain disc, satellite falls apart. book-atlas was the
+#                  first pick and is a blank rectangle there, echoing LORE's
+#                  book.
+#
+# Font Awesome Free is CC BY 4.0 (icons) / SIL OFL 1.1 (fonts); each
+# receiving mod carries the attribution in its own README.
+FOREIGN = [
+    ("pda_tab_cards",     0xF24D, (165, 205, 235), "../../pda/graphics"),
+    ("fm_tab_encounters", 0xF004, (165, 205, 235),
+     "../../FuckableMonsters/hand/graphics"),
+    ("pdacat_tab_planet", 0xF57D, (165, 205, 235),
+     "../../pda_catalog/build/icons"),
+]
+
 # The OTHERS cell on the results grid: everything the row cap left out,
 # aggregated, so there is no one species and no sprite to draw.
 #
@@ -218,6 +254,22 @@ def main():
 
     print("%d icons written to %s"
           % (len(ICONS) * 2 + len(TALLY), os.path.normpath(OUT)))
+
+    # The contributed tabs' art, into the mods that contribute them.
+    for name, cp, col, dest in FOREIGN:
+        mask = glyph_mask(cp)
+        if not mask.getbbox():
+            raise SystemExit("glyph U+%04X rendered empty" % cp)
+
+        d = os.path.join(HERE, dest)
+        if not os.path.isdir(d):
+            raise SystemExit("no such mod folder: %s" % os.path.normpath(d))
+
+        for hot, suffix in ((False, ""), (True, "H")):
+            _finish(mask, col, hot).save(
+                os.path.join(d, name + suffix + ".png"))
+
+        print("%-20s U+%04X  -> %s" % (name, cp, os.path.normpath(d)))
 
 
 if __name__ == "__main__":

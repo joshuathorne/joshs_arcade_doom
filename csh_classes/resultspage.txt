@@ -66,6 +66,12 @@ class CSH_ResultsPage : PDA_Page
 		if(t is "PDA_TabLoad")     return "Graphics/cshicon/csh_tab_load.png";
 		if(t is "PDA_TabSettings") return "Graphics/cshicon/csh_tab_settings.png";
 
+		// NOTHING HERE FOR CARDS, ENCOUNTERS OR THE COMPENDIA. Each of those
+		// ships its own icon now - the framework's with the framework, and
+		// the two contributed ones through `pda.tab`'s fourth field - so a
+		// bare rail and anyone else's consumer get them too. Claiming them
+		// here would silently win: the page is asked before the tab.
+
 		return "";
 	}
 
@@ -129,7 +135,25 @@ class CSH_ResultsPage : PDA_Page
 			s.SetPlateArt("Graphics/cshui/csh_plate9.png", 6, 23, 30, 23);
 		}
 
-		s.dim = clamp(csh_tally_dim, 0.0, 1.0);
+		// THE BACKDROP SLIDER, COMPENSATED FOR A LIT GROUND.
+		//
+		// Three of the four skins sit on black, so the slider's value is the
+		// whole backplate. The UAC Station sheet is slate - Color(22,31,35),
+		// luminance 29 - and that colour is ADDED as the world is taken away,
+		// so at the same setting its backplate reads 30% brighter: over a 255
+		// highlight it composites to 93 where the others reach 71.
+		//
+		// Scaling by ref/(ref - groundLum) puts them back on the same footing.
+		// The reference is a 75% grey, the brightness of a lit wall rather
+		// than a specular highlight, and at this cvar's 0.72 that lands the
+		// sheet on 0.85. Both ends of the slider survive it: 0 still leaves
+		// the level's own picture alone and 1 is still a black card.
+		double ref = 192.0;
+
+		double lum = 0.2126 * s.ground.r + 0.7152 * s.ground.g
+					 + 0.0722 * s.ground.b;
+
+		s.dim = clamp(csh_tally_dim * ref / max(1.0, ref - lum), 0.0, 1.0);
 
 		return s;
 	}
@@ -211,6 +235,28 @@ class CSH_ResultsPage : PDA_Page
 		if(line.Length() == 0) return pack;
 
 		return pack .. "   " .. line;
+	}
+
+	// WHERE AN INTERMISSION LANDS, said rather than sorted.
+	//
+	// The framework falls back to the first tab on the rail, which was the
+	// tally only because it carried the lowest Order of the destinations the
+	// intermission shows. NEW GAME at Order 5 took that place, and a finished
+	// map opened on an offer to start another one.
+	//
+	// THIS MAP, which is the destination that exists only here. The user
+	// settled it by reasoning it out: the current-map screen is MOMENTARY, so
+	// nobody is left paging around a board they did not ask for, and PROGRESS
+	// stays the campaign board you visit deliberately. Swap the class for
+	// CSH_TabProgress to land on that instead. By CLASS either way: a label
+	// can be localised or reworded.
+	override int RestoreTab()
+	{
+		if(context == PDA_Page.CTX_INTERMISSION)
+			for(int i = 0; i < tabs.Size(); i++)
+				if(tabs[i] is "CSH_TabResults") return i;
+
+		return Super.RestoreTab();
 	}
 
 	// ------------------------------------------------------- leaving the page

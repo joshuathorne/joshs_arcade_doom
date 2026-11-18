@@ -51,38 +51,29 @@
 // hang off SkillInfo and nowhere else.
 //
 // ---------------------------------------------------------------------------
-// TITLE ONLY, ON PURPOSE
+// ON THE RAIL EVERYWHERE
 //
-// Contexts() is CTX_TITLE. Starting a new game from inside a level throws
-// away the run in progress, and the one place that decision belongs is the
-// screen that already asks about it. A destination that appears mid-level
-// next to the bestiary, one keypress from ending your game, is not a
-// convenience.
+// Asked for 2026-11-17. It used to be CTX_TITLE only, on the
+// argument that a destination one keypress from ending your run is not a
+// convenience. The argument was wrong about where the danger is: nothing here
+// starts a game except LAUNCH, which is a second deliberate control after the
+// list, and a menu that hides the way to start a new game while you are
+// playing is a menu with a hole in it.
 class CSH_TabNewGame : CSH_Tab
 {
 	override String Label() { return "NEW GAME"; }
 	override String Icon() { return "Graphics/cshicon/csh_tab_newgame.png"; }
 	override int Order() { return 5; }
 
-	// The main menu, and nowhere else. See the header.
-	override int Contexts() { return PDA_Page.CTX_TITLE; }
-
-	// WHAT IT WOULD LAUNCH, in the device's header.
-	//
-	// The same slot that names the map being PLAYED everywhere else, which at
-	// the title names nothing - so the device's one status line always says
-	// which map the screen in front of you is about.
-	//
-	// BuildTarget is cached, and the header draws before the body, so this is
-	// also what builds it in time for the first frame.
-	override String HeaderText()
+	// In a level and at the title. NOT at the intermission: that screen is
+	// about the map just finished, it is on its way somewhere by itself, and
+	// a destination there is one keypress from discarding the run at the
+	// moment it is being scored.
+	override int Contexts()
 	{
-		BuildTarget();
-
-		if(tgt.Size() < 2) return tgt.Size() > 0 ? tgt[0] : "";
-
-		return tgt[0] .. "   " .. tgt[1];
+		return PDA_Page.CTX_LEVEL | PDA_Page.CTX_TITLE;
 	}
+
 
 
 	// Panel left, list right - the same 70/30 the armory uses, so the device
@@ -120,6 +111,16 @@ class CSH_TabNewGame : CSH_Tab
 	const BTN_GAP   = 16.0;		// air over the button
 
 	const TGT_LINE  = 0.24;		// a note under the description
+
+	// THE HEADER, top to bottom: the page's name, what would be launched,
+	// and the instruction. The pack is the loudest line after the title
+	// because it is the thing the screen is about; the map sits under it at
+	// the instruction's weight, so the two read as one statement rather than
+	// as two headings competing.
+	const TITLE_SCL    = 0.44;
+	const PACK_SCL     = 0.40;
+	const TGT_MAP_SCL  = 0.30;
+	const INSTRUCT_SCL = 0.40;
 
 	// Where the NOTES start in `tgt`. Rows 0 and 1 - the pack and the start
 	// map - are the title bar's, and anything after them is drawn here.
@@ -359,16 +360,26 @@ class CSH_TabNewGame : CSH_Tab
 
 		double p = page.Reveal(PDA_Page.ROW_STEP);
 
-		page.PText(f, "NEW GAME", cx, y, Font.CR_GRAY, 0.44 * u, true,
+		page.PText(f, "NEW GAME", cx, y, Font.CR_GRAY, TITLE_SCL * u, true,
 				   page.LabelAlpha(p));
 
-		y += f.GetHeight() * 0.44 * u + 10 * u;
+		y += f.GetHeight() * TITLE_SCL * u + 10 * u;
+
+		// WHAT IT WOULD LAUNCH, in the page's own header and the loudest
+		// thing on it after the title.
+		//
+		// It was a line in the device's status bar, which is where the map
+		// being PLAYED is named everywhere else - correct, and far too quiet
+		// for the one fact this screen exists to act on. The subject of the
+		// screen belongs in the screen's heading.
+		y = DrawTarget(f, left, right, y, u);
 
 		page.PText(f, step == STEP_EPISODE ? "CHOOSE AN EPISODE"
 										   : "CHOOSE A DIFFICULTY",
-				   cx, y, Font.CR_GOLD, 0.40 * u, true, page.LabelAlpha(p));
+				   cx, y, Font.CR_GOLD, INSTRUCT_SCL * u, true,
+				   page.LabelAlpha(p));
 
-		y += f.GetHeight() * 0.40 * u + 14 * u;
+		y += f.GetHeight() * INSTRUCT_SCL * u + 14 * u;
 
 		Screen.Dim(Sk().divider, 0.5, int(left), int(y),
 				   int(right - left), max(1, int(2 * u)));
@@ -454,6 +465,36 @@ class CSH_TabNewGame : CSH_Tab
 		for(int i = 0; i < n; i++) maxPanel = max(maxPanel, PanelH(f, i));
 
 		return maxPanel;
+	}
+
+	// THE PACK AND THE MAP, centred under the page's title. Returns where the
+	// header now ends, so the instruction and the rule below it move with
+	// however many lines this took.
+	//
+	// Clamped to the content width like every other line on this screen: a
+	// mapset's file name is as long as somebody else felt like making it.
+	private double DrawTarget(Font f, double left, double right, double y,
+							  double u)
+	{
+		if(tgt.Size() == 0) return y;
+
+		double a = page.LabelAlpha(page.Reveal(PDA_Page.ROW_STEP));
+		double fit = right - left;
+
+		for(int k = 0; k < TGT_NOTE && k < tgt.Size(); k++)
+		{
+			double scl = (k == 0 ? PACK_SCL : TGT_MAP_SCL) * u;
+			int col = (k == 0) ? Font.CR_GOLD : Font.CR_WHITE;
+
+			double tw = f.StringWidth(tgt[k]) * scl;
+			if(tw > fit && tw > 0) scl *= fit / tw;
+
+			page.PText(f, tgt[k], page.cx, y, col, scl, true, a);
+
+			y += f.GetHeight() * scl + 4 * u;
+		}
+
+		return y + 8 * u;
 	}
 
 	// How much of the description column the readout and the button take.
@@ -547,7 +588,7 @@ class CSH_TabNewGame : CSH_Tab
 	// A mapset with no episode of its own leaves the IWAD's, so for stock
 	// Doom 2 those would be one sentence twice - the episode is dropped when
 	// the pack line already contains it. ROW ORDER IS THE CONTRACT: 0 pack,
-	// 1 map, which HeaderText joins into the title bar; TGT_NOTE on is the
+	// 1 map, which DrawTarget puts in the page's header; TGT_NOTE on is the
 	// body's.
 	private void BuildTarget()
 	{

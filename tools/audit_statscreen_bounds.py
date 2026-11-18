@@ -675,6 +675,11 @@ NG_TGT_ROWS = 2
 # Skills on the PB stack, measured: baby, easy, normal, hard, HELL.
 NG_SKILLS = 5
 
+# The header's own worst case: the pack line, drawn at PACK_SCL across the
+# whole content width. Measured on the live stack - the IWAD's own title out
+# of iwadinfo.txt - and uppercase because CSHARCADE has no lowercase glyphs.
+NG_PACK = "DOOM 2: HELL ON EARTH" 
+
 
 def newgame_column(u, left, right, h):
     """Do the two columns and the launch block under them all fit?
@@ -710,8 +715,16 @@ def newgame_column(u, left, right, h):
 
     # The tab's own heading block, line for line with Draw().
     y = top
-    y += FONT_H * 0.44 * u + 10 * u          # NEW GAME
-    y += FONT_H * 0.40 * u + 14 * u          # CHOOSE A DIFFICULTY
+    title_scl = const_from_source("TITLE_SCL", NEWGAMESRC)
+    pack_scl = const_from_source("PACK_SCL", NEWGAMESRC)
+    map_scl = const_from_source("TGT_MAP_SCL", NEWGAMESRC)
+    instruct_scl = const_from_source("INSTRUCT_SCL", NEWGAMESRC)
+
+    y += FONT_H * title_scl * u + 10 * u      # NEW GAME
+    y += FONT_H * pack_scl * u + 4 * u        # the pack
+    y += FONT_H * map_scl * u + 4 * u         # the start map
+    y += 8 * u                                # DrawTarget's tail
+    y += FONT_H * instruct_scl * u + 14 * u   # CHOOSE A DIFFICULTY
     y += 18 * u                              # the rule, and the air under it
 
     box_h = max(0.0, (h - 150 * u) - y)
@@ -732,8 +745,17 @@ def newgame_column(u, left, right, h):
 
     need = max(want, rows) + btn_gap * u + act
 
+    # The pack line is centred across the content and clamps rather than
+    # overruns, so what this checks is whether it had to.
+    pack_w = sw(NG_PACK) * pack_scl * u
+    pack_fit = right - left
+
     bad = 0
     flag = ""
+
+    if pack_w > pack_fit:
+        flag += "  PACK CLAMPED (%.0f into %.0f)" % (pack_w, pack_fit)
+        bad += 1
 
     if need > box_h:
         flag += "  COLUMNS CLIPPED by %.0fpx" % (need - box_h)

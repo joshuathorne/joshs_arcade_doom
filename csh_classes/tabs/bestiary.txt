@@ -339,23 +339,18 @@ class CSH_TabBestiary : CSH_Tab
 			return;
 		}
 
-		double nameScl = 0.34 * u;
-		double fit = w - pad * 2;
-		double nw = f.StringWidth(p[1]) * nameScl;
-
-		if(nw > fit && nw > 0) nameScl *= fit / nw;
-
-		bool hazard = roster && roster.HazardAt(roster.IndexOf(p[1]));
-
-		double nameH = f.GetHeight() * nameScl + 4 * u
-					 + (hazard ? f.GetHeight() * 0.20 * u + 4 * u : 0);
+		// THE FLOOR IS RESERVED for the phase line whether or not one is
+		// drawn, for the same reason the grid reserves its scrollbar gutter:
+		// a reserve that appears only when used changes the height the art
+		// is fitted to, which changes whether there is art to caption.
+		double footH = f.GetHeight() * CAP_SCL * u + 6 * u;
 
 		// CLASS is field 6 and is APPENDED, so a row from a leaner source - or
 		// one banked before that column existed - simply has no preview and
 		// the panel reads as it otherwise would. Nothing fails; it is absent.
 		double availTop = y + pad;
-		double availH = max(0.0, h - pad * 2);
-		double artH = max(0.0, availH - nameH);
+		double availH = max(0.0, h - pad * 2 - footH);
+		double artH = availH;
 		double drawnH = 0;
 
 		if(view && p.Size() >= 7)
@@ -374,38 +369,50 @@ class CSH_TabBestiary : CSH_Tab
 			view.Show(null);
 		}
 
-		// CENTRED AS A GROUP - the sprite and its name together. The sprite
-		// anchors centre-BOTTOM (PDA_SpriteView.Draw, so a tall monster and a
-		// short one share a baseline), so centring needs the height it
-		// actually draws at, which is what FitHeight answers.
-		double groupH = drawnH + nameH;
-		double groupTop = availTop + max(0.0, (availH - groupH) * 0.5);
+		// The sprite anchors centre-BOTTOM (PDA_SpriteView.Draw, so a tall
+		// monster and a short one share a baseline), so centring it needs
+		// the height it actually draws at - which is what FitHeight answers.
+		double groupTop = availTop + max(0.0, (availH - drawnH) * 0.5);
 
-		if(drawnH > 0)
-		{
-			view.Draw(lx + pad, groupTop + drawnH - artH, w - pad * 2, artH,
-					  1.0);
+		if(drawnH <= 0) return;
 
-			// What it is DOING, so an attack pose is not mistaken for how the
-			// thing stands.
-			page.PText(f, view.PhaseName(), lx + w * 0.5,
-					   groupTop + drawnH - f.GetHeight() * 0.18 * u,
-					   Font.CR_DARKGRAY, 0.18 * u, true, 0.8);
-		}
+		view.Draw(lx + pad, groupTop + drawnH - artH, w - pad * 2, artH, 1.0);
 
-		double cy = groupTop + drawnH + 4 * u;
+		// WHAT IT IS DOING, so an attack pose is not mistaken for how the
+		// thing stands - pinned to the panel's floor rather than hung under
+		// the sprite, which put it at a different height per monster. It is
+		// a caption for the card, not for the creature.
+		page.PText(f, view.PhaseName(), lx + w * 0.5,
+				   y + h - pad - f.GetHeight() * CAP_SCL * u,
+				   Font.CR_DARKGRAY, CAP_SCL * u, true, 0.8);
+	}
 
-		page.PText(f, p[1], lx + w * 0.5, cy, Font.CR_GOLD, nameScl, true,
-				   1.0);
-		cy += f.GetHeight() * nameScl + 4 * u;
+	// The line under a species' name: what kind of thing it is when it is
+	// not the kind you assume (CSH_Species.IsHazard), or else the band it
+	// sits in - the shelf's own order said in words. Said here because the
+	// cells are uniform and a heading row would mean variable heights in
+	// PDA_Grid, which MAP and SKILLS share.
+	//
+	// Empty where no mod ranks the species, which is how an unranked band
+	// reads: no guessed rung.
+	const CAP_SCL = 0.24;
 
-		// WHAT KIND OF THING IT IS, when it is not the kind you assume. A
-		// ceiling crystal counts toward the level's kills and belongs on the
-		// shelf, but reading it as a monster is the confusion this line
-		// exists to end - see CSH_Species.IsHazard.
-		if(hazard)
-			page.PText(f, "ENVIRONMENTAL", lx + w * 0.5, cy,
-					   Font.CR_DARKGRAY, 0.20 * u, true, 0.9);
+	private String Caption(String name) const
+	{
+		if(!roster) return "";
+
+		int at = roster.IndexOf(name);
+		if(at < 0) return "";
+
+		if(roster.HazardAt(at)) return "ENVIRONMENTAL";
+
+		String band = roster.BandAt(at);
+		if(band.Length() == 0) return "";
+
+		// The band alone: this face kerns a space before a digit to nothing
+		// ("TIER 1 - GRUNTS" photographed as "TIER1-GRUNTS"), and the rung is
+		// in the shelf's order anyway.
+		return band.MakeUpper();
 	}
 
 	// ------------------------------------------------------------- the facts
@@ -426,6 +433,32 @@ class CSH_TabBestiary : CSH_Tab
 		double scl = 0.26 * u;
 		double lh = f.GetHeight() * scl + 7 * u;
 		double cy = box.y;
+
+		// THE TITLE, over the figures rather than inside the card.
+		//
+		// It is the largest thing on this half of the screen because it is
+		// what the screen is about, and the card had neither the width for
+		// it nor a fixed place to put it - the name moved up and down with
+		// however tall the monster drew.
+		double nameScl = 0.52 * u;
+		double nw = f.StringWidth(p[1]) * nameScl;
+
+		if(nw > box.w && nw > 0) nameScl *= box.w / nw;
+
+		page.PText(f, p[1], lx, cy, Font.CR_GOLD, nameScl, false, 1.0);
+		cy += f.GetHeight() * nameScl + 3 * u;
+
+		String caption = Caption(p[1]);
+
+		if(caption.Length() > 0)
+		{
+			page.PText(f, caption, lx, cy, Font.CR_DARKGRAY, CAP_SCL * u,
+					   false, 0.9);
+
+			cy += f.GetHeight() * CAP_SCL * u;
+		}
+
+		cy += lh * 0.5;
 
 		int kills = max(1, p[2].ToInt());
 
