@@ -93,12 +93,16 @@ PLAYER = {
     # chain rewards
     "csh_powers_autouse", "csh_pwr_tier2", "csh_pwr_tier3", "csh_pwr_tier4",
     "csh_pwr_tier6", "csh_pwr_tier8",
-    # diagnostics
-    "csh_selftest", "csh_commit_debug", "csh_debug_elements",
-    "csh_debug_hitzones", "csh_debug_finishers", "csh_debug_style",
-    "csh_debug_comic", "csh_debug_threat",
-    "csh_debug_slowmo", "csh_debug_passes", "csh_debug_tallyart",
-    "csh_debug_psprites", "csh_loadout_verbose", "csh_debug_loadout",
+    # THE 14 DIAGNOSTICS ARE NOT PLAYER SETTINGS and were removed from this
+    # list on 2026-11-18, along with their menu page. "Stateless weapon
+    # layers" and "Duplicate damage passes" are instrumentation for whoever
+    # is building the mod - a player cannot act on either, so a row offering
+    # them is noise in the one screen a player goes to to make the mod behave.
+    #
+    # They are `noarchive` now as well, which they should always have been: a
+    # debug toggle that persists in somebody's ini is a debug toggle left on.
+    # Still reachable where a developer switch belongs - `csh_debug_psprites
+    # 1` at the console works exactly as it did.
 }
 
 

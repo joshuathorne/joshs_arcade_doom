@@ -465,6 +465,11 @@ class CSH_Report
 
 					// The tab's split: a Tag that is just the class name
 					// is a Tag nobody wrote.
+					//
+					// Raw, because this asks WHETHER a tag exists rather
+					// than what it says. A bare StringTable key already
+					// differs from the class name, so resolving it changes
+					// the text and never the answer.
 					if (ad && ad.GetTag("") != an) tagged++;
 				}
 			}

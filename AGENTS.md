@@ -38,9 +38,12 @@ iterating. Repack with `tools/pack.py <src> <out.pk3>`, which excludes `.git`,
 previous build did, and 254 of its 479 entries - 47% of the file - were the git
 repository.
 
-Internal class and cvar prefixes remain `csh_` from the Critical Shots lineage.
-That was deliberate — renaming the cvars would silently reset every tuned
-setting in the user's config.
+Internal class and cvar prefixes remain `csh_` from the Critical Shots
+lineage. That is debt, not a decision. A rename is available whenever it is
+worth doing: the constraint is migrating the 204 configured `csh_*` keys in
+`Game_Config/project_brutality.ini` in the same pass, so the player's tuned
+values travel with it. Skipping that step is what resets settings — the
+rename itself is fine.
 
 ---
 
@@ -3000,8 +3003,10 @@ dark brown.
     geometry constant it reads was behind a stale path. Fixed, plus a
     `field_from_source` for PDA_Layout's gaps, which are fields and not
     consts.
-- The `csh_` naming no longer matches the project name. Renaming cvars would
-  reset the user's settings; renaming classes is churn. Left deliberately.
+- The `csh_` naming no longer matches the project name. Outstanding debt: a
+  cvar rename needs the 204 configured `csh_*` keys in
+  `Game_Config/project_brutality.ini` rewritten in the same pass, which is a
+  script, not a blocker.
 
 ---
 

@@ -204,29 +204,40 @@ class CSH_ResultsPage : PDA_Page
 		return pack .. "   " .. line;
 	}
 
-	// WHERE THE DEVICE LANDS, said rather than sorted.
+	// WHERE THE DEVICE LANDS, said rather than sorted. The framework falls
+	// back to the first tab on the rail, and NEW GAME at Order 5 holds that
+	// place - so a finished map would open on an offer to start another one.
 	//
-	// The framework falls back to the first tab on the rail, which was the
-	// tally only because it had the lowest Order of the destinations the
-	// intermission shows. NEW GAME at Order 5 took that place, and a finished
-	// map opened on an offer to start another one.
-	//
-	// AN INTERMISSION lands on THIS MAP, which exists only there. A PAUSE
-	// lands on PROGRESS. Both override the slot the framework remembers
-	// (PDA_Bridge.lastTabLevel): the device opened mid-game is a glance at
-	// the run, and a glance wants the same place every time.
+	// AN INTERMISSION lands on THIS MAP, which exists only there and is what
+	// just happened, so it overrides the remembered slot. IN A LEVEL the
+	// player's own last destination wins and PROGRESS is only the no-history
+	// default: forcing PROGRESS every time made PDA_Bridge.lastTabLevel dead
+	// state, and took away opening the device repeatedly to read the MAP.
 	//
 	// By CLASS - a label can be localised or reworded.
 	override int RestoreTab()
 	{
-		Name want = 'None';
+		if(context == PDA_Page.CTX_INTERMISSION)
+			return TabNamed('CSH_TabResults');
 
-		if(context == PDA_Page.CTX_INTERMISSION) want = 'CSH_TabResults';
-		else if(context == PDA_Page.CTX_LEVEL)   want = 'CSH_TabProgress';
+		// `lastTabLevel` is 'None' until the player has left a destination,
+		// and that is the only thing that distinguishes "no history" from
+		// "the history says the first entry" - Super answers 0 for both.
+		if(context == PDA_Page.CTX_LEVEL)
+		{
+			let br = PDA_Bridge.Get();
+			if(!br || br.lastTabLevel == 'None')
+				return TabNamed('CSH_TabProgress');
+		}
 
-		if(want != 'None')
-			for(int i = 0; i < tabs.Size(); i++)
-				if(tabs[i].GetClassName() == want) return i;
+		return Super.RestoreTab();
+	}
+
+	// That destination's index, or whatever the framework would have chosen.
+	private int TabNamed(Name want)
+	{
+		for(int i = 0; i < tabs.Size(); i++)
+			if(tabs[i].GetClassName() == want) return i;
 
 		return Super.RestoreTab();
 	}

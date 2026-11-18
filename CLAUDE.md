@@ -146,9 +146,15 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
   path a caller branches on. `GetHighScore` returning `0` for both "no record"
   and "scored zero" is tolerable only because a zero record is meaningless —
   anywhere else, return a tuple or a flag.
-- **Never rename a cvar that users have configured.** CVARINFO cvars are
-  archived; renaming silently resets every tuned setting. The `csh_` prefix
-  survives from a mod three names ago for exactly this reason.
+- **Rename a badly named cvar, and migrate its key.** CVARINFO cvars are
+  archived, so the tuned value lives under the old key in
+  `Game_Config/project_brutality.ini` — the launcher's real config. Renaming
+  without touching that file orphans the value and leaves a dead key behind
+  forever. So: `grep -n "^oldname" Game_Config/project_brutality.ini`, rewrite
+  any hits to the new key in the same pass as the code change, and the
+  player's settings travel with the rename. No hits means it is free.
+  The `csh_` prefix survives from a mod three names ago, and 204 configured
+  keys is the size of that migration — not a reason it cannot happen.
 - **Never reference this mod's own art by a bare name.** Always the full path
   with extension: `"Graphics/cshicon/csh_el_fireH.png"`, never `"csh_el_fireH"`.
   48 files here shorten to a lump name another file also shortens to
@@ -175,7 +181,21 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
   scratch out of the user's profile and next to the harness — but do not
   repeat the old justification.
 - **Never modify `csh_classes/SBS/`.** That is Lewisk3's HUD projection library,
-  vendored and unmodified. Extend around it.
+  vendored and unmodified. Extend around it. **Including comments** — a note
+  added above `ProjectToHUD` on 2026-11-18 had to be reverted byte-for-byte,
+  because the value of a vendored file is that it diffs clean against upstream
+  and a comment breaks that as surely as code does.
+- **And do not "fix" SBS's per-call view rebuild.** It derives the camera basis
+  inside `ProjectToHUD` for every actor, where libeye's own shape caches it
+  once a frame (`Reorient`/`BeginProjection`) — an aspect ratio, a `tan` and
+  six trig calls per projection, plus a `new("ViewProjection")` per
+  `GetActorViewProj`. Measured 2026-11-18 at the live-prop cap of 30 and
+  30,000 projections: **0.0070 ms a frame as written against 0.0040 ms
+  hoisted — a 0.0030 ms saving, 0.011% of a tic.** The split would buy a
+  cache, an invalidation rule and two call sites for three microseconds.
+  (Guard against measuring a short-circuit: projecting the view origin onto
+  its own screen reports "behind" every time and skips the work. Project an
+  off-origin point and check the in-front count.)
 - **Never derive HUD line spacing from constants.** Use the font's own metrics
   (`fnt.GetHeight() * scale`). Hardcoded advances tuned against one font
   overlapped by 40–85 units when the font changed.

@@ -25,7 +25,7 @@ class CSH_SkillsGuide : Service
 	{
 		// A class name in a STRING resolves nothing and costs no dependency.
 		if (request == "guide.for")
-			return "CSH_TabSkills";
+			return "skills";
 
 		if (request == "guide.entries")
 			return Entries();

@@ -456,7 +456,9 @@ class CSH_Loadout
 		let w = source.player.ReadyWeapon;
 		if(!w) return "";
 
-		String tag = w.GetTag("");
+		// Localize with `false`: a bare StringTable key is a tag shape mods
+		// use and GetTag returns it verbatim - see CSH_Kit.
+		String tag = StringTable.Localize(w.GetTag(""), false);
 		if(tag.Length() == 0) tag = String.Format("%s", w.GetClassName());
 
 		Array<String> words;
@@ -560,7 +562,7 @@ class CSH_Loadout
 		let def = GetDefaultByType(type);
 		if(def)
 		{
-			String tag = def.GetTag("");
+			String tag = StringTable.Localize(def.GetTag(""), false);
 			slotName = tag.Length() > 0
 					   ? tag : String.Format("%s", type.GetClassName());
 		}

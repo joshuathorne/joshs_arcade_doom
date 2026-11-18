@@ -79,6 +79,11 @@ class CSH_Kit ui
 	String UsersAt(int i) const { return (i >= 0 && i < users.Size()) ? users[i] : ""; }
 	String AmmoArtAt(int i) const { return (i >= 0 && i < ammoArt.Size()) ? ammoArt[i] : ""; }
 
+	// WHAT YOU CARRY, which HeldAt stops answering under `csh_unlock_all` -
+	// that returns true for everything, and framing every cell would say you
+	// hold the whole kit. The amounts are already a live inventory read.
+	bool CarriedAt(int i) const { return AmountAt(i) > 0; }
+
 	// Present tense, unlike the armoury's banked history: there is no
 	// lifetime table for kit.
 	bool HeldAt(int i) const
@@ -210,8 +215,11 @@ class CSH_Kit ui
 			// that is the test.
 			String tag = StringTable.Localize(f[1]);
 
+			// Through Localize with `false` for the same reason as the
+			// Megasphere tag below: a bare StringTable key is a tag shape
+			// mods use and GetTag does not resolve.
 			if(tag.Length() == 0 || tag == f[1])
-				tag = ad.GetTag("");
+				tag = StringTable.Localize(ad.GetTag(""), false);
 
 			String icon = f[5];
 
@@ -359,9 +367,19 @@ class CSH_Kit ui
 		let d = GetDefaultByType(c);
 		if(!d) return;
 
-		// Localized: the engine tags Megasphere with a StringTable key, and
-		// GetTag hands back "TAG_MEGASPHERE" unresolved.
-		String tag = StringTable.Localize(d.GetTag(""));
+		// `false`, AND IT IS THE WHOLE POINT OF THE CALL. Localize's second
+		// parameter defaults to TRUE, which means "only resolve a string
+		// that starts with $" - and a $-prefixed tag is already resolved by
+		// the time it gets here, because AActor::GetTag does that itself
+		// (p_mobj.cpp:7890). With the default this call therefore returns
+		// its argument untouched, every time.
+		//
+		// What is left for it to fix is the mod that writes a StringTable
+		// key as a BARE tag - `Tag "TAG_MEGASPHERE"`, no $ - which GetTag
+		// hands back verbatim. `false` sends it through GStrings.GetString,
+		// which resolves a key it knows and returns anything else unchanged
+		// (stringtable.cpp:664-668), so a tag that is real prose survives.
+		String tag = StringTable.Localize(d.GetTag(""), false);
 
 		if(tag.Length() == 0 || tag == cls) return;
 

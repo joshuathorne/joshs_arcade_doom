@@ -600,11 +600,31 @@ class CSH_TabArmory : CSH_Tab
 		double chh = PDA_Grid.CELL_H * u;
 
 		bool known = rack.HeldAt(i);
+		bool carried = rack.CarriedAt(i);
 
 		if(sel || hot)
 			Screen.Dim(sel ? Sk().select : Sk().hover, (sel ? 0.9 : 0.5) * a,
 					   int(cx), int(cy), max(1, int(cw - 4 * u)),
 					   max(1, int(chh - 4 * u)));
+
+		// CARRIED, as a FRAME: the selection and the hover already own the
+		// wash, and a cell that is both would be unreadable. An outline is
+		// also what answers "which of these 29 am I holding" by scanning.
+		// Before the art, so a tall sprite overlaps it rather than being
+		// boxed in.
+		if(carried)
+		{
+			Color mark = Sk().accent;
+			double t = max(1.0, 2.0 * u);
+
+			double bw = max(1.0, cw - 4 * u);
+			double bh = max(1.0, chh - 4 * u);
+
+			Screen.Dim(mark, a, int(cx), int(cy), int(bw), int(t));
+			Screen.Dim(mark, a, int(cx), int(cy + bh - t), int(bw), int(t));
+			Screen.Dim(mark, a, int(cx), int(cy), int(t), int(bh));
+			Screen.Dim(mark, a, int(cx + bw - t), int(cy), int(t), int(bh));
+		}
 
 		if(sel)
 			Screen.Dim(Sk().accent, a, int(cx), int(cy),

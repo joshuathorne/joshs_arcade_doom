@@ -28,7 +28,7 @@
 //
 // The protocol is three requests, documented in `pda/zscript/guide.txt`:
 //
-//   GetStringUI("guide.for")           "CSH_TabSkills", or "" for every host
+//   GetStringUI("guide.for")           "skills", or "" for every host
 //   GetStringUI("guide.entries")       "TITLE;KEY|TITLE;KEY;PARENT|..."
 //   GetStringUI("guide.page", KEY)     "HEAD;..|TEXT;..|IMAGE;..|VIDEO;.."
 //
@@ -77,7 +77,7 @@ class CSH_TabSkills : CSH_Tab
 		if(!guide) return;
 
 		guide.Clear();
-		guide.Discover("CSH_TabSkills");
+		guide.Discover("skills");
 	}
 
 	// ---------------------------------------------------------------- input

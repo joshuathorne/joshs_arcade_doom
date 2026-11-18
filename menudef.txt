@@ -80,7 +80,6 @@ OptionMenu "csh_Menu"
 	StaticText " "
 
 	Submenu "$CSH_CONTROLS",					"csh_Controls"
-	Submenu "$CSH_DIAGNOSTICS",				"csh_Diagnostics"
 	}
 
 // ---------------------------------------------------------------- features
@@ -273,43 +272,10 @@ OptionMenu "csh_Powers"
 	StaticText " "
 
 	StaticText "$CSH_WHAT_EACH_CHAIN_TIER_BANKS_SET", "gold"
-	option "$CSH_X2_TIER",					"csh_pwr_tier2",			"cshPowerList",	"csh_powers_enabled"
-	option "$CSH_X3_TIER",					"csh_pwr_tier3",			"cshPowerList",	"csh_powers_enabled"
-	option "$CSH_X4_TIER",					"csh_pwr_tier4",			"cshPowerList",	"csh_powers_enabled"
-	option "$CSH_X6_TIER",					"csh_pwr_tier6",			"cshPowerList",	"csh_powers_enabled"
-	option "$CSH_X8_TIER",					"csh_pwr_tier8",			"cshPowerList",	"csh_powers_enabled"
+	Submenu "$CSH_TIERS", "csh_PowerTiers"
 	}
 
 // ------------------------------------------------------------- diagnostics
-OptionMenu "csh_Diagnostics"
-	{
-	Title "$CSH_DIAGNOSTICS"
-
-	StaticText "$CSH_DEVELOPER_READOUTS_ALL_PRINT_T", "gold"
-	StaticText "$CSH_AND_NONE_CHANGE_WHAT_THE_MOD_D", "gold"
-	StaticText " "
-
-	SafeCommand "$CSH_STACK_REPORT",			"netevent csh_report"
-	StaticText "$CSH_WHAT_IS_LOADED_WHETHER_THE_MEA", "gold"
-	StaticText "$CSH_DESCRIBE_IT_AND_WHICH_VALUES_D", "gold"
-	StaticText " "
-	option "$CSH_SELF_TEST_ON_MAP_LOAD",		"csh_selftest",				"cshSelfTest"
-	StaticText " "
-	option "$CSH_DAMAGE_TYPES",				"csh_debug_elements",		"OnOff"
-	option "$CSH_HIT_ZONES",					"csh_debug_hitzones",		"OnOff"
-	option "$CSH_COMIC_CARDS",				"csh_debug_comic",			"OnOff"
-	option "$CSH_THREAT_PANEL",				"csh_debug_threat",			"OnOff"
-
-	option "$CSH_FINISHERS",					"csh_debug_finishers",		"OnOff"
-	option "$CSH_STYLE_SOURCES",				"csh_debug_style",			"OnOff"
-	option "$CSH_LOADOUT_ON_EVERY_HIT",		"csh_debug_loadout",		"OnOff"
-	option "$CSH_FULL_INVENTORY_DUMPS",		"csh_loadout_verbose",		"OnOff"
-	option "$CSH_SLOW_MOTION",				"csh_debug_slowmo",			"OnOff"
-	option "$CSH_DUPLICATE_DAMAGE_PASSES",	"csh_debug_passes",			"OnOff"
-	option "$CSH_STATELESS_WEAPON_LAYERS",	"csh_debug_psprites",		"OnOff"
-	option "$CSH_TALLY_ART",					"csh_debug_tallyart",		"cshTallyArt"
-	option "$CSH_RECORD_SAVING",				"csh_commit_debug",			"OnOff"
-	}
 
 OptionMenu "csh_About"
 	{
@@ -449,3 +415,20 @@ optionValue "cshTallyArt"
 	2, "$CSH_COUNTS_AND_THE_CLASSES_WITH_NO"
 	}
 
+// --------------------------------------------------- which tiers pay out
+//
+// ONE LEVEL DOWN, because the choice on the page above is "do chain rewards
+// happen". Which of the five tiers pays out is a detail of that, and five
+// rows of it beside the master toggle made the detail look like the decision.
+OptionMenu "csh_PowerTiers"
+	{
+	Title "$CSH_TIERS"
+
+	StaticText "$CSH_TIERS_NOTE", "gold"
+	StaticText " "
+	option "$CSH_X2_TIER",					"csh_pwr_tier2",			"cshPowerList",	"csh_powers_enabled"
+	option "$CSH_X3_TIER",					"csh_pwr_tier3",			"cshPowerList",	"csh_powers_enabled"
+	option "$CSH_X4_TIER",					"csh_pwr_tier4",			"cshPowerList",	"csh_powers_enabled"
+	option "$CSH_X6_TIER",					"csh_pwr_tier6",			"cshPowerList",	"csh_powers_enabled"
+	option "$CSH_X8_TIER",					"csh_pwr_tier8",			"cshPowerList",	"csh_powers_enabled"
+	}

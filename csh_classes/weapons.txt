@@ -373,6 +373,27 @@ class CSH_Armoury ui
 	}
 	int KillsAt(int i) const  { return (i >= 0 && i < kills.Size()) ? kills[i] : 0; }
 
+	// IN YOUR HANDS NOW, where HeldAt is the profile's record of everything
+	// ever picked up. Live because you pick weapons up with this screen
+	// open, and false with no pawn is the honest answer at the title.
+	//
+	// NOT gated by `csh_unlock_all`: that opens rows for LOOKING AT, and
+	// claiming you carry what you do not is a different lie.
+	bool CarriedAt(int i) const
+	{
+		if(i < 0 || i >= classes.Size()) return false;
+
+		let pm = players[consoleplayer].mo;
+		if(!pm) return false;
+
+		// Through a VARIABLE, never a literal: a literal cast binds at
+		// compile time and would make PB mandatory for this archive.
+		class<Inventory> c = classes[i];
+		if(!c) return false;
+
+		return pm.FindInventory(c) != null;
+	}
+
 	// The resolved class, for anything that wants to animate it. A
 	// class<Weapon> rather than a Name, because GetDefaultByType REFUSES a
 	// String or Name variable - PDA_SpriteView's header has the citation.
@@ -425,7 +446,11 @@ class CSH_Armoury ui
 		let inv = pm.FindInventory(c);
 		if(!inv) return "";
 
-		String tag = inv.GetTag("");
+		// LOCALIZED THE SAME WAY NameFor IS, because this compares against
+		// what NameFor stored. Resolve one side and not the other and a
+		// weapon whose tag is a bare StringTable key never matches, so this
+		// reports a live rename on every call.
+		String tag = StringTable.Localize(inv.GetTag(""), false);
 
 		return tag != names[i] ? tag : "";
 	}
@@ -838,7 +863,7 @@ class CSH_Armoury ui
 		readonly<Actor> ad = GetDefaultByType(a);
 		if(!ad) return "";
 
-		String t = ad.GetTag("");
+		String t = StringTable.Localize(ad.GetTag(""), false);
 
 		return t.Length() > 0 ? t : String.Format("%s", a.GetClassName());
 	}
@@ -1087,7 +1112,7 @@ class CSH_Armoury ui
 		let def = GetDefaultByType(w);
 		if(!def) return "";
 
-		String tag = def.GetTag("");
+		String tag = StringTable.Localize(def.GetTag(""), false);
 
 		return tag.Length() > 0 ? tag : String.Format("%s", w.GetClassName());
 	}

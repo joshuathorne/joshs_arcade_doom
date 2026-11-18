@@ -61,11 +61,45 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
 # 2177 -> 2495 (+318). Same rule a fourth time - the lines changed owner, and
 # the tree's total fell 25 because the move trimmed as it went. pda is left
 # 20 over, which is its own debt from before the move and not part of it.
+#
+# temporal enters at 59 on 2026-11-18, its measured size on arrival. Three
+# blocks cross the threshold and all three are the kind the rule asks for:
+# which of two save routes is safe and the 2002 bug the other one
+# reintroduces, what one actor sweep costs and why no registry is bought,
+# and why distance alone is the wrong latent test. Its guide service adds
+# none - every block there is under the run length. Lower it when it trims.
+# temporal 59 -> 79 and pda 2475 -> 2490 on 2026-11-18, for the save-note
+# channel. Two of the three new blocks are engine traps that cost real time to
+# find and would cost it again: LastIndexOf is deprecated with its native
+# named LastIndexOfBroken, and a save's slot does not read back out of
+# `autosavenum` for about a dozen tics, which looks exactly like the engine
+# refusing the save. The third says which of two scopes may write the index.
+#
+# pda is raised by 15 - what this change added - and NOT to its actual 2510,
+# so the 20 lines it is still over stay visible as the debt they are.
+# arcade 2595 -> 2638 on 2026-11-18, for pspguard.txt. A RAISE rather than a
+# trim, deliberately: three other additions the same day were trimmed back to
+# +0 instead, and this is the content the rule names as earning its lines.
+#
+# Two findings, both measured by scanning every psprite tic write and every
+# Speed write in the stack. A SECOND arming path for the stateless-layer VM
+# abort, inside PB itself - Gearbox's freezer restores saved tic counts
+# POSITIONALLY across a list Glory Kills mutates. And the carried-over slow:
+# PB's per-level slow handler scales the PAWN's Speed, the pawn travels
+# between maps and the handler does not, so the restore is lost and
+# compounds. That one is the bug the player actually had, and the symptom -
+# direction keys steer a dash but do not walk - is in there because nothing
+# else explains it.
+#
+# The figure went 2640 -> 2638 when the psprite late pass was removed: it was
+# insurance against a thinker writing psprite tics, nothing in this stack
+# does, and it was reaching for the wrong crash.
 BUDGET = {
-    "arcade":  ("joshs_arcade_doom", 2595),
+    "arcade":  ("joshs_arcade_doom", 2638),
     "thermal": ("thermal",           1252),
     "parry":   ("parry_cancel",       723),
-    "pda":     ("pda",               2475),
+    "pda":     ("pda",               2490),
+    "temporal": ("temporal_teleportation", 79),
     "recall":  ("satans_recall",       110),
 }
 

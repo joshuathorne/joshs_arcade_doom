@@ -54,15 +54,42 @@
 // bullet time - which is why it shows up here and why the fix belongs here.
 // Both observed aborts printed "Bullet Time!" on the line immediately above.
 //
-// WHY THIS IS A SEPARATE HANDLER
+// AND A SECOND ARMING PATH, INSIDE PB ITSELF. Measured 2026-11-18 by
+// scanning every psprite tic write in the stack: Gearbox's freezer is the
+// other one, and it is a different bug. It freezes the weapon while the
+// selection wheel is open by pushing each layer's Tics onto an array and
+// setting them all to -1, then restores them POSITIONALLY
+// (gearbox/freezer.zs:104-144):
 //
-// Order. P_Ticker runs PlayerThink (p_tick.cpp:168) and only then WorldTick
-// (:171), so a guard in WorldTick gets to see what the previous tic left
-// behind and fix it before the next PlayerThink - but ONLY if it runs after
-// the handler that armed the layer. Handlers are kept sorted by Order
-// ascending and run from the head (events.cpp:289), so a higher Order runs
-// later. With no Order set the outcome is load order, and losing that race
-// means the abort survives the guard.
+//     while (pspr) { oldPTics.Push(pspr.Tics); pspr.Tics = -1; ... }
+//     while (pspr && oldPTics.Size() > 0) { pspr.Tics = oldPTics[0]; ... }
+//
+// The thaw walks the list again and assigns by position. Glory Kills creates
+// draw-only layers constantly, so if the list changed while the wheel was
+// open the saved counts land on the WRONG layers - and a stateless layer
+// that was safely at -1 can be handed another layer's 1 or 12. That is the
+// same abort by a route that has nothing to do with bullet time.
+//
+// It is covered for the same reason: gb_EventHandler calls the thaw from
+// worldTick (gearbox/event_handler.zs:37-52) and PB sets no handler Order
+// anywhere, so Order 1000000 still sees the layers afterwards. Worth
+// reporting upstream though - keying the saved tics by `pspr.ID` rather
+// than by list position fixes it at source.
+//
+// So do not assume bullet time when debugging this. The mechanism is generic
+// to any mod that writes a psprite's tic count.
+//
+// THE TICK ORDER, WHICH EVERYTHING BELOW DEPENDS ON
+//
+//   P_PlayerThink   p_tick.cpp:168   psprites tick; the abort lands here
+//   WorldTick       :171             both arming mods write, and so do we
+//   RunThinkers     :173             actors and other thinkers
+//
+// A guard in WorldTick therefore fixes what the previous tic left before the
+// next PlayerThink reads it - but ONLY if it runs after whoever armed the
+// layer. Handlers are sorted by Order ascending and run from the head
+// (events.cpp:289), so a higher Order runs later; with no Order set the
+// outcome is load order, and losing that race means the abort survives.
 //
 // Pinning Tics back to -1 is not a workaround. It is the engine's own
 // invariant for a psprite with nowhere to go, and it is what the layer was
@@ -76,6 +103,10 @@ class CSH_PSpriteGuard : EventHandler
 	private Array<int> reported;
 	private int caught;
 
+	// Each player's Speed as of the last tic, so a CHANGE can be reported
+	// rather than a level. -1 means "not read yet".
+	private double lastSpeed[MAXPLAYERS];
+
 	override void OnRegister()
 	{
 		// After everything else, Bullet Time X included.
@@ -86,6 +117,13 @@ class CSH_PSpriteGuard : EventHandler
 	{
 		reported.Clear();
 		caught = 0;
+
+		// Speed watch, below.
+		for(int i = 0; i < MAXPLAYERS; i++)
+			lastSpeed[i] = -1.0;
+
+		ReportSpeed(true);
+
 	}
 
 	// Said once, at the end, rather than every tic bullet time is engaged.
@@ -118,6 +156,59 @@ class CSH_PSpriteGuard : EventHandler
 	override void WorldTick()
 	{
 		Repair();
+		ReportSpeed(false);
+	}
+
+	// ----------------------------------------------------------- speed watch
+	//
+	// THIS CHANGES NOTHING, deliberately. What is worth knowing is which
+	// event moves Speed and whether whoever moved it puts it back; a guard
+	// that silently restored it would answer neither and would hide any
+	// cause other than the one it was written for.
+	// `MovePlayer` is the only thing that multiplies movement input by
+	// Speed, so at a few percent the keys read as dead while TURNING and a
+	// PB DASH still work - neither goes through it.
+	//
+	// Suspected source, NOT confirmed in play: PB_SlowEventHandler.zc:57-86
+	// scales Speed and restores on expiry, but is registered per-level (PB
+	// zmapinfo.txt:132) while the PAWN travels - so a slow still running at
+	// the exit is never restored, and compounds because `originalSpeeds`
+	// records whatever Speed was at the hit. A drop with no matching return
+	// in this log is what would confirm it.
+	private void ReportSpeed(bool arriving)
+	{
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(!playeringame[i]) continue;
+
+			let pm = players[i].mo;
+			if(!pm) continue;
+
+			double now = pm.Speed;
+			double was = lastSpeed[i];
+			lastSpeed[i] = now;
+
+			readonly<Actor> def = GetDefaultByType(pm.GetClass());
+			double d = (def && def.Speed > 0) ? def.Speed : 1.0;
+
+			// Arriving on a map with it already low is the carried case, and
+			// the one a level change cannot clear.
+			if(arriving)
+			{
+				if(now < d)
+					Console.Printf("\cgcsh speed\c-: arrived on %s at Speed "
+								   "%.3f of %.3f (%d%%) - carried in from the "
+								   "last map.", level.MapName, now, d,
+								   int(now / d * 100));
+				continue;
+			}
+
+			if(was < 0 || now == was) continue;
+
+			Console.Printf("\cgcsh speed\c-: t%d Speed %.3f -> %.3f (%d%% of "
+						   "%.3f)", level.maptime, was, now,
+						   int(now / d * 100), d);
+		}
 	}
 
 	private void Repair()

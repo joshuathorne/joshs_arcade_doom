@@ -38,9 +38,13 @@ class CSH_TabProgress : CSH_Tab
 	override String Icon() { return "Graphics/cshicon/csh_tab_progress.png"; }
 	override int Order() { return 20; }
 
-	// Everywhere. A campaign board is not about the map you just finished, so
-	// it is as valid from the main menu as it is at an intermission.
-	override int Contexts() { return PDA_Page.CTX_ALL; }
+	// IN A GAME ONLY. Valid at an intermission as much as mid-level, but it
+	// is about a RUN - and at CTX_ALL it drew the titlemap's pawn as though
+	// it were yours, a board describing a game nobody is playing.
+	override int Contexts()
+	{
+		return PDA_Page.CTX_LEVEL | PDA_Page.CTX_INTERMISSION;
+	}
 
 	// Which view. NOT named `view` - CSH_Tab already has a PDA_SpriteView of
 	// that name, and ZScript identifiers are case-insensitive, so the two

@@ -56,6 +56,11 @@ class CSH_Species
 
 		String n = "";
 
+		// RAW, WHERE EVERY DISPLAY SITE RUNS THIS THROUGH StringTable.
+		// This name is a MERGE KEY, not a label: the bestiary merges rows by
+		// it and CSH_Score packs it into a stored record as `name=count`.
+		// Resolving it would make the key depend on the language setting, so
+		// changing language would fork every record that already exists.
 		let def = GetDefaultByType(cls);
 		if(def) n = def.GetTag("");
 		if(n.Length() == 0) n = String.Format("%s", cls.GetClassName());
@@ -84,11 +89,32 @@ class CSH_Species
 			// uppercase letter; digits equal both forms and so never match.
 			bool upper = (ch == ch.MakeUpper() && ch != ch.MakeLower());
 
+			// TWO CLAUSES, BOTH LOAD-BEARING. A capital whose PREVIOUS
+			// character is lowercase is an ordinary word boundary; one
+			// whose NEXT character is lowercase ends an acronym, which the
+			// first clause walks past because every character inside an
+			// acronym follows another capital. Measured, class names this
+			// stack loads:
+			//
+			//                 prev only    next only    both
+			//   ASGGuy        ASGGUY       ASG GUY      ASG GUY
+			//   BFGZombie     BFGZOMBIE    BFG ZOMBIE   BFG ZOMBIE
+			//   UACPistol     UACPISTOL    UAC PISTOL   UAC PISTOL
+			//   BaronX        BARON X      BARONX       BARON X
+			// BaronX keeps the first clause: a trailing capital has no
+			// next character to be lowercase.
 			if(upper && i > 0)
 			{
 				String prev = n.Mid(i - 1, 1);
-				if(prev == prev.MakeLower() && prev != prev.MakeUpper())
-					spaced = spaced .. " ";
+				String next = (i + 1 < rl) ? n.Mid(i + 1, 1) : "";
+
+				bool prevLower = (prev == prev.MakeLower()
+								  && prev != prev.MakeUpper());
+				bool nextLower = (next.Length() > 0
+								  && next == next.MakeLower()
+								  && next != next.MakeUpper());
+
+				if(prevLower || nextLower) spaced = spaced .. " ";
 			}
 
 			spaced = spaced .. ch;

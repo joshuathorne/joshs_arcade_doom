@@ -45,19 +45,19 @@ server bool  	csh_backstab_enabled 	= false;
 // at range still reads as dramatic. 2.0 reaches a similar ceiling (6.40) but
 // inflates every plain body shot to 2.29x, which is a different game. UNPLAYTESTED: this is arithmetic over the defaults, not a
 // measurement of feel. E:\tmp\scaling_live.py prints the table.
-server bool		csh_debug_hitzones		= false;
+server noarchive bool		csh_debug_hitzones		= false;
 // What the comic card saw. The whole feature rests on Project Brutality's
 // class NAMES - PunchByName matches seven of them exactly, because neither the
 // damage type nor a substring of the name can tell a punch from a kick in that
 // stack - so there has to be a way to see what is actually arriving rather
 // than what this mod assumes. Prints every punch the allow-list admitted and
 // the card geometry it produced.
-server bool		csh_debug_comic			= false;
+server noarchive bool		csh_debug_comic			= false;
 // What the threat panel sees: how many are aimed at you, what is in the air,
 // and the soonest time to contact. Also reports whether the parry mod's
 // damaging-projectile list was found, which is what keeps smoke trails out.
-server bool		csh_debug_threat		= false;
-server bool		csh_debug_elements		= false;
+server noarchive bool		csh_debug_threat		= false;
+server noarchive bool		csh_debug_elements		= false;
 // ----------------------------------------------------------- slow motion
 // Fuel decides how OFTEN a slowdown fires; csh_slowmo_time decides how LONG
 // it lasts. TWO NUMBERS, because one cannot do both: a trigger that spends
@@ -216,12 +216,12 @@ server bool		csh_loadout_enabled		= true;
 server bool		csh_vision_enabled		= true;
 server bool		csh_altfire_enabled		= true;
 server bool		csh_loadout_label		= true;
-server bool		csh_loadout_verbose		= false;
+server noarchive bool		csh_loadout_verbose		= false;
 // Per scoring hit: what the loadout resolved, which condition bits it set,
 // what they multiplied, and the label that reached the callout. The only
 // evidence this half of the feature runs at all - everything else about it is
 // provable at map load.
-server bool		csh_debug_loadout		= false;
+server noarchive bool		csh_debug_loadout		= false;
 server bool		csh_overkill_enabled	= true;
 server bool		csh_revenge_enabled		= true;
 // --------------------------------------------------------------------- scoring
@@ -436,10 +436,10 @@ nosave string	csh_last_summary		= "";
 // --------------------------------------------------------------- diagnostics
 // Glory kills depend entirely on another mod's damage types, which is exactly
 // the case that needs a readout rather than an assumption.
-server bool		csh_debug_finishers		= false;
+server noarchive bool		csh_debug_finishers		= false;
 // Prints what a perfect cancel did with its slowdown, and why it did not.
-server bool		csh_debug_slowmo		= false;
-server bool		csh_debug_style			= false;
+server noarchive bool		csh_debug_slowmo		= false;
+server noarchive bool		csh_debug_style			= false;
 // Self-test. Writes its findings into csh_selftest_result, which is archived,
 // so the result can be read back out of the ini without needing the console.
 //   0 off  1 on next map load  2 every map load
@@ -452,7 +452,7 @@ nosave int		csh_selftest			= 0;
 nosave string	csh_selftest_result		= "";
 // Results-grid portrait coverage across every monster class in the stack.
 //   0 off  1 counts  2 counts and the classes that still resolve nothing
-server int		csh_debug_tallyart		= 0;
+server noarchive int		csh_debug_tallyart		= 0;
 // Published for anything that wants the observed figures. Distinct from
 // csh_intent_tics, which is the chain's PREDICTION, so a reader can tell the
 // two apart instead of having to trust which it got.
@@ -465,18 +465,18 @@ nosave noarchive int csh_commit_dmg = 0;
 // Its own switch rather than a runtime lookup of the cancel system's
 // csh_intent_debug: this readout is this layer's, and sharing one means a
 // foreign cvar deciding whether this mod says anything.
-server bool		csh_commit_debug		= false;
+server noarchive bool		csh_commit_debug		= false;
 // Counts how many PASSIVE ModifyDamage passes one monster gets in a tic.
 // Source says a PB bullet produces two (MathNMixins.zsc:513 and
 // p_interaction.cpp:1179) - if so every bonus here lands twice. Prints only
 // when the count exceeds 1.
-server bool		csh_debug_passes		= false;
+server noarchive bool		csh_debug_passes		= false;
 
 // Report when the psprite guard catches a stateless weapon layer. Off by
 // default because the guard is silent and automatic; turn it on to find out
 // WHICH layer and WHICH caller, which is the thing a crash log cannot tell
 // you once the VM has already aborted.
-server bool		csh_debug_psprites		= false;
+server noarchive bool		csh_debug_psprites		= false;
 
 
 // ==========================================================================
