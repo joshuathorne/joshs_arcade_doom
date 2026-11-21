@@ -1,6 +1,10 @@
 # class|gtier|group|family|vtier
 # GENERATED - do not edit. Regenerate with
 #   python tools/make_species.py
+# src|project_brutality-PB_Staging-11-1-26.pk3
+# src|Monster-Pack-LOAD-BEFORE-GK-06-Oct-26.pk3
+# src|Monster-Pack-GK-Patch-LOAD-AFTER-GK-06-Oct-26.pk3
+# src|GK_PB_Staging-11-1-26.pk3
 # gtier 1-4 is PB's own actors/Monsters/Tn- directory; 5 is
 # Tz-Bosses. 0 means no mod declares one - the bestiary sorts
 # those into an unranked band rather than guessing.

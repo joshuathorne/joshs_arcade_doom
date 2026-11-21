@@ -59,7 +59,8 @@ class CSH_TitleCard : EventHandler
 	override void RenderOverlay(RenderEvent e)
 	{
 		int pos = clamp(csh_mapcard, 0, 2);
-		if(pos == 0 || automapactive || CSH_Art.MenuUp()) return;
+		if(pos == 0 || !CSH_Art.InLevel() || automapactive || CSH_Art.MenuUp())
+			return;
 
 		int life = max(35, csh_mapcard_time);
 
@@ -78,8 +79,8 @@ class CSH_TitleCard : EventHandler
 		double scl = max(0.3, csh_mapcard_scale);
 		double cx = CARD_W * 0.5;
 
-		String lump = PDA_MapName.Lump();
-		String title = PDA_MapName.Title();
+		String lump = CSH_MapName.Lump();
+		String title = CSH_MapName.Title();
 		bool hasTitle = title.Length() > 0;
 
 		// Line heights from the fonts themselves. A hardcoded advance tuned

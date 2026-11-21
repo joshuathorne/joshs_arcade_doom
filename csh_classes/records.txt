@@ -90,7 +90,7 @@ class CSH_Records
 
 			for(int i = hdr + 1; i < hdr + 13 && i < total; i++)
 			{
-				if(!PDA_MapName.IsMapDataLump(Wads.GetLumpName(i))) break;
+				if(!CSH_MapName.IsMapDataLump(Wads.GetLumpName(i))) break;
 
 				h = h * 31 + Wads.GetLumpLength(i);
 			}
@@ -112,13 +112,13 @@ class CSH_Records
 		return String.Format("%s#%04X", base, h);
 	}
 
-	// The loaded mapset's fingerprint, scanned once a session by the device
-	// (PDA_MapName).
+	// The loaded mapset's fingerprint, read through CSH_MapName. Scanned once
+	// a session by whoever publishes it, and 0 when nobody does.
 	static String SetKeyNow()
 	{
 		if(!csh_set_records) return "";
 
-		int key = PDA_MapName.SetKey();
+		int key = CSH_MapName.SetKey();
 		if(key == 0) return "";
 
 		return String.Format("%04X", key);
@@ -126,7 +126,7 @@ class CSH_Records
 
 	static int SetMapCountNow()
 	{
-		return PDA_MapName.MapCount();
+		return CSH_MapName.MapCount();
 	}
 
 	// Total of the best on every map tagged with this set, and how many have
@@ -259,7 +259,7 @@ class CSH_Records
 	// "MAP01#1A2B" is a correct key and an unreadable one - it does not say
 	// which of 94 MAP01s it is. The title alongside it fixes that.
 	//
-	// Through PDA_MapName, so a name the mapset INHERITED from the IWAD is
+	// Through CSH_MapName, so a name the mapset INHERITED from the IWAD is
 	// stored as nothing rather than as a wrong answer. This read level.LevelName
 	// raw and so filed Equinox MAP01 under "Entryway" - a lie in the one column
 	// that exists to tell two MAP01s apart. See mapident.txt.
@@ -268,7 +268,7 @@ class CSH_Records
 	// they have to go or the next read is corrupt.
 	static String RecordTitle()
 	{
-		String t = PDA_MapName.Title();
+		String t = CSH_MapName.Title();
 		if(t.Length() == 0) return "";
 
 		String clean = "";

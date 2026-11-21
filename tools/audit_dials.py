@@ -76,7 +76,7 @@ PLAYER = {
     # the map title card: whether it runs, where it sits, how big
     "csh_mapcard", "csh_mapcard_scale",
     "csh_threat_panel", "csh_threat_aimed", "csh_threat_scale",
-    "csh_threat_y", "csh_threat_cancel",
+    "csh_threat_x", "csh_threat_y", "csh_threat_mode", "csh_threat_cancel",
     # The crosshair cancel mark. A feature toggle and its size, which is why
     # these two are here and the cancel's thresholds, windows and payouts are
     # not - those live in the parry mod's CVARINFO and in the DESIGN half.

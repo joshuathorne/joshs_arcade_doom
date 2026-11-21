@@ -4,7 +4,7 @@
 //
 // `netevent csh_report`, or Diagnostics -> Stack Report.
 //
-// This mod reads four measured tables harvested OFFLINE from Project
+// This mod reads measured tables built OFFLINE from Project
 // Brutality and its add-ons: csh_pbscale.txt (zone multipliers),
 // csh_attacks.txt (1,463 attacks), csh_projectiles.txt and rangemon.txt.
 // Each is stamped with the pk3 it came from. **Nothing checked that stamp
@@ -49,7 +49,14 @@ class CSH_Report
 			"zscript/Weapons/Projectiles/BulletProjectile.zsc",
 			"csh_pbscale.txt",
 			"csh_attacks.txt",
-			"rangemon.txt"
+			"rangemon.txt",
+			// Added once they carried a readable stamp. Before that this list
+			// was the only place that knew they were PB-derived at all, and
+			// three of the four it DID list had no `src|` line to compare.
+			"csh_projectiles.txt",
+			"csh_species.txt",
+			"csh_weapon_crops.txt",
+			"csh_weapon_models.txt"
 		};
 
 		for (int i = 0; i < PROBES.Size(); i++)
@@ -104,9 +111,13 @@ class CSH_Report
 			ln.Replace("\r", "");
 			if (ln.Length() == 0) continue;
 
-			if (ln.Mid(0, 1) == "#")
+			// BOTH comment markers, because the tables disagree and have to.
+			// csh_classes/weapons.txt skips only `//`, so the two weapon
+			// tables stamp with that; everything else uses `#`. A reader that
+			// knew one marker parsed the other's comments as data rows.
+			if (ln.Mid(0, 1) == "#" || ln.Mid(0, 2) == "//")
 			{
-				// Provenance the generators stamp in: `# src|<pk3>`.
+				// Provenance the generators stamp in: `src|<pk3>`.
 				if (src.Length() == 0 && ln.IndexOf("src|") >= 0)
 					src = ln.Mid(ln.IndexOf("src|") + 4);
 				continue;
@@ -141,8 +152,49 @@ class CSH_Report
 		Console.Printf("  %-22s %4d rows, %d resolve, %s%d stale\c-%s",
 					   label, rows, known,
 					   gone > 0 ? "\cg" : "", gone, cover);
+		// WHAT THE STAMP IS FOR, said plainly. The build name on its own tells
+		// a reader nothing they can act on; whether it is the build in front of
+		// them is the whole question, so this answers that and only names the
+		// file when the two disagree.
 		if (src.Length() > 0)
-			Console.Printf("  %-22s harvested from %s", "", src);
+		{
+			String live = LoadedPB();
+
+			if (live.Length() == 0)
+				Console.Printf("  %-22s data based on %s", "", src);
+			else if (live == src)
+				Console.Printf("  %-22s data based on this build", "");
+			else
+				Console.Printf("  %-22s \cgdata based on %s, loaded is %s\c-",
+							   "", src, live);
+		}
+	}
+
+	// The archive supplying PB's own code, by file name. Nothing exposes
+	// "which file is Project Brutality", so this asks which container a lump
+	// only PB declares came from - the same pair CSH_MapName.SourceFile uses,
+	// because GetContainerName takes a CONTAINER index rather than the lump
+	// index its parameter is named for.
+	private play static String LoadedPB()
+	{
+		int lump = Wads.CheckNumForFullName("zscript/MathNMixins.zsc");
+		if (lump < 0) return "";
+
+		String path = Wads.GetContainerName(Wads.GetLumpContainer(lump));
+
+		// 47 and 92 as BYTES. A backslash cannot be written in a ZScript
+		// string literal - the rule is `["](([\\]["])|[^"])*["]`
+		// (sc_man_scanner.re:96), so a backslash before the closing quote
+		// pairs with it and the literal runs to the end of the file. The error
+		// then lands far from the cause, or in a dialog with no text at all.
+		int cut = -1;
+		for (int i = path.Length() - 1; i >= 0; i--)
+		{
+			int c = path.ByteAt(i);
+			if (c == 47 || c == 92) { cut = i; break; }
+		}
+
+		return cut >= 0 ? path.Mid(cut + 1) : path;
 	}
 
 	private play static void Tables()
@@ -153,6 +205,12 @@ class CSH_Report
 		// Keyed on the PROJECTILE class, not a monster, so the
 		// monster-coverage figure would be meaningless here.
 		Coverage("csh_projectiles.txt", "projectiles", 0, false);
+		// The other three PB-derived tables. Listing them above proves only
+		// that they are loaded; this is what compares their stamp against the
+		// stack and counts how many of their rows still resolve.
+		Coverage("csh_species.txt",      "species",      0);
+		Coverage("csh_weapon_crops.txt", "weapon crops", 0, false);
+		Coverage("csh_weapon_models.txt", "weapon models", 0, false);
 
 		// pbscale verifies itself against live readings rather than by
 		// coverage - it already compares its parse to ApplyDamageFactor.

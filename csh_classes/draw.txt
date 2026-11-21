@@ -1,0 +1,148 @@
+// ============================================================================
+//  CSH_TextDraw / CSH_Layout / CSH_Rect - this mod's own drawing primitives
+// ============================================================================
+//
+// The in-game HUD draws with these: the callouts, the threat panel, the score
+// HUD and the title card. They are this mod's because that HUD is this mod's
+// only feature that runs on every frame of ordinary play, and it must draw
+// with nothing else loaded.
+//
+// The PDA framework declares its own `PDA_TextDraw`, `PDA_Layout` and
+// `PDA_Rect` with the same shape. Two archives declaring ONE class name is a
+// fatal load error, so these carry this mod's prefix and the two sets coexist.
+// A device screen keeps using the framework's; only the HUD uses these.
+
+// ---------------------------------------------------------------------------
+//  The virtual canvas
+//
+// Every HUD position in this mod is expressed against a 1920x1080 canvas and
+// scaled at draw time, so one layout is correct at any resolution.
+class CSH_Layout
+{
+	const DESIGN_W = 1920.0;
+	const DESIGN_H = 1080.0;
+
+	// The uniform factor that fits the canvas inside the real framebuffer.
+	// Both axes take the smaller ratio, so the layout keeps its aspect.
+	ui static double Fit()
+	{
+		return min(Screen.GetHeight() / DESIGN_H, Screen.GetWidth() / DESIGN_W);
+	}
+}
+
+// ---------------------------------------------------------------------------
+//  A rectangle
+//
+// Carries the framing box for one weapon's art, from the generated crop table
+// to whatever draws it. `CSH_Armoury.CropAt` is the producer.
+class CSH_Rect ui
+{
+	double x, y, w, h;
+
+	static CSH_Rect Make(double nx, double ny, double nw, double nh)
+	{
+		let r = new("CSH_Rect");
+		r.x = nx; r.y = ny; r.w = nw; r.h = nh;
+		return r;
+	}
+
+	double Right() const { return x + w; }
+	double Bottom() const { return y + h; }
+	double MidX() const { return x + w * 0.5; }
+	double MidY() const { return y + h * 0.5; }
+
+	bool Empty() const { return w <= 0 || h <= 0; }
+}
+
+// ---------------------------------------------------------------------------
+//  Outlined text
+class CSH_TextDraw
+{
+	// Centred text at `pos` inside a virtual canvas of `canvas` units, scaled
+	// by `scl`. Scaling shrinks the canvas rather than using scale tags, which
+	// keeps centring exact at any resolution.
+	ui static void Centered(Font fnt, String text, vector2 pos, vector2 canvas,
+							int color, double alpha, double scl)
+	{
+		if(!fnt || text.Length() == 0 || scl <= 0) return;
+
+		double vw = canvas.x / scl;
+		double vh = canvas.y / scl;
+		double w  = fnt.StringWidth(text);
+
+		Screen.DrawText(fnt, color,
+			(pos.x / scl) - (w * 0.5),
+			(pos.y / scl),
+			text,
+			DTA_VirtualWidthF, vw,
+			DTA_VirtualHeightF, vh,
+			DTA_KeepRatio, true,
+			DTA_Alpha, alpha
+		);
+	}
+
+	// The same, with a heavy black ring underneath.
+	//
+	// This mod's display faces are solid white with no baked outline: baking
+	// one in would make GZDoom's colour translation tint it along with the
+	// fill, turning black into dark brown on a gold string. Drawing the ring
+	// here in CR_BLACK keeps it pure at any colour.
+	//
+	// `tint` overlays a colour on the GLYPHS only, which is why it is applied
+	// to the last draw and not to the eight under it. It exists because a
+	// colour is a `Color` while a font takes a `Font.CR_*` translation index,
+	// and the two cannot be converted; an overlay is the engine's own way
+	// across that gap (DTA_ColorOverlay, base.zs:426). `Color(0,0,0,0)` means
+	// no tint, the same sentinel the vendored SBS library uses.
+	ui static void Outlined(Font fnt, String text, vector2 pos, vector2 canvas,
+							int color, double alpha, double scl,
+							int thickness = 2, bool center = true,
+							Color tint = 0)
+	{
+		if(!fnt || text.Length() == 0 || scl <= 0) return;
+
+		double vw = canvas.x / scl;
+		double vh = canvas.y / scl;
+		double w  = center ? fnt.StringWidth(text) * 0.5 : 0;
+		double x  = (pos.x / scl) - w;
+		double y  = (pos.y / scl);
+
+		// Thickness 0 is a deliberate no-ring: at 0 every offset collapses to
+		// the main position and the eight passes become eight black glyphs
+		// stacked under it, which draws as a solid black word.
+		for(int i = 0; i < (thickness > 0 ? 8 : 0); i++)
+		{
+			double ox = (i == 0 || i == 4 || i == 5) ? -thickness
+					  : (i == 1 || i == 2 || i == 6) ?  thickness : 0;
+			double oy = (i == 2 || i == 3 || i == 4) ? -thickness
+					  : (i == 0 || i == 6 || i == 7) ?  thickness : 0;
+
+			Screen.DrawText(fnt, Font.CR_BLACK, x + ox, y + oy, text,
+				DTA_VirtualWidthF, vw,
+				DTA_VirtualHeightF, vh,
+				DTA_KeepRatio, true,
+				DTA_Alpha, alpha
+			);
+		}
+
+		if(tint != 0)
+		{
+			Screen.DrawText(fnt, color, x, y, text,
+				DTA_VirtualWidthF, vw,
+				DTA_VirtualHeightF, vh,
+				DTA_KeepRatio, true,
+				DTA_Alpha, alpha,
+				DTA_ColorOverlay, tint
+			);
+
+			return;
+		}
+
+		Screen.DrawText(fnt, color, x, y, text,
+			DTA_VirtualWidthF, vw,
+			DTA_VirtualHeightF, vh,
+			DTA_KeepRatio, true,
+			DTA_Alpha, alpha
+		);
+	}
+}

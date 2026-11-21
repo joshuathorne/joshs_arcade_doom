@@ -244,6 +244,12 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write("# class|gtier|group|family|vtier\n")
     f.write("# GENERATED - do not edit. Regenerate with\n")
     f.write("#   python tools/make_species.py\n")
+    # Provenance in the form csh_classes/report.txt scans for: the first line
+    # containing `src|`, compared against what is actually loaded. Without it
+    # a table harvested from a different PB build is indistinguishable from a
+    # current one, which is the failure the stack report exists to catch.
+    for _src in TIERED:
+        f.write("# src|%s\n" % _src.rsplit("/", 1)[-1])
     f.write("# gtier 1-4 is PB's own actors/Monsters/Tn- directory; %d is\n"
             % BOSS_TIER)
     f.write("# Tz-Bosses. 0 means no mod declares one - the bestiary sorts\n")

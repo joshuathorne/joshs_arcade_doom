@@ -2,6 +2,12 @@ version "4.12"
 
 // Hit resolution and shot-state tables. These come first because core.txt
 // builds on them.
+// This mod's own drawing primitives and its map identity. First of everything,
+// because the HUD, the records and the title card all build on them and they
+// build on nothing: the in-game HUD has to draw with no other mod loaded.
+#include "csh_classes/draw.txt"
+#include "csh_classes/mapname.txt"
+
 // The persistent data layer. First, because anything may read a table.
 #include "csh_classes/store.txt"
 
@@ -67,16 +73,20 @@ version "4.12"
 // Runs last of every handler on purpose; see the header of the file.
 #include "csh_classes/pspguard.txt"
 #include "csh_classes/score_hud.zsc"
-// The PDA UI framework now ships as its own mod - Addons/CUSTOM/pda,
-// pda.pk3 - and MUST BE LOADED BEFORE THIS ONE. ZScript resolves a base
-// class only against archives already loaded, so the wrong order fails with
-// "unknown base class", which says nothing about order. Measured.
+// The PDA UI framework ships as its own mod - Addons/CUSTOM/pda, pda.pk3 -
+// and MUST BE LOADED BEFORE THIS ONE while the screens below subclass it.
+// ZScript resolves a base class only against archives already loaded, so the
+// wrong order fails with "unknown base class", which says nothing about order.
+// Measured.
 //
-// What moved: PDA_TextDraw, PDA_Text, PDA_Grid, PDA_Tabs, PDA_Chrome,
-// PDA_Bridge, PDA_SavePanel. A FILE MOVE, never a copy - two archives
-// declaring one class is a fatal load error.
+// THE HUD NO LONGER NEEDS IT. The callouts, the threat panel, the score HUD,
+// the title card and the records draw with this mod's own primitives
+// (csh_classes/draw.txt) and read its own map identity
+// (csh_classes/mapname.txt). What remains below is the DEVICE SCREENS, which
+// are being converted to the framework's own Service module channel so this
+// mod depends on nothing.
 
-// The two panels that are this mod's own screens, not framework.
+// The per-mapset records table. Data, read by the PROGRESS screen.
 #include "csh_classes/progress.txt"
 #include "csh_classes/armory.txt"
 
@@ -96,9 +106,7 @@ version "4.12"
 // tools/make_equipment.py.
 #include "csh_classes/kit.txt"
 
-// What this stack IS, for the PDA to stamp on a savegame. Subclasses a
-// framework class, so it needs the PDA loaded - which this mod already
-// requires.
+// What this stack IS, for the PDA to stamp on a savegame.
 #include "csh_classes/stamp.txt"
 
 #include "csh_classes/mouse.txt"
@@ -112,11 +120,9 @@ version "4.12"
 #include "csh_classes/tabs/progress.txt"
 #include "csh_classes/tabs/armory.txt"
 #include "csh_classes/tabs/equipment.txt"
-
 #include "csh_classes/tabs/bestiary.txt"
 #include "csh_classes/tabs/skills.txt"
 #include "csh_classes/tabs/quit.txt"
-#include "csh_classes/tabs/placeholders.txt"
 
 #include "csh_classes/resultspage.txt"
 // The main-menu gate: the PDA takes over the menu when the player asks it to,

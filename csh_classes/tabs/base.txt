@@ -210,22 +210,21 @@ class CSH_Tab : PDA_Tab
 	// caller's. Shared so the one control on this device that has a
 	// CONSEQUENCE looks the same wherever it is drawn.
 	//
-	// The word's scale is a PROPORTION OF THE PLATE: a fixed 0.34 left LAUNCH
-	// drawn at its old size inside a box half again as tall. PLATE_ and not
-	// BTN_, because a caller sizing its own button names that BTN_H and a
-	// subclass const shadows this one case-insensitively - see
+	// The word's scale is the page's own, like every other scale here, so a
+	// taller plate is a second edit. As a proportion of the plate height it
+	// read like its neighbours and was not: PDA_TabNewGame passed 0.42 the
+	// way it passes TITLE_SCL and drew LAUNCH sixty-four times too large.
+
+	// PLATE_ and not BTN_, because a caller sizing its own button names that
+	// BTN_H and a subclass const shadows this one case-insensitively - see
 	// tools/audit_name_collisions.py.
-	const PLATE_H    = 40.0;	// the plate this scale was measured against
 	const PLATE_TEXT =  0.34;
 
-	// The plate is PDA_Chrome's; this says which proportions this mod draws
-	// it at. PLATE_TEXT/PLATE_H is unitless, so a taller plate gets larger
-	// lettering with it.
+	// The plate is PDA_Chrome's; this says what this mod letters it at.
 	protected void Button(Font f, String label, double x, double y,
 						  double w, double h, double u, bool hot)
 	{
-		PDA_Chrome.Plate(f, page, label, x, y, w, h, u, hot,
-						 PLATE_TEXT / PLATE_H);
+		PDA_Chrome.Plate(f, page, label, x, y, w, h, u, hot, PLATE_TEXT);
 	}
 
 	// The device's own cue, kept in one place so five destinations cannot
@@ -765,7 +764,7 @@ class CSH_Tab : PDA_Tab
 		page.PText(f, range, cx - f.StringWidth(range) * 0.22 * u * 0.5,
 				   by + h + 2 * u, Font.CR_GRAY, 0.22 * u, false, 1.0);
 
-		String keys = "WHEEL OR ARROWS";
+		String keys = "WHEEL OR ARROWS - MOVE";
 
 		page.PText(f, keys, cx - f.StringWidth(keys) * 0.20 * u,
 				   by + h + 2 * u + f.GetHeight() * 0.22 * u + 3 * u,

@@ -321,8 +321,8 @@ class CSH_ThreatPanel : EventHandler
 
 	ui static vector2 ToReal(vector2 v)
 	{
-		return (v.x * (Screen.GetWidth() / PDA_Layout.DESIGN_W),
-				v.y * (Screen.GetHeight() / PDA_Layout.DESIGN_H));
+		return (v.x * (Screen.GetWidth() / CSH_Layout.DESIGN_W),
+				v.y * (Screen.GetHeight() / CSH_Layout.DESIGN_H));
 	}
 
 	ui static void Bar(vector2 pos, vector2 size, Color col, double alpha)
@@ -355,7 +355,7 @@ class CSH_ThreatPanel : EventHandler
 		if(!csh_cancel_reticle || aimVerdict <= 0) return;
 
 		double sc = clamp(csh_cancel_reticle_scale, 0.4, 3.0);
-		double cx = PDA_Layout.DESIGN_W * 0.5, cy = PDA_Layout.DESIGN_H * 0.5;
+		double cx = CSH_Layout.DESIGN_W * 0.5, cy = CSH_Layout.DESIGN_H * 0.5;
 
 		// PERFECT is gold, an ordinary cancel is the same green as the panel
 		// row, so the two readouts are visibly one feature.
@@ -375,8 +375,44 @@ class CSH_ThreatPanel : EventHandler
 		Bar((cx - th * 0.5, cy + gap),       (th, len), col, a);
 	}
 
+	// --------------------------------------------------------- placement
+	//
+	// Alignment as -1 left, 0 centred, 1 right. The panel's `x` is its left
+	// edge, its centre line and its right edge in turn, so one coordinate
+	// places it whichever way the rows run.
+
+	// The left edge of a bar of this width.
+	ui static double BarX(double x, double w, int align)
+	{
+		if(align < 0) return x;
+		if(align > 0) return x - w;
+		return x - w * 0.5;
+	}
+
+	// A label placed the same way. `Outlined` centres on request and can be
+	// left-aligned; right needs the string's own width taken off first, in
+	// real pixels, which is font units times the scale it draws at.
+	ui static void Label(Font fnt, String text, double x, double y,
+						 vector2 canvas, int color, double alpha,
+						 double scl, int align)
+	{
+		vector2 p = ToReal((x, y));
+
+		if(align == 0)
+		{
+			CSH_TextDraw.Outlined(fnt, text, p, canvas, color, alpha, scl, 2);
+			return;
+		}
+
+		if(align > 0) p.x -= fnt.StringWidth(text) * scl;
+
+		CSH_TextDraw.Outlined(fnt, text, p, canvas, color, alpha, scl, 2,
+							  false);
+	}
+
 	override void RenderOverlay(RenderEvent e)
 	{
+		if(!CSH_Art.InLevel()) return;
 		if(automapactive) return;
 		if(CSH_Art.MenuUp()) return;
 
@@ -392,9 +428,37 @@ class CSH_ThreatPanel : EventHandler
 		double sc = clamp(csh_threat_scale, 0.4, 2.0);
 		vector2 canvas = (Screen.GetWidth(), Screen.GetHeight());
 
-		double cx = PDA_Layout.DESIGN_W * 0.5;
-		double y  = 26.0 + max(0.0, csh_threat_y);
-		double rowH = 46.0 * sc;
+		bool column = (csh_threat_mode == 1);
+
+		double px = clamp(csh_threat_x, 0.0, CSH_Layout.DESIGN_W);
+		double y  = clamp(csh_threat_y, 0.0, CSH_Layout.DESIGN_H);
+
+		// The column runs away from the nearer edge; the banner is centred
+		// on its coordinate, which is where it has always drawn.
+		int align = column
+				  ? (px > CSH_Layout.DESIGN_W * 0.5 ? 1 : -1)
+				  : 0;
+
+		// THE FACE'S OWN METRICS, as a floor under the tuned advance: a face
+		// taller than the constant prints the next row through this one.
+		//
+		// CSH_TextDraw.Outlined's `scl` multiplies REAL pixels, while this
+		// layout is in design units, so the height crosses back through the
+		// same ratio ToReal uses. Comparing the two directly compares
+		// nothing.
+		double design = CSH_Layout.DESIGN_H / Screen.GetHeight();
+		double lineH = fnt.GetHeight() * 0.55 * sc * design;
+
+		// The footer labels - CANCELABLE and AIMED AT YOU - draw smaller, and
+		// each sits 12 under the thing it names. PHOTOGRAPHED: at scale 1.1
+		// the aimed bar printed through "4 CANCELABLE", because the step past
+		// that label was a bare 30.
+		double footH = fnt.GetHeight() * 0.38 * sc * design;
+		double footStep = max(30.0 * sc, 12.0 * sc + footH + 6.0 * sc);
+
+		double barY = max((column ? 22.0 : 30.0) * sc, lineH + 4.0 * sc);
+		double rowH = max((column ? 34.0 : 46.0) * sc, barY + 12.0 * sc);
+		double barW = (column ? 160.0 : 300.0) * sc;
 
 		int n = rowName.Size();
 
@@ -403,21 +467,22 @@ class CSH_ThreatPanel : EventHandler
 			double tics = rowTics[i];
 			Color col = Urgency(tics);
 
-			// The bar empties as the shot arrives, so the eye gets the timing
-			// without reading the number.
+			// The bar fills as the shot arrives, so the eye gets the timing
+			// without reading the number. It grows from the panel's own
+			// leading edge, which is the right one for a right-aligned
+			// column - a bar growing away from its text reads as detached.
 			double frac = clamp(1.0 - (tics / 70.0), 0.0, 1.0);
-			double bw = 300.0 * sc;
+			double bx = BarX(px, barW, align);
+			double fx = (align > 0) ? bx + barW * (1.0 - frac) : bx;
+			double by = y + i * rowH + barY;
 
-			Bar((cx - bw * 0.5, y + i * rowH + 30.0 * sc),
-				(bw, 5.0 * sc), Color(20, 20, 24), 0.75);
-			Bar((cx - bw * 0.5, y + i * rowH + 30.0 * sc),
-				(bw * frac, 5.0 * sc), col, 0.95);
+			Bar((bx, by), (barW, 5.0 * sc), Color(20, 20, 24), 0.75);
+			Bar((fx, by), (barW * frac, 5.0 * sc), col, 0.95);
 
 			String label = String.Format("%s  %.1fs", rowName[i], tics / 35.0);
 
-			PDA_TextDraw.Outlined(fnt, label,
-								  ToReal((cx, y + i * rowH)), canvas,
-								  Font.CR_UNTRANSLATED, 1.0, 0.55 * sc, 2);
+			Label(fnt, label, px, y + i * rowH, canvas,
+				  Font.CR_UNTRANSLATED, 1.0, 0.55 * sc, align);
 		}
 
 		// The cancel row goes ABOVE the aimed bar, because it is the one the
@@ -435,17 +500,17 @@ class CSH_ThreatPanel : EventHandler
 			int pips = min(cancelable, 8);
 			double pw = 9.0 * sc, pg = 4.0 * sc;
 			double tot = pips * pw + (pips - 1) * pg;
+			double sx = BarX(px, tot, align);
 
 			for(int i = 0; i < pips; i++)
-				Bar((cx - tot * 0.5 + i * (pw + pg), ry),
+				Bar((sx + i * (pw + pg), ry),
 					(pw, 7.0 * sc), Color(120, 230, 150), 0.92);
 
-			PDA_TextDraw.Outlined(fnt,
-								  String.Format("%d CANCELABLE", cancelable),
-								  ToReal((cx, ry + 12.0 * sc)), canvas,
-								  Font.CR_GREEN, 0.9, 0.38 * sc, 2);
+			Label(fnt, String.Format("%d CANCELABLE", cancelable),
+				  px, ry + 12.0 * sc, canvas,
+				  Font.CR_GREEN, 0.9, 0.38 * sc, align);
 
-			ry += 30.0 * sc;
+			ry += footStep;
 		}
 
 		if(!csh_threat_aimed || aimed <= 0) return;
@@ -454,15 +519,16 @@ class CSH_ThreatPanel : EventHandler
 		// 133-monster fight: far too many to name, and the only quantity here
 		// big enough to want a bar instead of a number.
 		double by = ry;
-		double bw2 = 220.0 * sc;
+		double bw2 = (column ? 140.0 : 220.0) * sc;
 		double frac2 = clamp(aimed / 32.0, 0.0, 1.0);
+		double bx2 = BarX(px, bw2, align);
+		double fx2 = (align > 0) ? bx2 + bw2 * (1.0 - frac2) : bx2;
 
-		Bar((cx - bw2 * 0.5, by), (bw2, 7.0 * sc), Color(20, 20, 24), 0.7);
-		Bar((cx - bw2 * 0.5, by), (bw2 * frac2, 7.0 * sc),
-			Color(210, 90, 90), 0.9);
+		Bar((bx2, by), (bw2, 7.0 * sc), Color(20, 20, 24), 0.7);
+		Bar((fx2, by), (bw2 * frac2, 7.0 * sc), Color(210, 90, 90), 0.9);
 
-		PDA_TextDraw.Outlined(fnt, String.Format("%d AIMED AT YOU", aimed),
-							  ToReal((cx, by + 12.0 * sc)), canvas,
-							  Font.CR_BRICK, 0.9, 0.38 * sc, 2);
+		Label(fnt, String.Format("%d AIMED AT YOU", aimed),
+			  px, by + 12.0 * sc, canvas,
+			  Font.CR_BRICK, 0.9, 0.38 * sc, align);
 	}
 }

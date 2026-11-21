@@ -2,20 +2,18 @@
 //  CSH_TabProgress - PROGRESS: the campaign, as cards you page through
 // ============================================================================
 //
-// TWO VIEWS of the same data, and ENTER swaps them:
+// ONE MAP PER PAGE, as a full stat card: the score, the grade, meters for
+// how much of it was cleared, and the roster of what was killed there. A
+// card is a thing you READ, and what a player wants from a campaign screen
+// is mostly "how did MAP07 go".
 //
-//   CARD   one map, as a full stat card - the score, the grade, and meters
-//          for how much of the map was actually cleared. The default,
-//          because a card is a thing you READ and a row is a thing you scan,
-//          and what a player wants from a campaign screen is mostly "how did
-//          MAP07 go".
-//   BOARD  every map as a row, a screenful at a time. What the card view is
-//          bad at: comparing maps, and seeing the shape of the whole set.
-//
-// Both PAGE rather than scroll. A scrolling list has no shape - you cannot
+// It PAGES rather than scrolls. A scrolling list has no shape - you cannot
 // tell at a glance how much campaign is left, the rows under the fold are
 // invisible until you drag something, and where you are is a number on a
 // gutter. Pages have a count and a position, and each one is whole.
+//
+// LEFT and RIGHT page the maps; UP and DOWN walk the roster, which is the
+// same grid BESTIARY and SKILLS use and now behaves the same way here.
 //
 // The paging is PDA_Pager and the meters are PDA_Chrome.Meter, both in the
 // framework, so the next tab that wants either gets it for nothing. What
@@ -46,23 +44,6 @@ class CSH_TabProgress : CSH_Tab
 		return PDA_Page.CTX_LEVEL | PDA_Page.CTX_INTERMISSION;
 	}
 
-	// Which view. NOT named `view` - CSH_Tab already has a PDA_SpriteView of
-	// that name, and ZScript identifiers are case-insensitive, so the two
-	// would be a redefinition error.
-	enum EProgMode
-	{
-		MODE_CARD,
-		MODE_BOARD,
-	}
-
-	private int mode;
-
-	// Board metrics, design units. Named rather than written inline so a build
-	// check can read them out of this file.
-	const ROW_H    = 40.0;
-	const HEAD_H   = 34.0;	// the board's column headings
-	const MIN_ROWS =  4;	// never page in ones, however short the screen
-
 	private CSH_SetRecords set;
 	private PDA_Pager pager;
 
@@ -70,11 +51,6 @@ class CSH_TabProgress : CSH_Tab
 	// figure is taller than any screen, and the alternative to scrolling it is
 	// hiding part of it - which is what this replaced.
 	private PDA_Scroll scroll;
-
-	// How many board rows fitted last frame. Measured in Draw, because it
-	// depends on the real screen, and read by the input hooks, which run
-	// before it - so it starts at MIN_ROWS rather than at zero.
-	private int perPage;
 
 	// Whether the view has been opened at the player's own map yet. Once per
 	// visit, or paging away from it would snap straight back.
@@ -87,8 +63,6 @@ class CSH_TabProgress : CSH_Tab
 		set = CSH_SetRecords.Create();
 		pager = PDA_Pager.Create();
 		scroll = PDA_Scroll.Create();
-		perPage = MIN_ROWS;
-		mode = MODE_CARD;
 	}
 
 	override void OnEnter()
@@ -104,12 +78,15 @@ class CSH_TabProgress : CSH_Tab
 	// the pager's. Travel in, state owned by the widget - the same contract, a
 	// different widget.
 
-	override PDA_Grid NavGrid() { return null; }
+	// THE ROSTER'S OWN GRID, so CSH_Tab's hooks drive it here exactly as they
+	// drive BESTIARY and SKILLS. Returning null left `grid.cursor` pinned at
+	// zero while DrawRoster kept reading it, so the card under the roster
+	// described the first species and no other.
+	override PDA_Grid NavGrid() { return grid; }
 
 	override void Nav(int dx, int dy)
 	{
-		// LEFT and RIGHT always page - that is the one axis that means the
-		// same thing in both views.
+		// LEFT and RIGHT page the MAPS; the roster owns up and down.
 		if(dx != 0)
 		{
 			if(pager && pager.Move(dx)) CSH_Tab.Tick_();
@@ -118,15 +95,17 @@ class CSH_TabProgress : CSH_Tab
 
 		if(dy == 0) return;
 
-		// UP and DOWN scroll a card that has somewhere to go, and page
-		// otherwise - so on a short card they still do something.
-		if(mode == MODE_CARD && scroll && scroll.Scrollable())
-		{
-			scroll.Move(dy * 40);
-			return;
-		}
+		// The grid first. A card taller than the viewport is scrolled only
+		// once the cursor has nowhere left to go, so one key reaches both
+		// without the player choosing which.
+		let g = NavGrid();
+		int was = g ? g.cursor : 0;
 
-		if(pager && pager.Move(dy)) CSH_Tab.Tick_();
+		Super.Nav(0, dy);
+
+		if(g && g.cursor != was) return;
+
+		if(scroll && scroll.Scrollable()) scroll.Move(dy * 40);
 	}
 
 	// The wheel SCROLLS the card and PAGES the board.
@@ -138,59 +117,34 @@ class CSH_TabProgress : CSH_Tab
 	// what the hand expects.
 	override void Wheel(int step)
 	{
-		if(mode == MODE_CARD && scroll && scroll.Scrollable())
+		if(scroll && scroll.Scrollable())
 		{
 			scroll.Move(step * 48);
 			return;
 		}
 
-		if(pager && pager.Move(step)) CSH_Tab.Tick_();
+		Super.Wheel(step);
 	}
 
 	override void Hover(double mx, double my, bool moved)
 	{
 		if(pager) pager.hover = pager.PageAt(mx, my);
+
+		// The cells too, or a click has nothing to land on.
+		Super.Hover(mx, my, moved);
 	}
 
-	// A click on the pager strip goes to that page; anywhere else SWAPS VIEW.
-	//
-	// One key, two meanings, decided by where the pointer is - which is the
-	// only way to give a tab a second control without inventing a keybind the
-	// player has to be told about. The footer says which it is.
+	// A click on the pager strip goes to that page; anywhere else picks the
+	// roster cell under the pointer.
 	override void Activate()
 	{
-		if(!pager) return;
-
-		if(pager.hover >= 0)
+		if(pager && pager.hover >= 0)
 		{
 			if(pager.Go(pager.hover)) CSH_Tab.Tick_();
 			return;
 		}
 
-		SwapMode();
-	}
-
-	// The two views index DIFFERENT things - a card is one map, a board page
-	// is a screenful of them - so the page number is converted rather than
-	// kept. Swapping views should leave you looking at the same map.
-	private void SwapMode()
-	{
-		int rows = max(1, perPage);
-
-		if(mode == MODE_CARD)
-		{
-			mode = MODE_BOARD;
-			pager.Go(pager.page / rows);
-		}
-		else
-		{
-			mode = MODE_CARD;
-			pager.Go(pager.page * rows);
-		}
-
-		if(scroll) scroll.Home();
-
-		CSH_Tab.Tick_();
+		Super.Activate();
 	}
 
 	// Esc unwinds one step at a time: back to the top of a scrolled card, then
@@ -198,7 +152,7 @@ class CSH_TabProgress : CSH_Tab
 	// got to on purpose, so each is a place Esc should return from.
 	override bool Back()
 	{
-		if(mode == MODE_CARD && scroll && scroll.Home()) return true;
+		if(scroll && scroll.Home()) return true;
 
 		return pager ? pager.Home() : false;
 	}
@@ -269,12 +223,7 @@ class CSH_TabProgress : CSH_Tab
 		// everything between here and it.
 		double stripY = H - 150 * u;
 
-		perPage = max(MIN_ROWS,
-					  int((stripY - (y + HEAD_H * u) - 12 * u) / (ROW_H * u)));
-
-		pager.SetCount(mode == MODE_BOARD
-					   ? (set.Rows() + perPage - 1) / perPage
-					   : set.Rows());
+		pager.SetCount(set.Rows());
 
 		// Open where the player actually is. A 113-map library that always
 		// opens at page one makes them page to where they already are before
@@ -285,21 +234,16 @@ class CSH_TabProgress : CSH_Tab
 
 			int here = set.IndexOf(CSH_Records.MapNameNow());
 
-			if(here >= 0)
-				pager.Go(mode == MODE_BOARD ? here / perPage : here);
+			if(here >= 0) pager.Go(here);
 		}
 
-		if(mode == MODE_BOARD) DrawBoard(f, left, right, y, u, stripY);
-		else                   DrawCard(f, left, right, y, u, stripY);
+		DrawCard(f, left, right, y, u, stripY);
 
 		// ---------------------------------------------------------- the strip
 		pager.Layout(cx, stripY, u);
 		pager.Draw(f, Sk(), page.LabelAlpha(page.Reveal(PDA_Page.ROW_STEP)));
 
-		// What ENTER does right now. The one place on this destination a
-		// player has to be told something rather than shown it.
-		page.PText(f, mode == MODE_BOARD ? "ENTER   CARD VIEW"
-										 : "ENTER   BOARD VIEW",
+		page.PText(f, "LEFT RIGHT - MAPS   WHEEL OR ARROWS - KILLS",
 				   left, H - 54 * u, Font.CR_DARKGRAY, 0.26 * u, false, 1.0);
 	}
 
@@ -760,160 +704,5 @@ class CSH_TabProgress : CSH_Tab
 				   full ? Font.CR_GREEN : Font.CR_WHITE, 0.28 * u, false, a);
 
 		return y + METER_H * u;
-	}
-
-	// ========================================================================
-	//  THE BOARD - every map as a row, a screenful at a time
-	// ========================================================================
-	//
-	// FRACTIONS of the content width, never design units. The content column
-	// is clamped to the glass as well as scaled - on 4:3 it is barely half
-	// what it is on 16:9 - so a board laid out in absolute units fits on the
-	// monitor it was written on and runs off every other one.
-	//
-	// Each is a right EDGE. The two name columns read from the left; every
-	// figure reads right, so the digits line up down the board, which is the
-	// only reason a table beats a list.
-	const C_MAP   = 0.10;
-	const C_TITLE = 0.42;
-	const C_SCORE = 0.58;
-	const C_GRADE = 0.72;
-	const C_MONS  = 0.82;
-	const C_ITEM  = 0.89;
-	const C_SECR  = 0.96;
-	const C_TIME  = 1.00;
-
-	private static double ColX(double left, double right, double frac)
-	{
-		return left + (right - left) * frac;
-	}
-
-	private void DrawBoard(Font f, double left, double right, double y,
-						   double u, double floorY)
-	{
-		Screen.Dim(Sk().divider, 0.5,
-				   int(left), int(y), int(right - left), max(1, int(2 * u)));
-		y += 18 * u;
-
-		y = DrawHeadings(f, left, right, y, u);
-
-		int firstRow = pager.page * perPage;
-		int lastRow = min(set.Rows(), firstRow + perPage);
-
-		for(int i = firstRow; i < lastRow; i++)
-			y = DrawRow(f, left, right, y, u, i);
-	}
-
-	private double DrawHeadings(Font f, double left, double right, double y,
-								double u)
-	{
-		double scl = 0.24 * u;
-		double a = page.LabelAlpha(page.Reveal(PDA_Page.ROW_STEP));
-
-		page.PText(f, "MAP", left, y, Font.CR_DARKGRAY, scl, false, a);
-
-		page.PText(f, "TITLE", ColX(left, right, C_MAP), y, Font.CR_DARKGRAY,
-				   scl, false, a);
-
-		Cell(f, left, right, y, scl, a, "SCORE", C_SCORE, Font.CR_DARKGRAY);
-		Cell(f, left, right, y, scl, a, "GRADE", C_GRADE, Font.CR_DARKGRAY);
-		Cell(f, left, right, y, scl, a, "MONST", C_MONS, Font.CR_DARKGRAY);
-		Cell(f, left, right, y, scl, a, "ITEM", C_ITEM, Font.CR_DARKGRAY);
-		Cell(f, left, right, y, scl, a, "SECR", C_SECR, Font.CR_DARKGRAY);
-		Cell(f, left, right, y, scl, a, "TIME", C_TIME, Font.CR_DARKGRAY);
-
-		y += HEAD_H * u;
-
-		Screen.Dim(Sk().rule, 0.35 * a,
-				   int(left), int(y - 8 * u), int(right - left),
-				   max(1, int(1 * u)));
-
-		return y;
-	}
-
-	private double DrawRow(Font f, double left, double right, double y,
-						   double u, int i)
-	{
-		double scl = 0.30 * u;
-		double p = page.Reveal(CSH_Tab.CELL_STEP);
-		double a = page.LabelAlpha(p);
-
-		// The map you are ON, picked out. The board's commonest use is "where
-		// am I", and a row you have to search for does not answer it.
-		bool here = set.MapName(i) == CSH_Records.MapNameNow();
-
-		if(here && a > 0.01)
-			Screen.Dim(Sk().select, 0.55 * a,
-					   int(left), int(y - 6 * u), int(right - left),
-					   max(1, int(ROW_H * u)));
-
-		page.PText(f, set.MapName(i), left, y,
-				   here ? Font.CR_WHITE : Font.CR_GRAY, scl, false, a);
-
-		// The title is the one field that can be any length, so it is the one
-		// that gets squeezed - into the gap before the score column.
-		String title = set.Title(i);
-
-		if(title.Length() > 0)
-		{
-			double tx = ColX(left, right, C_MAP);
-			double tw = ColX(left, right, C_TITLE) - tx - 10 * u;
-			double have = f.StringWidth(title) * scl;
-			double ts = (have > tw && have > 0) ? scl * (tw / have) : scl;
-
-			page.PText(f, title, tx, y, Font.CR_DARKGRAY, ts, false, a);
-		}
-
-		Cell(f, left, right, y, scl, a, page.Count(set.Score(i), p), C_SCORE,
-			 Font.CR_GOLD);
-
-		Cell(f, left, right, y, scl, a, set.Rank(i), C_GRADE, Font.CR_WHITE);
-
-		// The engine's three. A map whose record predates these columns has
-		// them at zero, and "0/0" would read as an empty map rather than as a
-		// record written before the figures were kept - so those cells are a
-		// dash instead.
-		Ratio(f, left, right, y, scl, a, set.Kills(i), set.MaxKills(i), C_MONS);
-		Ratio(f, left, right, y, scl, a, set.Items(i), set.MaxItems(i), C_ITEM);
-		Ratio(f, left, right, y, scl, a, set.Secrets(i), set.MaxSecrets(i),
-			  C_SECR);
-
-		// Time, coloured against par when the map declares one. Both are
-		// SECONDS: `level.partime` is seconds while `wbs.partime` is tics
-		// (g_level.cpp:1222 multiplies by TICRATE on the way into the
-		// intermission), and what is banked here came from `level`.
-		int t = set.Time(i), par = set.Par(i);
-
-		Cell(f, left, right, y, scl, a, t > 0 ? PDA_Page.Clock(t) : "-", C_TIME,
-			 t <= 0     ? Font.CR_DARKGRAY
-			 : par <= 0 ? Font.CR_WHITE
-			 : t <= par ? Font.CR_GREEN
-			 :            Font.CR_BRICK);
-
-		return y + ROW_H * u;
-	}
-
-	// One right-aligned cell, its right edge at `frac` of the content width.
-	private void Cell(Font f, double left, double right, double y, double scl,
-					  double a, String s, double frac, int col)
-	{
-		if(s.Length() == 0) return;
-
-		page.PText(f, s, ColX(left, right, frac) - f.StringWidth(s) * scl, y,
-				   col, scl, false, a);
-	}
-
-	// "27/27", green once complete; a dash when the record carries no figures.
-	private void Ratio(Font f, double left, double right, double y, double scl,
-					   double a, int have, int total, double frac)
-	{
-		if(total <= 0)
-		{
-			Cell(f, left, right, y, scl, a, "-", frac, Font.CR_DARKGRAY);
-			return;
-		}
-
-		Cell(f, left, right, y, scl, a, String.Format("%d/%d", have, total),
-			 frac, have >= total ? Font.CR_GREEN : Font.CR_WHITE);
 	}
 }

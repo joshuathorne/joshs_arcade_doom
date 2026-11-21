@@ -47,7 +47,7 @@ FONTDEFS = os.path.join(ROOT, "fontdefs.txt")
 #   grid.txt    cell SIZE, which is the shared widget's
 #   tabs/base.txt   cell CONTENT, which is this mod's - what it draws inside a
 #               cell, which the widget has no business knowing about.
-PDA = os.path.join(ROOT, "..", "pda", "zscript")
+PDA = os.path.join(ROOT, "..", "pda", "pda_classes")
 LAYOUTSRC = os.path.join(PDA, "widgets", "layout.txt")
 GRIDSRC = os.path.join(PDA, "widgets", "grid.txt")
 TABSRC = os.path.join(PDA, "widgets", "tabs.txt")
@@ -62,7 +62,7 @@ TABBASESRC = os.path.join(ROOT, "csh_classes", "tabs", "base.txt")
 # NEW GAME is the FRAMEWORK'S screen now, so its geometry is read from
 # there. The check stays here because this is where the bounds harness
 # lives and the screen is still one this stack draws.
-NEWGAMESRC = os.path.join(HERE, "..", "..", "pda", "zscript",
+NEWGAMESRC = os.path.join(HERE, "..", "..", "pda", "pda_classes",
                           "screens", "tabnewgame.txt")
 
 

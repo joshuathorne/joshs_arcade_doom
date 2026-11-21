@@ -23,14 +23,11 @@
 // WHY A LAYER HAS NO STATE
 //
 // `player.GetPSprite(layer)` CREATES the layer if it does not exist, with a
-// null state (p_pspr.cpp:298-330 -> P_CreatePsprite). Draw-only layers are a
-// normal idiom built on exactly that: take the layer, write Sprite and Frame,
-// never give it a state. Glory Kills does this for the plasma ammo counter
-// digits and for its sprite setters - PB_SetPRCounter, A_SetOverlaySprite,
-// A_SetWeaponSprite, A_SetFlashWeaponSprite (BaseWeapon_Functions.zsc:2034,
-// 2329, 2335, 2354). That is not a bug there. Such a layer sits at Tics 0,
-// ticks once to -1, and then never ticks again, so it never reaches the
-// unguarded line above.
+// null state (p_pspr.cpp:298-330 -> P_CreatePsprite), and draw-only layers
+// are a normal idiom built on that: take the layer, write Sprite and Frame,
+// never give it a state. Glory Kills does it for the plasma ammo digits and
+// its sprite setters (BaseWeapon_Functions.zsc:2034, 2329, 2335, 2354). Such
+// a layer sits at Tics 0, ticks once to -1 and never ticks again.
 //
 // It is NOT the other way a state goes null: every path in DPSprite::SetState
 // that nulls State calls Destroy() on the same line pair (p_pspr.cpp:504-517),
@@ -45,14 +42,14 @@
 //     if (playerWp.tics < 1) playerWp.tics = 1;        // :991
 //
 // -1 means "never tick this", and that clamp turns it into 1. One tic later
-// the layer decrements to zero and dereferences its null state. The layer list
-// it walks is built at :816-820 and explicitly includes PSP_FLASH (1000), one
-// of the layers Glory Kills drives sprite-only.
+// the layer decrements to zero and dereferences its null state. The layer
+// list at :816-820 includes PSP_FLASH (1000), one Glory Kills drives
+// sprite-only.
 //
-// So the crash needs all three: a draw-only layer, bullet time engaged, and a
-// tic boundary. This mod supplies the trigger - a perfect cancel sets off
-// bullet time - which is why it shows up here and why the fix belongs here.
-// Both observed aborts printed "Bullet Time!" on the line immediately above.
+// So the crash needs all three: a draw-only layer, bullet time engaged, and
+// a tic boundary. This mod supplies the trigger - a perfect cancel sets off
+// bullet time - which is why the fix belongs here. Both observed aborts
+// printed "Bullet Time!" on the line above.
 //
 // AND A SECOND ARMING PATH, INSIDE PB ITSELF. Measured 2026-11-18 by
 // scanning every psprite tic write in the stack: Gearbox's freezer is the
@@ -64,38 +61,33 @@
 //     while (pspr) { oldPTics.Push(pspr.Tics); pspr.Tics = -1; ... }
 //     while (pspr && oldPTics.Size() > 0) { pspr.Tics = oldPTics[0]; ... }
 //
-// The thaw walks the list again and assigns by position. Glory Kills creates
-// draw-only layers constantly, so if the list changed while the wheel was
-// open the saved counts land on the WRONG layers - and a stateless layer
-// that was safely at -1 can be handed another layer's 1 or 12. That is the
-// same abort by a route that has nothing to do with bullet time.
+// Glory Kills creates draw-only layers constantly, so a list that changed
+// while the wheel was open lands the saved counts on the WRONG layers, and a
+// stateless layer safely at -1 is handed another's 1 or 12. Covered for the
+// same reason: gb_EventHandler thaws from worldTick
+// (gearbox/event_handler.zs:37-52) and PB sets no handler Order, so Order
+// 1000000 still sees the layers. Keying the saved tics by `pspr.ID` rather
+// than by list position would fix it at source.
 //
-// It is covered for the same reason: gb_EventHandler calls the thaw from
-// worldTick (gearbox/event_handler.zs:37-52) and PB sets no handler Order
-// anywhere, so Order 1000000 still sees the layers afterwards. Worth
-// reporting upstream though - keying the saved tics by `pspr.ID` rather
-// than by list position fixes it at source.
-//
-// So do not assume bullet time when debugging this. The mechanism is generic
+// So do not assume bullet time when debugging this: the mechanism is generic
 // to any mod that writes a psprite's tic count.
-//
+
 // THE TICK ORDER, WHICH EVERYTHING BELOW DEPENDS ON
 //
 //   P_PlayerThink   p_tick.cpp:168   psprites tick; the abort lands here
 //   WorldTick       :171             both arming mods write, and so do we
 //   RunThinkers     :173             actors and other thinkers
 //
-// A guard in WorldTick therefore fixes what the previous tic left before the
-// next PlayerThink reads it - but ONLY if it runs after whoever armed the
-// layer. Handlers are sorted by Order ascending and run from the head
-// (events.cpp:289), so a higher Order runs later; with no Order set the
-// outcome is load order, and losing that race means the abort survives.
+// A guard in WorldTick fixes what the previous tic left before the next
+// PlayerThink reads it - ONLY if it runs after whoever armed the layer.
+// Handlers run by Order ascending from the head (events.cpp:289), so a
+// higher Order runs later; with none set the outcome is load order, and
+// losing that race means the abort survives.
 //
-// Pinning Tics back to -1 is not a workaround. It is the engine's own
-// invariant for a psprite with nowhere to go, and it is what the layer was
-// sitting at before bullet time touched it. Bullet Time X will clamp it back
-// to 1 on its next tick and this will pin it again; that is stable, and the
-// layer stays exactly as un-ticking as its author intended.
+// Pinning Tics back to -1 is the engine's own invariant for a psprite with
+// nowhere to go, and where the layer sat before bullet time touched it.
+// Bullet Time X clamps it back to 1 next tick and this pins it again: stable,
+// and the layer stays as un-ticking as its author intended.
 class CSH_PSpriteGuard : EventHandler
 {
 	// Layers already named in the console, so a repair that repeats every tic
@@ -159,22 +151,29 @@ class CSH_PSpriteGuard : EventHandler
 		ReportSpeed(false);
 	}
 
-	// ----------------------------------------------------------- speed watch
+	// -------------------------------------------- speed watch, and one repair
 	//
-	// THIS CHANGES NOTHING, deliberately. What is worth knowing is which
-	// event moves Speed and whether whoever moved it puts it back; a guard
-	// that silently restored it would answer neither and would hide any
-	// cause other than the one it was written for.
-	// `MovePlayer` is the only thing that multiplies movement input by
-	// Speed, so at a few percent the keys read as dead while TURNING and a
-	// PB DASH still work - neither goes through it.
-	//
-	// Suspected source, NOT confirmed in play: PB_SlowEventHandler.zc:57-86
-	// scales Speed and restores on expiry, but is registered per-level (PB
-	// zmapinfo.txt:132) while the PAWN travels - so a slow still running at
-	// the exit is never restored, and compounds because `originalSpeeds`
-	// records whatever Speed was at the hit. A drop with no matching return
-	// in this log is what would confirm it.
+	// IT PUTS A ZERO BACK AND NOTHING ELSE. Every other change is reported
+	// and left alone, because a guard that quietly restored any low Speed
+	// would hide every cause but the one it was written for - and would
+	// fight a legitimate slow while it ran.
+
+	// CAUGHT IN PLAY, t6204: Speed 1.000 -> 0.000 on a Bullet Time X
+	// activation - at three decimals, which 0.0004 also prints as. TWO
+	// candidates, and the figures below are printed to five places so the
+	// next one says which.
+
+	// AN EXACT ZERO is BulletTime.zs:850, which restores Speed as
+	// `actorInfo.lastSpeed * mult` on a zero-initialised info. Reachable
+	// through doSlowTime's stop (BulletTime.zs:411, ungated) in the window
+	// between an activation and the first WorldTick apply - the undo at :348
+	// cannot do it, being gated on btTic > 0.
+
+	// A DECAYED one is two handlers fighting over the field. PB's
+	// PB_SlowEventHandler.zc:11-21 takes any shootable thing hit by
+	// ArachnoArtyPlasmaBall, the player included; :57 captures Speed as the
+	// "original" and :86 writes it back. Captured while bullet time holds a
+	// divided Speed, that restore is permanent.
 	private void ReportSpeed(bool arriving)
 	{
 		for(int i = 0; i < MAXPLAYERS; i++)
@@ -186,16 +185,39 @@ class CSH_PSpriteGuard : EventHandler
 
 			double now = pm.Speed;
 			double was = lastSpeed[i];
-			lastSpeed[i] = now;
 
 			readonly<Actor> def = GetDefaultByType(pm.GetClass());
 			double d = (def && def.Speed > 0) ? def.Speed : 1.0;
+
+			// A ZERO IS PUT BACK. Speed is what MovePlayer multiplies the
+			// movement keys by and nothing else, so zero is a player who
+			// cannot walk while still turning, dashing and kicking - and it
+			// is a value nothing in this stack ever wants. The two ways it
+			// is reached are in the speed watch's own note.
+			//
+			// Only EXACTLY zero. A reduced Speed is somebody's live slow and
+			// this has no way to tell a stuck one from a running one; the
+			// line below says when it sees one, and says nothing more.
+			bool fixed = false;
+
+			if(now == 0 && d > 0)
+			{
+				pm.Speed = d;
+				now = d;
+				fixed = true;
+			}
+
+			lastSpeed[i] = now;
 
 			// Arriving on a map with it already low is the carried case, and
 			// the one a level change cannot clear.
 			if(arriving)
 			{
-				if(now < d)
+				if(fixed)
+					Console.Printf("\cgcsh speed\c-: arrived on %s at Speed "
+								   "ZERO - carried in from the last map, put "
+								   "back to %.3f.", level.MapName, d);
+				else if(now < d)
 					Console.Printf("\cgcsh speed\c-: arrived on %s at Speed "
 								   "%.3f of %.3f (%d%%) - carried in from the "
 								   "last map.", level.MapName, now, d,
@@ -203,9 +225,16 @@ class CSH_PSpriteGuard : EventHandler
 				continue;
 			}
 
-			if(was < 0 || now == was) continue;
+			if(was < 0 || (now == was && !fixed)) continue;
 
-			Console.Printf("\cgcsh speed\c-: t%d Speed %.3f -> %.3f (%d%% of "
+			if(fixed)
+			{
+				Console.Printf("\cgcsh speed\c-: t%d Speed %.5f -> ZERO, put "
+							   "back to %.3f.", level.maptime, was, d);
+				continue;
+			}
+
+			Console.Printf("\cgcsh speed\c-: t%d Speed %.5f -> %.5f (%d%% of "
 						   "%.3f)", level.maptime, was, now,
 						   int(now / d * 100), d);
 		}

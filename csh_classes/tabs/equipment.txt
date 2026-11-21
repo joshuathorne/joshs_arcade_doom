@@ -219,9 +219,9 @@ class CSH_TabEquipment : CSH_Tab
 	{
 		// The digit range comes from CAT_COUNT: it read "1-4" against three
 		// categories the moment one was dropped.
-		return "ARROWS WHEEL OR CLICK  PICK AN ENTRY     1-"
+		return "ARROWS WHEEL OR CLICK - PICK AN ENTRY   1-"
 			   .. String.Format("%d", CSH_Kit.CAT_COUNT)
-			   .. "  FILTER     0  ALL";
+			   .. " - FILTER   0 - ALL";
 	}
 
 	// One chip per category plus ALL, each carrying its own count - which

@@ -131,7 +131,7 @@ class CSH_TabQuit : CSH_Tab
 		// What to press, rather than a thing to click: a click on the rail
 		// never arrives here, so a button would be a control nothing can
 		// reach. KeyHint draws the player's own bind.
-		page.PText(f, "PRESS ENTER TO QUIT", cx, y, Font.CR_GOLD, 0.28 * u,
+		page.PText(f, "ENTER - QUIT", cx, y, Font.CR_GOLD, 0.28 * u,
 				   true, page.LabelAlpha(p));
 	}
 }

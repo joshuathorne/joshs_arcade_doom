@@ -493,16 +493,16 @@ class CSH_TabArmory : CSH_Tab
 	private String KeyHint() const
 	{
 		if(mode == MODE_SOURCES)
-			return "ARROWS OR CLICK  PICK A SOURCE     S  WEAPON RACK";
+			return "ARROWS OR CLICK - PICK A SOURCE   S - WEAPON RACK";
 
 		// V is only offered when there is more than one picture to cycle,
 		// which is the same test the strip is drawn under - a key hint for a
 		// control that is not on the screen is worse than no hint.
-		String hint = "ARROWS WHEEL OR CLICK  PICK A WEAPON";
+		String hint = "ARROWS WHEEL OR CLICK - PICK A WEAPON";
 
-		if(views && views.count > 1) hint = hint .. "     V  VIEW";
+		if(views && views.count > 1) hint = hint .. "   V - VIEW";
 
-		return hint .. "     S  DAMAGE SOURCES";
+		return hint .. "   S - DAMAGE SOURCES";
 	}
 
 	private int SlotsUsed() const
@@ -943,16 +943,19 @@ class CSH_TabArmory : CSH_Tab
 
 		let inner = box.Inset(10 * u);
 
-		// THE UPGRADE'S OWN PAGE: the pickup as it lies on the floor,
-		// whether or not it has been found, with a line saying which.
+		// THE UPGRADE'S OWN PAGE: the pickup as it lies on the floor, and a
+		// SILHOUETTE until it has been found. Showing it in full was the one
+		// place on this screen where not having found a thing still showed
+		// you the thing - the shelf locks a cell to an outline and a weapon
+		// never held refuses to draw at all.
 		if(viewIdx == upView && upView >= 0)
 		{
 			String uc = rack.UpgradeClassAt(shown);
+			bool on = rack.UpgradeHeldAt(shown);
 
-			if(DrawModelOf(uc, inner, u, a)
-			   || DrawSpriteOf(rack.UpgradeSpriteAt(shown), inner, u, a))
+			if(DrawModelOf(uc, inner, u, a, !on)
+			   || DrawSpriteOf(rack.UpgradeSpriteAt(shown), inner, u, a, !on))
 			{
-				bool on = rack.UpgradeHeldAt(shown);
 
 				page.PText(f, on ? "FITTED" : "NOT FOUND YET",
 						   inner.MidX(), box.Bottom() - 24 * u,
@@ -987,10 +990,14 @@ class CSH_TabArmory : CSH_Tab
 			if(DrawPickup(inner, u, a)) return;
 		}
 
-		bool drew = PDA_Viewport.DrawView(inner, gun,
-										  rack.CropAt(shown,
-													  gun ? gun.PhaseName()
-														  : ""), a);
+		// The crop table is this mod's and answers in a CSH_Rect; the viewport
+		// is the framework's and takes its own. One adapter at the boundary,
+		// so csh_classes/weapons.txt names nothing of the framework's.
+		CSH_Rect crop = rack.CropAt(shown, gun ? gun.PhaseName() : "");
+		PDA_Rect box = crop ? PDA_Rect.Make(crop.x, crop.y, crop.w, crop.h)
+							: null;
+
+		bool drew = PDA_Viewport.DrawView(inner, gun, box, a);
 
 		if(!drew)
 		{
@@ -1020,7 +1027,8 @@ class CSH_TabArmory : CSH_Tab
 
 	// The same draw for a named class, so an upgrade's own sheet goes
 	// through one code path with the weapon's.
-	private bool DrawModelOf(String cls, PDA_Rect box, double u, double a)
+	private bool DrawModelOf(String cls, PDA_Rect box, double u, double a,
+							 bool hide = false)
 	{
 		if(!box || box.Empty() || cls.Length() == 0) return false;
 
@@ -1040,16 +1048,33 @@ class CSH_TabArmory : CSH_Tab
 
 		double fit = min(box.w, box.h);
 
-		Screen.DrawTexture(tex, false, box.MidX() - fit * 0.5,
-						   box.MidY() - fit * 0.5,
-						   DTA_DestWidthF, fit,
-						   DTA_DestHeightF, fit,
-						   DTA_TopLeft, true,
-						   DTA_SrcX, cell * (f % cols),
-						   DTA_SrcY, cell * (f / cols),
-						   DTA_SrcWidth, cell,
-						   DTA_SrcHeight, cell,
-						   DTA_Alpha, a);
+		// A SHEET CELL AND A STENCIL TOGETHER. DTA_Src* crops to one angle
+		// and the stencil flattens what that crop contains, so an unfound
+		// upgrade still turns - it just turns as a shape.
+		if(hide)
+			Screen.DrawTexture(tex, false, box.MidX() - fit * 0.5,
+							   box.MidY() - fit * 0.5,
+							   DTA_DestWidthF, fit,
+							   DTA_DestHeightF, fit,
+							   DTA_TopLeft, true,
+							   DTA_SrcX, cell * (f % cols),
+							   DTA_SrcY, cell * (f / cols),
+							   DTA_SrcWidth, cell,
+							   DTA_SrcHeight, cell,
+							   DTA_LegacyRenderStyle, STYLE_Stencil,
+							   DTA_FillColor, Sk().absent,
+							   DTA_Alpha, a * 0.75);
+		else
+			Screen.DrawTexture(tex, false, box.MidX() - fit * 0.5,
+							   box.MidY() - fit * 0.5,
+							   DTA_DestWidthF, fit,
+							   DTA_DestHeightF, fit,
+							   DTA_TopLeft, true,
+							   DTA_SrcX, cell * (f % cols),
+							   DTA_SrcY, cell * (f / cols),
+							   DTA_SrcWidth, cell,
+							   DTA_SrcHeight, cell,
+							   DTA_Alpha, a);
 
 		return true;
 	}
@@ -1071,7 +1096,11 @@ class CSH_TabArmory : CSH_Tab
 	// One named frame, fitted. An upgrade's pickup comes through here when
 	// PB ships no model for it - the flamethrower's three-tank rig is a
 	// sprite and nothing else.
-	private bool DrawSpriteOf(String art, PDA_Rect box, double u, double a)
+	// `hide` draws it as a flat silhouette - CSH_Tab.DrawCellArt's treatment
+	// for a locked cell, so one screen does not teach two ways of saying
+	// "not found".
+	private bool DrawSpriteOf(String art, PDA_Rect box, double u, double a,
+							  bool hide = false)
 	{
 		if(!box || box.Empty() || art.Length() == 0) return false;
 
@@ -1083,12 +1112,22 @@ class CSH_TabArmory : CSH_Tab
 
 		double s = min(box.w / sz.x, box.h / sz.y);
 
-		Screen.DrawTexture(tex, false, box.MidX(), box.MidY(),
-						   DTA_DestWidth, max(1, int(sz.x * s)),
-						   DTA_DestHeight, max(1, int(sz.y * s)),
-						   DTA_CenterOffset, 1,
-						   DTA_KeepRatio, true,
-						   DTA_Alpha, a);
+		if(hide)
+			Screen.DrawTexture(tex, false, box.MidX(), box.MidY(),
+							   DTA_DestWidth, max(1, int(sz.x * s)),
+							   DTA_DestHeight, max(1, int(sz.y * s)),
+							   DTA_CenterOffset, 1,
+							   DTA_KeepRatio, true,
+							   DTA_LegacyRenderStyle, STYLE_Stencil,
+							   DTA_FillColor, Sk().absent,
+							   DTA_Alpha, a * 0.75);
+		else
+			Screen.DrawTexture(tex, false, box.MidX(), box.MidY(),
+							   DTA_DestWidth, max(1, int(sz.x * s)),
+							   DTA_DestHeight, max(1, int(sz.y * s)),
+							   DTA_CenterOffset, 1,
+							   DTA_KeepRatio, true,
+							   DTA_Alpha, a);
 
 		return true;
 	}

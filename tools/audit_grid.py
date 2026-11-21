@@ -33,7 +33,7 @@ ROOT = os.path.join(HERE, "..")
 # The PDA framework is its own mod now (Addons/CUSTOM/pda), so its constants
 # live outside this tree. Still READ rather than retyped - a copy here is how
 # an audit ends up describing a layout that no longer exists.
-PDA = os.path.join(ROOT, "..", "pda", "zscript")
+PDA = os.path.join(ROOT, "..", "pda", "pda_classes")
 GRID = os.path.join(PDA, "widgets", "grid.txt")
 
 

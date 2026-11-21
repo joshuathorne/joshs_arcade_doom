@@ -99,7 +99,18 @@ server bool		csh_threat_panel		= true;
 // The "N AIMED AT YOU" bar under the rows.
 server bool		csh_threat_aimed		= true;
 server float		csh_threat_scale		= 1.0;
-server int		csh_threat_y			= 0;
+
+// Where the panel sits, in DESIGN-SPACE units on the 1920x1080 canvas every
+// element here draws on, so one position holds at any resolution.
+// csh_threat_y was a "nudge down" added to a hardcoded 26, so an archived 0
+// now sits 26 units higher than it did.
+server int		csh_threat_x			= 960;
+server int		csh_threat_y			= 26;
+
+// 0 banner (centred rows, wide bars), 1 column (a narrow stack for a screen
+// edge). A column past the middle right-aligns so an edge reads inward -
+// derived, because an alignment knob is one more thing to guess at.
+server int		csh_threat_mode			= 0;
 // The "N CANCELABLE" row, fed by the cancel system's csh_cancel_ready.
 //
 // A COUNT, and that is the only shape of cancel readout that works. Five
@@ -363,6 +374,15 @@ server noarchive int	csh_runs_max = 500;
 // end. A ui-scope ticker is the only way across, and a cvar is the only
 // mailbox between the two (UI.md).
 nosave noarchive int	csh_clock = 0;
+// Map identity, settled by CSH_MapIdent on WorldLoaded.
+//
+// Resolving any of these costs a lump lookup, and the readers - the records
+// layer and the title card - ask every frame, so the answer is parked here.
+// Published rather than private: any mod can read them with CVar.FindCVar and
+// gets null without this one, which costs no dependency either way.
+nosave noarchive string	csh_map_title = "";	// the map's OWN name, or ""
+nosave noarchive int	csh_setkey    = 0;	// a fingerprint of the mapset
+nosave noarchive int	csh_mapcount  = 0;	// how many maps it holds
 server int		csh_record_autosave		= 20;
 // Scope a record to the map it was set on, not just to its lump name. Every
 // mapset ships a MAP01, so without this one record is shared by every MAP01

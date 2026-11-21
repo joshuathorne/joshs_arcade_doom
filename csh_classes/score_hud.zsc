@@ -23,8 +23,8 @@ class CSH_ScoreHUD : EventHandler
 	// Virtual -> real pixels.
 	ui static vector2 ToReal(vector2 v)
 	{
-		return (v.x * (Screen.GetWidth() / PDA_Layout.DESIGN_W),
-				v.y * (Screen.GetHeight() / PDA_Layout.DESIGN_H));
+		return (v.x * (Screen.GetWidth() / CSH_Layout.DESIGN_W),
+				v.y * (Screen.GetHeight() / CSH_Layout.DESIGN_H));
 	}
 
 	ui static void Bar(vector2 pos, vector2 size, Color col, double alpha)
@@ -46,8 +46,8 @@ class CSH_ScoreHUD : EventHandler
 	{
 		if(!fnt || text.Length() == 0 || scl <= 0) return;
 
-		double vw = PDA_Layout.DESIGN_W / scl;
-		double vh = PDA_Layout.DESIGN_H / scl;
+		double vw = CSH_Layout.DESIGN_W / scl;
+		double vh = CSH_Layout.DESIGN_H / scl;
 		double x  = pos.x / scl;
 		double y  = pos.y / scl;
 
@@ -81,7 +81,7 @@ class CSH_ScoreHUD : EventHandler
 	{
 		if(frac <= 0.0) return;
 
-		double k = Screen.GetWidth() / PDA_Layout.DESIGN_W;
+		double k = Screen.GetWidth() / CSH_Layout.DESIGN_W;
 		vector2 c = ToReal(centre);
 		double r = radius * k;
 		double th = max(1.0, thickness * k);
@@ -116,7 +116,7 @@ class CSH_ScoreHUD : EventHandler
 	// the bottom of the screen.
 	ui static vector2 ViewCentre()
 	{
-		return (PDA_Layout.DESIGN_W * 0.5, (PDA_Layout.DESIGN_H * CSHSBS.GetStatusBarHeightRatio()) * 0.5);
+		return (CSH_Layout.DESIGN_W * 0.5, (CSH_Layout.DESIGN_H * CSHSBS.GetStatusBarHeightRatio()) * 0.5);
 	}
 
 	// Centred text. Label divides the position by the scale and scales the
@@ -182,9 +182,9 @@ class CSH_ScoreHUD : EventHandler
 		double panelW = 640.0;
 		double panelH = Adv(fnt, szTitle) + (live * rowH);
 
-		double x = (PDA_Layout.DESIGN_W - panelW) * 0.5;
-		double y = (PDA_Layout.DESIGN_H - panelH) * 0.42;
-		double cx = PDA_Layout.DESIGN_W * 0.5;
+		double x = (CSH_Layout.DESIGN_W - panelW) * 0.5;
+		double y = (CSH_Layout.DESIGN_H - panelH) * 0.42;
+		double cx = CSH_Layout.DESIGN_W * 0.5;
 
 		// Fades at both ends so it does not simply appear and vanish.
 		int life = max(35, csh_results_time);
@@ -228,6 +228,7 @@ class CSH_ScoreHUD : EventHandler
 	override void RenderOverlay(RenderEvent e)
 	{
 		if(!csh_score_enabled) return;
+		if(!CSH_Art.InLevel()) return;
 		if(automapactive) return;
 		if(CSH_Art.MenuUp()) return;
 
@@ -294,8 +295,8 @@ class CSH_ScoreHUD : EventHandler
 		bool bottom = (corner == 2 || corner == 3);
 
 		double margin = 44.0;
-		double x = right ? (PDA_Layout.DESIGN_W - margin) : margin;
-		double y = bottom ? (PDA_Layout.DESIGN_H - margin - blockH) : margin;
+		double x = right ? (CSH_Layout.DESIGN_W - margin) : margin;
+		double y = bottom ? (CSH_Layout.DESIGN_H - margin - blockH) : margin;
 
 		// ------------------------------------------------- backing panel
 		if(csh_score_hudpanel)
@@ -460,7 +461,7 @@ class CSH_ScoreHUD : EventHandler
 
 			vector2 ringAt = (csh_combo_ring == 1)
 							 ? ViewCentre()
-							 : (right ? (PDA_Layout.DESIGN_W - margin - blockW * 0.5)
+							 : (right ? (CSH_Layout.DESIGN_W - margin - blockW * 0.5)
 									  : (margin + blockW * 0.5),
 								y + 30.0 * scl);
 

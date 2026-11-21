@@ -31,9 +31,13 @@ meta|stack|4
 meta|player_factors|37
 meta|sha256_16|f9608798fcb5e988
 meta|pack|project_brutality-PB_Staging-11-1-26.pk3
+# src|project_brutality-PB_Staging-11-1-26.pk3
 meta|pack|Monster-Pack-LOAD-BEFORE-GK-06-Oct-26.pk3
+# src|Monster-Pack-LOAD-BEFORE-GK-06-Oct-26.pk3
 meta|pack|GK_PB_Staging-11-1-26.pk3
+# src|GK_PB_Staging-11-1-26.pk3
 meta|pack|Monster-Pack-GK-Patch-LOAD-AFTER-GK-06-Oct-26.pk3
+# src|Monster-Pack-GK-Patch-LOAD-AFTER-GK-06-Oct-26.pk3
 @name
 # id|pb_identifier|kind|applies_to|declared_at
 name|zone.head|dmgHeadMult|multiplier|damage to the head zone|PBMonster.zsc:67, property MonDMGMult

@@ -109,7 +109,6 @@ ICONS = [
     ("csh_tab_progress", 0xF279, (165, 205, 235)),   # map
     ("csh_tab_save",     0xF0C7, (165, 205, 235)),   # floppy-disk
     ("csh_tab_load",     0xF07C, (165, 205, 235)),   # folder-open
-    ("csh_tab_lore",     0xF02D, (165, 205, 235)),   # book
 
     # The two reference tabs.
     #
@@ -151,10 +150,7 @@ ICONS = [
     # and it does not collide with the floppy disk the way a plain briefcase
     # does once both are square.
     ("csh_tab_equipment", 0xF552, (165, 205, 235)),  # toolbox
-
-    ("csh_tab_map",      0xF14E, (165, 205, 235)),   # compass
     ("csh_tab_settings", 0xF013, (165, 205, 235)),   # gear
-    ("csh_tab_newgame",  0xF144, (165, 205, 235)),   # circle-play
 
     # QUIT, and the candidates were rasterised and looked at - the discipline
     # the armoury and equipment notes above record. Seven were drawn at both
@@ -199,6 +195,12 @@ ICONS = [
 # receiving mod carries the attribution in its own README.
 FOREIGN = [
     ("pda_tab_cards",     0xF24D, (165, 205, 235), "../../pda/graphics"),
+    # list-check, for the framework's LOADOUT destination. A loadout set IS
+    # a checklist, and the glyph collides with nothing on the rail - the
+    # near misses are equipment's toolbox, which briefcase and bag-shopping
+    # both reduce to, and settings' sliders, which at 18px is a crossed
+    # tangle rather than the horizontal rules it looks like at full size.
+    ("pda_tab_loadout",   0xF0AE, (165, 205, 235), "../../pda/graphics/pdaicon"),
     ("fm_tab_encounters", 0xF004, (165, 205, 235),
      "../../FuckableMonsters/hand/graphics"),
     ("pdacat_tab_planet", 0xF57D, (165, 205, 235),

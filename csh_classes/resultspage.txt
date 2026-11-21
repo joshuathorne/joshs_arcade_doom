@@ -20,9 +20,9 @@
 // TabBase() with a label. THERE IS NO LIST HERE TO KEEP IN STEP - that was the
 // point of the move. Adding a destination is adding a file.
 //
-// The eight: THIS MAP, PROGRESS, BESTIARY, ARMORY, SKILLS, MAP, LORE, and the
-// framework's own SAVE and LOAD, which arrive as PDA_SharedTabs and are not
-// this mod's code at all.
+// The seven: THIS MAP, PROGRESS, BESTIARY, ARMORY, EQUIPMENT, SKILLS and MAP,
+// plus the framework's own SAVE and LOAD, which arrive as PDA_SharedTabs and
+// are not this mod's code at all.
 class CSH_ResultsPage : PDA_Page
 {
 	// This mod's destinations and nobody else's. A second mod's PDA tabs
@@ -189,20 +189,40 @@ class CSH_ResultsPage : PDA_Page
 	}
 
 	// "DOOM 2: HELL ON EARTH   MAP01   ENTRYWAY", or as much of it as is
-	// known. Empty at the title, where no map is loaded - CSH_TabNewGame puts
-	// the map it would START there instead.
-	private String MapLine() const
+	// known. At the title it is the PACK ALONE: there is no map to name, and
+	// PDA_MapName.Line() would answer with the last one played - the
+	// loaded-map cvars are published on WorldLoaded and nothing clears them.
+	private String MapLine()
 	{
-		if(context == PDA_Page.CTX_TITLE) return "";
+		if(context != PDA_Page.CTX_TITLE)
+		{
+			String pack = PDA_MapName.Pack();
+			String line = PDA_MapName.Line();
 
-		String pack = PDA_MapName.Pack();
-		String line = PDA_MapName.Line();
+			if(pack.Length() == 0) return line;
+			if(line.Length() == 0) return pack;
 
-		if(pack.Length() == 0) return line;
-		if(line.Length() == 0) return pack;
+			return pack .. "   " .. line;
+		}
 
-		return pack .. "   " .. line;
+		// WORKED OUT ONCE. PackLine costs a lump lookup and an 18 KB table,
+		// and this runs from the header every frame; the answer cannot change
+		// while the device is open, because loading anything closes it.
+		if(!titlePackKnown)
+		{
+			titlePackKnown = true;
+
+			titlePack = (AllEpisodes.Size() > 0)
+					  ? PDA_MapName.PackLine(AllEpisodes[0].mEpisodeMap)
+					  : PDA_MapName.IWadPack();
+		}
+
+		return titlePack;
 	}
+
+	// The pack name with no map loaded, and whether it has been asked for.
+	private String titlePack;
+	private bool titlePackKnown;
 
 	// WHERE THE DEVICE LANDS, said rather than sorted. The framework falls
 	// back to the first tab on the rail, and NEW GAME at Order 5 holds that

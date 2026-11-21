@@ -95,13 +95,10 @@ ICONS = [
     ("csh_tab_progress", 0xF00A),   # table-cells
     ("csh_tab_save",     0xF0C7),   # floppy-disk
     ("csh_tab_load",     0xF07C),   # folder-open
-    ("csh_tab_lore",     0xF02D),   # book
     ("csh_tab_armory",   0xF05B),   # crosshairs
     ("csh_tab_skills",   0xF005),   # star
     ("csh_tab_equipment", 0xF552),  # toolbox - see make_icons.py
-    ("csh_tab_map",      0xF279),   # map
     ("csh_tab_settings", 0xF1DE),   # sliders
-    ("csh_tab_newgame",  0xF04B),   # play
 
     # The same power-off the full-size set uses - see make_icons.py for the
     # seven candidates. Unusually it needs no re-choosing here: measured on
@@ -117,6 +114,12 @@ ICONS = [
 # none needs a HEAVY entry.
 FOREIGN = [
     ("pda_tab_cards",     0xF24D, "../../pda/graphics"),
+    # 20.1% on this grid, UNDER the 25-52% band above, and looked at rather
+    # than propped up: the band was measured over silhouettes and this glyph
+    # is linework - three rules and two ticks, all of them intact. A HEAVY
+    # entry would thicken it into a solid block. Rendered beside all thirteen
+    # existing rail glyphs before it was picked; see make_icons.py.
+    ("pda_tab_loadout",   0xF0AE, "../../pda/graphics/pdaicon"),
     ("fm_tab_encounters", 0xF004, "../../FuckableMonsters/hand/graphics"),
     ("pdacat_tab_planet", 0xF57D, "../../pda_catalog/build/icons"),
 ]

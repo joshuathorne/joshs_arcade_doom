@@ -44,6 +44,19 @@ class CSH_Art
 	{
 		return Menu.GetCurrentMenu() != null;
 	}
+
+	// Is a real map running? A third question beside MenuUp and automapactive.
+	//
+	// THE TITLE SCREEN IS A MAP: PB ships maps/TITLEMAP.wad, and D_Display
+	// runs the statusbar block - where RenderOverlay is dispatched from
+	// (shared_sbar.cpp:1312) - for GS_TITLELEVEL as well as GS_LEVEL
+	// (d_main.cpp:1000). Photographed drawing RANK and NO CHAIN over PB's
+	// title art. GS_LEVEL also excludes the intermission, which reports
+	// GS_CUTSCENE.
+	ui static bool InLevel()
+	{
+		return gamestate == GS_LEVEL;
+	}
 }
 
 
@@ -139,14 +152,14 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 
 		if(tagMult.Length() > 0)
 		{
-			PDA_TextDraw.Outlined(fnt, tagMult,
+			CSH_TextDraw.Outlined(fnt, tagMult,
 								  (at.x + (88.0 * total), at.y - (52.0 * total)),
 								  canvas, tagColor, alpha, 0.62 * total, 2);
 		}
 
 		if(tagScore.Length() > 0)
 		{
-			PDA_TextDraw.Outlined(fnt, tagScore,
+			CSH_TextDraw.Outlined(fnt, tagScore,
 								  (at.x, at.y + (56.0 * total)),
 								  canvas, Font.CR_GOLD, alpha, 0.70 * total, 2);
 		}
@@ -157,7 +170,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 		// stacked lines - nothing stacks here, so there is nothing to overlap.
 		if(tagName.Length() > 0)
 		{
-			PDA_TextDraw.Outlined(fnt, tagName,
+			CSH_TextDraw.Outlined(fnt, tagName,
 								  (at.x, at.y - (58.0 * total)),
 								  canvas, Font.CR_TAN, alpha, 0.52 * total, 2);
 		}
@@ -212,7 +225,7 @@ class CSH_Effect_MultPop : CSH_TimedEffect
 		Font fnt = CSH_Art.Arcade();
 		if(!fnt) return;
 
-		PDA_TextDraw.Outlined(fnt, text, at,
+		CSH_TextDraw.Outlined(fnt, text, at,
 							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
 							  textColor, alpha, baseScale * s, 3);
 	}
@@ -255,7 +268,7 @@ class CSH_Effect_RankPop : CSH_TimedEffect
 		vector2 at = (prop.pos.x, prop.pos.y - (t * 30.0));
 
 
-		PDA_TextDraw.Outlined(fnt, text, at,
+		CSH_TextDraw.Outlined(fnt, text, at,
 							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
 							  textColor, alpha, scl, 3);
 	}
@@ -310,7 +323,7 @@ class CSH_Effect_Callout : CSH_TimedEffect
 		double scl = prop.scale.x * (0.5 + 0.5 * pop);
 		double alpha = (t > 0.65) ? (1.0 - ((t - 0.65) / 0.35)) : 1.0;
 
-		PDA_TextDraw.Outlined(fnt, text,
+		CSH_TextDraw.Outlined(fnt, text,
 							  (prop.pos.x, prop.pos.y - (t * 40.0)),
 							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
 							  textColor, clamp(alpha, 0.0, 1.0), scl, 2);
@@ -368,7 +381,7 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 		// Sideways drift, so a burst of numbers fans out rather than stacking.
 		spos.x += drift * rise;
 
-		PDA_TextDraw.Outlined(fnt, text, spos,
+		CSH_TextDraw.Outlined(fnt, text, spos,
 							  (Screen.GetWidth(), Screen.GetHeight()),
 							  textColor, clamp(alpha, 0.0, 1.0), scl, 2);
 	}
@@ -518,7 +531,7 @@ class CSH_Effect_ElemPip : UIEffect
 			Font fnt = CSH_Art.Arcade();
 
 			if(fnt && fnt.GetHeight() * textScl >= PIP_NUM_MINPX)
-				PDA_TextDraw.Outlined(fnt, String.Format("%d", dmg),
+				CSH_TextDraw.Outlined(fnt, String.Format("%d", dmg),
 									  (x, y + iconH * 0.55),
 									  (Screen.GetWidth(), Screen.GetHeight()),
 									  col, a, textScl, 2);
@@ -669,7 +682,7 @@ class CSH_Effect_CancelMark : UIEffect
 		int bit = perfect ? CSH_PERFECT : CSH_CRITICAL;
 		double scl = clamp(boxH / 320.0, 0.30, 0.85);
 
-		PDA_TextDraw.Outlined(fnt, CSH_ShotStates.GetName(bit),
+		CSH_TextDraw.Outlined(fnt, CSH_ShotStates.GetName(bit),
 							  (cx, y0 - fnt.GetHeight() * scl - 4.0),
 							  (Screen.GetWidth(), Screen.GetHeight()),
 							  CSH_ShotStates.GetColor(bit), a, scl, 2);

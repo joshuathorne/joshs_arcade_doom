@@ -136,7 +136,7 @@ class CSH_Armoury ui
 	// The framing box for one weapon's CURRENT phase, in the texture's own
 	// pixels. Null when the generator has no row - which is the signal for
 	// "draw the whole texture", not an error.
-	PDA_Rect CropAt(int i, String phase) const
+	CSH_Rect CropAt(int i, String phase) const
 	{
 		if(i < 0 || i >= classes.Size() || phase.Length() == 0) return null;
 
@@ -148,7 +148,7 @@ class CSH_Armoury ui
 			if(cropKey[k] != want) continue;
 			if(cropW[k] <= 0 || cropH[k] <= 0) return null;
 
-			return PDA_Rect.Make(cropX[k], cropY[k], cropW[k], cropH[k]);
+			return CSH_Rect.Make(cropX[k], cropY[k], cropW[k], cropH[k]);
 		}
 
 		return null;
