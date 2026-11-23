@@ -59,6 +59,19 @@ class CSH_SkillsGuide : Service
 
 		if (CvBool('csh_comic_enabled')) doc = doc .. "|BEATDOWNS;comic;arcade";
 
+		// CANCELS, as a group of its own rather than four more rows under
+		// ARCADE. It is a system with its own switch, and the pages came
+		// back from parry_cancel on 2026-11-22 already shaped this way.
+		//
+		// A system that is switched off is not explained - the player turned
+		// it off, and a page about it is a page about something that will not
+		// happen. The same rule STYLE and ELEMENTS are gated by above.
+		if (CvBool('csh_critical_enabled'))
+			doc = doc .. "|CANCEL;cancel"
+					  .. "|CANCELS;cancels;cancel"
+					  .. "|THE WINDOW;cwindow;cancel"
+					  .. "|NO WARNING;cwarn;cancel";
+
 		return doc;
 	}
 
@@ -72,6 +85,10 @@ class CSH_SkillsGuide : Service
 		if (key == "elem")    return PageElements();
 		if (key == "gk")      return PageGlory();
 		if (key == "comic")   return PageComic();
+		if (key == "cancel")  return PageCancel();
+		if (key == "cancels") return PageCancels();
+		if (key == "cwindow") return PageCancelWindow();
+		if (key == "cwarn")   return PageCancelWarning();
 
 		return "";
 	}
@@ -101,9 +118,10 @@ class CSH_SkillsGuide : Service
 			.. " hit can earn several, and they add together."
 			.. "|TEXT;Headshot, airshot, point blank, long shot, overkill,"
 			.. " revenge, kick, knife, thrown, scoped, sighted."
-			.. "|TEXT;Critical, perfect and the four parry shots come from the"
-			.. " Parry and Cancel mod. This mod scores them. It does not"
-			.. " detect them, and without that mod they never fire."
+			.. "|TEXT;Critical and perfect are this mod's own - the cancel"
+			.. " system came back here on 2026-11-22. The four parry shots"
+			.. " still come from the parry mod, which detects them and"
+			.. " publishes a verdict; without it those four never fire."
 			.. "|RULE;"
 			.. "|HEAD;THERMAL, NIGHT VISION, ALT FIRE"
 			.. "|TEXT;These three multiply what a shot already earned instead"
@@ -394,5 +412,150 @@ class CSH_SkillsGuide : Service
 	{
 		let c = CVar.FindCVar(cv);
 		return c ? c.GetBool() : false;
+	}
+
+	// The cancel pages state factors and bonuses, which are floats.
+	private ui double CvFloat(Name cv)
+	{
+		let c = CVar.FindCVar(cv);
+		return c ? c.GetFloat() : 0.0;
+	}
+
+	private ui String PageCancel()
+	{
+		String doc = "HEAD;CANCEL";
+
+		if (!CvBool('csh_critical_enabled'))
+			doc = doc .. "|NOTE;Switched off. Options, Arcade Doom, Cancels.";
+
+		return doc
+			.. "|TEXT;Beat a monster to its own blow and the attack never"
+			.. " happens. It staggers, and your hit lands harder."
+			// THROUGH Clip(). This lump is in parry_cancel.pk3 - the clip
+			// demonstrates a cancel and that mod still practises one in
+			// the range - so on a stack without it a raw |VIDEO; would
+			// draw the guide's MISSING banner instead of reading full width.
+			.. Clip("clips/cancel.ivf")
+			.. "|TEXT;CANCELS is what earns one. THE WINDOW is how long you"
+			.. " have. NO WARNING is what the game will and will not tell you"
+			.. " first.";
+	}
+	private ui String PageCancels()
+	{
+		String doc = "HEAD;CANCELS";
+
+		if (!CvBool('csh_critical_enabled'))
+			doc = doc .. "|NOTE;Switched off. Options, Arcade Doom, Cancels.";
+
+		return doc
+			.. "|TEXT;" .. Routes()
+			// ALL THREE MOVES, UNGATED BY THE PARRY SWITCHES.
+			// Cancel_Controller.CancelRoute reads only csh_cancel_on_melee,
+			// and MeleeMove then accepts kick, knife and punch alike
+			// (critcontroller.zs:94-146), so a player who turned a parry
+			// trigger off can still cancel with that move.
+			.. (CvBool('csh_cancel_on_melee') && CvBool('csh_cancel_deliberate')
+				? MoveKeys(true, true, true) : "")
+			.. "|TEXT;" .. CancelPay()
+			.. LowBlow()
+			.. Clip("clips/cancels.ivf");
+	}
+	private ui String PageCancelWindow()
+	{
+		return "HEAD;THE WINDOW"
+			.. "|TEXT;The mod learns how long each attack takes, so the window"
+			.. " counts down to that particular blow. It means the same thing"
+			.. " on a mancubus as on an imp."
+			.. "|NOTE;" .. String.Format(
+				"A parry opens a cancel window on that monster for %d tics.",
+				CvInt('csh_cancel_parry_open'))
+			.. Clip("clips/cancelwindow.ivf");
+	}
+	private ui String PageCancelWarning()
+	{
+		return "HEAD;NO WARNING"
+			.. "|TEXT;Nothing warns you that a blow is coming - no light on"
+			.. " the monster, no sound before it swings."
+			.. "|TEXT;The crosshair marks whatever can be cancelled at that"
+			.. " moment, and turns gold when a hit would score PERFECT. That"
+			.. " is one mark about the room, not a countdown over every"
+			.. " monster in it."
+			.. Clip("clips/cancelwarning.ivf");
+	}
+
+	// The three moves that earn a cancel, as the player's own key rows.
+	//
+	// COMMANDS AND NEVER KEYS. `+user4` and `+user2` are engine buttons -
+	// BT_USER4 and BT_USER2 - and exist with or without Project Brutality,
+	// which only adds the Controls rows naming them. A punch has no button of
+	// its own: it is the attack button with a fist up.
+	//
+	// Three arguments and not five. The parry mod's version also carries AXE
+	// and THROW, because a parry has two more routes than a cancel does; a
+	// cancel is a kick, a punch or a knife and nothing else.
+	private ui String MoveKeys(bool kick, bool punch, bool slash)
+	{
+		String spec = "";
+
+		if (kick)
+			spec = "KICK=+user4";
+
+		if (punch)
+			spec = spec .. (spec.Length() > 0 ? "," : "") .. "PUNCH=+attack";
+
+		if (slash)
+			spec = spec .. (spec.Length() > 0 ? "," : "") .. "SLASH=+user2";
+
+		return spec.Length() > 0 ? "|KEYS;" .. spec : "";
+	}
+
+	private ui String Routes()
+	{
+		if (!CvBool('csh_cancel_deliberate'))
+			return "Any hit inside the window cancels - you turned the earned"
+				 .. " gate off.";
+
+		bool melee = CvBool('csh_cancel_on_melee');
+		bool groin = CvBool('csh_cancel_on_groin');
+
+		if (melee && groin)
+			return "Two routes: melee, or a shot to the groin.";
+
+		if (melee) return "One route: melee.";
+		if (groin) return "One route: a shot to the groin.";
+
+		return "Both routes are switched off.";
+	}
+	private ui String CancelPay()
+	{
+		String doc = String.Format("%.2fx on the hit",
+								   CvFloat('csh_critical_factor'));
+
+		if (CvBool('csh_perfect_enabled'))
+			doc = doc .. String.Format(", %.2fx more in the last instants"
+				.. " before the blow", CvFloat('csh_perfect_bonus'));
+
+		return doc .. String.Format(". Held %d tics, and everything you land"
+			.. " while it is held is %.2fx.",
+			CvInt('csh_critical_stuntime'), CvFloat('csh_critical_factor_r'));
+	}
+	// The low blow, which is the one route with a chance on it. Said out
+	// loud and with its number, because a route that works four times in ten
+	// and says nothing reads as a bug the other six.
+	private ui String LowBlow()
+	{
+		if (!CvBool('csh_cancel_deliberate') || !CvBool('csh_cancel_on_groin'))
+			return "";
+
+		int pc = CvInt('csh_cancel_groin_chance');
+
+		if (pc >= 100)
+			return "|TEXT;A shot to the groin cancels every time.";
+
+		return "|TEXT;" .. String.Format(
+			"A shot to the groin is the one route with a roll on it: %d%% to"
+			.. " cancel. It is the only cancel you can take from across the"
+			.. " room, so it is not free - the hit still lands when the roll"
+			.. " does not.", pc);
 	}
 }

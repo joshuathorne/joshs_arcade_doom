@@ -95,12 +95,19 @@ OURS = declared(all_text)
 #
 # It carried a whitelist of the PDA's classes while the screens this mod puts
 # inside that device subclassed the framework, which made pda.pk3 mandatory for
-# anyone loading this at all. Those screens are their own archive now -
-# Addons/CUSTOM/joshs_arcade_doom_pda - which is exempt by design and is not
-# what this audit reads. So a PDA_ name below is a real violation again.
+# anyone loading this at all. THOSE SCREENS LIVE IN THE PDA NOW, under
+# Addons/CUSTOM/pda/pda_classes/integrations/arcade/, where they read this mod
+# through cvars and one Service and name none of its classes. So a PDA_ name
+# below is a real violation again.
 PREREQ = set()
 
 # Patterns that bind a class at compile time.
+#
+# A STATIC CALL IS NOT IN THIS LIST because it has no punctuation to match on -
+# `PDA_SpriteFrame.FromClass(c)` is an identifier and a dot, and it binds at
+# compile time exactly like an inheritance does. Two of them sat in species.txt
+# while this audit read green and the mod did not load alone. They are found
+# at the bottom of this file, by subtraction rather than by pattern.
 COMPILE_TIME = [
     (r'\bis\s+"(\w+)"',                       'is "X"'),
     (r'\(\s*class\s*<\s*\w+\s*>\s*\)\s*\(\s*"(\w+)"',  'cast of a literal'),
@@ -249,6 +256,78 @@ for p in SRC:
             continue
         line = text[:m.start()].count("\n") + 1
         cvar_violations.append((rel, line, name))
+
+# ------------------------------------------------------- static class access
+# `Foo.Bar()` on a class this mod does not declare binds at compile time with
+# nothing to pattern-match: no quotes, no colon, no `new`. So it is found by
+# SUBTRACTION - every capitalised identifier used as a static receiver, minus
+# everything the engine knows and everything this mod declares.
+#
+# Last, because it needs both of the identifier sets the cvar pass builds.
+#
+# WHAT IT CANNOT SEE: a foreign class whose name also exists as a word in the
+# engine's own ZScript. That is the price of a parsed exclusion list over a
+# hand-kept one, and the right trade here - the names this is about are
+# mod-prefixed (PDA_, CCards_, PB_) and appear nowhere in the engine tree.
+#
+# The lookbehind keeps `mo.Pos.X` and `foo().Bar` out: a receiver has to START
+# a token, or every field chain in the mod is a violation.
+STATIC_ACCESS = re.compile(r"(?<![\w.)\]])([A-Z]\w*)\s*\.\s*[A-Za-z_]\w*")
+WORD = re.compile(r"\b([A-Za-z_]\w*)\b")
+
+
+def all_idents(root):
+    """Every identifier in the engine's ZScript - classes, fields, globals."""
+    names = set()
+    for dp, dn, fn in os.walk(root):
+        for f in fn:
+            if not f.lower().endswith((".zs", ".txt")):
+                continue
+            try:
+                t = io.open(os.path.join(dp, f), encoding="utf-8",
+                            errors="replace").read()
+            except OSError:
+                continue
+            t = LINE_COMMENT.sub("", BLOCK_COMMENT.sub("", t))
+            for m in WORD.finditer(t):
+                names.add(m.group(1).lower())
+    return names
+
+
+def our_names(paths):
+    """Every name this mod declares - typed fields, locals, consts, enums."""
+    types = BUILTIN_TYPES + "|" + "|".join(
+        sorted(re.escape(n) for n in (OURS | ENGINE)))
+    pats = [
+        re.compile(r"\b(?:%s)\s*(?:<[^>\n]*>)?\s+(\w+)" % types, re.I),
+        re.compile(r"\bconst\s+(\w+)\s*=", re.I),
+        re.compile(r"^\s*(\w+)\s*(?:=\s*[^,;\n]+)?\s*,\s*$", re.M),
+    ]
+    names = set()
+    for p in paths:
+        t = io.open(p, encoding="utf-8", errors="replace").read()
+        t = LINE_COMMENT.sub("", BLOCK_COMMENT.sub("", t))
+        for pat in pats:
+            for m in pat.finditer(t):
+                names.add(m.group(1).lower())
+    return names
+
+
+KNOWN = OURS | ENGINE | PREREQ | all_idents(ENGINE_SRC) | our_names(SRC)
+
+for p in SRC:
+    rel = os.path.relpath(p, MOD).replace(os.sep, "/")
+    if "/SBS/" in rel:
+        continue
+    raw = io.open(p, encoding="utf-8", errors="replace").read()
+    text = LINE_COMMENT.sub("", BLOCK_COMMENT.sub("", raw))
+    text = STRING_LIT.sub('""', text)
+    for m in STATIC_ACCESS.finditer(text):
+        name = m.group(1)
+        if name.lower() in KNOWN:
+            continue
+        line = text[:m.start()].count("\n") + 1
+        violations.append((rel, line, "static call", name))
 
 print("  source files scanned : %d" % len(SRC))
 print("  classes this mod declares : %d" % len(OURS))

@@ -32,40 +32,6 @@ OptionValue "CSH_ThreatMode"
 	1, "$CSH_PANEL_COLUMN"
 	}
 
-// ============================================================================
-//  The PDA on the main menu
-// ============================================================================
-//
-// NO SHIM AND NO DESCRIPTOR. The action below is a CLASS NAME, not a menu
-// name, and that is a documented path rather than a trick: M_SetMenu looks for
-// a MENUDEF descriptor first, and when there is none it falls through to
-// PClass::FindClass and instantiates the result directly IF it descends from
-// GenericMenu (common/menu/menu.cpp:571-585). CSH_ResultsPage is a PDA_Page,
-// which is a GenericMenu, so it opens with its own Init and nothing in
-// between.
-//
-// That matters because the alternatives are all worse: a ListMenu subclass
-// whose only job is to replace itself, or a CCMD the player has to bind. This
-// is one line and the engine's own dispatch.
-//
-// `Class` WITH AN UNKNOWN CLASS IS A FATAL PARSE ERROR - sc.ScriptError,
-// menudef.cpp:313-316 - so this block has to leave with CSH_MainMenu whenever
-// that class stops existing, rather than failing softly.
-//
-// The page reads its own context at Init, so opened from here it knows it is
-// at the title screen - PDA_Page.ResolveContext - and the destinations that
-// make no sense there are simply absent from the rail.
-AddListMenu "MainMenu"
-	{
-	TextItem "$CSH_PDA_ENTRY", "p", "CSH_ResultsPage"
-
-	// The takeover gate. Setting Class on an ADDED block changes the class of
-	// the EXISTING descriptor and leaves its items alone (menudef.cpp:843-853),
-	// so the stock main menu is intact underneath and the option can be turned
-	// off again with nothing to restore.
-	Class "CSH_MainMenu"
-	}
-
 OptionMenu "csh_Menu"
 	{
 	Title "$CSH_TITLE"
@@ -82,6 +48,7 @@ OptionMenu "csh_Menu"
 	Submenu "$CSH_FEATURES",					"csh_Features"
 	Submenu "$CSH_WHAT_SCORES",				"csh_Shots"
 	Submenu "$CSH_BATMAN_BEATDOWNS",			"csh_Batman"
+	Submenu "$CSH_CANCELS",					"csh_Cancels"
 	Submenu "$CSH_INCOMING",					"csh_Threat"
 	Submenu "$CSH_SCREEN_SOUND",			"csh_Screen"
 	Submenu "$CSH_SCORE_HUD",				"csh_ScoreHUD"
@@ -181,6 +148,9 @@ OptionMenu "csh_Screen"
 	option "$CSH_STYLE_CALLOUTS",			"csh_style_callouts",		"OnOff"
 	option "$CSH_EQUIPMENT_CALLOUTS",		"csh_equip_callouts",		"OnOff"
 	Slider "$CSH_MOST_CALLOUTS_AT_ONCE",		"csh_callout_max",		1, 12, 1, 0
+	Slider "$CSH_CALLOUT_X",				"csh_callout_x",	0, 1920, 10, 0,	"csh_score_callouts"
+	Slider "$CSH_CALLOUT_Y",				"csh_callout_y",	0, 1080, 10, 0,	"csh_score_callouts"
+	Slider "$CSH_CALLOUT_SCALE",			"csh_callout_scale",	0.3, 3.0, 0.1, 1,	"csh_score_callouts"
 	StaticText " "
 
 	option "$CSH_DAMAGE_FLOATERS",			"csh_score_floaters",		"OnOff"
@@ -208,6 +178,33 @@ OptionMenu "csh_Screen"
 // ----------------------------------------------------------- threat panel
 // Three rows at the top naming what is in the air and how long you have.
 // Three is measured, not chosen - see csh_classes/threat.txt.
+// Beat a monster to its own blow. The system lived in parry_cancel until
+// 2026-11-22; these are the seven rows that came back with it, and the only
+// seven - every window, factor and threshold it has is a design constant in
+// cvarinfo.txt, which audit_dials enforces.
+OptionMenu "csh_Cancels"
+	{
+	Title "$CSH_CANCELS"
+
+	Option	"$CSH_CANCELS_ON",			"csh_critical_enabled",		"OnOff"
+	Option	"$CSH_PERFECT_CANCELS",		"csh_perfect_enabled",		"OnOff",	"csh_critical_enabled"
+	StaticText "$CSH_CANCEL_WHAT_IT_IS", "gray"
+	StaticText "$CSH_CANCEL_WHAT_IT_IS2", "gray"
+	StaticText " "
+
+	Option	"$CSH_EARNED_CANCELS_ONLY",	"csh_cancel_deliberate",	"OnOff",	"csh_critical_enabled"
+	Option	"$CSH_CANCEL_BY_MELEE",		"csh_cancel_on_melee",		"OnOff",	"csh_cancel_deliberate"
+	Option	"$CSH_CANCEL_BY_LOW_BLOW",	"csh_cancel_on_groin",		"OnOff",	"csh_cancel_deliberate"
+	StaticText "$CSH_CANCEL_EARNED1", "gray"
+	StaticText "$CSH_CANCEL_EARNED2", "gray"
+	StaticText "$CSH_CANCEL_EARNED3", "gray"
+	StaticText "$CSH_CANCEL_EARNED4", "gray"
+	StaticText " "
+
+	Option	"$CSH_CANCEL_GLOW",			"csh_mark_glow",			"OnOff"
+	Slider	"$CSH_CANCEL_VOLUME",		"csh_cancel_vol",	0.0, 1.0, 0.05, 2,	"csh_critical_enabled"
+	}
+
 OptionMenu "csh_Threat"
 	{
 	Title "$CSH_INCOMING"

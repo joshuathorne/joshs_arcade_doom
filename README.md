@@ -150,36 +150,99 @@ sources, not trigger modes.
 
 ## Cancels
 
-Hitting a monster during its attack windup cancels the attack and staggers it.
-This mod scores that as a Critical, or as a Perfect when it lands in the first
-moments of the windup.
+*In this mod since 2026-11-22. It lived in `parry_cancel` for a while, which
+put the system in one archive and the scoring that reads it in another; it
+names nothing of that mod's, so moving it back was a relocation. The parry mod
+still opens a window when you return a monster's own shot, reaching the
+controller through a `Name` and its `args` rather than naming a class here.*
 
-**The mechanic belongs to the Parry and Cancel mod.** That mod watches the
-windup, decides what earns a cancel, picks the Perfect band and applies the
-stagger; it publishes one verdict and this mod reads it. `CancelVerdict` in
-`csh_classes/core.txt` resolves `Cancel_Controller` by name, so with that mod
-absent nothing publishes a verdict and neither shot state ever fires. Cancels
-are documented there, including which moves earn one.
+Beat a monster to its own blow and the attack **does not happen**: it is
+cancelled, the monster staggers, and your hit lands harder. Landing it in the
+last instants before the blow is a PERFECT, worth more again.
 
-What this mod adds on top of a cancel:
+It used to be called a cancel, and the rename is the mechanic getting an
+honest name — what you are doing is deleting an attack from the fight.
 
-- **The mark.** Brackets snap onto the staggered monster, sized to fit it, with
-  the shot named above it, and the monster lights up for as long as the stagger
-  lasts.
-- **Slow motion** on a Perfect. Only the world slows. Cancels earn the fuel,
-  each slowdown spends some, and the HUD shows what you have.
-- **Equipment.** With the GloryKills add-on, a cancel takes seconds off the
-  flame belch and ice bomb cooldowns, and a Perfect pays Crucible energy.
+### A cancel is something you DO
 
-If you run **Bullet Time X**, a Perfect sets off *its* bullet time instead of
-this mod's slowdown, for the same duration, then ends it. You get its shader,
-its sound, and the player speed-up this mod doesn't do on its own. It also
-tops up that mod's adrenaline by what the window uses, so cancels add bullet
-time rather than spending what you were saving.
+This is the part that was wrong until now. Any damage landing inside a
+monster's window used to cancel its attack, and measured live, 12-19 of 54
+monsters are cancelable at any instant — so sustained fire cancelled things
+constantly, by accident, and no amount of on-screen feedback could explain it.
+Nothing was being explained: the player had made no choice.
 
-That needs Bullet Time X's own key to be bound, since this works by sending the
-same key press you would. If it isn't bound, you get this mod's slowdown
-instead. Either way the two never run at the same time.
+Two routes, and both are deliberate acts:
+
+- **Melee** — a kick, a punch or the knife. You have to close on something
+  that is about to hit you, and being late means wearing the attack. The same
+  commitment, the same range and the same triggers as a parry, so the two
+  mechanics are one grammar instead of two unrelated systems.
+- **A low blow** — a shot to the groin. Project Brutality picks the zone from
+  each monster's *own* authored hitbox and reports it as damage type `Dick`
+  (`MathNMixins.zsc:494-500`), so this needs no geometry here and is correct
+  for every monster in the stack. It is the ranged route: aim low on purpose,
+  instead of at the head where everything else rewards you for aiming.
+
+  **It is rolled, and it is the only route that is.** `csh_cancel_groin_chance`
+  (40%) decides whether a qualifying hit cancels; a failed roll is simply a hit
+  that did not cancel, and the damage still lands. The reason is reach: a low
+  blow is the one cancel you can take from across the room, and landing it
+  every time made it a button that wins the exchange rather than a thing that
+  sometimes saves you. The melee routes are unrolled - they are already paid
+  for in the distance you had to close. 100 restores the old behaviour.
+
+  The roll is made at the CALL SITE in `ModifyDamage` and not inside
+  `Cancel_Controller.CancelRoute`, which is `clearscope static`: the self-test
+  calls that one to check the routing, and a clearscope function that consumed
+  the gameplay RNG would both desync a netgame and make the test depend on the
+  roll.
+
+*Parry and Cancel → Earned Cancels Only* turns the gate off and restores
+the old any-hit behaviour, for anyone who wants cancels frequent rather than
+earned.
+
+### The window tracks the monster
+
+The mod watches attacks land, learns how long each one takes, and from then on
+the window IS the countdown to that specific blow — so it means the same thing
+on a slow mancubus and a fast imp. An attack it has never seen falls back to
+spotting the swing start, which is less accurate but never nothing.
+
+### What tells you it happened
+
+**Nothing warns you a blow is coming.** Five telegraphs were built on the
+monsters and all five were removed — a light ramping amber to white, a
+one-frame flash, a flare of the monster's own sprite, a *ti … ti … TA* rhythm,
+and a timing bar before them. Every one worked. Every one failed for a reason
+that has nothing to do with how it was drawn: each told you about ONE monster,
+and this is a game fought against crowds, so a per-monster cue is either about
+the wrong monster or about thirty at once.
+
+What there is instead reports things that **already happened**, or the room:
+
+- **A verdict sound** the instant a cancel lands, and a different one for a
+  PERFECT. A confirmation, not a warning — there is exactly one of them, it is
+  about something that already happened, and you are already looking at it.
+- **A crosshair mark** when the thing you are aiming at can be cancelled right
+  now, gold when a hit would score PERFECT. The one place a per-monster tell
+  works: there is exactly one crosshair, *you* chose what is under it, and it
+  cannot clutter however full the room is. Binary, never a countdown. (Drawn
+  by Arcade Doom, which owns the HUD.)
+- **A count of what is cancelable**, published for a HUD to show. A count gets
+  *more* useful as the room fills, which is exactly where a per-monster cue got
+  less — measured, 0-9 monsters cancelable and aimed at you in a 155-monster
+  fight.
+- **The staggered monster glows**, because that reports a result.
+- With Arcade Doom, the callout says **what you did and what you stopped** —
+  `LOW BLOW  MANCUBUS FLAME`.
+
+### Parrying and cancelling connect
+
+Putting a monster's own shot back into it opens a cancel window on it for a
+moment, even though it is not winding up. A successful parry buys you a cancel.
+
+Arcade Doom scores all of this if it is loaded, and pays a PERFECT cancel in
+Crucible energy. Without it, cancels still work — they just do not earn points.
 
 ## Chain rewards
 

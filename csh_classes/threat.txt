@@ -460,11 +460,38 @@ class CSH_ThreatPanel : EventHandler
 		double rowH = max((column ? 34.0 : 46.0) * sc, barY + 12.0 * sc);
 		double barW = (column ? 160.0 : 300.0) * sc;
 
-		int n = rowName.Size();
+		// A SAMPLE WHILE A LAYOUT IS BEING LOOKED AT.
+		//
+		// This panel only appears when something is shooting at you, so
+		// positioning it meant waiting for a fight. The PDA's HUD map sets
+		// `pda_hudmap_preview` while its boxes are over the game, and a
+		// sample here is the REAL panel in the real font rather than an
+		// outline standing in for it.
+		//
+		// Read by NAME, so the arcade still compiles and runs with no PDA.
+		Array<String> names;
+		Array<double> tics;
+
+		for(int i = 0; i < rowName.Size(); i++)
+		{
+			names.Push(rowName[i]);
+			tics.Push(rowTics[i]);
+		}
+
+		let prev = CVar.FindCVar("pda_hudmap_preview");
+
+		if(names.Size() == 0 && prev && prev.GetBool())
+		{
+			names.Push("REVENANT MISSILE"); tics.Push(14.0);
+			names.Push("IMP FIREBALL");     tics.Push(38.0);
+			names.Push("SHOTGUN GUY");      tics.Push(62.0);
+		}
+
+		int n = names.Size();
 
 		for(int i = 0; i < n; i++)
 		{
-			double tics = rowTics[i];
+			double tics = tics[i];
 			Color col = Urgency(tics);
 
 			// The bar fills as the shot arrives, so the eye gets the timing
@@ -479,7 +506,7 @@ class CSH_ThreatPanel : EventHandler
 			Bar((bx, by), (barW, 5.0 * sc), Color(20, 20, 24), 0.75);
 			Bar((fx, by), (barW * frac, 5.0 * sc), col, 0.95);
 
-			String label = String.Format("%s  %.1fs", rowName[i], tics / 35.0);
+			String label = String.Format("%s  %.1fs", names[i], tics / 35.0);
 
 			Label(fnt, label, px, y + i * rowH, canvas,
 				  Font.CR_UNTRANSLATED, 1.0, 0.55 * sc, align);

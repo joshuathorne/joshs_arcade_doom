@@ -277,7 +277,7 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
 | Add a glyph to the arcade font | `tools/make_font.py`, regenerates `fontdefs.txt` | `tools/` |
 | Add a PLAYER setting | `cvarinfo.txt` PLAYER half, `menudef.txt`, and the `PLAYER` set in `audit_dials.py` — same pass | three places, on purpose |
 | Add a TUNING number | `cvarinfo.txt` DESIGN CONSTANTS half, `noarchive`, **no menu entry** | then `tools/make_defaults.py` |
-| Re-sort the config file | `tools/split_cvars.py` — idempotent | `cvarinfo.txt` |
+| Consolidate the config file ONCE | `tools/split_cvars.py` — a one-shot; it returns on seeing its own banner, so it will NOT absorb a cvar added later | `cvarinfo.txt` |
 | Ask what is actually loaded, or whether a number is in effect | `netevent csh_report` | `csh_classes/report.txt` |
 | Bind a key | `keyconf.txt` alias → netevent → `NetworkProcess` | `keyconf.txt`, `score.txt` |
 | Ship a build | Copy source minus `tools/`, zip, rename `.pk3` | `Addons/GAMEPLAY/` |

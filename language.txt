@@ -147,10 +147,6 @@ DAMNUM_TYPECOLOR_HELPERMARINEFATALLITY = "DamGold";
 // ---- menu and controls text ----
 CSH_TITLE = "Josh's Arcade Doom";
 
-// The main-menu entry that opens the PDA. Short on purpose: it sits next to
-// NEW GAME and OPTIONS, where every other label is one or two words.
-CSH_PDA_ENTRY = "PDA";
-
 // The option that hands the whole main menu to the PDA.
 CSH_UNLOCK_ALL = "Unlock All Bestiary And Armory Entries";
 CSH_HOW_IT_WORKS = "How It Works";
@@ -233,6 +229,9 @@ CSH_PANEL_SIZE = "Panel Size";
 CSH_PANEL_LAYOUT = "Panel Layout";
 CSH_PANEL_BANNER = "Banner";
 CSH_PANEL_COLUMN = "Column";
+CSH_CALLOUT_X = "Callout X";
+CSH_CALLOUT_Y = "Callout Y";
+CSH_CALLOUT_SCALE = "Callout size";
 CSH_PANEL_X = "Panel X";
 CSH_PANEL_Y = "Panel Y";
 CSH_PANEL_PLACE_NOTE = "X and Y are on a 1920x1080 canvas. A column past the middle reads inward.";
@@ -329,3 +328,20 @@ CSH_COUNTS_AND_THE_CLASSES_WITH_NO = "Counts and the classes with no art";
 CSH_KEY_RECORDS = "Show Records";
 CSH_KEY_LOADOUT = "Loadout probe (dev)";
 CSH_THE_DEVICE = "The Device";
+
+// ---- the cancel system's menu, back from parry_cancel on 2026-11-22 --------
+// CSH_CANCELS already exists above as the About screen's section header and
+// is reused for the submenu and its title; a row needs sentence case.
+CSH_CANCELS_ON = "Cancels";
+CSH_PERFECT_CANCELS = "Perfect Cancels";
+CSH_EARNED_CANCELS_ONLY = "Earned Cancels Only";
+CSH_CANCEL_BY_MELEE = "... By Melee";
+CSH_CANCEL_BY_LOW_BLOW = "... By A Low Blow";
+CSH_CANCEL_GLOW = "Glow On A Staggered Monster";
+CSH_CANCEL_VOLUME = "Cancel Volume";
+CSH_CANCEL_WHAT_IT_IS = "Beat a monster to its own blow and the attack is cancelled, the";
+CSH_CANCEL_WHAT_IT_IS2 = "monster staggers and your hit lands harder.";
+CSH_CANCEL_EARNED1 = "On, a cancel takes a kick, a punch, a knife, or a shot to the";
+CSH_CANCEL_EARNED2 = "groin - so it is something you did. Off, any hit that happens to";
+CSH_CANCEL_EARNED3 = "land during a windup cancels it, which is far more frequent and";
+CSH_CANCEL_EARNED4 = "almost entirely luck.";

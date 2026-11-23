@@ -28,7 +28,12 @@ Comment blocks travel with their declarations. Where one block documents both
 a setting and a constant, it is copied into both halves with a marker, because
 losing the explanation is worse than repeating it.
 
-Idempotent: running it twice changes nothing.
+ONE SHOT, NOT A RE-SORTER. It returns the moment it sees the banner it
+writes, so running it twice changes nothing - and so does running it after
+somebody adds a cvar. 26 arrived with the cancel system on 2026-11-22 and this
+reported "already consolidated" over all of them. A cvar added after the first
+run sits where it was written; put it in the right half by hand, or delete the
+banner and let this rebuild the file from scratch.
 
 Run from E:\\M.Doom:
     python Addons/CUSTOM/joshs_arcade_doom/tools/split_cvars.py

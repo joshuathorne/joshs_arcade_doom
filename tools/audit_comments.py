@@ -94,11 +94,30 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
 # The figure went 2640 -> 2638 when the psprite late pass was removed: it was
 # insurance against a thinker writing psprite tics, nothing in this stack
 # does, and it was reaching for the wrong crash.
+#
+# arcade 2638 -> 1898 and pda 2490 -> 3282 on 2026-11-22, when the arcade's
+# device half moved into the PDA. The seventh time the ownership rule applies,
+# and by far the largest: 17 files and 740 essay lines changed archive.
+#
+# +52 OF THAT IS NEW, which the rule says to state rather than hide inside a
+# transfer. Three headers for three new seams: the Service the arcade answers
+# the species roster over, its reader in the device, and PDA_Table's second
+# entry point for a table that arrives as a string instead of a cvar. The
+# cross-archive route is the one thing a reader of either file cannot work out
+# from the code in front of them.
+# arcade 1898 -> 2168 and parry 723 -> 489 on 2026-11-22, when the CANCEL
+# SYSTEM moved the other way - back out of parry_cancel into the arcade. The
+# eighth time the ownership rule applies: 234 essay lines changed archive.
+#
+# +36 IS NEW, and it is one block: the args[2] channel in
+# csh_classes/cancel/critcontroller.zs, where the parry mod asks for a window
+# it may not open itself. Neither file can explain that alone - one writes an
+# int, the other reads it - which is exactly the case the rule keeps lines for.
 BUDGET = {
-    "arcade":  ("joshs_arcade_doom", 2638),
+    "arcade":  ("joshs_arcade_doom", 2168),
     "thermal": ("thermal",           1252),
-    "parry":   ("parry_cancel",       723),
-    "pda":     ("pda",               2490),
+    "parry":   ("parry_cancel",       490),
+    "pda":     ("pda",               3282),
     "temporal": ("temporal_teleportation", 79),
     "recall":  ("satans_recall",       110),
 }

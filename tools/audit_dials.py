@@ -55,6 +55,13 @@ ROOT = _MOD
 # Whether a feature runs, where it sits, how loud it is, and which reward a
 # chain tier gives. Nothing that defines balance or timing.
 PLAYER = {
+    # the cancel system, back from parry_cancel on 2026-11-22. Seven rows of
+    # twenty-six cvars: whether cancels run, whether PERFECT runs, which hits
+    # earn one, and the two presentation dials. Every window, factor and
+    # threshold it has stays a design constant.
+    "csh_critical_enabled", "csh_perfect_enabled", "csh_cancel_deliberate",
+    "csh_cancel_on_melee", "csh_cancel_on_groin", "csh_mark_glow",
+    "csh_cancel_vol",
     # features
     "csh_score_enabled", "csh_style_enabled", "csh_zone_enabled",
     "csh_elem_enabled", "csh_elem_combos", "csh_slowmo_enabled",
@@ -77,6 +84,7 @@ PLAYER = {
     "csh_mapcard", "csh_mapcard_scale",
     "csh_threat_panel", "csh_threat_aimed", "csh_threat_scale",
     "csh_threat_x", "csh_threat_y", "csh_threat_mode", "csh_threat_cancel",
+    "csh_callout_x", "csh_callout_y", "csh_callout_scale",
     # The crosshair cancel mark. A feature toggle and its size, which is why
     # these two are here and the cancel's thresholds, windows and payouts are
     # not - those live in the parry mod's CVARINFO and in the DESIGN half.

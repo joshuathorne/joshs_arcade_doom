@@ -34,9 +34,19 @@ LINE_COMMENT = re.compile(r"//[^\n]*")
 BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 STRING_LIT = re.compile(r'"([^"\n]*)"')
 
+# THE DEVICE SCREENS ARE IN THE PDA ARCHIVE and still draw this mod's art.
+# They moved on 2026-11-22; this walk did not follow them for a while, which
+# took 25 references out of the gate's reach - and they are the ones that most
+# need it, because all forty csh_tab_*.png share the lump CSH_TAB_. The art
+# itself stays here, so only the SOURCE list widens.
+PDA_ARC = os.path.normpath(os.path.join(MOD, "..", "pda",
+                                        "pda_classes", "integrations", "arcade"))
+
 SRC = []
-for sub in ("csh_classes",):
-    for dp, dn, fn in os.walk(os.path.join(MOD, sub)):
+for sub in (os.path.join(MOD, "csh_classes"), PDA_ARC):
+    if not os.path.isdir(sub):
+        continue
+    for dp, dn, fn in os.walk(sub):
         dn[:] = [d for d in dn if d != ".git"]
         for f in fn:
             if f.lower().endswith((".txt", ".zsc", ".zs")):

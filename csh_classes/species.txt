@@ -534,3 +534,59 @@ class CSH_Roster ui
 		return -1;
 	}
 }
+
+// ============================================================================
+//  CSH_RosterService - the roster, for a reader that cannot name this mod
+// ============================================================================
+//
+// The bestiary draws this shelf and lives in the PDA archive, so it may not
+// name CSH_Roster: a class literal binds at COMPILE time and would make each
+// mod mandatory for the other. `Service` is matched by STRING instead.
+//
+//   ServiceIterator.Find("CSH_RosterService") -> GetStringUI("roster")
+//
+// GetStringUI and not GetString: CSH_Roster is `ui`, and ServiceIterator
+// resolving from ui scope is measured - pda_classes/screens/module.txt.
+//
+// The answer is the table wire format, `1|HEADER|row|row`, already sorted -
+// the sort is this mod's judgement about a shelf, not the reader's. HAZARD is
+// 1 for scenery that counts as a kill; BAND is empty where nothing ranks it.
+//
+// Fresh per call, and the walk costs 2 ms, so a caller asks ONCE. Caching here
+// would put a `ui` field on an object the engine builds in play scope.
+class CSH_RosterService : Service
+{
+	const HEADER = "SPRITE;NAME;CLASS;HAZARD;BAND";
+
+	override String GetStringUI(String request, String stringArg, int intArg,
+		double doubleArg, Object objectArg, Name nameArg)
+	{
+		if(request != "roster") return "";
+
+		let r = CSH_Roster.Create();
+		r.Build();
+
+		String packed = "1|" .. HEADER;
+
+		for(int i = 0; i < r.Size(); i++)
+		{
+			packed = packed .. "|" .. Clean(r.SpriteAt(i))
+						   .. ";"  .. Clean(r.NameAt(i))
+						   .. ";"  .. Clean(r.ClassAt(i))
+						   .. ";"  .. (r.HazardAt(i) ? "1" : "0")
+						   .. ";"  .. Clean(r.BandAt(i));
+		}
+
+		return packed;
+	}
+
+	// A delimiter inside a field shifts every later one, and the reader drops
+	// the row rather than guessing. A monster is free to call itself anything,
+	// so the cell is made safe here instead of trusting 376 authors.
+	private static String Clean(String s)
+	{
+		s.Replace(";", " ");
+		s.Replace("|", " ");
+		return s;
+	}
+}

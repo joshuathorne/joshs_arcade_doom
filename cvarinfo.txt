@@ -98,19 +98,29 @@ server bool		csh_mark_enabled		= true;
 server bool		csh_threat_panel		= true;
 // The "N AIMED AT YOU" bar under the rows.
 server bool		csh_threat_aimed		= true;
-server float		csh_threat_scale		= 1.0;
+nosave float		csh_threat_scale		= 1.0;
 
 // Where the panel sits, in DESIGN-SPACE units on the 1920x1080 canvas every
 // element here draws on, so one position holds at any resolution.
 // csh_threat_y was a "nudge down" added to a hardcoded 26, so an archived 0
 // now sits 26 units higher than it did.
-server int		csh_threat_x			= 960;
-server int		csh_threat_y			= 26;
+// WHERE THE PANEL SITS, and why these are `nosave` where their neighbours
+// are `server`.
+//
+// A CVAR_SERVERINFO write is QUEUED as a net command and applied on a world
+// tic (c_cvars.cpp:291-293) - and a menu pauses the ticker, so a position
+// nudged from inside one never moves until the menu closes. These are read
+// by the PDA's HUD map, which is a menu, so they have to apply at once.
+//
+// They are client display settings in any case: nothing on the wire and
+// nothing a savegame should carry.
+nosave int		csh_threat_x			= 960;
+nosave int		csh_threat_y			= 26;
 
 // 0 banner (centred rows, wide bars), 1 column (a narrow stack for a screen
 // edge). A column past the middle right-aligns so an edge reads inward -
 // derived, because an alignment knob is one more thing to guess at.
-server int		csh_threat_mode			= 0;
+nosave int		csh_threat_mode			= 0;
 // The "N CANCELABLE" row, fed by the cancel system's csh_cancel_ready.
 //
 // A COUNT, and that is the only shape of cancel readout that works. Five
@@ -792,8 +802,13 @@ server noarchive int	csh_combo_window_max = 210;
 server noarchive int	csh_combo_growth = 4;
 server noarchive int	csh_combo_maxmult = 999;
 server noarchive bool	csh_combo_breakondamage = true;
-server noarchive int	csh_callout_x = 960;
-server noarchive int	csh_callout_y = 520;
+nosave int	csh_callout_x = 960;
+nosave int	csh_callout_y = 520;
+// A DRAW MULTIPLIER over every screen-space popup, applied by
+// CSH_Feedback.Place. `float` and not `int` because the useful range is
+// fractions of the shipped size and a whole-number cvar would round a
+// tenth-of-base step to nothing - see the PDA's note on cvar types.
+nosave float	csh_callout_scale = 1.0;
 // How long one monster must wait before it can advance the chain again. Held
 // separately from the hitmarker token: one token cannot govern both.
 // (shared note: the settings it also describes are in the
@@ -1312,3 +1327,284 @@ server noarchive int	csh_replay_recheck = 70;	// tics between pushes to the engi
 server noarchive bool	csh_replay_debug = false;
 
 
+
+// What the phantom end screen read out of csh_last_summary. A positional
+// string that stops early is the one fault this screen can have.
+server noarchive bool	csh_debug_phantom = false;
+
+// --------------------------------------------------------------------------
+//  THE CANCEL SYSTEM
+//
+//  Declared here since 2026-11-22, when the system came back from
+//  parry_cancel. The names are unchanged, so every value a player tuned is
+//  still bound - an ini key is the cvar name and records nothing about which
+//  archive declared it.
+//
+//  FOUR OF THESE CONSTANTS ARE ARCHIVED ON PURPOSE, against the rule in the
+//  DESIGN CONSTANTS banner above. Three defaults were dropped when the system
+//  stood alone, so that cancels were mild on their own and this mod was what
+//  made them loud: csh_critical_factor and csh_critical_factor_r 2.0 -> 1.25,
+//  csh_perfect_bonus 1.5 -> 1.15. ARCHIVING IS WHAT MAKES THAT SAFE - only a
+//  CHANGED default is stranded, so an existing player keeps what they tuned
+//  and only a new one gets the mild figure. csh_cancel_groin_chance is
+//  archived for the same reason.
+//
+//  Measured in Game_Config/project_brutality.ini on 2026-11-22: the player
+//  holds 2, 2 and 1.5 for those three. Making them `noarchive` would silently
+//  rebalance their game to the mild figures. DO NOT "FIX" THIS.
+//
+//  THIS BLOCK IS NOT SPLIT ACROSS THE TWO HALVES, and that is deliberate.
+//  Seven of these are player settings and nineteen are constants, but they
+//  share comment blocks - csh_cancel_deliberate, _on_melee and _on_groin are
+//  one paragraph, and the archived-constant reasoning above covers four more.
+//  Scattering them would leave each half holding half an explanation.
+//  `audit_dials` enforces the thing that actually matters either way: a player
+//  setting is in the menu and a constant is not, both directions, and it
+//  passes. The halves are developer ergonomics, not a correctness invariant.
+// --------------------------------------------------------------------------
+
+// --- triggers --------------------------------------------------------------
+// With Project Brutality loaded, its melee moves parry. A kick or a punch is
+// bare skin on a fireball and costs health; the quick melee and the axe do
+// not - they put steel between you and it.
+// Without PB none of these can fire and the keybind is the whole mechanic.
+// A shot to the groin cancels on a ROLL, not on contact. It is the one
+// cancel route you can take from across the room, at a target the size of a
+// hitbox corner - and landing it every time made it a button that wins the
+// exchange rather than a thing that sometimes saves you. The melee routes are
+// unrolled: they are already paid for in the distance you had to close.
+//
+// 100 is the old behaviour. The roll happens once per qualifying hit, in play
+// scope, so a missed roll is simply a hit that did not cancel - the damage
+// still lands.
+server int   csh_cancel_groin_chance = 40;
+server bool  	csh_critical_enabled 	= true;
+server           float  csh_critical_factor       = 1.25;
+server           float  csh_critical_factor_r     = 1.25;
+server noarchive bool   csh_critical_anticheese   = false;
+server noarchive bool   csh_critical_dontmultiply = true;
+server noarchive bool		csh_debug_crits			= false;
+server bool		csh_perfect_enabled		= true;
+server           float  csh_perfect_bonus         = 1.15;
+// The perfect band opens PART WAY into the windup, not at the start of it.
+//
+// A cancel used to be an accident. The windup and the perfect window began on
+// the same tic, and reaction to a visual cue is around 9 tics at 35Hz - so the
+// band was already gone before anyone could act on it, and PERFECT could only
+// be hit by luck or by predicting a monster you were not even looking at.
+//
+// csh_perfect_lead is the telegraph: tics of windup before the band opens.
+// csh_perfect_window is now the band's LENGTH, not its end. Hitting during the
+// telegraph still lands an ordinary cancel - being early is not punished, it
+// just is not PERFECT.
+//
+// All three are clamped against each other when read, so the band always fits
+// inside the window however these are set.
+server noarchive int    csh_perfect_lead          = 9;
+server noarchive int    csh_perfect_window        = 4;
+server noarchive int    csh_critical_window       = 26;
+// The cancel window is driven by the intent chain (csh_classes/intent.txt)
+// when it knows the attack: it reports the tics until the hit actually
+// lands, so the window tracks the monster's swing instead of being a fixed
+// count from whenever detection fired.
+//
+// What turning it off actually costs, measured in game 2026-11-08 on the
+// player's own stack rather than parsed out of the pk3s: one range session,
+// 7 partners, ~1000 tics, `buddha` so hits land.
+//
+//   65 fallback windows opened - 32 by MF_JUSTATTACKED, 33 by the state test
+//   25 attacks learned from 16 hits, 433 countdowns driven off them
+//   2390 transitions, peak 8 a tic
+//
+// So the fallback is NOT "one attack in five". That figure described the
+// state test ALONE, which this mod has not used alone since MF_JUSTATTACKED
+// was added, and the two together open roughly as many windows as each other.
+// The chain's real advantage is that its window is a countdown to the HIT
+// rather than a fixed span from detection, and that it learns melee, which
+// the engine flags nothing for (p_enemy.cpp:2647 is a bare SetState).
+server noarchive bool   csh_cancel_intent        = true;
+// Tics BEFORE the hit lands that count as PERFECT.
+//
+// Not csh_perfect_lead/csh_perfect_window: those are archived in configs
+// against the old meaning - tics forward from detection on a 26-tic fixed
+// window - and they still govern the fallback path. This one is measured
+// backwards from the hit, which is the only reason it can mean anything.
+//
+// 4 against a median learned windup of 10 tics. Larger is more forgiving.
+server noarchive int    csh_cancel_perfect       = 4;
+// Tics of cancel window a monster gets when its own shot is parried back
+// into it. 0 disables the link, leaving the parry and cancel halves of this
+// mod independent, which is how they shipped before.
+//
+// 20 because the fallback PERFECT band is csh_perfect_lead (9) to lead + band
+// (17) tics in, and a grant shorter than 17 could never contain it - the
+// grant deliberately reuses that path rather than defining a band of its own,
+// so the window light ramps amber-to-white across it like any other.
+// Shorter than csh_critical_window (26) because a granted window costs the
+// player nothing to hold open, where a real one has to be read.
+//
+// WHAT THIS LANDS ON TOP OF, and the reason the figure matters: a returned
+// shot ALREADY staggers its sender for parry_stun_tics (35, parry.zs:2920),
+// and a parried shot is aimed back at whoever fired it BY DEFAULT with homing
+// (parry.zs:1975-2001), so this fires on the ordinary outcome of a parry, not
+// on a trick shot. The 20-tic grant therefore sits inside a 35-tic stagger:
+// the player reliably gets the time to land the cancel. Turn this down if
+// that reads as too generous. UNPLAYTESTED as a balance figure.
+server noarchive int    csh_cancel_parry_open    = 20;
+// A cancel is something the player DOES.
+//
+// Any damage inside a monster's window used to cancel its attack. Measured
+// live, 3-6 of 13 monsters are cancelable at any instant, so sustained fire
+// cancelled constantly by accident - which is both why it felt like luck and
+// why no amount of on-screen feedback could explain it. Nothing was being
+// explained: the player had made no choice.
+//
+// Two deliberate routes replace it, read off the damage event itself:
+//
+//   MELEE   kick, punch or quick melee. You have to close on something that
+//           is about to hit you, and being late means wearing the attack -
+//           the same commitment and the same triggers as a parry, so the two
+//           mechanics are one grammar instead of two unrelated systems.
+//   GROIN   a shot to the groin, which PB picks from the monster's OWN
+//           authored hitbox and reports as damage type "Dick"
+//           (MathNMixins.zsc:494-500). The ranged route: aim low on purpose.
+//
+// Off restores the old any-hit behaviour, which is the setting for someone who
+// wants cancels frequent rather than earned.
+server bool  csh_cancel_deliberate  = true;
+server bool  csh_cancel_on_melee    = true;
+server bool  csh_cancel_on_groin    = true;
+// The verdict sound, played at the moment a cancel LANDS. It confirms, which is
+// what makes it safe where every telegraph here was removed: there is one of
+// them, it describes something that already happened, and the player is
+// already looking at the thing it happened to. 0 silences it.
+server float csh_cancel_vol         = 0.75;
+// The only light the cancel system attaches. It marks the monster a cancel
+// landed on, for as long as the stagger holds it still. It reports a RESULT.
+// Every cue the system had was removed: four telegraphs were built here and
+// all four told the player about one monster at a time, which is the wrong
+// shape for a game that fights crowds. The detection, the window, PERFECT and
+// the published verdict are all still live; what to do with them on screen is
+// an open question, and nothing claims an answer in the meantime.
+server noarchive int    csh_critical_stuntime     = 50;
+server bool		csh_mark_glow			= true;
+server noarchive int    csh_mark_glowsize         = 112;
+// Reports what the intent chain has learned and what it costs per tic.
+server noarchive bool csh_intent_debug = false;
+// Pre-seed the intent chain from csh_attacks.txt at startup, so the first
+// cancel of the session is as good as the hundredth. Off falls back to
+// learning only from attacks that have landed on you, which forgets
+// everything when the game closes.
+server noarchive bool   csh_intent_table          = true;
+// Monster families removed from the cancel system entirely: no window and
+// no cancel. Comma-separated substrings, matched
+// against the CLASS NAME, case-insensitive. Empty disables the filter.
+//
+// The corpse risers only. A damage threshold was tried first and was wrong:
+// at 21 it also silenced the dying-flail variants, the scientists and the
+// labguys - a third of all 1463 attacks - when the thing that actually reads
+// as constant noise is the one family that climbs back out of corpses.
+//
+// Matches 7 of the 197 classes the attack corpus knows:
+//
+//   PB_Horrorspawn1GK          PB_HorrorspawnDecapGK     HungerGK
+//   PB_FreshHorrorspawnGK      PB_HorrorspawnScreamerGK  HungryGK
+//   BurningHorrorspawn
+//
+// Project Brutality groups them itself: every one of these families is
+// declared in a file it calls **DyingFodder.dec**, which is also what settled
+// whether the Hunger belonged here. It was left out on the first pass for
+// want of evidence, then added when that file turned out to hold it.
+//
+// Both spellings are listed because both exist - HungerGK and HungryGK. A
+// shorter "hung" would cover both and is exactly the kind of stem that
+// matches something unrelated later.
+//
+// TWO SAFETY RAILS, because a substring is a blunt instrument and the obvious
+// word to reach for - "fodder" - would also match CyberFodder, which is a
+// powerful enemy that exists in this stack:
+//
+//   * a +BOSS monster is never dropped, whatever it is called
+//   * an attack at or above csh_cancel_heavy stays cancellable, so a
+//     dangerous attack is still worth beating even if its owner's name
+//     matched the list
+server noarchive string csh_cancel_ignore        = "horrorspawn,hunger,hungry";
+// The damage at which an attack counts as heavy, measured as dmg_max - the
+// worst roll in csh_attacks.txt, which ranks attacks against each other and
+// is NOT "this hits for 100".
+//
+// One reader: csh_cancel_ignore's second rail above, so a matched monster's
+// heavy attacks stay cancellable even though the rest of its kit does not.
+// It used to size a flare as well, and the long case for calibrating it
+// against a real fight went with that flare - a rail either keeps a boss's
+// kit cancellable or it does not.
+server noarchive int    csh_cancel_heavy         = 100;
+
+// --- what the cancel system PUBLISHES ---------------------------------------
+// Written by the system, never read by it: a HUD, a crosshair or another mod
+// reads these. They arrived on 2026-11-22 with the rest of it, a pass later
+// than the others - the first sweep looked for cvars the code READS as a bare
+// identifier, and a write goes through CVar.FindCVar('name'), which is a
+// string and invisible to that. parry_cancel was left declaring seven cvars
+// for a system it no longer had.
+//
+// csh_intent_tics is also read by the PDA's training range, by name.
+
+// How many monsters are cancelable AND aimed at you, this tic. The ROOM
+// statement - the only shape of cancel readout that survived the telegraph
+// removal, because a count gets MORE useful in a crowd where a per-monster cue
+// got less. Written by Cancel_IntentChain.WorldTick.
+nosave noarchive int csh_cancel_ready = 0;
+// HOW the cancel was earned ("KICK", "PUNCH", "KNIFE", "LOW BLOW") and the tic
+// it was earned on. Two cvars because one is useless without the other: the
+// string is only true for the tic the int names, so a reader MUST compare that
+// against level.maptime before showing it. Same contract as
+// csh_cancel_hitmove, which answers the other half - that one is what the
+// monster was about to do, this is what the player did about it.
+nosave noarchive string csh_cancel_route     = "";
+nosave noarchive int    csh_cancel_route_tic = -1;
+// Soonest hit any tracked monster expects to land, in tics; 0 for none.
+// Read it with CVar.FindCVar from any mod - it is null without this one,
+// so it costs no dependency either way.
+// noarchive as well as nosave, because they are not the same thing: `nosave`
+// sets only CVAR_CONFIG_ONLY ("do not save var to savegame and do not send it
+// across network", c_cvars.h:75) and leaves CVAR_ARCHIVE on, so a value this
+// mod rewrites every tic was being written into the player's ini on exit -
+// where audit_stale_cvars.py can read it back as a deliberate setting.
+nosave noarchive int csh_intent_tics = 0;
+// The attack a cancel just CANCELLED, by name, and the tic it was cancelled
+// on. Two cvars because one of them is useless without the other.
+//
+// Separate from csh_intent_move below, and not a duplicate of it: that one is
+// published every tic and holds the GLOBAL soonest attack, because a per-tic
+// string cvar can only hold whichever of the 16-19 simultaneously cancellable
+// monsters ticked last. Measured: 16-19 cancellable at once over 153 probe
+// samples, so using the per-tic channel to label one cancel would name
+// another monster's move most of the time.
+//
+// This one is written at the EVENT instead - once, by the controller whose
+// owner is being staggered - so it is the attack that was actually cancelled.
+//
+// A READER MUST REQUIRE THE STAMP TO EQUAL level.maptime. Without that it
+// labels this tic's cancel with a previous one's attack, which is worse than
+// no label. -1, not 0, because maptime 0 is a real tic.
+//
+// Known limit: two cancels landing on the SAME tic share the last writer, so
+// one of the two gets the other's name. Rare, and it degrades to a wrong label
+// on one callout rather than to a wrong score.
+nosave noarchive string csh_cancel_hitmove = "";
+nosave noarchive int    csh_cancel_hitmove_tic = -1;
+// The NAME of that same attack, or empty when it has none.
+//
+// PB's own state label - fireplasma, chargeloop, meleestart - which is the
+// nearest thing to a move name that exists anywhere: nothing in the state
+// tables carries one, and csh_attacks.txt addresses its rows by label anyway,
+// so the loader already had it and was discarding it after resolution.
+//
+// Known only for attacks the table covers. One learned purely by being hit
+// has no label, because the chain sees a State and never the label it was
+// reached through - so a consumer must branch on empty rather than assume.
+//
+// Read it with CVar.FindCVar from any mod, beside csh_intent_tics: the two
+// describe the same attack in the same tic.
+nosave noarchive string csh_intent_move = "";

@@ -67,6 +67,18 @@ class CSH_TimedEffect : UIEffect
 {
 	double life, maxLife;
 
+	// THE PLAYER'S SIZE KNOB, caught at birth by CSH_Feedback.Place.
+	//
+	// On the base because the four screen-space popups keep their own size in
+	// two different fields - `baseScale` on the art ones, `prop.scale` on the
+	// text ones - and this is the one multiply all four share.
+	//
+	// ScaleK() treats zero as one, so an effect pushed outside Place draws at
+	// the size its spawner asked for.
+	double uiScale;
+
+	double ScaleK() const { return uiScale > 0 ? uiScale : 1.0; }
+
 	void SetLife(double tics)
 	{
 		maxLife = max(1.0, tics);
@@ -139,7 +151,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 		double rot = tilt + (spinIn * (1.0 - min(1.0, t / 0.24)));
 
 		vector2 at = (prop.pos.x, prop.pos.y + drop);
-		double total = baseScale * s;
+		double total = baseScale * s * ScaleK();
 
 
 		CSHSBS.DrawImage(graphic, at, 0, alpha, (total, total), rotation: rot);
@@ -227,7 +239,7 @@ class CSH_Effect_MultPop : CSH_TimedEffect
 
 		CSH_TextDraw.Outlined(fnt, text, at,
 							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
-							  textColor, alpha, baseScale * s, 3);
+							  textColor, alpha, baseScale * s * ScaleK(), 3);
 	}
 }
 
@@ -264,7 +276,7 @@ class CSH_Effect_RankPop : CSH_TimedEffect
 		double alpha = (t > 0.68) ? (1.0 - ((t - 0.68) / 0.32)) : 1.0;
 		alpha = clamp(alpha, 0.0, 1.0);
 
-		double scl = prop.scale.x * s;
+		double scl = prop.scale.x * s * ScaleK();
 		vector2 at = (prop.pos.x, prop.pos.y - (t * 30.0));
 
 
@@ -320,7 +332,7 @@ class CSH_Effect_Callout : CSH_TimedEffect
 
 		double t = Age();
 		double pop = min(1.0, t / 0.12);
-		double scl = prop.scale.x * (0.5 + 0.5 * pop);
+		double scl = prop.scale.x * (0.5 + 0.5 * pop) * ScaleK();
 		double alpha = (t > 0.65) ? (1.0 - ((t - 0.65) / 0.35)) : 1.0;
 
 		CSH_TextDraw.Outlined(fnt, text,
@@ -702,17 +714,58 @@ class CSH_Effect_CancelMark : UIEffect
 // would distort one anchored to a projected world position.
 class CSH_Feedback
 {
-	// Indicators are scattered around their anchor rather than drawn at the
-	// exact same pixel every time. Two callouts landing on top of each other
-	// read as one flickering graphic instead of two separate events, which
-	// matters most on the rapid-fire weapons that trigger them in bursts.
-	// Where a popup goes.
+	// PUT A SCREEN-SPACE POPUP WHERE THE PLAYER ASKED FOR IT, at the size they
+	// asked for. The one route every screen-space effect takes, so place and
+	// size travel together - they are one decision about one cluster.
 	//
-	// Previously this was an offset from a fixed anchor near the top of the
-	// screen, which is why every callout piled into the same band no matter
-	// how wide the scatter got. Positions are now absolute and cover most of
-	// the view.
+	// `alpha` and `frames` ride along: all ten spawners want the same pair.
+	play static void Place(CSH_TimedEffect fx)
+	{
+		if(!fx) return;
+
+		fx.prop.pos = PopupPos();
+		fx.prop.alpha = 1.0;
+		fx.prop.frames = 1;
+		fx.uiScale = PopupScale();
+	}
+
+	// HOW BIG A CALLOUT IS DRAWN, as a multiple of what the spawner asked for.
 	//
+	// The one knob over every screen-space popup, applied by Place below. The
+	// world-anchored floaters are outside it: those are sized against a
+	// monster. 0.3 to 3 bounds legibility at each end.
+	play static double PopupScale()
+	{
+		return clamp(csh_callout_scale, 0.3, 3.0);
+	}
+
+	// WHERE A POPUP GOES: the anchor the player set, plus a scatter.
+	//
+	// The scatter is what keeps two simultaneous callouts off each other -
+	// stacked, they read as one flickering graphic instead of two events, and
+	// the rapid-fire weapons trigger them in bursts.
+	//
+	// THE SPAN IS ONE GRAPHIC WIDE, which is what leaves the anchor visible
+	// as a PLACE. A callout is a 200-unit square with its band centred, drawn
+	// at the 1.55-2.1 the spawners ask for, so about 350 x 105 on the 1920
+	// canvas: one width across and one and a half heights down.
+	//
+	// Both spans take the size knob, so half-size art scatters half as far.
+	const POP_SPAN_X = 190.0;
+	const POP_SPAN_Y = 105.0;
+
+	// The canvas the positions are in - CSHSBS's own base, which DrawImage
+	// maps to the whole screen through DTA_VirtualWidthF with KeepRatio.
+	const POP_CANVAS_W = 1920.0;
+	const POP_CANVAS_H = 1080.0;
+
+	// THE LIT AREA OF ONE CALLOUT, canvas units, which is what the scatter
+	// has to keep on screen. The same figures the PDA's HUD MAP box uses -
+	// 0.22 x 0.08 of the screen - so the box and the art agree about how much
+	// room a popup takes.
+	const POP_ART_W = 422.0;
+	const POP_ART_H =  86.0;
+
 	// The sequence is R2, the 2D low-discrepancy quasirandom sequence: step
 	// two irrational constants and take the fractional part. It fills a
 	// rectangle far more evenly than uniform noise, which clumps by nature.
@@ -720,19 +773,49 @@ class CSH_Feedback
 	// sit on what you are shooting at, and the HUD corner.
 	play static vector2 PopupPos()
 	{
+		// THE ANCHOR IS WHAT THE CVAR SAYS, bounded by the canvas alone. The
+		// PDA's HUD MAP draws its box at `cvar / 1920` unclamped, so an inset
+		// here would put the box and the callout in different places at the
+		// ends of the slider's range.
+		double cx = clamp(csh_callout_x, 0.0, POP_CANVAS_W);
+		double cy = clamp(csh_callout_y, 0.0, POP_CANVAS_H);
+
 		double j = clamp(csh_callout_jitter, 0.0, 4.0);
 
-		if(j <= 0) return (csh_callout_x, csh_callout_y);
+		if(j <= 0) return (cx, cy);
 
-		double cx = 960.0;
-		double cy = 520.0;
+		double s = PopupScale();
 
-		double spanX = clamp(790.0 * j, 140.0, 820.0);
-		double spanY = clamp(400.0 * j, 90.0, 400.0);
+		double spanX = POP_SPAN_X * j * s;
+		double spanY = POP_SPAN_Y * j * s;
+
+		// THE SCATTER KEEPS THE ART ON SCREEN, which the anchor itself does
+		// not have to: an anchor the player has put in a corner draws a
+		// clipped callout, and the HUD MAP box drawn at the same fraction is
+		// clipped identically, so the screen shows what it will look like.
+		//
+		// Shrinking the rectangle is what does it. The clamp at the end of
+		// this function is a last resort, and anything it catches lands on the
+		// boundary - the pile-up the rejection sampling exists to avoid.
+		double halfW = POP_ART_W * 0.5 * s;
+		double halfH = POP_ART_H * 0.5 * s;
+
+		spanX = max(0.0, min(spanX, min(cx - halfW, POP_CANVAS_W - cx - halfW)));
+		spanY = max(0.0, min(spanY, min(cy - halfH, POP_CANVAS_H - cy - halfH)));
 
 		int corner = clamp(csh_score_hudpos, 0, 3);
 		bool hr = (corner == 0 || corner == 2);
 		bool hb = (corner == 2 || corner == 3);
+
+		// WHETHER THE KEEP-OUTS APPLY, asked of the ANCHOR so the answer holds
+		// for every popup in a burst.
+		//
+		// They keep an anchor off the crosshair and the HUD. An anchor the
+		// player has put inside one is a decision, and a zone that still
+		// applied there would reject all eight samples and keep the last one
+		// anyway - a scatter that quietly stops being even.
+		bool guardAim = !InAimZone(cx, cy);
+		bool guardHud = !InHudZone(cx, cy, hr, hb);
 
 		// Rejection sampling over the whole rectangle.
 		//
@@ -759,19 +842,31 @@ class CSH_Feedback
 			px = cx + (clamp(fx, 0.0, 1.0) * 2.0 - 1.0) * spanX;
 			py = cy + (clamp(fy, 0.0, 1.0) * 2.0 - 1.0) * spanY;
 
-			// Keep off what you are shooting at.
-			double dx = (px - cx) / 1.6;
-			double dy = py - cy;
-			if(sqrt(dx * dx + dy * dy) < 150.0) continue;
-
-			// Keep out of the HUD corner.
-			if((hr ? px > 1390.0 : px < 530.0) &&
-			   (hb ? py > 610.0 : py < 530.0)) continue;
+			if(guardAim && InAimZone(px, py)) continue;
+			if(guardHud && InHudZone(px, py, hr, hb)) continue;
 
 			break;
 		}
 
-		return (clamp(px, 180.0, 1740.0), clamp(py, 120.0, 880.0));
+		return (clamp(px, 0.0, POP_CANVAS_W), clamp(py, 0.0, POP_CANVAS_H));
+	}
+
+	// What you are shooting at: the middle of the canvas, which is where the
+	// crosshair stays wherever the player puts the callouts. The x is divided
+	// because the zone is an ellipse on a 16:9 canvas and a circle on screen.
+	private play static bool InAimZone(double px, double py)
+	{
+		double dx = (px - POP_CANVAS_W * 0.5) / 1.6;
+		double dy = py - POP_CANVAS_H * 0.5;
+
+		return sqrt(dx * dx + dy * dy) < 150.0;
+	}
+
+	// The corner the score HUD is in, as set by csh_score_hudpos.
+	private play static bool InHudZone(double px, double py, bool hr, bool hb)
+	{
+		return (hr ? px > 1390.0 : px < 530.0)
+			&& (hb ? py > 610.0 : py < 530.0);
 	}
 
 	// Kept for the world-anchored floaters, which scatter around a monster
@@ -821,9 +916,7 @@ class CSH_Feedback
 
 		fx.graphic = graphic;
 		fx.baseScale = scale * frandom(0.92, 1.12);
-		fx.prop.pos = PopupPos();
-		fx.prop.alpha = 1.0;
-		fx.prop.frames = 1;
+		Place(fx);
 
 		// The damage multiplier is off by default. Every callout carrying its
 		// own "X2.0" put the same number on screen a dozen times over, which is
@@ -852,9 +945,7 @@ class CSH_Feedback
 		fx.text = text;
 		fx.textColor = color;
 		fx.prop.scale = (scale, scale);
-		fx.prop.pos = PopupPos();
-		fx.prop.alpha = 1.0;
-		fx.prop.frames = 1;
+		Place(fx);
 		fx.Init();
 
 		CSH_UIEffects.PushEffect(fx);
@@ -902,9 +993,7 @@ class CSH_Feedback
 			// multiplier does not cover the screen.
 			fx.baseScale = 1.6 + min(1.4, 0.16 * (mult - 2));
 
-			fx.prop.pos = PopupPos();
-			fx.prop.alpha = 1.0;
-			fx.prop.frames = 1;
+			Place(fx);
 			fx.Init();
 
 			CSH_UIEffects.PushEffect(fx);
@@ -933,9 +1022,7 @@ class CSH_Feedback
 				fx.text = "RANK " .. rank;
 				fx.textColor = color;
 				fx.prop.scale = (1.5, 1.5);
-				fx.prop.pos = PopupPos();
-				fx.prop.alpha = 1.0;
-				fx.prop.frames = 1;
+				Place(fx);
 				fx.Init();
 
 				CSH_UIEffects.PushEffect(fx);
@@ -1013,9 +1100,7 @@ class CSH_Feedback
 		{
 			fx.graphic = "Graphics/csh_champion.png";
 			fx.baseScale = (elite ? 2.0 : 1.75) * frandom(0.94, 1.08);
-			fx.prop.pos = PopupPos();
-			fx.prop.alpha = 1.0;
-			fx.prop.frames = 1;
+			Place(fx);
 
 			if(label.Length() > 0)
 			{
@@ -1052,9 +1137,7 @@ class CSH_Feedback
 
 				fx.graphic = gfx;
 				fx.baseScale = 1.85 * frandom(0.94, 1.08);
-				fx.prop.pos = PopupPos();
-				fx.prop.alpha = 1.0;
-				fx.prop.frames = 1;
+				Place(fx);
 
 				if(csh_tag_points && points > 0)
 				{
@@ -1128,9 +1211,7 @@ class CSH_Feedback
 
 		fx.graphic = "Graphics/csh_style.png";
 		fx.baseScale = 1.55 * frandom(0.94, 1.08);
-		fx.prop.pos = PopupPos();
-		fx.prop.alpha = 1.0;
-		fx.prop.frames = 1;
+		Place(fx);
 
 		fx.tagMult = String.Format("%d WAYS", count);
 		fx.tagColor = Font.CR_PURPLE;
@@ -1155,9 +1236,7 @@ class CSH_Feedback
 
 		fx.graphic = gfx;
 		fx.baseScale = 1.7 * frandom(0.94, 1.08);
-		fx.prop.pos = PopupPos();
-		fx.prop.alpha = 1.0;
-		fx.prop.frames = 1;
+		Place(fx);
 
 		if(csh_tag_points && points > 0)
 		{
@@ -1237,9 +1316,7 @@ class CSH_Feedback
 			// Each execution in a chain lands bigger than the last.
 			fx.baseScale = (2.1 + min(0.5, 0.1 * (chain - 1)))
 						   * frandom(0.94, 1.08);
-			fx.prop.pos = PopupPos();
-			fx.prop.alpha = 1.0;
-			fx.prop.frames = 1;
+			Place(fx);
 
 			if(chain > 1) fx.tagMult = String.Format("X%d GK", chain);
 			if(csh_tag_points && points > 0)
@@ -1286,9 +1363,7 @@ class CSH_Feedback
 			fx.text = CSH_Powers.GetName(t);
 			fx.textColor = CSH_Powers.GetColor(t);
 			fx.prop.scale = (1.7, 1.7);
-			fx.prop.pos = PopupPos();
-			fx.prop.alpha = 1.0;
-			fx.prop.frames = 1;
+			Place(fx);
 			fx.Init();
 
 			CSH_UIEffects.PushEffect(fx);

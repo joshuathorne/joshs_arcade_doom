@@ -41,6 +41,28 @@ version "4.12"
 
 #include "csh_classes/commit.txt"
 
+// ============================================================================
+//  The cancel system
+// ============================================================================
+//
+// Hit a monster while it is winding up and the attack is cancelled, the
+// monster staggers and the hit pays a bonus. It owns detection, the window,
+// PERFECT and the stun; the scoring below reads the verdict it publishes.
+//
+// It lived in parry_cancel until 2026-11-22, which put the system in one
+// archive and everything that scores it in another. It names nothing of that
+// mod's - no class, no cvar, not even in a string - so the move was a
+// relocation.
+//
+// BEFORE core.txt, which looks the controller up by name, and before
+// score.txt, which scores the verdict.
+#include "csh_classes/cancel/delayers.zs"
+#include "csh_classes/cancel/intent.zs"
+#include "csh_classes/cancel/critcontroller.zs"
+#include "csh_classes/cancel/selftest.zs"
+#include "csh_classes/cancel/attach.zs"
+
+
 #include "csh_classes/core.txt"
 #include "csh_classes/delayer.txt"
 #include "csh_classes/handler.txt"
@@ -73,63 +95,27 @@ version "4.12"
 // Runs last of every handler on purpose; see the header of the file.
 #include "csh_classes/pspguard.txt"
 #include "csh_classes/score_hud.zsc"
-// The PDA UI framework ships as its own mod - Addons/CUSTOM/pda, pda.pk3 -
-// and MUST BE LOADED BEFORE THIS ONE while the screens below subclass it.
-// ZScript resolves a base class only against archives already loaded, so the
-// wrong order fails with "unknown base class", which says nothing about order.
-// Measured.
+
+// THIS MOD NAMES NO PDA CLASS AND NEEDS NO LOAD ORDER. The device screens
+// that used to live here - the tabs, the results page, the ARMORY board, the
+// save stamp and the status screen - are inside the PDA now, under
+// pda_classes/integrations/arcade/, where they read this mod through cvars and
+// one Service and name none of its classes either. See SPLIT-HANDOFF in the
+// pda mod for what moved and why.
 //
-// THE HUD NO LONGER NEEDS IT. The callouts, the threat panel, the score HUD,
-// the title card and the records draw with this mod's own primitives
-// (csh_classes/draw.txt) and read its own map identity
-// (csh_classes/mapname.txt). What remains below is the DEVICE SCREENS, which
-// are being converted to the framework's own Service module channel so this
-// mod depends on nothing.
-
-// The per-mapset records table. Data, read by the PROGRESS screen.
-#include "csh_classes/progress.txt"
-#include "csh_classes/armory.txt"
-
-// Every weapon the player class can hold, by slot, with the art to draw it
-// by. The data behind ARMORY; see its header for what PB actually ships.
-#include "csh_classes/weapons.txt"
-
+// What stays is everything that draws with this mod's own primitives
+// (csh_classes/draw.txt) and its own map identity (csh_classes/mapname.txt):
+// the callouts, the threat panel, the score HUD, the title card, the records.
 
 // The play side of ARMORY: which weapons have been held, and what each has
 // killed. Banks into csh_weapons; the tab reads the table, never this.
 #include "csh_classes/weaponlog.txt"
 
-// Everything the player carries that is NOT a weapon - the grenades, the
-// ammo pools, the per-weapon magazines and the items. The data behind
-// EQUIPMENT. Reads the GENERATED csh_equipment.txt for PB's equipment cards,
-// which is a list of names rather than PB code, so PB stays optional - see
-// tools/make_equipment.py.
-#include "csh_classes/kit.txt"
-
-// What this stack IS, for the PDA to stamp on a savegame.
-#include "csh_classes/stamp.txt"
-
 #include "csh_classes/mouse.txt"
 
-// The PDA destinations. Each one is a PDA_Tab subclass and is found by being
-// DECLARED - there is no register call and no list here to keep in step. The
-// shared base owns the sprite-grid renderer that three of them draw through.
-#include "csh_classes/tabs/base.txt"
-#include "csh_classes/tabs/panel.txt"
-#include "csh_classes/tabs/results.txt"
-#include "csh_classes/tabs/progress.txt"
-#include "csh_classes/tabs/armory.txt"
-#include "csh_classes/tabs/equipment.txt"
-#include "csh_classes/tabs/bestiary.txt"
-#include "csh_classes/tabs/skills.txt"
-#include "csh_classes/tabs/quit.txt"
-
-#include "csh_classes/resultspage.txt"
-// The main-menu gate: the PDA takes over the menu when the player asks it to,
-// and the stock menu stays intact underneath either way.
-#include "csh_classes/mainmenu.txt"
-
-#include "csh_classes/statscreen.txt"
+// The end screen for a stack with no device. Names no PDA class, so it
+// is the half of this mod that survives the framework being absent.
+#include "csh_classes/phantomscreen.txt"
 
 #include "csh_classes/compat/projectmsx.txt"
 #include "csh_classes/compat/nightshift.txt"

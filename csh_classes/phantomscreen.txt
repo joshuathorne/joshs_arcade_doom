@@ -1,0 +1,229 @@
+// ============================================================================
+//  CSH_PhantomScreen - this mod's end screen when there is no device
+// ============================================================================
+//
+// The arcade's real results screen is the PDA device: eight destinations, the
+// reveal clock, the roster grids. This is what stands in its place on a stack
+// that has no PDA - the stock Doom intermission with the run's own figures
+// added under it.
+//
+// IT NAMES NO PDA CLASS, which is the whole point. `DoomStatusScreen` is the
+// engine's and the figures come out of this mod's own `csh_last_summary`, so
+// this file draws with nothing but the engine and this mod present.
+
+// WHY THIS IS A SECOND CLASS AND NOT A MODE OF THE OTHER ONE
+//
+// The device needs the engine's kills, items, secrets, time and par, and the
+// ONLY object that can see them is the status screen - a Menu is `ui` and an
+// intermission's figures are not exposed to it. `PDA_StatusScreen` hands them
+// over at initStats. So a screen that drives the device must name that class,
+// which is the dependency this file exists to avoid. One class cannot be
+// both; two can, and the engine picks one.
+
+// HOW THE ENGINE PICKS, AND WHAT THAT COSTS
+//
+// `statscreen_single` is a plain assignment - gi.cpp's GAMEINFOKEY_STRING -
+// and every MAPINFO lump is parsed in LOAD ORDER (g_mapinfo.cpp:2778). The
+// LAST archive to name one wins, decided at load, with no runtime
+// arbitration available.
+
+// The device's archive therefore has to load AFTER this one. When it does
+// not, this screen comes up with the device installed - which is why
+// Diagnose() exists: the console names the load order rather than leaving a
+// player to wonder where their results screen went.
+//
+// An unknown class here is NOT fatal, which is what makes the arrangement
+// safe: wi_stuff.cpp:1168-1181 prints "Status screen class not found" and
+// reverts to the stock screen.
+
+// WHAT IT DRAWS, AND WHAT IT DELIBERATELY DOES NOT
+//
+// Four figures in the band the stock layout leaves empty, between the
+// kills/items/secrets block and the time strip. The stock tally is drawn
+// first and untouched.
+//
+// It stays four on purpose. A phantom that grew a roster and a pager would be
+// a second device to keep in step with the first, and the two would drift -
+// which this mod has a rule about. A figure that matters more than these
+// belongs on the device.
+class CSH_PhantomScreen : DoomStatusScreen
+{
+	// The run's own figures, as score.txt banked them at map end. Positional
+	// and pipe-joined, and a summary written by an older build simply stops
+	// early - so every read past the fixed head is guarded on Size().
+	//
+	// The indices are the ones tabs/results.txt documents. Read that before
+	// changing any of them.
+	private Array<String> sum;
+
+	// Whether a device was found. Drawn nowhere; it is for Diagnose().
+	private bool deviceHere;
+	private bool said;
+	private bool toldFigures;
+
+	// THE CANVAS IS 320x200, AND `cwidth` IS NOT IT.
+	//
+	// StatusScreen.Start leaves `scalemode` at -1 and `cwidth` at
+	// screen.GetWidth() (statscreen.zs:959-961), so DrawText takes the
+	// DTA_Clean path and every coordinate is in the 320x200 clean space while
+	// cwidth reads the real pixel width. Taking the right edge from cwidth put
+	// the figures at x 1982 of a 320-wide canvas - off screen, with the labels
+	// still drawing. The stock screen uses the literal too
+	// (statscreen_sp.zs: `drawPercent(printFont, 320 - statsx, ...)`).
+	const CANVAS_W = 320;
+	const BAND_PAD = 6;
+
+	override void initStats()
+	{
+		Super.initStats();
+
+		sum.Clear();
+		csh_last_summary.Split(sum, "|");
+
+		String want = "CSH_ResultsPage";
+		class<Object> dev = want;
+
+		deviceHere = (dev != null);
+		said = false;
+	}
+
+	// A map exited with no score has no figures, and the intermission should
+	// then behave exactly as stock. Field 1 is the score.
+	private bool HasRun() const
+	{
+		return sum.Size() >= 10 && sum[1].ToInt() > 0;
+	}
+
+	// A guarded read, because a summary from an older build is short rather
+	// than malformed.
+	private String At(int i) const
+	{
+		return i >= 0 && i < sum.Size() ? sum[i] : "";
+	}
+
+	private int Num(int i) const
+	{
+		return At(i).ToInt();
+	}
+
+	override void drawStats()
+	{
+		// THE STOCK TALLY FIRST, and untouched. This screen adds to the Doom
+		// intermission rather than replacing it, so a player who turns the
+		// arcade off loses the band below and nothing else.
+		Super.drawStats();
+
+		Diagnose();
+
+		if(csh_debug_phantom && !toldFigures)
+		{
+			toldFigures = true;
+			Console.Printf("PHANTOM fields=%d run=%d score=\"%s\" grade=\"%s\" "
+						   "chain=\"%s\" style=\"%s\"",
+						   sum.Size(), HasRun() ? 1 : 0, At(1), At(3),
+						   At(7), At(14));
+		}
+
+		if(!HasRun()) return;
+
+		// THE SMALL FACE, not the stock screen's own.
+		//
+		// Two reasons, and the second is the one that decided it. The band
+		// reads as an addendum to the tally rather than a second tally, which
+		// is what a stand-in should look like. And the intermission's text
+		// font is wide enough that "SCORE 10601" fills half the line on its
+		// own - measured, two figures fitted and the other two fell past the
+		// floor. The small face fits all four in the same band.
+		Font f = generic_ui ? NewSmallFont : SmallFont;
+		if(!f) return;
+
+		// THE BAND IS MEASURED OFF THE STOCK LAYOUT, never from a constant of
+		// its own. The three figures above it step by the INTERMISSION font
+		// and the time strip below moves when wi_showtotaltime is on
+		// (statscreen_sp.zs:157-159), so a hardcoded top drew over one or the
+		// other the moment either font changed.
+		int stockLh = IntermissionFont.GetHeight() * 3 / 2;
+		int lh = max(8, f.GetHeight() + 2);
+
+		int y = SP_STATSY + stockLh * 3 + BAND_PAD;
+		int floorY = (wi_showtotaltime ? min(SP_TIMEY, 200 - 2 * stockLh)
+									   : SP_TIMEY) - BAND_PAD;
+
+		// PACKED BY MEASURED WIDTH, not into fixed halves. The band is about
+		// two lines tall, so a figure per line would show the score and
+		// nothing else - and halving the line instead put SCORE's own value
+		// through its label, because a half is narrower than "SCORE 10601" in
+		// this font. Asking the font how wide each pair is costs nothing and
+		// cannot be wrong when the font changes.
+		int lx = SP_STATSX;
+		int rx = CANVAS_W - SP_STATSX;
+
+		Array<String> lab, val;
+		Array<int> col;
+
+		Add(lab, val, col, "SCORE", String.Format("%d", Num(1)), Font.CR_GOLD);
+
+		if(At(3).Length() > 0)
+			Add(lab, val, col, "GRADE", At(3), Font.CR_WHITE);
+
+		if(Num(7) > 1)
+			Add(lab, val, col, "CHAIN", String.Format("X%d", Num(7)),
+				Font.CR_ORANGE);
+
+		// Field 14 was appended after the mapset block, so a summary written
+		// before it existed simply has no style figure.
+		if(Num(14) > 0)
+			Add(lab, val, col, "STYLE", String.Format("%d", Num(14)),
+				Font.CR_PURPLE);
+
+		int gap = f.StringWidth(" ");
+		int x = lx;
+
+		for(int i = 0; i < lab.Size(); i++)
+		{
+			int w = f.StringWidth(lab[i]) + gap + f.StringWidth(val[i]);
+
+			// Wrap, but never on the first pair of a line - a pair wider than
+			// the whole band has nowhere better to go and is drawn where it
+			// is rather than dropped.
+			if(x > lx && x + w > rx)
+			{
+				x = lx;
+				y += lh;
+			}
+
+			if(y + lh > floorY) break;
+
+			DrawText(f, content.mColor, x, y, lab[i]);
+			DrawText(f, col[i], x + w - f.StringWidth(val[i]), y, val[i]);
+
+			x += w + gap * 3;
+		}
+	}
+
+	private void Add(out Array<String> lab, out Array<String> val,
+					 out Array<int> col, String l, String v, int c)
+	{
+		lab.Push(l);
+		val.Push(v);
+		col.Push(c);
+	}
+
+	// SAY WHICH SCREEN CAME UP, once per intermission, when the device is
+	// installed and this one won anyway.
+	//
+	// That only happens when the device's archive loaded BEFORE this one, and
+	// the symptom is a player seeing four rows where they expect a device -
+	// with nothing anywhere to say why. The fix is a load order, so the line
+	// names it.
+	private void Diagnose()
+	{
+		if(said || !deviceHere) return;
+
+		said = true;
+
+		Console.Printf("\cgARCADE\c-  the plain end screen is showing with a "
+					   "device installed - load pda.pk3 AFTER "
+					   "joshs_arcade_doom.pk3");
+	}
+}

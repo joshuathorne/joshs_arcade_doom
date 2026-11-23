@@ -47,23 +47,28 @@ FONTDEFS = os.path.join(ROOT, "fontdefs.txt")
 #   grid.txt    cell SIZE, which is the shared widget's
 #   tabs/base.txt   cell CONTENT, which is this mod's - what it draws inside a
 #               cell, which the widget has no business knowing about.
+#
+# THIS MOD'S DESTINATIONS LIVE IN THE PDA ARCHIVE, under integrations/arcade/,
+# because a PDA_Tab subclass binds that framework at compile time and this mod
+# has to load without it. The check stays here: the geometry is still this
+# stack's, and this is where the bounds harness lives.
 PDA = os.path.join(ROOT, "..", "pda", "pda_classes")
+ARC = os.path.join(PDA, "integrations", "arcade")
 LAYOUTSRC = os.path.join(PDA, "widgets", "layout.txt")
 GRIDSRC = os.path.join(PDA, "widgets", "grid.txt")
 TABSRC = os.path.join(PDA, "widgets", "tabs.txt")
 SAVESRC = os.path.join(PDA, "screens", "savepanel.txt")
 # The title bar's height, which decides where the content region starts.
 CHROMESRC = os.path.join(PDA, "widgets", "chrome.txt")
-CELLSRC = os.path.join(ROOT, "csh_classes", "tabs", "base.txt")
-ARMORYSRC = os.path.join(ROOT, "csh_classes", "tabs", "armory.txt")
+CELLSRC = os.path.join(ARC, "tabs", "base.txt")
+ARMORYSRC = os.path.join(ARC, "tabs", "armory.txt")
 # The two-column card constants are CSH_Tab's, so ARMORY and EQUIPMENT
 # cannot drift into different proportions.
-TABBASESRC = os.path.join(ROOT, "csh_classes", "tabs", "base.txt")
+TABBASESRC = os.path.join(ARC, "tabs", "base.txt")
 # NEW GAME is the FRAMEWORK'S screen now, so its geometry is read from
 # there. The check stays here because this is where the bounds harness
 # lives and the screen is still one this stack draws.
-NEWGAMESRC = os.path.join(HERE, "..", "..", "pda", "pda_classes",
-                          "screens", "tabnewgame.txt")
+NEWGAMESRC = os.path.join(PDA, "screens", "tabnewgame.txt")
 
 
 def font_height():
@@ -122,7 +127,7 @@ def count_tabs():
     An EMPTY label is what marks a shared base rather than a destination, so
     the test here has to be the same test: a label with something in it.
     """
-    srcs = sorted(glob.glob(os.path.join(ROOT, "csh_classes", "tabs", "*.txt")))
+    srcs = sorted(glob.glob(os.path.join(ARC, "tabs", "*.txt")))
 
     # The framework's own PDA_SharedTabs land on every rail, so they count
     # toward the stack height too - SAVE and LOAD from tabsave.txt, SETTINGS
