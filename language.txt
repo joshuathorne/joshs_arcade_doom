@@ -329,7 +329,7 @@ CSH_KEY_RECORDS = "Show Records";
 CSH_KEY_LOADOUT = "Loadout probe (dev)";
 CSH_THE_DEVICE = "The Device";
 
-// ---- the cancel system's menu, back from parry_cancel on 2026-11-22 --------
+// ---- the cancel system's menu, back from parry on 2026-11-22 --------
 // CSH_CANCELS already exists above as the About screen's section header and
 // is reused for the submenu and its title; a row needs sentence case.
 CSH_CANCELS_ON = "Cancels";

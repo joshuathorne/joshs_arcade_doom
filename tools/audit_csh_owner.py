@@ -2,7 +2,7 @@
 
 Two mods declaring one name is a hard load abort - d_main.cpp:1851-1854,
 `sc.ScriptError("cvar '%s' already exists")` - so the whole stack fails to
-start, not just the second mod. The counter system lives in parry_cancel and
+start, not just the second mod. The counter system lives in parry and
 keeps its csh_ names, which leaves the prefix split across two pk3s with
 nothing checking the seam.
 
@@ -17,7 +17,7 @@ ROOT = r'E:\M.Doom\Addons\CUSTOM'
 OWNERS = [
     ('joshs_arcade_doom', os.path.join(ROOT, 'joshs_arcade_doom',
                                        'cvarinfo.txt')),
-    ('parry_cancel', os.path.join(ROOT, 'parry_cancel', 'CVARINFO')),
+    ('parry', os.path.join(ROOT, 'parry', 'CVARINFO')),
 ]
 
 DECL = re.compile(

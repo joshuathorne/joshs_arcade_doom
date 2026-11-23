@@ -4,7 +4,7 @@ gameInfo
 	// cancel system and registers itself there. Naming it here would be a
 	// dangling registration whenever that mod is absent.
 	// Cancel_Attach installs Cancel_Controller on every monster and
-	// Cancel_IntentChain is the intent chain. Both came back from parry_cancel
+	// Cancel_IntentChain is the intent chain. Both came back from parry
 	// on 2026-11-22 with the rest of the cancel system.
 	addEventHandlers = "criticalShotsHandler", "csh_compatHandler", "CSH_UIEffects", "CSH_ScoreHandler", "CSH_ScoreHUD", "csh_CommitWatch", "csh_PBScale", "CSH_PSpriteGuard", "CSH_Replay", "CSH_ThreatPanel", "CSH_Clock", "CSH_TitleCard", "CSH_WeaponLog", "CSH_MapIdent", "Cancel_Attach", "Cancel_IntentChain"
 

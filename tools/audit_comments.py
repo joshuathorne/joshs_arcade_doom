@@ -106,7 +106,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
 # cross-archive route is the one thing a reader of either file cannot work out
 # from the code in front of them.
 # arcade 1898 -> 2168 and parry 723 -> 489 on 2026-11-22, when the CANCEL
-# SYSTEM moved the other way - back out of parry_cancel into the arcade. The
+# SYSTEM moved the other way - back out of parry into the arcade. The
 # eighth time the ownership rule applies: 234 essay lines changed archive.
 #
 # +36 IS NEW, and it is one block: the args[2] channel in
@@ -116,7 +116,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
 BUDGET = {
     "arcade":  ("joshs_arcade_doom", 2168),
     "thermal": ("thermal",           1252),
-    "parry":   ("parry_cancel",       490),
+    "parry":   ("parry",       490),
     "pda":     ("pda",               3282),
     "temporal": ("temporal_teleportation", 79),
     "recall":  ("satans_recall",       110),

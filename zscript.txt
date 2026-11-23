@@ -49,7 +49,7 @@ version "4.12"
 // monster staggers and the hit pays a bonus. It owns detection, the window,
 // PERFECT and the stun; the scoring below reads the verdict it publishes.
 //
-// It lived in parry_cancel until 2026-11-22, which put the system in one
+// It lived in parry until 2026-11-22, which put the system in one
 // archive and everything that scores it in another. It names nothing of that
 // mod's - no class, no cvar, not even in a string - so the move was a
 // relocation.

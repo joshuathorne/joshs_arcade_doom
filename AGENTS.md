@@ -20,8 +20,8 @@ glory-kill integration.
 
 - **Source of truth:** `Addons/CUSTOM/joshs_arcade_doom/`
 - **Shipped build:** `Addons/GAMEPLAY/joshs_arcade_doom.pk3`
-- **Companion mod:** `Addons/CUSTOM/parry_cancel/`, shipped as
-  `Addons/GAMEPLAY/parry_cancel.pk3`. Parryable Projectiles - swat monster shots
+- **Companion mod:** `Addons/CUSTOM/parry/`, shipped as
+  `Addons/GAMEPLAY/parry.pk3`. Parryable Projectiles - swat monster shots
   out of the air and throw them back. This mod scores them; see §6o. It is
   **not** a dependency in either direction: every hook is matched by name.
   **The CANCEL system is no longer part of it** - it came back here on
@@ -788,7 +788,7 @@ Still open, ranked by how likely they are to be wrong.
    own inventory iteration, which the design cannot avoid. Not profiled, but
    no longer the obvious suspect.
 5. **The cancel system is back in this mod**, as of 2026-11-22. It spent a
-   while in `parry_cancel`, which put the system in one archive and the
+   while in `parry`, which put the system in one archive and the
    scoring that reads it in another; it named nothing of that mod's - no
    class, no cvar, not even in a string - so moving it back was a relocation.
 
@@ -2045,7 +2045,7 @@ Two things to know before touching it:
 
 ## 6o. Parries
 
-`Addons/CUSTOM/parry_cancel/` is a standalone mod: monster projectiles can be
+`Addons/CUSTOM/parry/` is a standalone mod: monster projectiles can be
 swatted out of the air with a kick, a punch or the quick melee - there is no
 parry key - and come back out aimed, faster, harder and homing. This mod
 scores them.

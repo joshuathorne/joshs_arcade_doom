@@ -1336,7 +1336,7 @@ server noarchive bool	csh_debug_phantom = false;
 //  THE CANCEL SYSTEM
 //
 //  Declared here since 2026-11-22, when the system came back from
-//  parry_cancel. The names are unchanged, so every value a player tuned is
+//  parry. The names are unchanged, so every value a player tuned is
 //  still bound - an ini key is the cvar name and records nothing about which
 //  archive declared it.
 //
@@ -1545,7 +1545,7 @@ server noarchive int    csh_cancel_heavy         = 100;
 // reads these. They arrived on 2026-11-22 with the rest of it, a pass later
 // than the others - the first sweep looked for cvars the code READS as a bare
 // identifier, and a write goes through CVar.FindCVar('name'), which is a
-// string and invisible to that. parry_cancel was left declaring seven cvars
+// string and invisible to that. parry was left declaring seven cvars
 // for a system it no longer had.
 //
 // csh_intent_tics is also read by the PDA's training range, by name.

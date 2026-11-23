@@ -178,7 +178,7 @@ OptionMenu "csh_Screen"
 // ----------------------------------------------------------- threat panel
 // Three rows at the top naming what is in the air and how long you have.
 // Three is measured, not chosen - see csh_classes/threat.txt.
-// Beat a monster to its own blow. The system lived in parry_cancel until
+// Beat a monster to its own blow. The system lived in parry until
 // 2026-11-22; these are the seven rows that came back with it, and the only
 // seven - every window, factor and threshold it has is a design constant in
 // cvarinfo.txt, which audit_dials enforces.

@@ -55,7 +55,7 @@ ROOT = _MOD
 # Whether a feature runs, where it sits, how loud it is, and which reward a
 # chain tier gives. Nothing that defines balance or timing.
 PLAYER = {
-    # the cancel system, back from parry_cancel on 2026-11-22. Seven rows of
+    # the cancel system, back from parry on 2026-11-22. Seven rows of
     # twenty-six cvars: whether cancels run, whether PERFECT runs, which hits
     # earn one, and the two presentation dials. Every window, factor and
     # threshold it has stays a design constant.

@@ -150,7 +150,7 @@ sources, not trigger modes.
 
 ## Cancels
 
-*In this mod since 2026-11-22. It lived in `parry_cancel` for a while, which
+*In this mod since 2026-11-22. It lived in `parry` for a while, which
 put the system in one archive and the scoring that reads it in another; it
 names nothing of that mod's, so moving it back was a relocation. The parry mod
 still opens a window when you return a monster's own shot, reaching the

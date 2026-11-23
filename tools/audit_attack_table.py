@@ -31,7 +31,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(HERE)
 INTENT = os.path.join(MOD, "csh_classes", "intent.txt")
-# The table lives with the CANCEL half, which is parry_cancel - it moved
+# The table lives with the CANCEL half, which is parry - it moved
 # there in the split and this still pointed at this mod's own root, so
 # running the audit bare reported "no table" instead of gating anything.
 TABLE = os.path.join(MOD, "csh_attacks.txt")

@@ -152,7 +152,16 @@ the GloryKills pk3 + the mod). Expected baseline noise: exactly one
   without touching that file orphans the value and leaves a dead key behind
   forever. So: `grep -n "^oldname" Game_Config/project_brutality.ini`, rewrite
   any hits to the new key in the same pass as the code change, and the
-  player's settings travel with the rename. No hits means it is free.
+  player's settings travel with the rename.
+
+  **THE INI IS ONLY HALF OF IT, and "no hits" does not mean free.** The other
+  half is `CVar.FindCVar('oldname')` IN ANOTHER ARCHIVE - a string, which no
+  compiler sees. Both mods go on compiling and the reader silently gets null
+  forever. So grep the whole tree, pk3s included, not just this mod:
+  `csh_cancel_aim` is declared by the parry mod, `noarchive` so it appears in
+  no ini at all, and read by the arcade's threat panel
+  (`csh_classes/threat.txt`). By the ini test alone that rename is free; it
+  would blank a HUD panel. Measured 2026-11-22.
   The `csh_` prefix survives from a mod three names ago, and 204 configured
   keys is the size of that migration — not a reason it cannot happen.
 - **Never reference this mod's own art by a bare name.** Always the full path

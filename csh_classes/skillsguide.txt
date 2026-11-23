@@ -61,7 +61,7 @@ class CSH_SkillsGuide : Service
 
 		// CANCELS, as a group of its own rather than four more rows under
 		// ARCADE. It is a system with its own switch, and the pages came
-		// back from parry_cancel on 2026-11-22 already shaped this way.
+		// back from parry on 2026-11-22 already shaped this way.
 		//
 		// A system that is switched off is not explained - the player turned
 		// it off, and a page about it is a page about something that will not
@@ -431,7 +431,7 @@ class CSH_SkillsGuide : Service
 		return doc
 			.. "|TEXT;Beat a monster to its own blow and the attack never"
 			.. " happens. It staggers, and your hit lands harder."
-			// THROUGH Clip(). This lump is in parry_cancel.pk3 - the clip
+			// THROUGH Clip(). This lump is in parry.pk3 - the clip
 			// demonstrates a cancel and that mod still practises one in
 			// the range - so on a stack without it a raw |VIDEO; would
 			// draw the guide's MISSING banner instead of reading full width.
