@@ -150,12 +150,6 @@ sources, not trigger modes.
 
 ## Cancels
 
-*In this mod since 2026-11-22. It lived in `parry` for a while, which
-put the system in one archive and the scoring that reads it in another; it
-names nothing of that mod's, so moving it back was a relocation. The parry mod
-still opens a window when you return a monster's own shot, reaching the
-controller through a `Name` and its `args` rather than naming a class here.*
-
 Beat a monster to its own blow and the attack **does not happen**: it is
 cancelled, the monster staggers, and your hit lands harder. Landing it in the
 last instants before the blow is a PERFECT, worth more again.

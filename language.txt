@@ -329,7 +329,7 @@ CSH_KEY_RECORDS = "Show Records";
 CSH_KEY_LOADOUT = "Loadout probe (dev)";
 CSH_THE_DEVICE = "The Device";
 
-// ---- the cancel system's menu, back from parry on 2026-11-22 --------
+// ---- the cancel system's menu ----------------------------------------
 // CSH_CANCELS already exists above as the About screen's section header and
 // is reused for the submenu and its title; a row needs sentence case.
 CSH_CANCELS_ON = "Cancels";
@@ -345,3 +345,9 @@ CSH_CANCEL_EARNED1 = "On, a cancel takes a kick, a punch, a knife, or a shot to 
 CSH_CANCEL_EARNED2 = "groin - so it is something you did. Off, any hit that happens to";
 CSH_CANCEL_EARNED3 = "land during a windup cancels it, which is far more frequent and";
 CSH_CANCEL_EARNED4 = "almost entirely luck.";
+
+// ---- the end screen ---------------------------------------------------
+// Drawn only when the device is installed and the plain screen came up
+// anyway, which is a load order rather than anything the player did.
+CSH_PHANTOM_NOTE = "THE RESULTS DEVICE IS INSTALLED AND DID NOT LOAD";
+CSH_PHANTOM_ORDER = "LOAD PDA.PK3 AFTER JOSHS_ARCADE_DOOM.PK3";

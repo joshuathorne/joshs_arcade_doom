@@ -745,26 +745,25 @@ class CSH_Feedback
 	// stacked, they read as one flickering graphic instead of two events, and
 	// the rapid-fire weapons trigger them in bursts.
 	//
-	// THE SPAN IS ONE GRAPHIC WIDE, which is what leaves the anchor visible
-	// as a PLACE. A callout is a 200-unit square with its band centred, drawn
-	// at the 1.55-2.1 the spawners ask for, so about 350 x 105 on the 1920
-	// canvas: one width across and one and a half heights down.
+	// THE SPAN IS MOST OF THE VIEW. Narrow spans were tried and read badly:
+	// at one graphic wide every callout in a burst lands in the same column
+	// and they stack into one flickering smear, which is the clumping the
+	// scatter exists to prevent.
 	//
-	// Both spans take the size knob, so half-size art scatters half as far.
-	const POP_SPAN_X = 190.0;
-	const POP_SPAN_Y = 105.0;
+	// 790 x 400 is the figure that read well before anyone made the anchor
+	// movable, and it is kept exactly. Both spans take the size knob, so
+	// half-size art scatters half as far.
+	const POP_SPAN_X = 790.0;
+	const POP_SPAN_Y = 400.0;
 
 	// The canvas the positions are in - CSHSBS's own base, which DrawImage
 	// maps to the whole screen through DTA_VirtualWidthF with KeepRatio.
 	const POP_CANVAS_W = 1920.0;
 	const POP_CANVAS_H = 1080.0;
 
-	// THE LIT AREA OF ONE CALLOUT, canvas units, which is what the scatter
-	// has to keep on screen. The same figures the PDA's HUD MAP box uses -
-	// 0.22 x 0.08 of the screen - so the box and the art agree about how much
-	// room a popup takes.
-	const POP_ART_W = 422.0;
-	const POP_ART_H =  86.0;
+	// How close to an edge a SAMPLE may land, so the art is never clipped.
+	const POP_INSET_X = 180.0;
+	const POP_INSET_Y = 120.0;
 
 	// The sequence is R2, the 2D low-discrepancy quasirandom sequence: step
 	// two irrational constants and take the fractional part. It fills a
@@ -789,33 +788,29 @@ class CSH_Feedback
 		double spanX = POP_SPAN_X * j * s;
 		double spanY = POP_SPAN_Y * j * s;
 
-		// THE SCATTER KEEPS THE ART ON SCREEN, which the anchor itself does
-		// not have to: an anchor the player has put in a corner draws a
-		// clipped callout, and the HUD MAP box drawn at the same fraction is
-		// clipped identically, so the screen shows what it will look like.
+		// THE RECTANGLE IS NEVER SHRUNK TO FIT. Trimming it against the
+		// nearer screen edge sounds right and is the bug that made every
+		// callout land on one column: at an anchor 1708 across,
+		// `1920 - 1708 - half the art width` is 1, so the span collapsed to a
+		// single pixel and the scatter stopped existing. Measured, against the
+		// anchor a player had actually set.
 		//
-		// Shrinking the rectangle is what does it. The clamp at the end of
-		// this function is a last resort, and anything it catches lands on the
-		// boundary - the pile-up the rejection sampling exists to avoid.
-		double halfW = POP_ART_W * 0.5 * s;
-		double halfH = POP_ART_H * 0.5 * s;
-
-		spanX = max(0.0, min(spanX, min(cx - halfW, POP_CANVAS_W - cx - halfW)));
-		spanY = max(0.0, min(spanY, min(cy - halfH, POP_CANVAS_H - cy - halfH)));
+		// The sample is clamped to the canvas at the end instead, which is
+		// what this did before the anchor became movable.
 
 		int corner = clamp(csh_score_hudpos, 0, 3);
 		bool hr = (corner == 0 || corner == 2);
 		bool hb = (corner == 2 || corner == 3);
 
-		// WHETHER THE KEEP-OUTS APPLY, asked of the ANCHOR so the answer holds
-		// for every popup in a burst.
+		// THE KEEP-OUTS ALWAYS APPLY. Asking whether the ANCHOR is inside one
+		// and disarming them if so is the second half of the same bug: the
+		// default anchor sits in neither, but any anchor near the score HUD
+		// turned the HUD guard off and let callouts pile onto the card - which
+		// is exactly what they are there to prevent.
 		//
-		// They keep an anchor off the crosshair and the HUD. An anchor the
-		// player has put inside one is a decision, and a zone that still
-		// applied there would reject all eight samples and keep the last one
-		// anyway - a scatter that quietly stops being even.
-		bool guardAim = !InAimZone(cx, cy);
-		bool guardHud = !InHudZone(cx, cy, hr, hb);
+		// Eight samples, then the last one regardless. An anchor buried inside
+		// a zone gets a less even scatter; it does not get callouts on top of
+		// the thing they would hide.
 
 		// Rejection sampling over the whole rectangle.
 		//
@@ -842,13 +837,19 @@ class CSH_Feedback
 			px = cx + (clamp(fx, 0.0, 1.0) * 2.0 - 1.0) * spanX;
 			py = cy + (clamp(fy, 0.0, 1.0) * 2.0 - 1.0) * spanY;
 
-			if(guardAim && InAimZone(px, py)) continue;
-			if(guardHud && InHudZone(px, py, hr, hb)) continue;
+			if(InAimZone(px, py)) continue;
+			if(InHudZone(px, py, hr, hb)) continue;
 
 			break;
 		}
 
-		return (clamp(px, 0.0, POP_CANVAS_W), clamp(py, 0.0, POP_CANVAS_H));
+		// THE SAMPLE IS INSET, the anchor is not. The anchor is the player's
+		// and is theirs to put in a corner; a SAMPLE landing there would draw a
+		// clipped callout for no reason, since the scatter had the whole
+		// rectangle to choose from. These are the figures this used before the
+		// anchor became movable.
+		return (clamp(px, POP_INSET_X, POP_CANVAS_W - POP_INSET_X),
+				clamp(py, POP_INSET_Y, POP_CANVAS_H - POP_INSET_Y));
 	}
 
 	// What you are shooting at: the middle of the canvas, which is where the

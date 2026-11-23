@@ -24,8 +24,8 @@ glory-kill integration.
   `Addons/GAMEPLAY/parry.pk3`. Parryable Projectiles - swat monster shots
   out of the air and throw them back. This mod scores them; see §6o. It is
   **not** a dependency in either direction: every hook is matched by name.
-  **The CANCEL system is no longer part of it** - it came back here on
-  2026-11-22, code, cvars, menu rows, guide pages and all. See §5.
+  **Cancels are this mod's**, not that one's - code, cvars, menu rows and
+  guide pages. See §5.
 - **Pristine ancestor:** `Addons/CUSTOM/Axel_Arcade_Doom_1.2/` and
   `Addons/GAMEPLAY/AxeL_Arcade_DooM_1.2.pk3` — untouched, byte-identical to the
   original release. Use them to diff against the original behaviour.
@@ -109,13 +109,13 @@ Keep scratch files on `E:\tmp`. **The C: drive is full (0 bytes free).**
 
 Load order is set by `zscript.txt`; `mapinfo.txt` registers the event handlers.
 
-**THE DEVICE SCREENS ARE NOT IN THIS MOD.** On 2026-11-22 the 17 files that
-subclassed the PDA framework moved into `Addons/CUSTOM/pda`, under
-`pda_classes/integrations/arcade/` — the nine destinations, the results page,
-the ARMORY board, the save stamp, the status screen and the four data readers
-behind them. A `PDA_Tab` subclass binds that framework at COMPILE time, so
-while they lived here this mod would not load without `pda.pk3`: measured, five
-unknown base classes and a refusal to start.
+**THE DEVICE SCREENS ARE NOT IN THIS MOD.** 17 files live in
+`Addons/CUSTOM/pda`, under `pda_classes/integrations/arcade/` — the nine
+destinations, the results page, the ARMORY board, the save stamp, the status
+screen and the four data readers behind them. They are there because a
+`PDA_Tab` subclass binds that framework at COMPILE time: in this archive they
+make `pda.pk3` mandatory, measured as five unknown base classes and a refusal
+to start.
 
 They read this mod with no compile-time reference to it — its figures through
 cvars (`PDA_ArcData`) and the species roster through one `Service`
@@ -128,11 +128,17 @@ reads its own map identity: the callouts, the threat panel, the score HUD, the
 title card, the records, the scoring, and `csh_classes/phantomscreen.txt` — the
 end screen for a stack with no device.
 
-**The load order is now ARCADE THEN PDA**, and for a reason that has nothing to
+**The load order is ARCADE THEN PDA**, and for a reason that has nothing to
 do with ZScript: both archives set `statscreen_single`, that key is a plain
-assignment, and MAPINFO is parsed in load order, so the last one wins. The
-wrong way round puts the plain end screen up with a device installed, and
-`CSH_PhantomScreen.Diagnose` prints a console line saying so.
+assignment, and MAPINFO is parsed in load order, so the last one wins
+(`g_mapinfo.cpp:2774-2778` matches MAPINFO, ZMAPINFO and UMAPINFO in ONE pass
+over the file system, so no lump name outranks another across archives). The
+wrong way round puts the plain end screen up with a device installed.
+
+That failure says so on the screen as well as the console - two lines above
+the figures, because a player at an intermission never reads a console and a
+plain tally where a device should be looks like a mod that is simply broken.
+Measured in the player's own stack 2026-11-22.
 
 | File | Lines | Role |
 |---|---|---|
@@ -148,7 +154,7 @@ wrong way round puts the plain end screen up with a device installed, and
 | `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
 | `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
-| `csh_classes/phantomscreen.txt` | 229 | The end screen for a stack with NO DEVICE: stock Doom with this run's score, grade, chain and style under it. Names no PDA class. The device's own screen is `CSH_StatusScreen`, in the pda mod |
+| `csh_classes/phantomscreen.txt` | 256 | The end screen for a stack with NO DEVICE: stock Doom with this run's score, grade, chain and style under it. Names no PDA class. The device's own screen is `CSH_StatusScreen`, in the pda mod |
 | `csh_classes/selftest.txt` | 298 | `CSH_Diagnostics` — the self-test and the results-grid art sweep |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
 | `csh_classes/handler_HUDEffects.zsc` | 332 | Lewisk3's UI effects. `UIEffect` and `Effect_HitCombo` are his and untouched; `CSH_UIEffects` is ours and holds the push and the on-screen caps |
@@ -787,14 +793,12 @@ Still open, ranked by how likely they are to be wrong.
    tics, so the per-tic cost is three comparisons; the rest is the engine's
    own inventory iteration, which the design cannot avoid. Not profiled, but
    no longer the obvious suspect.
-5. **The cancel system is back in this mod**, as of 2026-11-22. It spent a
-   while in `parry`, which put the system in one archive and the
-   scoring that reads it in another; it named nothing of that mod's - no
-   class, no cvar, not even in a string - so moving it back was a relocation.
+5. **The cancel system is this mod's**, and names nothing of the parry
+   mod's - no class, no cvar, not even in a string.
 
-   What came: `csh_classes/cancel/` (5 files, 2,293 lines -
+   Where it is: `csh_classes/cancel/` (5 files, 2,293 lines -
    `Cancel_Controller`, `Cancel_IntentChain`/`Cancel_IntentTracker`,
-   `Cancel_Attach`, the delayers, the self-test), 26 cvars, the seven menu
+   `Cancel_Attach`, the delayers, the self-test), 33 cvars, the seven menu
    rows under **Options → Josh's Arcade Doom → Cancels**, four SKILLS pages,
    `csh_attacks.txt` and `csh_projectiles.txt`, and the two `cancel/*` sounds.
    `Cancel_Attach` and `Cancel_IntentChain` register in this mod's

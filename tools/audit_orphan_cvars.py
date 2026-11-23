@@ -32,8 +32,22 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 # `server bool foo = x;` / `nosave noarchive int bar = y;`
 DECL_RE = re.compile(
-    r'^\s*(?:server|user|nosave)(?:\s+(?:noarchive|nosave|cheat|latch))*\s+\w+\s+(\w+)',
+    r'^\s*(?:server|user|nosave)((?:\s+(?:noarchive|nosave|cheat|latch))*)\s+\w+\s+(\w+)',
     re.M | re.I)
+
+# A SECOND KIND OF DEAD KEY: declared, but declared `noarchive`.
+#
+# C_ArchiveCVars only writes CVAR_ARCHIVE (gameconfigfile.cpp:805-841), so the
+# engine can never put one of these in a config - but ReadCVars applies
+# whatever it finds with no flag test at all (:776-793, FindCVar then
+# SetGenericRep), so a key left behind from when the cvar WAS archived
+# silently overrides a design constant for as long as the file exists. Found
+# 18 of them across the Heretic and Hexen sections on 2026-11-23, one of them
+# holding thv_range_tau at 1500 against a shipped 700.
+#
+# A name counts as noarchive-dead only when EVERY declaration of it in the
+# tree is noarchive: `csh_` is also Axel's Arcade Doom's prefix, and deleting
+# a key another mod legitimately archives would take a live setting with it.
 
 # Only this tree's own prefixes. An undeclared key belonging to some other
 # author's mod is none of our business and may well be declared somewhere this
@@ -47,7 +61,15 @@ KEY_RE = re.compile(r'^((?:%s)[A-Za-z0-9_]+)=' %
 
 
 def declared_universe(verbose=False):
-    found, sources = set(), []
+    found, archivable, sources = set(), set(), []
+
+    def take(text):
+        names = set()
+        for flags, name in DECL_RE.findall(text):
+            names.add(name)
+            if 'noarchive' not in flags.lower():
+                archivable.add(name)
+        return names
 
     for pat in ("Addons/**/CVARINFO", "Addons/**/cvarinfo.txt",
                 "Mods/**/CVARINFO", "Mods/**/cvarinfo.txt"):
@@ -56,7 +78,7 @@ def declared_universe(verbose=False):
                 t = io.open(p, encoding="utf-8", errors="ignore").read()
             except OSError:
                 continue
-            names = set(DECL_RE.findall(t))
+            names = take(t)
             found |= names
             if names:
                 sources.append(os.path.relpath(p, ROOT))
@@ -75,16 +97,19 @@ def declared_universe(verbose=False):
                         t = z.read(n).decode("utf-8", "ignore")
                     except Exception:
                         continue
-                    names = set(DECL_RE.findall(t))
+                    names = take(t)
                     found |= names
                     if names:
                         sources.append(os.path.relpath(p, ROOT))
             z.close()
 
+    dead = found - archivable
+
     if verbose:
         print("CVARINFO lumps scanned : %d" % len(sources))
         print("cvars declared anywhere: %d" % len(found))
-    return found
+        print("of those, never archived anywhere: %d" % len(dead))
+    return found, dead
 
 
 def main(argv):
@@ -95,7 +120,7 @@ def main(argv):
         print(__doc__.strip().splitlines()[-4].strip())
         return 2
 
-    declared = declared_universe(verbose=True)
+    declared, noarchive = declared_universe(verbose=True)
     print()
 
     hits = collections.Counter()
@@ -111,7 +136,7 @@ def main(argv):
 
         for ln in raw.split("\n"):
             m = KEY_RE.match(ln.strip())
-            if m and m.group(1) not in declared:
+            if m and (m.group(1) not in declared or m.group(1) in noarchive):
                 dropped.append(m.group(1))
                 hits[m.group(1)] += 1
                 continue

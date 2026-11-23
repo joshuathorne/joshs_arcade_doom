@@ -1335,10 +1335,8 @@ server noarchive bool	csh_debug_phantom = false;
 // --------------------------------------------------------------------------
 //  THE CANCEL SYSTEM
 //
-//  Declared here since 2026-11-22, when the system came back from
-//  parry. The names are unchanged, so every value a player tuned is
-//  still bound - an ini key is the cvar name and records nothing about which
-//  archive declared it.
+//  The parry mod declares none of these: a cvar has exactly one owner, and a
+//  redefinition is a fatal startup error.
 //
 //  FOUR OF THESE CONSTANTS ARE ARCHIVED ON PURPOSE, against the rule in the
 //  DESIGN CONSTANTS banner above. Three defaults were dropped when the system
@@ -1542,11 +1540,9 @@ server noarchive int    csh_cancel_heavy         = 100;
 
 // --- what the cancel system PUBLISHES ---------------------------------------
 // Written by the system, never read by it: a HUD, a crosshair or another mod
-// reads these. They arrived on 2026-11-22 with the rest of it, a pass later
-// than the others - the first sweep looked for cvars the code READS as a bare
-// identifier, and a write goes through CVar.FindCVar('name'), which is a
-// string and invisible to that. parry was left declaring seven cvars
-// for a system it no longer had.
+// reads these. A write goes through CVar.FindCVar('name'), so a sweep for
+// cvars the code reads as a BARE IDENTIFIER does not find one of them - which
+// is how seven of these were nearly left behind in another archive.
 //
 // csh_intent_tics is also read by the PDA's training range, by name.
 

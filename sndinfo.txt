@@ -68,8 +68,7 @@ csh/punchheavy1					"sounds/comic/csh_punchheavy1.wav"
 csh/punchheavy2					"sounds/comic/csh_punchheavy2.wav"
 csh/punchheavy3					"sounds/comic/csh_punchheavy3.wav"
 
-// The cancel system's own two, back from parry on 2026-11-22 with the
-// code that plays them. Full paths, like every other entry here: the engine
-// keeps an 8-character shortName per entry and these would collide.
+// The cancel system's own two. Full paths, like every other entry here: the
+// engine keeps an 8-character shortName per entry and these would collide.
 cancel/clang					"sounds/cancel/cancel_clang.wav"
 cancel/perfect					"sounds/cancel/cancel_perfect.wav"

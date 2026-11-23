@@ -49,10 +49,8 @@ version "4.12"
 // monster staggers and the hit pays a bonus. It owns detection, the window,
 // PERFECT and the stun; the scoring below reads the verdict it publishes.
 //
-// It lived in parry until 2026-11-22, which put the system in one
-// archive and everything that scores it in another. It names nothing of that
-// mod's - no class, no cvar, not even in a string - so the move was a
-// relocation.
+// It names nothing of the parry mod's - no class, no cvar, not even in a
+// string - so it loads with that mod absent.
 //
 // BEFORE core.txt, which looks the controller up by name, and before
 // score.txt, which scores the verdict.
@@ -96,14 +94,13 @@ version "4.12"
 #include "csh_classes/pspguard.txt"
 #include "csh_classes/score_hud.zsc"
 
-// THIS MOD NAMES NO PDA CLASS AND NEEDS NO LOAD ORDER. The device screens
-// that used to live here - the tabs, the results page, the ARMORY board, the
-// save stamp and the status screen - are inside the PDA now, under
-// pda_classes/integrations/arcade/, where they read this mod through cvars and
-// one Service and name none of its classes either. See SPLIT-HANDOFF in the
-// pda mod for what moved and why.
+// THIS MOD NAMES NO PDA CLASS AND NEEDS NO LOAD ORDER. Its device screens -
+// the tabs, the results page, the ARMORY board, the save stamp and the status
+// screen - live in the PDA archive under pda_classes/integrations/arcade/,
+// where they read this mod through cvars and one Service and name none of its
+// classes either.
 //
-// What stays is everything that draws with this mod's own primitives
+// What is here is everything that draws with this mod's own primitives
 // (csh_classes/draw.txt) and its own map identity (csh_classes/mapname.txt):
 // the callouts, the threat panel, the score HUD, the title card, the records.
 

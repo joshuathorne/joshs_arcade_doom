@@ -60,8 +60,7 @@ class CSH_SkillsGuide : Service
 		if (CvBool('csh_comic_enabled')) doc = doc .. "|BEATDOWNS;comic;arcade";
 
 		// CANCELS, as a group of its own rather than four more rows under
-		// ARCADE. It is a system with its own switch, and the pages came
-		// back from parry on 2026-11-22 already shaped this way.
+		// ARCADE: it is a system with its own switch.
 		//
 		// A system that is switched off is not explained - the player turned
 		// it off, and a page about it is a page about something that will not
@@ -118,9 +117,8 @@ class CSH_SkillsGuide : Service
 			.. " hit can earn several, and they add together."
 			.. "|TEXT;Headshot, airshot, point blank, long shot, overkill,"
 			.. " revenge, kick, knife, thrown, scoped, sighted."
-			.. "|TEXT;Critical and perfect are this mod's own - the cancel"
-			.. " system came back here on 2026-11-22. The four parry shots"
-			.. " still come from the parry mod, which detects them and"
+			.. "|TEXT;Critical and perfect are this mod's own. The four"
+			.. " parry shots come from the parry mod, which detects them and"
 			.. " publishes a verdict; without it those four never fire."
 			.. "|RULE;"
 			.. "|HEAD;THERMAL, NIGHT VISION, ALT FIRE"

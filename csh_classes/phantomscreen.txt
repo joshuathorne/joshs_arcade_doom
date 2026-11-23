@@ -124,8 +124,6 @@ class CSH_PhantomScreen : DoomStatusScreen
 						   At(7), At(14));
 		}
 
-		if(!HasRun()) return;
-
 		// THE SMALL FACE, not the stock screen's own.
 		//
 		// Two reasons, and the second is the one that decided it. The band
@@ -148,6 +146,24 @@ class CSH_PhantomScreen : DoomStatusScreen
 		int y = SP_STATSY + stockLh * 3 + BAND_PAD;
 		int floorY = (wi_showtotaltime ? min(SP_TIMEY, 200 - 2 * stockLh)
 									   : SP_TIMEY) - BAND_PAD;
+
+		// SAID ON THE SCREEN, not only on the console. Nobody reads a console
+		// at an intermission, and the symptom - a plain tally where a device
+		// should be - looks like a mod that is simply not working.
+		//
+		// TWO LINES, because the one that says what to do is 40 characters
+		// and a single line carrying both ran off BOTH edges of the 320
+		// canvas - measured. x is clamped for the same reason: a translation
+		// or a wider font has nowhere to centre a line that does not fit, and
+		// drawing it from the left edge keeps its start readable.
+		if(deviceHere)
+		{
+			Note(f, y, "$CSH_PHANTOM_NOTE");
+			Note(f, y + lh, "$CSH_PHANTOM_ORDER");
+			y += lh * 2;
+		}
+
+		if(!HasRun()) return;
 
 		// PACKED BY MEASURED WIDTH, not into fixed halves. The band is about
 		// two lines tall, so a figure per line would show the score and
@@ -199,6 +215,17 @@ class CSH_PhantomScreen : DoomStatusScreen
 
 			x += w + gap * 3;
 		}
+	}
+
+	// One centred line of the load-order notice, clamped to the left edge: a
+	// translation or a wider font has nowhere to centre a line that does not
+	// fit, and drawing it from 0 keeps its start readable.
+	private void Note(Font f, int y, String key)
+	{
+		String msg = StringTable.Localize(key);
+
+		DrawText(f, Font.CR_BRICK,
+				 max(0, (CANVAS_W - f.StringWidth(msg)) / 2), y, msg);
 	}
 
 	private void Add(out Array<String> lab, out Array<String> val,

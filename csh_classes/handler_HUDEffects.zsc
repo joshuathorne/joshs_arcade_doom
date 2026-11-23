@@ -161,6 +161,18 @@ class CSH_UIEffects : EventHandler
 	// placed apart from each other instead of being left to chance.
 	int scatterSeq;
 
+	// ABOVE THE SCORE CARD. RenderOverlay walks the handler list in ascending
+	// Order and registration order within a tie (events.cpp:287-290, :939-940),
+	// and mapinfo.txt lists this handler BEFORE CSH_ScoreHUD - so at the
+	// default Order the card painted over every callout that reached it.
+	//
+	// 1000 and not 1000000: CSH_PSpriteGuard takes that, and this only has to
+	// outrank one sibling.
+	override void OnRegister()
+	{
+		SetOrder(1000);
+	}
+
 	play static int NextScatterSlot()
 	{
 		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
