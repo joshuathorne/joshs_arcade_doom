@@ -290,13 +290,17 @@ class CSH_ScoreHUD : EventHandler
 					  + (showSlow ? Adv(small, szPwr) : 0)
 					  + (showCombo ? (Adv(big, szMult) + Adv(small, szChain) + hMeter) : 0);
 
-		int corner = clamp(csh_score_hudpos, 0, 3);
-		bool right = (corner == 0 || corner == 2);
-		bool bottom = (corner == 2 || corner == 3);
+		// FREE PLACEMENT, and a HANDEDNESS that is chosen rather than guessed.
+		//
+		// `right` aligns the rows to the right of x and puts the panel's
+		// yellow edge on that side; left does the mirror. The VERTICAL is
+		// still derived, because "do not run off the bottom" is a constraint
+		// rather than a look: a card below the middle grows upward.
+		double x = clamp(csh_score_x, 0.0, CSH_Layout.DESIGN_W);
+		double y = clamp(csh_score_y, 0.0, CSH_Layout.DESIGN_H);
 
-		double margin = 44.0;
-		double x = right ? (CSH_Layout.DESIGN_W - margin) : margin;
-		double y = bottom ? (CSH_Layout.DESIGN_H - margin - blockH) : margin;
+		bool right = (csh_score_hudside == 0);
+		if(y > CSH_Layout.DESIGN_H * 0.5) y -= blockH;
 
 		// ------------------------------------------------- backing panel
 		if(csh_score_hudpanel)
@@ -459,10 +463,12 @@ class CSH_ScoreHUD : EventHandler
 				else if(rm >= 4)  ringc = Color(255, 255, 170, 40);
 			}
 
+			// ON THE CARD'S OWN BLOCK, not on a corner margin: `x` is the
+			// anchor the whole card is laid out from, and the block runs left
+			// from it when it is right-aligned.
 			vector2 ringAt = (csh_combo_ring == 1)
 							 ? ViewCentre()
-							 : (right ? (CSH_Layout.DESIGN_W - margin - blockW * 0.5)
-									  : (margin + blockW * 0.5),
+							 : (right ? (x - blockW * 0.5) : (x + blockW * 0.5),
 								y + 30.0 * scl);
 
 			double rrad = max(16.0, csh_combo_ring_radius)

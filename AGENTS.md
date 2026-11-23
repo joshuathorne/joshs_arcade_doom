@@ -125,8 +125,8 @@ no destination. **See `SPLIT-HANDOFF-2026-11-22.md` in the pda mod.**
 
 What stays here is everything that draws with this mod's own primitives and
 reads its own map identity: the callouts, the threat panel, the score HUD, the
-title card, the records, the scoring, and `csh_classes/phantomscreen.txt` — the
-end screen for a stack with no device.
+title card, the records, the scoring, and `csh_classes/resultsscreen.txt` —
+THIS MOD'S OWN end-of-level results card, which needs no device at all.
 
 **The load order is ARCADE THEN PDA**, and for a reason that has nothing to
 do with ZScript: both archives set `statscreen_single`, that key is a plain
@@ -154,7 +154,7 @@ Measured in the player's own stack 2026-11-22.
 | `csh_classes/powerups.txt` | 216 | Reward catalogue |
 | `csh_classes/profiles.txt` | 199 | Per-monster head-zone profiles |
 | `csh_classes/slowmo.txt` | 206 | `csh_SlowMark` and `CSH_SlowMo` — the local slowdown |
-| `csh_classes/phantomscreen.txt` | 256 | The end screen for a stack with NO DEVICE: stock Doom with this run's score, grade, chain and style under it. Names no PDA class. The device's own screen is `CSH_StatusScreen`, in the pda mod |
+| `csh_classes/resultsscreen.txt` | 411 | `CSH_ResultsScreen` — this mod's own results card, drawn in its own face and needing no device. Honours `csh_tally_page` the way the device does. Names no PDA class; the device's own screen is `CSH_StatusScreen`, in the pda mod |
 | `csh_classes/selftest.txt` | 298 | `CSH_Diagnostics` — the self-test and the results-grid art sweep |
 | `csh_classes/SBS/` | 555 | Lewisk3's HUD projection library — **unmodified, do not touch** |
 | `csh_classes/handler_HUDEffects.zsc` | 332 | Lewisk3's UI effects. `UIEffect` and `Effect_HitCombo` are his and untouched; `CSH_UIEffects` is ours and holds the push and the on-screen caps |
@@ -1220,7 +1220,10 @@ Neither is confirmed in play.
 **This screen lives in the pda mod now** — `pda_classes/integrations/arcade/`,
 as `CSH_StatusScreen` and `CSH_ResultsPage`. What follows is still how it
 works and why; only the archive changed. The end screen THIS mod ships is
-`csh_classes/phantomscreen.txt`, which is stock Doom with four figures added.
+`csh_classes/resultsscreen.txt`, a full card in this mod's own face: score,
+grade, the figure grid, the run's flourishes and the campaign line. It reads
+`csh_last_summary` and nothing else, so it and the device cannot disagree
+about a number - only about how one is laid out.
 
 One screen, this mod's own font, before the engine's level tally.
 

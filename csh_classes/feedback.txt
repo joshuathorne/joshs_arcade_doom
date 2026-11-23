@@ -772,12 +772,15 @@ class CSH_Feedback
 	// sit on what you are shooting at, and the HUD corner.
 	play static vector2 PopupPos()
 	{
-		// THE ANCHOR IS WHAT THE CVAR SAYS, bounded by the canvas alone. The
-		// PDA's HUD MAP draws its box at `cvar / 1920` unclamped, so an inset
-		// here would put the box and the callout in different places at the
-		// ends of the slider's range.
-		double cx = clamp(csh_callout_x, 0.0, POP_CANVAS_W);
-		double cy = clamp(csh_callout_y, 0.0, POP_CANVAS_H);
+		// THE ANCHOR IS FIXED, and callouts are not a placeable element.
+		//
+		// They are chrome: they land where the eye already is, scatter over
+		// most of the view and keep clear of the crosshair and the score card
+		// on their own. A movable anchor made them look like a widget, and
+		// the one thing a player actually wants moved - the card - now has
+		// its own x and y.
+		double cx = POP_CANVAS_W * 0.5;
+		double cy = POP_CANVAS_H * 0.481;
 
 		double j = clamp(csh_callout_jitter, 0.0, 4.0);
 
@@ -797,10 +800,6 @@ class CSH_Feedback
 		//
 		// The sample is clamped to the canvas at the end instead, which is
 		// what this did before the anchor became movable.
-
-		int corner = clamp(csh_score_hudpos, 0, 3);
-		bool hr = (corner == 0 || corner == 2);
-		bool hb = (corner == 2 || corner == 3);
 
 		// THE KEEP-OUTS ALWAYS APPLY. Asking whether the ANCHOR is inside one
 		// and disarming them if so is the second half of the same bug: the
@@ -838,7 +837,7 @@ class CSH_Feedback
 			py = cy + (clamp(fy, 0.0, 1.0) * 2.0 - 1.0) * spanY;
 
 			if(InAimZone(px, py)) continue;
-			if(InHudZone(px, py, hr, hb)) continue;
+			if(InHudZone(px, py)) continue;
 
 			break;
 		}
@@ -863,11 +862,28 @@ class CSH_Feedback
 		return sqrt(dx * dx + dy * dy) < 150.0;
 	}
 
-	// The corner the score HUD is in, as set by csh_score_hudpos.
-	private play static bool InHudZone(double px, double py, bool hr, bool hb)
+	// WHERE THE SCORE CARD ACTUALLY IS, so the callouts keep clear of it
+	// wherever the player has put it rather than of a corner it is no longer
+	// tied to. Same two cvars and the same away-from-the-nearer-edge rule the
+	// card itself draws by, so the two cannot disagree about where it sits.
+	//
+	// 486 is the reach the fixed corner zones had at scale 1 - 1920-1390 one
+	// way and 530-44 the other - so a card left where it has always been keeps
+	// exactly the margin it has always had. It takes the size knob, because a
+	// card drawn at 2x covers four times the screen.
+	private play static bool InHudZone(double px, double py)
 	{
-		return (hr ? px > 1390.0 : px < 530.0)
-			&& (hb ? py > 610.0 : py < 530.0);
+		double scl = max(0.25, csh_score_hudscale);
+		double hx = clamp(csh_score_x, 0.0, POP_CANVAS_W);
+		double hy = clamp(csh_score_y, 0.0, POP_CANVAS_H);
+
+		double w = 486.0 * scl;
+		double h = 486.0 * scl;
+
+		double x0 = (csh_score_hudside == 0) ? hx - w : hx;
+		double y0 = (hy > POP_CANVAS_H * 0.5) ? hy - h : hy;
+
+		return px > x0 && px < x0 + w && py > y0 && py < y0 + h;
 	}
 
 	// Kept for the world-anchored floaters, which scatter around a monster

@@ -229,15 +229,15 @@ CSH_PANEL_SIZE = "Panel Size";
 CSH_PANEL_LAYOUT = "Panel Layout";
 CSH_PANEL_BANNER = "Banner";
 CSH_PANEL_COLUMN = "Column";
-CSH_CALLOUT_X = "Callout X";
-CSH_CALLOUT_Y = "Callout Y";
 CSH_CALLOUT_SCALE = "Callout size";
 CSH_PANEL_X = "Panel X";
 CSH_PANEL_Y = "Panel Y";
 CSH_PANEL_PLACE_NOTE = "X and Y are on a 1920x1080 canvas. A column past the middle reads inward.";
 CSH_SHOT_NAMES_COME_FROM_THE_PARRY = "Shot names come from the Parryable Projectiles mod's measured";
 CSH_LIST_WITHOUT_IT_SMOKE_TRAILS_M = "list. Without it, smoke trails may be named too.";
-CSH_HUD_CORNER = "HUD Corner";
+CSH_HUD_X = "Card X";
+CSH_HUD_Y = "Card Y";
+CSH_HUD_PLACE_NOTE = "X and Y are on a 1920x1080 canvas, and below the middle the card grows upward. Card Side picks which way the rows align and which edge carries the yellow bar. The callouts keep clear of the card wherever you put it, and have no place of their own to set.";
 CSH_BACKGROUND_PANEL = "Background Panel";
 CSH_HUD_SCALE = "HUD Scale";
 CSH_RESULTS_SCREEN = "Results Screen";
@@ -314,10 +314,6 @@ CSH_TOP = "Top";
 CSH_BOTTOM = "Bottom";
 CSH_AT_CROSSHAIR = "At Crosshair";
 CSH_ON_HUD_BLOCK = "On HUD Block";
-CSH_TOP_RIGHT = "Top Right";
-CSH_TOP_LEFT = "Top Left";
-CSH_BOTTOM_RIGHT = "Bottom Right";
-CSH_BOTTOM_LEFT = "Bottom Left";
 CSH_BEFORE_THE_LEVEL_TALLY = "Before the level tally";
 CSH_AFTER_THE_LEVEL_TALLY = "After the level tally";
 CSH_INSTEAD_OF_THE_LEVEL_TALLY = "Instead of the level tally";
@@ -349,5 +345,5 @@ CSH_CANCEL_EARNED4 = "almost entirely luck.";
 // ---- the end screen ---------------------------------------------------
 // Drawn only when the device is installed and the plain screen came up
 // anyway, which is a load order rather than anything the player did.
-CSH_PHANTOM_NOTE = "THE RESULTS DEVICE IS INSTALLED AND DID NOT LOAD";
-CSH_PHANTOM_ORDER = "LOAD PDA.PK3 AFTER JOSHS_ARCADE_DOOM.PK3";
+CSH_RESULTS_LOADORDER1 = "THE RESULTS DEVICE IS INSTALLED AND DID NOT LOAD";
+CSH_RESULTS_LOADORDER2 = "LOAD PDA.PK3 AFTER JOSHS_ARCADE_DOOM.PK3";

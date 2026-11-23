@@ -30,8 +30,6 @@ csh_burst_window|int|const|6
 csh_callout_jitter|float|const|1.0
 csh_callout_max|int|player|3
 csh_callout_scale|float|const|1.0
-csh_callout_x|int|const|960
-csh_callout_y|int|const|520
 csh_cancel_amp|float|const|1.0
 csh_cancel_amp_perfect|float|const|1.0
 csh_cancel_crucible|int|const|1
@@ -108,7 +106,7 @@ csh_debug_finishers|bool|runtime|false
 csh_debug_hitzones|bool|runtime|false
 csh_debug_loadout|bool|runtime|false
 csh_debug_passes|bool|runtime|false
-csh_debug_phantom|bool|const|false
+csh_debug_results|bool|const|false
 csh_debug_psprites|bool|runtime|false
 csh_debug_slowmo|bool|runtime|false
 csh_debug_style|bool|runtime|false
@@ -254,7 +252,9 @@ csh_score_enabled|bool|player|true
 csh_score_floaters|bool|player|true
 csh_score_hud|bool|player|true
 csh_score_hudpanel|bool|player|true
-csh_score_hudpos|int|player|0
+csh_score_hudside|int|player|0
+csh_score_x|int|player|1876
+csh_score_y|int|player|44
 csh_score_hudscale|float|player|1.0
 csh_score_lifetime|int|runtime|0
 csh_score_table|string|runtime|

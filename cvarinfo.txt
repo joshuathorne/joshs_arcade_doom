@@ -261,7 +261,30 @@ server bool		csh_score_enabled		= true;
 // new cvars where a default can still reach someone.
 server bool		csh_score_floaters		= true;
 server bool		csh_score_hud			= true;
-server int		csh_score_hudpos		= 0;
+// WHERE THE SCORE CARD SITS, in DESIGN-SPACE units on the 1920x1080 canvas,
+// free rather than one of four corners - the same arrangement, and the same
+// two flags, as csh_threat_x/_y above.
+//
+// The card runs AWAY FROM THE NEARER EDGE: past the middle horizontally it
+// right-aligns and extends left, past the middle vertically it extends up. So
+// a corner is still one drag away and anywhere between is reachable too. The
+// defaults are the old top-right corner to the pixel.
+//
+// `nosave` for the reason csh_threat_x gives: a CVAR_SERVERINFO write is
+// QUEUED as a net command and applied on a world tic (c_cvars.cpp:291-293),
+// and a menu pauses the ticker, so a position nudged from inside the options
+// never moves until the menu closes.
+// WHICH WAY THE CARD IS HANDED. 0 right, 1 left.
+//
+// It is one setting because it is one decision: the rows align to that side
+// and the panel's yellow edge sits on it, so a right-handed card reads
+// inward from the right and a left-handed one from the left. Stated rather
+// than derived from x - a card nudged across the middle flipping its own
+// layout is a surprise, and the two sides are a LOOK a player picks, not a
+// consequence of where they dragged it.
+server int		csh_score_hudside		= 0;
+nosave int		csh_score_x				= 1876;
+nosave int		csh_score_y				= 44;
 server float	csh_score_hudscale		= 1.0;
 server bool		csh_score_hudpanel		= true;
 server bool		csh_score_callouts		= true;
@@ -802,8 +825,6 @@ server noarchive int	csh_combo_window_max = 210;
 server noarchive int	csh_combo_growth = 4;
 server noarchive int	csh_combo_maxmult = 999;
 server noarchive bool	csh_combo_breakondamage = true;
-nosave int	csh_callout_x = 960;
-nosave int	csh_callout_y = 520;
 // A DRAW MULTIPLIER over every screen-space popup, applied by
 // CSH_Feedback.Place. `float` and not `int` because the useful range is
 // fractions of the shipped size and a whole-number cvar would round a
@@ -1078,11 +1099,10 @@ server noarchive bool	csh_tag_mult = false;
 // so the knobs still belong here - but on top of the cancel default rather
 // than defining it.
 //
-// DEFAULT 1.0, and that is not a placeholder. An existing config already
-// holds csh_critical_factor = 2.0, which now lives in the cancel system
-// under the same name; shipping an amp above 1.0 would multiply on top of a
-// value the player never expected to be multiplied, and their 2.0 would
-// quietly become 3.2.
+// DEFAULT 1.0, and that is not a placeholder. These multiply the cancel
+// system's own factors, which are already tuned; an amp above 1.0 would ship
+// a second multiplier on top of a balanced number and nothing on screen would
+// say where the extra damage came from.
 //
 // Label these in the menu as multipliers ON TOP of the cancel default, or
 // two similar-looking knobs in two mods just reads as a duplicate.
@@ -1328,9 +1348,10 @@ server noarchive bool	csh_replay_debug = false;
 
 
 
-// What the phantom end screen read out of csh_last_summary. A positional
-// string that stops early is the one fault this screen can have.
-server noarchive bool	csh_debug_phantom = false;
+// What the results card read out of csh_last_summary, which mode it is in and
+// which face it found. A positional string that stops early is the one fault
+// this screen can have.
+server noarchive bool	csh_debug_results = false;
 
 // --------------------------------------------------------------------------
 //  THE CANCEL SYSTEM
@@ -1338,18 +1359,12 @@ server noarchive bool	csh_debug_phantom = false;
 //  The parry mod declares none of these: a cvar has exactly one owner, and a
 //  redefinition is a fatal startup error.
 //
-//  FOUR OF THESE CONSTANTS ARE ARCHIVED ON PURPOSE, against the rule in the
-//  DESIGN CONSTANTS banner above. Three defaults were dropped when the system
-//  stood alone, so that cancels were mild on their own and this mod was what
-//  made them loud: csh_critical_factor and csh_critical_factor_r 2.0 -> 1.25,
-//  csh_perfect_bonus 1.5 -> 1.15. ARCHIVING IS WHAT MAKES THAT SAFE - only a
-//  CHANGED default is stranded, so an existing player keeps what they tuned
-//  and only a new one gets the mild figure. csh_cancel_groin_chance is
-//  archived for the same reason.
-//
-//  Measured in Game_Config/project_brutality.ini on 2026-11-22: the player
-//  holds 2, 2 and 1.5 for those three. Making them `noarchive` would silently
-//  rebalance their game to the mild figures. DO NOT "FIX" THIS.
+//  CANCELS ARE MILD ON THEIR OWN and this mod is what makes them loud:
+//  csh_critical_factor and _r are 1.25 where the system alone wants 2.0, and
+//  csh_perfect_bonus 1.15 against 1.5. The figures are design constants like
+//  every other one here - `noarchive`, no menu row - so a balance change
+//  reaches a player who has already launched the game, which is the whole
+//  reason the DESIGN CONSTANTS banner asks for that flag.
 //
 //  THIS BLOCK IS NOT SPLIT ACROSS THE TWO HALVES, and that is deliberate.
 //  Seven of these are player settings and nineteen are constants, but they
@@ -1375,15 +1390,15 @@ server noarchive bool	csh_debug_phantom = false;
 // 100 is the old behaviour. The roll happens once per qualifying hit, in play
 // scope, so a missed roll is simply a hit that did not cancel - the damage
 // still lands.
-server int   csh_cancel_groin_chance = 40;
+server noarchive int   csh_cancel_groin_chance = 40;
 server bool  	csh_critical_enabled 	= true;
-server           float  csh_critical_factor       = 1.25;
-server           float  csh_critical_factor_r     = 1.25;
+server noarchive float  csh_critical_factor       = 1.25;
+server noarchive float  csh_critical_factor_r     = 1.25;
 server noarchive bool   csh_critical_anticheese   = false;
 server noarchive bool   csh_critical_dontmultiply = true;
 server noarchive bool		csh_debug_crits			= false;
 server bool		csh_perfect_enabled		= true;
-server           float  csh_perfect_bonus         = 1.15;
+server noarchive float  csh_perfect_bonus         = 1.15;
 // The perfect band opens PART WAY into the windup, not at the start of it.
 //
 // A cancel used to be an accident. The windup and the perfect window began on

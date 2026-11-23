@@ -112,7 +112,7 @@ version "4.12"
 
 // The end screen for a stack with no device. Names no PDA class, so it
 // is the half of this mod that survives the framework being absent.
-#include "csh_classes/phantomscreen.txt"
+#include "csh_classes/resultsscreen.txt"
 
 #include "csh_classes/compat/projectmsx.txt"
 #include "csh_classes/compat/nightshift.txt"

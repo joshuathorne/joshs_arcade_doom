@@ -148,8 +148,6 @@ OptionMenu "csh_Screen"
 	option "$CSH_STYLE_CALLOUTS",			"csh_style_callouts",		"OnOff"
 	option "$CSH_EQUIPMENT_CALLOUTS",		"csh_equip_callouts",		"OnOff"
 	Slider "$CSH_MOST_CALLOUTS_AT_ONCE",		"csh_callout_max",		1, 12, 1, 0
-	Slider "$CSH_CALLOUT_X",				"csh_callout_x",	0, 1920, 10, 0,	"csh_score_callouts"
-	Slider "$CSH_CALLOUT_Y",				"csh_callout_y",	0, 1080, 10, 0,	"csh_score_callouts"
 	Slider "$CSH_CALLOUT_SCALE",			"csh_callout_scale",	0.3, 3.0, 0.1, 1,	"csh_score_callouts"
 	StaticText " "
 
@@ -233,9 +231,12 @@ OptionMenu "csh_ScoreHUD"
 	Title "$CSH_SCORE_HUD"
 
 	option "$CSH_SCORE_HUD",					"csh_score_hud",			"OnOff"
-	option "$CSH_HUD_CORNER",				"csh_score_hudpos",			"cshHudPos",	"csh_score_hud"
 	option "$CSH_BACKGROUND_PANEL",			"csh_score_hudpanel",		"OnOff",		"csh_score_hud"
 	Slider "$CSH_HUD_SCALE",					"csh_score_hudscale",	0.4, 2.0, 0.05, 2,	"csh_score_hud"
+	Option "$CSH_HUD_SIDE",					"csh_score_hudside",	"cshHudSide",	"csh_score_hud"
+	Slider "$CSH_HUD_X",					"csh_score_x",		0, 1920, 10, 0,		"csh_score_hud"
+	Slider "$CSH_HUD_Y",					"csh_score_y",		0, 1080, 10, 0,		"csh_score_hud"
+	StaticText "$CSH_HUD_PLACE_NOTE", "gray"
 	}
 
 // ------------------------------------------------------- results & records
@@ -385,12 +386,10 @@ optionValue "cshRingPos"
 	2, "$CSH_ON_HUD_BLOCK"
 }
 
-optionValue "cshHudPos"
+optionValue "cshHudSide"
 {
-	0, "$CSH_TOP_RIGHT"
-	1, "$CSH_TOP_LEFT"
-	2, "$CSH_BOTTOM_RIGHT"
-	3, "$CSH_BOTTOM_LEFT"
+	0, "$CSH_SIDE_RIGHT"
+	1, "$CSH_SIDE_LEFT"
 }
 
 optionValue "cshTallyPage"

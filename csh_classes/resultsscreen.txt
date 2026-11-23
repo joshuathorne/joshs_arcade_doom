@@ -1,0 +1,411 @@
+// ============================================================================
+//  CSH_ResultsScreen - this mod's own end-of-level results card
+// ============================================================================
+//
+// THIS MOD STANDS ALONE. The card below is drawn from `csh_last_summary` and
+// the engine's own intermission figures, with nothing but this archive and
+// GZDoom present - no PDA, no device, no second pk3.
+//
+// IT NAMES NO PDA CLASS, which is the whole point. `DoomStatusScreen` is the
+// engine's, and every figure comes out of this mod's own cvars.
+
+// ONE DATASET, TWO PRESENTATIONS, AND THAT IS WHY THEY CANNOT DRIFT
+//
+// With the PDA installed the device draws the same run across eight
+// destinations. The thing that keeps the two honest is that neither owns any
+// data: `csh_last_summary` is written once by score.txt at map end, and both
+// screens read the same positional string. A figure can be laid out
+// differently here; it cannot disagree.
+//
+// The device needs the engine's kills, items, secrets, time and par, and the
+// ONLY object that can see them is a status screen - a Menu is `ui` and an
+// intermission's figures are not exposed to it. `PDA_StatusScreen` hands them
+// over at initStats, which is why that one must name the PDA and this one
+// must not. One class cannot be both; two can, and the engine picks one.
+
+// HOW THE ENGINE PICKS
+//
+// `statscreen_single` is a plain assignment - gi.cpp's GAMEINFOKEY_STRING -
+// and G_ParseMapInfo matches MAPINFO, ZMAPINFO and UMAPINFO in ONE pass over
+// the file system in load order (g_mapinfo.cpp:2774-2778), so no lump name
+// outranks another across archives and the LAST one to name a screen wins.
+// With the device installed it should be the device's; Diagnose() says so on
+// the console when it is not, and the card carries a line to the same effect.
+//
+// An unknown class is NOT fatal: wi_stuff.cpp:1168-1181 prints "Status screen
+// class not found" and reverts to stock.
+
+// WHAT IT DRAWS
+//
+// A full card in this mod's own 1920x1080 design space and its own face, the
+// same two primitives the in-game HUD uses - CSH_ScoreHUD.Label over
+// CSH_Layout - so the screen reads as this mod talking rather than as four
+// extra rows on somebody else's tally.
+//
+// `csh_tally_page` means here exactly what it means on the device: 0 off,
+// 1 INSTEAD of the engine tally, 2 after it, 3 before it. A player who set
+// that option with the PDA installed keeps the arrangement they chose when it
+// is not.
+class CSH_ResultsScreen : DoomStatusScreen
+{
+	// The run's own figures, as score.txt banked them at map end. Positional
+	// and pipe-joined, and a summary written by an older build simply stops
+	// early - so every read past the fixed head is guarded on Size().
+	//
+	// The field order is score.txt's CaptureResults and nothing else:
+	//   0 map   1 score   2 par   3 grade   4 kills   5 headshots
+	//   6 specials   7 best chain   8 gk best   9 (dead)   10 set key
+	//   11 set total   12 set scored   13 set maps   14 style
+	//   15 flawless   16 top source   17 top kills   18 set best
+	//   19 set mean rank   20 cleared%   21 denied   22 denied best
+	//   23 scoped   24 sighted   25 infights   26 environment   27 monsters
+	private Array<String> sum;
+
+	// Whether a device was found. Drawn as a line on the card, and said once
+	// on the console by Diagnose().
+	private bool deviceHere;
+	private bool said;
+	private bool told;
+
+	// WHICH HALF IS SHOWING, for the two modes that show both.
+	//
+	// 0 is whatever that mode leads with, 1 is the other. Mode 1 never leaves
+	// 0 and mode 0 never gets here at all.
+	private int phase;
+
+	// THE CARD IS DRAWN IN DESIGN SPACE, not the 320x200 clean space the stock
+	// screen uses.
+	//
+	// ScaleOverrider touches only the CLEAN factors (v_draw.h:315-327), so
+	// Screen.GetWidth()/GetHeight() still report real pixels inside an
+	// intermission and CSH_Layout maps onto them exactly as it does in play.
+	const W = CSH_Layout.DESIGN_W;
+	const H = CSH_Layout.DESIGN_H;
+
+	// The grid: two columns of label -> value, values right-aligned so the
+	// digits line up whatever their width.
+	const COL_L_LAB = 430.0;
+	const COL_L_VAL = 880.0;
+	const COL_R_LAB = 1040.0;
+	const COL_R_VAL = 1490.0;
+	const ROW_STEP  = 52.0;
+	const ROW_TOP   = 470.0;
+
+	override void initStats()
+	{
+		Super.initStats();
+
+		sum.Clear();
+		csh_last_summary.Split(sum, "|");
+
+		// A STRING IN A VARIABLE, never a literal: a Name literal in a class
+		// cast binds at COMPILE time and would make the PDA mandatory here,
+		// which is the whole thing this file exists to avoid (core.txt:1134).
+		String want = "CSH_ResultsPage";
+		class<Object> dev = want;
+
+		deviceHere = (dev != null);
+		said = false;
+		phase = 0;
+	}
+
+	// A map exited with no score has no card, and the intermission then
+	// behaves exactly as stock. Field 1 is the score.
+	private bool HasRun() const
+	{
+		return sum.Size() >= 10 && sum[1].ToInt() > 0;
+	}
+
+	private String At(int i) const
+	{
+		return i >= 0 && i < sum.Size() ? sum[i] : "";
+	}
+
+	private int Num(int i) const
+	{
+		return At(i).ToInt();
+	}
+
+	// 0 off, 1 instead of the tally, 2 after it, 3 before it. Clamped: a
+	// console can set anything, and an unknown mode that fell through to "draw
+	// nothing" would read as the mod being broken.
+	private int Mode() const
+	{
+		return HasRun() ? clamp(csh_tally_page, 0, 3) : 0;
+	}
+
+	// Whether THIS frame shows the card rather than the engine's tally.
+	private bool CardNow() const
+	{
+		int m = Mode();
+
+		if(m == 0) return false;
+		if(m == 1) return true;
+
+		// 3 leads with the card, 2 follows the tally with it.
+		return (m == 3) ? (phase == 0) : (phase == 1);
+	}
+
+	// ------------------------------------------------------------- the clock
+	//
+	// The engine's count-up belongs to the engine's tally. While the card is
+	// up there is nothing to count, so the base ticker is left alone only when
+	// the tally is actually on screen - otherwise sp_state walks through its
+	// stages against a screen nobody is looking at, and the sounds it makes on
+	// the way have no picture to go with them.
+	override void updateStats()
+	{
+		int m = Mode();
+
+		if(m == 0) { Super.updateStats(); return; }
+
+		if(CardNow())
+		{
+			// A press moves on. For 1 that is the whole intermission; for 3 it
+			// hands over to the tally, which then counts from the start.
+			if(acceleratestage)
+			{
+				acceleratestage = 0;
+
+				if(m == 3)
+				{
+					phase = 1;
+					PlayCue();
+					Super.initStats();   // the tally starts counting now
+					return;
+				}
+
+				initShowNextLoc();
+			}
+
+			return;
+		}
+
+		// The tally half of mode 2: once every engine figure has finished
+		// counting, the press that would have left shows the card instead.
+		if(m == 2 && phase == 0 && sp_state == 10 && acceleratestage)
+		{
+			acceleratestage = 0;
+			phase = 1;
+			PlayCue();
+			return;
+		}
+
+		Super.updateStats();
+	}
+
+	// The engine's own past-the-stats sound, which is what the stock screen
+	// uses at the same moment (statscreen.zs:783).
+	private void PlayCue()
+	{
+		S_StartSound("intermission/paststats", CHAN_VOICE,
+					 CHANF_MAYBE_LOCAL | CHANF_UI, 1, ATTN_NONE);
+	}
+
+	// ------------------------------------------------------------- the card
+
+	override void drawStats()
+	{
+		Diagnose();
+
+		if(!CardNow())
+		{
+			Super.drawStats();
+			return;
+		}
+
+		// ONE FACE FOR THE WHOLE CARD, and it is this mod's own. CSHARCADE
+		// carries all 26 letters and the digits at 65px, so every size below
+		// is a fraction of that rather than a second font to keep in step.
+		Font f = Font.FindFont("CSHARCADE");
+		if(!f) f = BigFont;
+
+		if(csh_debug_results && !told)
+		{
+			told = true;
+			Console.Printf("RESULTS mode=%d phase=%d fields=%d score=\"%s\" "
+						   "grade=\"%s\" chain=\"%s\" style=\"%s\" device=%d "
+						   "face=%s", Mode(), phase, sum.Size(), At(1), At(3),
+						   At(7), At(14), deviceHere ? 1 : 0,
+						   f == BigFont ? "BigFont" : "CSHARCADE");
+		}
+
+		// THE CARD COVERS THE SCREEN, so the engine's background does not show
+		// through a layout that was never designed to sit on it.
+		Screen.Dim(0x000000, 0.80, 0, 0, Screen.GetWidth(), Screen.GetHeight());
+
+		DrawHead(f);
+		DrawScore(f);
+		DrawGrid(f);
+		DrawFoot(f);
+	}
+
+	// The map, named rather than numbered. csh_map_title is published by
+	// CSH_MapIdent on WorldLoaded, so this costs a cvar read.
+	private void DrawHead(Font f)
+	{
+		String lump = At(0);
+		String title = "";
+
+		let c = CVar.FindCVar('csh_map_title');
+		if(c) title = c.GetString();
+
+		String line = lump;
+		if(title.Length() > 0)
+			line = (lump.Length() > 0) ? lump .. "   " .. title : title;
+
+		if(line.Length() > 0)
+			Mid(f, line, 78.0, Font.CR_GRAY, 0.38);
+
+		Screen.Dim(0x404040, 0.9, int(W * 0.18 * Sx()), int(132 * Sy()),
+				   int(W * 0.64 * Sx()), max(1, int(2 * Sy())));
+	}
+
+	// SCORE and GRADE, the two figures the run is actually about.
+	private void DrawScore(Font f)
+	{
+		Mid(f, String.Format("%d", Num(1)), 162.0, Font.CR_GOLD, 1.15);
+		Mid(f, "SCORE", 262.0, Font.CR_GRAY, 0.34);
+
+		String g = At(3);
+		if(g.Length() == 0) return;
+
+		Mid(f, g, 312.0, GradeColor(g), 0.86);
+		Mid(f, "GRADE", 404.0, Font.CR_GRAY, 0.34);
+	}
+
+	// The ladder as a colour. RankIndex is the single place the order lives,
+	// so the bands here move with it rather than restating the names.
+	private int GradeColor(String g) const
+	{
+		int i = CSH_ScoreHandler.RankIndex(g);
+
+		if(i >= 12) return Font.CR_RED;
+		if(i >= 9)  return Font.CR_ORANGE;
+		if(i >= 6)  return Font.CR_GOLD;
+		if(i >= 3)  return Font.CR_WHITE;
+
+		return Font.CR_GRAY;
+	}
+
+	// Two columns of figures. Every row is guarded on the field existing, so a
+	// summary from an older build simply shows fewer rows.
+	private void DrawGrid(Font f)
+	{
+		double y = ROW_TOP;
+
+		Row(f, 0, y, "KILLS", Num(27) > 0
+			? String.Format("%d / %d", Num(4), Num(27))
+			: String.Format("%d", Num(4)), Font.CR_WHITE);
+		Row(f, 1, y, "CHAIN", String.Format("X%d", max(1, Num(7))),
+			Font.CR_ORANGE);
+		y += ROW_STEP;
+
+		Row(f, 0, y, "HEADSHOTS", String.Format("%d", Num(5)), Font.CR_WHITE);
+		Row(f, 1, y, "STYLE", String.Format("%d", Num(14)), Font.CR_PURPLE);
+		y += ROW_STEP;
+
+		Row(f, 0, y, "SPECIALS", String.Format("%d", Num(6)), Font.CR_WHITE);
+		Row(f, 1, y, "CLEARED", String.Format("%d%%", Num(20)), Font.CR_WHITE);
+		y += ROW_STEP;
+
+		Row(f, 0, y, "TIME", Clock(Plrs[me].stime), Font.CR_WHITE);
+		Row(f, 1, y, "PAR", wbs.partime > 0 ? Clock(wbs.partime) : "-",
+			Font.CR_GRAY);
+	}
+
+	// CENTRED, which Label does not do on its own: it takes a LEFT edge and
+	// subtracts the string width only for rightAlign, so passing W * 0.5
+	// starts the text at the middle instead of straddling it. The width is in
+	// virtual units and `scl` is what maps those back to design space.
+	private void Mid(Font f, String s, double y, int col, double scl)
+	{
+		if(!f || s.Length() == 0) return;
+
+		double x = (W - f.StringWidth(s) * scl) * 0.5;
+
+		CSH_ScoreHUD.Label(f, s, (x, y), col, 1.0, scl, false);
+	}
+
+	// Label left, value right-aligned to the column's own edge.
+	private void Row(Font f, int col, double y, String lab, String val, int c)
+	{
+		double lx = col == 0 ? COL_L_LAB : COL_R_LAB;
+		double vx = col == 0 ? COL_L_VAL : COL_R_VAL;
+
+		CSH_ScoreHUD.Label(f, lab, (lx, y), Font.CR_GRAY, 1.0, 0.40, false);
+		CSH_ScoreHUD.Label(f, val, (vx, y), c, 1.0, 0.48, true);
+	}
+
+	// Tics to m:ss. The engine keeps both of these in tics
+	// (statscreen_sp.zs divides by TICRATE to draw them).
+	private String Clock(int tics) const
+	{
+		int s = tics / TICRATE;
+
+		return String.Format("%d:%02d", s / 60, s % 60);
+	}
+
+	// What is worth one more line: the run's own flourishes, then the campaign
+	// if this map belongs to one, then the load-order notice if it applies.
+	private void DrawFoot(Font f)
+	{
+		double y = 700.0;
+
+		Screen.Dim(0x404040, 0.9, int(W * 0.18 * Sx()), int(672 * Sy()),
+				   int(W * 0.64 * Sx()), max(1, int(2 * Sy())));
+
+		String s = "";
+		if(Num(15) != 0) s = "FLAWLESS";
+
+		if(At(16).Length() > 0 && Num(17) > 0)
+		{
+			String top = String.Format("MOST LETHAL  %s  %d", At(16), Num(17));
+			s = s.Length() > 0 ? s .. "      " .. top : top;
+		}
+
+		if(s.Length() > 0)
+		{
+			Mid(f, s, y, Font.CR_GOLD, 0.38);
+			y += 58.0;
+		}
+
+		// Field 10 is "-" when the map fingerprinted to no set, which is the
+		// documented absence rather than a missing field.
+		if(At(10).Length() > 0 && At(10) != "-")
+		{
+			Mid(f, String.Format("CAMPAIGN  %s   %d / %d MAPS   BEST %d",
+								 At(10), Num(12), Num(13), Num(18)),
+				y, Font.CR_CYAN, 0.34);
+			y += 58.0;
+		}
+
+		if(!deviceHere) return;
+
+		// SAID ON THE SCREEN, not only on the console. Nobody reads a console
+		// at an intermission, and this card coming up with a device installed
+		// means the device lost the MAPINFO key to a load order.
+		Mid(f, StringTable.Localize("$CSH_RESULTS_LOADORDER1"), 952.0,
+			Font.CR_BRICK, 0.30);
+		Mid(f, StringTable.Localize("$CSH_RESULTS_LOADORDER2"), 1004.0,
+			Font.CR_BRICK, 0.30);
+	}
+
+	// Design space -> real pixels, for the two rules Screen.Dim draws. Label
+	// does its own conversion; Dim takes raw pixels.
+	private double Sx() const { return Screen.GetWidth() / W; }
+	private double Sy() const { return Screen.GetHeight() / H; }
+
+	// SAY WHICH SCREEN CAME UP, once per intermission, when the device is
+	// installed and this one won anyway.
+	private void Diagnose()
+	{
+		if(said || !deviceHere) return;
+
+		said = true;
+
+		Console.Printf("\cgARCADE\c-  this mod's own results card is showing "
+					   "with a device installed - load pda.pk3 AFTER "
+					   "joshs_arcade_doom.pk3");
+	}
+}

@@ -15,5 +15,5 @@ gameInfo
 	// wins with no runtime arbitration. The pda mod names CSH_StatusScreen and
 	// loads after this one, which is how the device's screen takes over when it
 	// is there and this one stands in when it is not.
-	statscreen_single = "CSH_PhantomScreen"
+	statscreen_single = "CSH_ResultsScreen"
 }

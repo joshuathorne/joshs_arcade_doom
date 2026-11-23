@@ -83,14 +83,15 @@ PLAYER = {
     "csh_mapcard", "csh_mapcard_scale",
     "csh_threat_panel", "csh_threat_aimed", "csh_threat_scale",
     "csh_threat_x", "csh_threat_y", "csh_threat_mode", "csh_threat_cancel",
-    "csh_callout_x", "csh_callout_y", "csh_callout_scale",
+    "csh_callout_scale",
     # The crosshair cancel mark. A feature toggle and its size, which is why
     # these two are here and the cancel's thresholds, windows and payouts are
     # not - those live in the parry mod's CVARINFO and in the DESIGN half.
     "csh_cancel_reticle", "csh_cancel_reticle_scale",
     "csh_elem_pipscale", "csh_sting_vol",
     # the HUD
-    "csh_score_hud", "csh_score_hudpos", "csh_score_hudpanel",
+    "csh_score_hud", "csh_score_hudside", "csh_score_x", "csh_score_y",
+    "csh_score_hudpanel",
     "csh_score_hudscale",
     # results and records
     "csh_results_enabled", "csh_tally_page", "csh_sources_page",
