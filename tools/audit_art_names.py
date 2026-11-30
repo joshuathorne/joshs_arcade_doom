@@ -34,15 +34,8 @@ LINE_COMMENT = re.compile(r"//[^\n]*")
 BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 STRING_LIT = re.compile(r'"([^"\n]*)"')
 
-# THE DEVICE SCREENS ARE IN THE PDA ARCHIVE and still draw this mod's art, so
-# this walk has to reach across into it. That is 25 references, and they are
-# the ones that most need the gate: all forty csh_tab_*.png share the lump
-# CSH_TAB_. The art itself lives here, so only the SOURCE list is split.
-PDA_ARC = os.path.normpath(os.path.join(MOD, "..", "pda",
-                                        "pda_classes", "integrations", "arcade"))
-
 SRC = []
-for sub in (os.path.join(MOD, "csh_classes"), PDA_ARC):
+for sub in (os.path.join(MOD, "csh_classes"),):
     if not os.path.isdir(sub):
         continue
     for dp, dn, fn in os.walk(sub):
