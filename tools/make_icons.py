@@ -36,6 +36,17 @@ GLYPH = 0.76        # glyph height as a fraction of the icon, leaving outline ro
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "graphics", "cshicon")
 
+# The device's rail icons and carets are the PDA's art and are written into
+# the PDA. The element pips are drawn by both mods - this mod's HUD and the
+# PDA's bestiary - and each loads alone, so they are written into both.
+PDA_OUT = os.path.join(HERE, "..", "..", "pda", "graphics", "pdaicon")
+
+
+def DestsFor(name):
+    if name.startswith("csh_el_"):
+        return (OUT, PDA_OUT)
+    return (PDA_OUT,)
+
 
 def glyph_mask(cp, size=SIZE):
     """Render one Font Awesome glyph centred on the canvas as an alpha mask."""
@@ -236,13 +247,18 @@ def main():
             "Font Awesome OTF not found at %s - "
             "pip install --target E:/tmp/pylibs fontawesomefree" % FA)
 
+    if not os.path.isdir(PDA_OUT):
+        raise SystemExit("no such mod folder: %s" % os.path.normpath(PDA_OUT))
+
     for name, cp, col in ICONS:
         mask = glyph_mask(cp)
         if not mask.getbbox():
             raise SystemExit("glyph U+%04X rendered empty" % cp)
 
         for hot, suffix in ((False, ""), (True, "H")):
-            _finish(mask, col, hot).save(os.path.join(OUT, name + suffix + ".png"))
+            img = _finish(mask, col, hot)
+            for d in DestsFor(name):
+                img.save(os.path.join(d, name + suffix + ".png"))
 
         print("%-16s U+%04X  ok" % (name, cp))
 
@@ -251,11 +267,12 @@ def main():
         if not mask.getbbox():
             raise SystemExit("glyph U+%04X rendered empty" % cp)
 
-        _finish(mask, col, False, size).save(os.path.join(OUT, name + ".png"))
+        _finish(mask, col, False, size).save(os.path.join(PDA_OUT, name + ".png"))
         print("%-16s U+%04X  ok (%dpx)" % (name, cp, size))
 
-    print("%d icons written to %s"
-          % (len(ICONS) * 2 + len(TALLY), os.path.normpath(OUT)))
+    print("%d icons written to %s and %s"
+          % (len(ICONS) * 2 + len(TALLY), os.path.normpath(OUT),
+             os.path.normpath(PDA_OUT)))
 
     # The contributed tabs' art, into the mods that contribute them.
     for name, cp, col, dest in FOREIGN:
