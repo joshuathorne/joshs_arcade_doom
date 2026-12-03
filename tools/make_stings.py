@@ -27,8 +27,9 @@ Three fixes, in order:
      after the punch, which reads as unrelated rather than late. Stings 1 and 2
      also carried ~0.4 s of trailing silence, which dragged whole-file RMS down
      and bought nothing.
-  2. Normalise on RMS, not peak, to the generated set's level - that is the
-     measure that matches how loud two sounds actually seem.
+  2. Normalise on RMS, not peak - that is the measure that matches how loud
+     two sounds actually seem. The level is set by PB's punch, which plays in
+     the same tic; see TARGET_RMS.
   3. Soft-limit, then peak-normalise. Straight gain cannot fix these: the
      transient is already at -0.2 dBFS while the body sits 20 dB below it, so
      any gain that lifts the body clips the stab. tanh is the standard answer -
@@ -64,8 +65,14 @@ ZS = os.path.normpath(os.path.join(HERE, "..", "csh_classes",
 
 RATE = 44100
 
-# The level the generated set sits at, measured off it rather than chosen.
-TARGET_RMS = 0.195
+# Pre-tanh drive. Set against what the sting actually plays OVER, which is
+# PB's punch impact (player/cyborg/fist -> plspnch1-5.ogg) in the same tic:
+# loudest 100 ms -1.1 to -2.7 dBFS, peaks +6 to +7 dBFS in the float OGG.
+# The old 0.195 matched the generated set and left the sting at -9 to -11,
+# 8-10 dB under the punch, and A_StartSound cannot make up the difference
+# because volume caps at 1.0 (s_sound.cpp:438). 0.65 lands every sting at
+# -5.2 to -5.7.
+TARGET_RMS = 0.65
 PEAK_CEIL = 0.95
 
 # Anything below this is silence for trimming purposes.
@@ -96,7 +103,10 @@ SOURCES = [
 # renderer - one generator per kind of thing.
 LIGHT_LEN = 0.34        # seconds of the stab to keep
 LIGHT_FADE = 0.06       # fade at the end of that, so it does not cut square
-HEAVY_THUD = 0.55       # how loud the low layer sits under the stab
+# How loud the low layer sits under the stab. Scales with TARGET_RMS: the thud
+# must keep the heavy at 15-18% of its energy under 200 Hz, or the driven stab
+# swamps it and the heavy weight stops sounding heavy.
+HEAVY_THUD = 1.2
 
 
 def rms(buf):

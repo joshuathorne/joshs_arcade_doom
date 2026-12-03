@@ -153,8 +153,9 @@ server bool		csh_comic_enabled		= true;
 // Its own knob, and above 1.0 by default, because this is the only sting that
 // fires at the exact moment Project Brutality plays its own punch audio - and
 // on this stack a sound replacement pack on top of that. The conditioned files
-// sit at the same RMS as the rest of the generated set; the problem is what is
-// playing next to them, not the files.
+// are driven to compete with PB's punch (see tools/make_stings.py). The engine
+// caps the product at 1.0 (s_sound.cpp:438), so past 1/csh_sting_vol this is
+// inert; loudness beyond that lives in the files.
 server float		csh_comic_vol			= 1.25;
 // ------------------------------------------------------------------- style
 // Variety, rather than a list of another mod's moves.
