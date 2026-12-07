@@ -11,7 +11,7 @@
 # question a config file cannot: is the number I edited actually in
 # effect, or is something overriding it?
 #
-# cvars|328
+# cvars|327
 csh_ads_zoom|float|const|1.10
 csh_airshot_enabled|bool|player|true
 csh_airshot_factor|float|const|1.5
@@ -106,8 +106,8 @@ csh_debug_finishers|bool|runtime|false
 csh_debug_hitzones|bool|runtime|false
 csh_debug_loadout|bool|runtime|false
 csh_debug_passes|bool|runtime|false
-csh_debug_results|bool|const|false
 csh_debug_psprites|bool|runtime|false
+csh_debug_results|bool|const|false
 csh_debug_slowmo|bool|runtime|false
 csh_debug_style|bool|runtime|false
 csh_debug_tallyart|int|runtime|0
@@ -239,7 +239,6 @@ csh_replay_enabled|bool|player|true
 csh_replay_interest|int|const|8
 csh_replay_recheck|int|const|70
 csh_replay_window|int|const|70
-csh_results_enabled|bool|player|true
 csh_results_time|int|const|350
 csh_revenge_enabled|bool|player|true
 csh_revenge_window|int|const|350
@@ -252,12 +251,12 @@ csh_score_enabled|bool|player|true
 csh_score_floaters|bool|player|true
 csh_score_hud|bool|player|true
 csh_score_hudpanel|bool|player|true
-csh_score_hudside|int|player|0
-csh_score_x|int|player|1876
-csh_score_y|int|player|44
 csh_score_hudscale|float|player|1.0
+csh_score_hudside|int|player|0
 csh_score_lifetime|int|runtime|0
 csh_score_table|string|runtime|
+csh_score_x|int|runtime|1876
+csh_score_y|int|runtime|44
 csh_selftest|int|runtime|0
 csh_selftest_result|string|runtime|
 csh_set_records|bool|const|true

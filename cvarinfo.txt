@@ -1,335 +1,110 @@
-// ==========================================================================
-//  Josh's Arcade Doom - console variables
-// ==========================================================================
-//
-// Two halves. PLAYER SETTINGS are what the menu exposes - whether a
-// feature runs, where it sits, how loud it is. DESIGN CONSTANTS are
-// everything that defines how the mod BEHAVES, collected under their
-// own banner below and deliberately absent from the menu.
-//
-// tools/audit_dials.py fails if a constant turns up in the menu, or
-// if a player setting goes missing from it.
-// Re-run tools/split_cvars.py after adding cvars to re-sort them.
+// Josh's Arcade Doom console variables. PLAYER SETTINGS appear in the menu and DESIGN
+// CONSTANTS stay out of it (tools/audit_dials.py). Re-sort with tools/split_cvars.py.
 
-// --------------------------------------------------------------------------
 //  PLAYER SETTINGS - everything the menu exposes, plus runtime data.
-//  Grouped by feature below. The DESIGN CONSTANTS half is further down.
-// --------------------------------------------------------------------------
 server bool  	csh_headshot_enabled 	= true;
 server bool  	csh_backstab_enabled 	= false;
-// How fast extra bonuses stop mattering. Lower is harsher.
-//
-// BONUSES SUM, they do not multiply. Multiplied, they compound off the
-// chart: measured over the nine at their defaults, two reach 40x and all
-// nine reach 911x against the 12x clamp, so the clamp does the balancing and
-// the sliders do not. Summed, they feed through
-//   mult = 1 + (maxmult - 1) * (1 - exp(-bonus / curve))
-//
-// The curve is applied ONCE per shot. At 9.0 it spans 1.30x to 2.53x over
-// the default feature set - fourteen per cent of the 12x cap - which is a
-// headshot reading as weaker than a plain body shot.
-//
-// The budget is smaller than it looks, which is the real reason this has to
-// be tighter: csh_backstab_enabled is FALSE by default, so the one large
-// factor never fires, and headshot + airshot + longshot is the whole of it -
-// 1.35 of bonus. A curve constant of 9 barely leaves the linear foot of the
-// exponential with a number that small.
-//
-//   curve   body/pb   headshot   head+air+long   % of cap
-//     9.0     1.30x      1.59x           2.53x        14%
-//     4.0     1.67x      2.29x           4.15x        29%
-//     3.0     1.88x      2.69x           4.99x        36%
-//     2.0     2.29x      3.43x           6.40x        49%
-//
-// 3.0 puts an ordinary shot at 1.88x while a headshot on an airborne target
-// at range still reads as dramatic. 2.0 reaches a similar ceiling (6.40) but
-// inflates every plain body shot to 2.29x, which is a different game. UNPLAYTESTED: this is arithmetic over the defaults, not a
-// measurement of feel. E:\tmp\scaling_live.py prints the table.
 server noarchive bool		csh_debug_hitzones		= false;
-// What the comic card saw. The whole feature rests on Project Brutality's
-// class NAMES - PunchByName matches seven of them exactly, because neither the
-// damage type nor a substring of the name can tell a punch from a kick in that
-// stack - so there has to be a way to see what is actually arriving rather
-// than what this mod assumes. Prints every punch the allow-list admitted and
-// the card geometry it produced.
+// Prints each punch the PunchByName allow-list (seven exact PB class names) admitted, and the card geometry.
 server noarchive bool		csh_debug_comic			= false;
-// What the threat panel sees: how many are aimed at you, what is in the air,
-// and the soonest time to contact. Also reports whether the parry mod's
-// damaging-projectile list was found, which is what keeps smoke trails out.
+// Prints the aimed count, airborne threats, soonest contact, and whether the parry mod's
+// damaging-projectile list loaded.
 server noarchive bool		csh_debug_threat		= false;
 server noarchive bool		csh_debug_elements		= false;
-// ----------------------------------------------------------- slow motion
-// Fuel decides how OFTEN a slowdown fires; csh_slowmo_time decides how LONG
-// it lasts. TWO NUMBERS, because one cannot do both: a trigger that spends
-// whatever fuel it holds makes the gain the real ceiling, the duration slider
-// unreachable, and every slowdown the shortest the economy can produce.
-// One number, one job: a trigger costs csh_slowmo_cost and always runs
-// for csh_slowmo_time.
+// Slow motion. Each trigger costs csh_slowmo_cost fuel and runs for csh_slowmo_time.
 server bool		csh_slowmo_enabled		= true;
-// ------------------------------------------------- cancelled-target marker
-// A cancel had no on-target feedback at all. The callout goes to a scattered
-// popup position by design, and the stagger freezes the monster
-// (Cancel_Controller.initStun sets tics = -1), so the one thing on screen
-// that should have changed is the one thing holding still. Both the brackets
-// and the light name the monster you actually cancelled.
+// Cancelled-target marker: brackets and a light on the cancelled monster, which the stagger
+// freezes (Cancel_Controller.initStun sets tics = -1).
 server bool		csh_mark_enabled		= true;
-// ----------------------------------------------------------- the comic card
-// A fist landing hangs a 1966 fight-card word in the world behind the monster
-// it hit, so the monster stands in front of it and the word shows above and to
-// the sides.
-//
-// A world sprite, not a HUD draw, because behind is the point and the 2D layer
-// is composited over the finished scene - a screen-space graphic can only ever
-// be in front. The cost is that world sprites are depth-tested against the
-// level, so a word behind a monster backed into a wall is clipped by it. That
-// is what csh_comic_depth is kept small for.
-//
-// Off switches the whole feature INCLUDING the CSH_PUNCH shot state, so a
-// punch stops scoring as a punch too. That is on purpose: the state exists to
-// raise the card.
-// ------------------------------------------------------- the threat panel
-// Three rows at the top of the screen naming what is in the air and how long
-// you have, over a bar for how many monsters are aimed at you.
-//
-// THREE is measured, not chosen. On MAP01 with 100 monsters from 25 classes
-// all aggroed, the number of DISTINCT damaging attack types closing on the
-// player peaked at 3 and was 0 for 60% of tics. It looks like twenty because
-// 105 classes of smoke trail, tracer and gore are in the air with them.
+// Threat panel: rows naming incoming attack types and time to contact, over an aimed-at-you bar.
+// Three rows is the measured peak of distinct attack types closing in (MAP01, 100 monsters, 25 classes).
 server bool		csh_threat_panel		= true;
 // The "N AIMED AT YOU" bar under the rows.
 server bool		csh_threat_aimed		= true;
 nosave float		csh_threat_scale		= 1.0;
 
-// Where the panel sits, in DESIGN-SPACE units on the 1920x1080 canvas every
-// element here draws on, so one position holds at any resolution.
-// csh_threat_y was a "nudge down" added to a hardcoded 26, so an archived 0
-// now sits 26 units higher than it did.
-// WHERE THE PANEL SITS, and why these are `nosave` where their neighbours
-// are `server`.
-//
-// A CVAR_SERVERINFO write is QUEUED as a net command and applied on a world
-// tic (c_cvars.cpp:291-293) - and a menu pauses the ticker, so a position
-// nudged from inside one never moves until the menu closes. These are read
-// by the PDA's HUD map, which is a menu, so they have to apply at once.
-//
-// They are client display settings in any case: nothing on the wire and
-// nothing a savegame should carry.
+// Panel position in design units on the 1920x1080 canvas. `nosave` because a CVAR_SERVERINFO write
+// applies on a world tic (c_cvars.cpp:291-293) and HUD Arranger is a menu, which pauses the ticker.
 nosave int		csh_threat_x			= 960;
 nosave int		csh_threat_y			= 26;
 
-// 0 banner (centred rows, wide bars), 1 column (a narrow stack for a screen
-// edge). A column past the middle right-aligns so an edge reads inward -
-// derived, because an alignment knob is one more thing to guess at.
+// 0 banner (centred rows, wide bars), 1 column (narrow stack). A column past screen centre right-aligns.
 nosave int		csh_threat_mode			= 0;
 // The "N CANCELABLE" row, fed by the cancel system's csh_cancel_ready.
-//
-// A COUNT, and that is the only shape of cancel readout that works. Five
-// per-monster telegraphs were built in the parry mod and all five were
-// deleted: a cue attached to one monster in a crowd is either about the wrong
-// monster or about thirty at once. A count inverts that - it gets MORE useful
-// as the room fills, which is where a cue got less - and it answers the
-// question the player actually has, which is "is now the moment to go in".
 server bool		csh_threat_cancel		= true;
 
-// ------------------------------------------------------- the crosshair tell
-// Brackets at the crosshair when the thing under it can be cancelled right
-// now. Gold when a hit would score PERFECT.
-//
-// THE ONE PLACE A PER-MONSTER TELL IS LEGITIMATE, and the reason is scope. The
-// parry mod deleted five of them for the same failure - a cue on a monster in
-// a crowd is about the wrong monster, or about thirty at once. The crosshair
-// inverts it: there is exactly ONE, the player chose its subject by aiming,
-// and it cannot clutter at any crowd size.
-//
-// BINARY: present or absent. Three timing indicators were deleted in that mod
-// for showing progress through a window, and drawing a fourth on the reticle
-// would make it no truer.
+// Crosshair brackets when the target under it can be cancelled now; gold when a hit would score PERFECT.
 server bool		csh_cancel_reticle		= true;
 server float		csh_cancel_reticle_scale = 1.0;
 
+// Comic card: a punch hangs a fight-card word as a world sprite behind the monster it hit.
+// Off also disables the CSH_PUNCH shot state.
 server bool		csh_comic_enabled		= true;
-// How loud the comic sting is, multiplying csh_sting_vol.
-//
-// Its own knob, and above 1.0 by default, because this is the only sting that
-// fires at the exact moment Project Brutality plays its own punch audio - and
-// on this stack a sound replacement pack on top of that. The conditioned files
-// are driven to compete with PB's punch (see tools/make_stings.py). The engine
-// caps the product at 1.0 (s_sound.cpp:438), so past 1/csh_sting_vol this is
-// inert; loudness beyond that lives in the files.
+// Default above 1.0 to compete with PB's punch audio; files conditioned by tools/make_stings.py.
+// Comic sting volume, multiplied by csh_sting_vol. One channel caps at 1.0 (s_sound.cpp:438), so a product
+// above 1.0 plays a second copy (CSH_Comic.StingVolume); the product caps at 2.0.
 server float		csh_comic_vol			= 1.25;
-// ------------------------------------------------------------------- style
-// Variety, rather than a list of another mod's moves.
-//
-// Every hit is fingerprinted by its damage type plus the class that delivered
-// it, and the first time a chain sees a new fingerprint it scores. That picks
-// up a kick, a knife, a thrown axe and each individual weapon without naming
-// any of them, so it works with whatever happens to be loaded instead of a
-// hand-kept table that rots the moment Project Brutality renames something.
-//
-// What it cannot separate is two firing modes that emit the same projectile.
-// PB's Deagle fires PB_50AE from both its Fire and AltFire states
-// (Deagle.zs:131,711), and the mode lives in a field on PB_WeaponBase that
-// cannot be read without naming that class at compile time.
+// Style: each new damage-type + inflictor-class fingerprint in a chain scores. Two fire modes that emit
+// one projectile class count once (PB Deagle fires PB_50AE from both, Deagle.zs:131,711).
 server bool		csh_style_enabled		= true;
-// The per-map damage-source breakdown on the results screen.
-//
-// The histogram behind it was always being gathered - styleMap / styleKills,
-// up to 256 sources with a kill count each - and only one row of it was ever
-// shown. This is the rest of it.
-// --------------------------------------------------------------- champions
-// Mikk-'s Champions supplies the one thing this mod cannot derive: a per-monster
-// class and rank. Killing one is scored as an explicit bonus rather than through
-// KillValue, because the champion token is attached in PostBeginPlay - after
-// WorldThingSpawned has already counted that monster into par.
-//
-// Inert without Champions: the token classes resolve to null and nothing fires.
+// Champions (Mikk-'s Champions): a champion kill scores a flat bonus. Inert without the mod.
 server bool		csh_champ_enabled		= true;
+// Per-map damage-source breakdown on the results screen.
 server bool		csh_sources_page		= true;
-// WRITTEN FROM PLAY SCOPE EVERY ~20 SECONDS, SO NOT `server`.
-//
-// A `server` cvar carries CVAR_SERVERINFO, and every change to one is routed
-// through D_SendServerInfoChange (c_cvars.cpp:291, d_netinfo.cpp:654), which
-// writes the WHOLE VALUE into the shared net and demo command stream with
-// Net_WriteString. The packet buffer is MAX_MSGLEN = 14000 (i_net.h:23) and
-// overflowing it is I_FatalError("Netbuffer overflow!") (i_net.cpp:231) - the
-// engine's own source carries a FIXME admitting the check lands after the
-// overrun. csh_last_tally has no cap and is one row per species killed.
-//
-// In co-op it fails a second way: a non-host client hits the "Only setting
-// controllers can change server CVAR" branch, so the write is DROPPED and the
-// console is spammed every 20 seconds.
-//
-// None of these is server state. They are a play-to-UI channel, read by a menu
-// that cannot reach play scope (UI.md), and every client computing its own is
-// correct. `nosave` sets CVAR_CONFIG_ONLY and strips CVAR_SERVERINFO
-// (d_main.cpp:1698-1702), so nothing is transmitted and nothing is serialised
-// into savegames - which is also right, since loading a save should not
-// restore the last map's tally.
+// Play-to-UI channels written every ~20 s. `nosave` drops CVAR_SERVERINFO (d_main.cpp:1698-1702); a `server` write
+// sends the whole string (MAX_MSGLEN 14000, i_net.h:23); overflow is I_FatalError (i_net.cpp:231), and co-op clients' writes drop.
 nosave string	csh_last_tally			= "";
 nosave string	csh_map_tally			= "";
 nosave string	csh_last_sources		= "";
 server bool		csh_style_callouts		= true;
 server bool		csh_airshot_enabled		= true;
 server bool		csh_range_enabled		= true;
-// ----------------------------------------------------- magnified shots
-// Fired while magnifying, read from the engine's own FOV state so it needs
-// nothing from PB and works on any weapon that zooms.
-//
-// Two tiers because they are different shots. Measured over PB's 525
-// A_ZoomFactor calls: iron sights cluster at 1.1x to 1.5x and scopes at 3x to
-// 4x, so a boundary between them separates sights from a scope cleanly.
-//
-// Recoil cannot be mistaken for aiming: A_ZoomFactor's argument IS the
-// magnification (weapons.zs:469 inverts it), and PB uses 0.80-0.995 to kick
-// the view OUT on recoil against 1.05-4.0 to aim IN - opposite sides of 1.0.
+// Magnified shots, read from the engine's FOV. Measured over PB's 525 A_ZoomFactor calls: sights 1.1-1.5x,
+// scopes 3-4x, recoil 0.80-0.995 (weapons.zs:469 inverts the argument).
 server bool		csh_scoped_enabled		= true;
-// ------------------------------------------------------------ the loadout
-// What the player had SET UP when the shot landed: the gun, its fire mode,
-// what they are carrying, and whether they were looking through an imager.
-//
-// Three switches because they are three separate things to turn off. The
-// master stops the whole resolution - including the per-tic inventory walk -
-// and the other two decide whether the devices and the alternate attack are
-// recognised as conditions that pay.
-//
-// csh_loadout_label is the only one of these that is purely presentation:
-// whether the gun and the mode appear under a callout.
+// Loadout: gun, fire mode, carried devices and imagers when a shot lands. csh_loadout_enabled also stops
+// the per-tic inventory walk; csh_loadout_label shows gun and mode under callouts.
 server bool		csh_loadout_enabled		= true;
 server bool		csh_vision_enabled		= true;
 server bool		csh_altfire_enabled		= true;
 server bool		csh_loadout_label		= true;
 server noarchive bool		csh_loadout_verbose		= false;
-// Per scoring hit: what the loadout resolved, which condition bits it set,
-// what they multiplied, and the label that reached the callout. The only
-// evidence this half of the feature runs at all - everything else about it is
-// provable at map load.
+// Per scoring hit: the resolved loadout, condition bits, multipliers and callout label.
 server noarchive bool		csh_debug_loadout		= false;
 server bool		csh_overkill_enabled	= true;
 server bool		csh_revenge_enabled		= true;
-// --------------------------------------------------------------------- scoring
+// Scoring.
 server bool		csh_score_enabled		= true;
-// How long the chain survives without a hit.
-//
-// The base is tuned for staying in a fight. The problem is the other case:
-// you build a chain clearing a mob and the instant the last one drops the
-// chain lapses before you reach the next group - you were not idle, there was
-// nothing left to shoot.
-//
-// So the window grows with the multiplier you have actually built, which also
-// means the big chain - the one that hurts to lose - gets the most grace.
-// Capped, so an empty room is not a parking space. csh_combo_window itself is
-// archived in any config that has been played, so the relaxation lives in the
-// new cvars where a default can still reach someone.
 server bool		csh_score_floaters		= true;
 server bool		csh_score_hud			= true;
-// WHERE THE SCORE CARD SITS, in DESIGN-SPACE units on the 1920x1080 canvas,
-// free rather than one of four corners - the same arrangement, and the same
-// two flags, as csh_threat_x/_y above.
-//
-// The card runs AWAY FROM THE NEARER EDGE: past the middle horizontally it
-// right-aligns and extends left, past the middle vertically it extends up. So
-// a corner is still one drag away and anywhere between is reachable too. The
-// defaults are the old top-right corner to the pixel.
-//
-// `nosave` for the reason csh_threat_x gives: a CVAR_SERVERINFO write is
-// QUEUED as a net command and applied on a world tic (c_cvars.cpp:291-293),
-// and a menu pauses the ticker, so a position nudged from inside the options
-// never moves until the menu closes.
-// WHICH WAY THE CARD IS HANDED. 0 right, 1 left.
-//
-// It is one setting because it is one decision: the rows align to that side
-// and the panel's yellow edge sits on it, so a right-handed card reads
-// inward from the right and a left-handed one from the left. Stated rather
-// than derived from x - a card nudged across the middle flipping its own
-// layout is a surprise, and the two sides are a LOOK a player picks, not a
-// consequence of where they dragged it.
+// Score card side: 0 right, 1 left.
 server int		csh_score_hudside		= 0;
+// Score card position in design units on the 1920x1080 canvas; it extends away from the nearer edge.
+// `nosave` for the reason given at csh_threat_x.
 nosave int		csh_score_x				= 1876;
 nosave int		csh_score_y				= 44;
 server float	csh_score_hudscale		= 1.0;
 server bool		csh_score_hudpanel		= true;
 server bool		csh_score_callouts		= true;
-// ------------------------------------------------------------- presentation
+// Presentation.
 server float	csh_sting_vol			= 0.75;
-// --- Parries (needs the Parryable Projectiles mod; inert without it) -------
-// csh_val_parry above prices a parried projectile *landing*; these price the
-// catch itself, which is where the skill is.
+// Parries (Parryable Projectiles mod; inert without it).
 server bool		csh_parry_enabled		= true;
-// How many of each kind of indicator may be on screen at once.
-//
-// APPLIED IN PushEffect, so every path is covered by construction. Left to
-// each spawner it is a cap 2 of 13 of them honour, and an area weapon - a
-// flamethrower lights a dozen monsters in one tic, each wanting a pip, a
-// hitmarker, a floater and possibly a combo callout - fills the screen
-// several times over before anything gives way.
+// Cap per indicator kind on screen, applied in PushEffect so every spawner obeys it.
 server int		csh_callout_max			= 3;
-// How long one monster must wait before it can advance the chain again. Held
-// separately from the hitmarker token: one token cannot govern both.
 server int		csh_combo_ring			= 1;
-// --------------------------------------------------------------- elements
-// A read-only layer over damage Project Brutality already deals. Fire, ice and
-// plasma map onto its own types; corrosion is its "Disintegrate", which every
-// PB acid source uses. Inert without a mod that deals these.
+// Elements, read from PB's damage types; corrosion is PB's "Disintegrate". Inert without a mod that deals them.
 server bool		csh_elem_enabled		= true;
 server bool		csh_elem_combos			= true;
 server bool		csh_elem_pips			= true;
 server float	csh_elem_pipscale		= 0.5;
-// Count the damage each element actually deals and show it: on the combo
-// callout for the monster in front of you, and per type at the level end.
+// Per-element damage dealt, for the combo callout and the level-end breakdown.
 nosave string	csh_last_elements		= "";
-// --------------------------------------------------------------- hit zones
-// Project Brutality decides where a bullet landed before the damage ever
-// reaches us: GetLimbDamage (MathNMixins.zsc:432) reads the monster's own
-// authored hitbox fractions and replaces the damage type with "Head", "Arm",
-// "Leg" or "Dick". This reads that verdict instead of guessing.
-//
-// Inert without PB, or with any weapon that is not one of its bullet
-// projectiles - the mod's own geometric head band still covers those.
+// Hit zones from PB's GetLimbDamage (MathNMixins.zsc:432), which sets the damage type to Head, Arm, Leg
+// or Dick. Inert without PB; the mod's geometric head band covers other weapons.
 server bool		csh_zone_enabled		= true;
 nosave string	csh_last_zones			= "";
-// ------------------------------------------------------------- glory kills
-// Hooked off the "Execution" damage type, which both Project Brutality's native
-// fatalities and the GloryKills add-on use. Inert if neither is loaded.
+// Glory kills, keyed on the "Execution" damage type (PB fatalities and the GloryKills add-on).
 server bool		csh_gk_enabled			= true;
 server bool		csh_equip_callouts		= true;
 server bool		csh_powers_enabled		= true;
@@ -341,10 +116,7 @@ server int		csh_pwr_tier6			= 4;	// Invulnerability
 server int		csh_pwr_tier8			= 7;	// Megasphere
 server bool		csh_powers_autouse		= false;
 server bool		csh_hitmarker_enabled	= true;
-// ----------------------------------------------------------------- persistence
-// Written from ZScript via CVar.FindCVar - CVARINFO cvars carry CVAR_MOD, which
-// is what lets a mod write them outside of menu code, and CVAR_ARCHIVE, which
-// is what makes them survive a restart.
+// Lifetime stats, written from ZScript through CVar.FindCVar.
 nosave cheat int	csh_score_lifetime		= 0;
 nosave cheat int	csh_stat_kills			= 0;
 nosave cheat int	csh_stat_headshots		= 0;
@@ -352,241 +124,85 @@ nosave cheat int	csh_stat_bestcombo		= 0;
 nosave cheat int	csh_stat_scoped			= 0;
 nosave cheat int	csh_stat_sighted		= 0;
 nosave cheat string	csh_score_table			= "";
-// Every species this player has ever killed, merged at the end of each map as
-// "NAME;count;SPRITE" rows joined by "|". The lifetime half of the results
-// grid: the tally shows one map, this shows the whole campaign.
-//
-// Measured ceiling, not a guess - the full roster of the loaded stack is 312
-// distinct identities (keyed on the default tag, the same key the tally uses),
-// which packs to about 8,500 characters with art. The backstop in
-// MergeBestiary is set well above that and should never fire.
+// Every species killed, merged per map as "NAME;count;SPRITE" rows joined by "|". Measured ceiling: 312
+// identities, about 8,500 characters; the MergeBestiary backstop sits above that.
 nosave cheat string	csh_bestiary			= "";
-// Every weapon this player has ever HELD, and what each killed with it in
-// hand, as "CLASS;HELD;KILLS" rows. HELD is what gates the ARMORY rack; a
-// weapon with no row draws locked, like an undiscovered species.
-//
-// Named columns rather than positional, because this one will gain columns -
-// a first-seen map, a favourite - and csh_last_summary's positional format is
-// the standing argument for not doing that again.
-//
-// Ceiling: the live stack's roster is 36 weapons (29 PB plus 7 CorruptionCards
-// plush weapons, measured), so this packs to a few hundred
-// characters and needs no backstop.
+// Every weapon held, as "CLASS;HELD;KILLS" rows; HELD gates the ARMORY rack. Measured roster: 36 weapons
+// (29 PB, 7 CorruptionCards).
 nosave cheat string	csh_weapons			= "";
-// Lifetime technique counters, for the PDA's SKILLS tab. One count per shot
-// state, in CSH_ShotStates.TierAt order, joined by ":".
-//
-// Positional rather than named because the tier table is already the
-// canonical list and a name would be a second copy of it. Append-only: a
-// reader checks Size() and a string written before a tier was added is simply
-// short, which reads as zero.
-//
-// "<CSH_ShotStates.SKILLS_FORMAT>:count:count:..." - the version guards the
-// one thing append-only cannot, which is the tier order being REORDERED
-// underneath a stored string. See the note above CSH_ShotStates.TierAt.
+// Lifetime count per shot state for the PDA SKILLS tab, "<CSH_ShotStates.SKILLS_FORMAT>:count:..." in
+// CSH_ShotStates.TierAt order. Append-only; missing trailing counts read as zero.
 nosave cheat string	csh_skills				= "";
-// Lifetime kills per damage source, for the PDA's ARMORY tab, in the shared
-// row format with an empty sprite field: ";NAME;count" joined by "|".
-//
-// Shared format on purpose - see UI.md. It costs a leading semicolon and buys
-// the option of drawing this through the same cell renderer the roster uses
-// the day weapon art exists to put in it.
+// Lifetime kills per damage source for the PDA ARMORY tab: ";NAME;count" rows joined by "|" (roster row format).
 nosave cheat string	csh_armory				= "";
 
 // Per-run history: one row per completed map. See CSH_ScoreHandler.MergeRuns.
 nosave cheat string	csh_runs				= "";
-// Rows kept. 500 at ~60 characters is about 30 KB of config - a real figure,
-// unlike the character caps this replaced. Measured headroom is far above it:
-// one cvar round-tripped 1.4 MB and a 10,000-row table parses in about a
-// millisecond (csh_classes/store.txt). This is a politeness limit, not a
-// technical one.
+// Rows kept; 500 rows of ~60 characters is about 30 KB of config. One cvar round-trips 1.4 MB (csh_classes/store.txt).
 server noarchive int	csh_runs_max = 500;
-// Wall-clock epoch, republished once a second by CSH_Clock.
-//
-// SystemTime.Now() is declared `native static ui int` (base.zs:778), so PLAY
-// SCOPE CANNOT CALL IT - and the run history is written from play scope at map
-// end. A ui-scope ticker is the only way across, and a cvar is the only
-// mailbox between the two (UI.md).
+// Wall-clock epoch, republished each second by CSH_Clock. SystemTime.Now() is ui-only (base.zs:778) and
+// the run history is written from play scope.
 nosave noarchive int	csh_clock = 0;
-// Map identity, settled by CSH_MapIdent on WorldLoaded.
-//
-// Resolving any of these costs a lump lookup, and the readers - the records
-// layer and the title card - ask every frame, so the answer is parked here.
-// Published rather than private: any mod can read them with CVar.FindCVar and
-// gets null without this one, which costs no dependency either way.
-nosave noarchive string	csh_map_title = "";	// the map's OWN name, or ""
+// Map identity, set by CSH_MapIdent on WorldLoaded and cached for per-frame readers. Readable by any mod
+// through CVar.FindCVar.
+nosave noarchive string	csh_map_title = "";	// the map's own name, or ""
 nosave noarchive int	csh_setkey    = 0;	// a fingerprint of the mapset
 nosave noarchive int	csh_mapcount  = 0;	// how many maps it holds
 server int		csh_record_autosave		= 20;
-// Scope a record to the map it was set on, not just to its lump name. Every
-// mapset ships a MAP01, so without this one record is shared by every MAP01
-// in the library and a BEST appears on maps that have never been played.
+// Keys records by mapset as well as lump name; every mapset ships a MAP01.
 server bool		csh_records_permapset	= true;
-// ----------------------------------------------------- map title card
-// The map's number and name for a few seconds when a level starts.
-//   0 off  1 top  2 bottom
+// Map title card at level start: 0 off, 1 top, 2 bottom.
 server int		csh_mapcard				= 1;
 server float	csh_mapcard_scale		= 1.0;
-// -------------------------------------------------- intermission tally
-// Arcade figures and a kill breakdown added to the end-of-level screen.
-// The results screen.
-//
-// 1 means *before* the engine's level tally, which is where it reads best.
-//
-// THE NUMBERING IS NOT A LIST ORDER. This cvar is archived, so a config that
-// has launched the game already reads 1 and no new default can reach it -
-// which makes 1 "whatever is currently wanted" by construction, and the
-// values it displaced live further up the range.
-//
-// Two placements that do not work, so they are not offered: a card over the
-// next map is unreadable because the level has started, and a column inside
-// the engine's tally states every figure twice, in the engine's font.
-// 0 off, 1 INSTEAD of the level tally, 2 after it, 3 before it.
-//
-// 1 IS "WHATEVER IS CURRENTLY WANTED", not a position in the list. The cvar
-// is archived and already reads 1 in a config that has launched the game, so
-// a new default cannot reach anybody; giving 1 the wanted behaviour delivers
-// it with no action from the player, and what it displaces moves up.
-//
-// In mode 1 this page carries the engine's own figures - monsters, items,
-// secrets, time, par, total - because nothing else is going to show them.
+// Results page: 0 off, 1 replaces the level tally and shows its figures, 2 after it, 3 before it.
 server int		csh_tally_page			= 1;
-// How far the results page darkens the engine's intermission backdrop.
-//
-// 0 leaves the backdrop untouched and the page floats on it; 1 is a black
-// card. 0.72 keeps the level's own background legible underneath - the point
-// of mode 1 is that this IS the end-level screen, not a page covering one.
-// The console look on the results page: scanlines, corner brackets and the
-// sweep that runs once when it opens. Background texture, not information, so
-// it is a toggle rather than a slider.
 
-// Does the PDA REPLACE the engine's main menu?
-//
-// Off, the PDA is one entry on the main menu like any other. On, opening the
-// menu opens the PDA, and the stock menu is still underneath it untouched -
-// see csh_classes/mainmenu.txt for why that is a class on the existing
-// descriptor rather than a replacement for it.
-// Opens every locked slot in the BESTIARY and the ARMORY.
-//
-// A LOOKING-AT switch, not a progression one. The gates exist because a
-// bestiary that lists every name is a spoiler with a grid around it - but
-// somebody building the screens, or just curious about what the loaded packs
-// contain, should not have to kill 376 species to see whether a cell draws.
-//
-// It unlocks the PRESENTATION and invents no data: an unmet species still
-// shows no kills and no damage, because there are none. What it gains is its
-// name, its portrait and its live preview.
+// Unlocks every BESTIARY and ARMORY slot for viewing. Unmet entries still show zero kills and damage.
 server bool		csh_unlock_all			= false;
-// ----------------------------------------------------------- results screen
-server bool		csh_results_enabled		= true;
-// Whether the mod hands Satan's Recall anything to shoot. Its tuning numbers are
-// in the DESIGN CONSTANTS half; this is the switch.
+// Hands highlights to Satan's Recall. Tuning is in the DESIGN CONSTANTS half.
 server bool		csh_replay_enabled		= true;
-// The last run, packed into one archived string. The score handler is a
-// non-static EventHandler and is destroyed at the level end, so the summary
-// cannot simply live in a field: it has to outlive the level to be shown on
-// the next one.
+// The last run, packed into one string; the score handler is destroyed at level end.
 nosave string	csh_last_summary		= "";
-// --------------------------------------------------------------- diagnostics
-// Glory kills depend entirely on another mod's damage types, which is exactly
-// the case that needs a readout rather than an assumption.
+// Diagnostics.
 server noarchive bool		csh_debug_finishers		= false;
-// Prints what a perfect cancel did with its slowdown, and why it did not.
+// Prints what a perfect cancel did with its slowdown, and why.
 server noarchive bool		csh_debug_slowmo		= false;
 server noarchive bool		csh_debug_style			= false;
-// Self-test. Writes its findings into csh_selftest_result, which is archived,
-// so the result can be read back out of the ini without needing the console.
-//   0 off  1 on next map load  2 every map load
-// `nosave`, not `server`: MaybeRun DISARMS it by writing 0 from play scope,
-// and a write to a CVAR_SERVERINFO cvar goes into the net and demo command
-// stream and is refused outright for a non-host co-op client. The disarm must
-// not be the thing that fails - a refused write leaves mode 1 armed, so the
-// self-test would run on every map load forever. See tools/audit_store.py.
+// Self-test: 0 off, 1 next map load, 2 every map load; findings go to csh_selftest_result. `nosave` because
+// MaybeRun disarms it from play scope, and a refused SERVERINFO write leaves mode 1 armed (tools/audit_store.py).
 nosave int		csh_selftest			= 0;
 nosave string	csh_selftest_result		= "";
-// Results-grid portrait coverage across every monster class in the stack.
-//   0 off  1 counts  2 counts and the classes that still resolve nothing
+// Results-grid portrait coverage: 0 off, 1 counts, 2 counts plus classes that resolve nothing.
 server noarchive int		csh_debug_tallyart		= 0;
-// Published for anything that wants the observed figures. Distinct from
-// csh_intent_tics, which is the chain's PREDICTION, so a reader can tell the
-// two apart instead of having to trust which it got.
+// Observed commit timing; csh_intent_tics holds the chain's prediction.
 nosave noarchive int csh_commit_tics = 0;
-// The incoming shot's DECLARED damage. 0 means the projectile uses a
-// DamageFunction - which most of PB's do, measured - so the number is rolled
-// at impact and cannot be read ahead. Cost comes from csh_attacks.txt; this
-// channel only reports what was seen.
+// The incoming shot's declared damage; 0 means a DamageFunction rolls it at impact (most PB projectiles).
+// Costs come from csh_attacks.txt.
 nosave noarchive int csh_commit_dmg = 0;
-// Its own switch rather than a runtime lookup of the cancel system's
-// csh_intent_debug: this readout is this layer's, and sharing one means a
-// foreign cvar deciding whether this mod says anything.
+// Commit-layer debug readout.
 server noarchive bool		csh_commit_debug		= false;
-// Counts how many PASSIVE ModifyDamage passes one monster gets in a tic.
-// Source says a PB bullet produces two (MathNMixins.zsc:513 and
-// p_interaction.cpp:1179) - if so every bonus here lands twice. Prints only
-// when the count exceeds 1.
+// Prints when one monster gets more than one passive ModifyDamage pass in a tic. A PB bullet may produce
+// two (MathNMixins.zsc:513, p_interaction.cpp:1179), applying every bonus twice.
 server noarchive bool		csh_debug_passes		= false;
 
-// Report when the psprite guard catches a stateless weapon layer. Off by
-// default because the guard is silent and automatic; turn it on to find out
-// WHICH layer and WHICH caller, which is the thing a crash log cannot tell
-// you once the VM has already aborted.
+// Reports which weapon layer and caller the psprite guard caught.
 server noarchive bool		csh_debug_psprites		= false;
 
 
-// ==========================================================================
 //  DESIGN CONSTANTS - how the mod behaves. Not player settings.
-// ==========================================================================
-//
-// THIS IS THE SOURCE OF TRUTH for every number below. All of it is
-// `noarchive` on purpose: an archived cvar gets written into a
-// config and then silently overrides the default edited here, which
-// has already cost this tree two measurement runs. The console still
-// takes a live value, it just will not persist and outrank the file.
+// All `noarchive`: an archived value in a player's ini overrides the default set here.
 
 
-// --------------------------------------------------------------------------
-// The ARMORY's view strip
-// --------------------------------------------------------------------------
-//
-// WHEN A WEAPON ANIMATION SWINGS BACK instead of cutting to frame one. A
-// chain ending where it began repeats seamlessly; one ending elsewhere does
-// not - PB's scope raises run four tics and hold forty-one, so the cut
-// drops the gun and climbs again in a ninth of a second.
-//
-// TWO conditions, because a LONG chain that travels is a performance and
-// rewinding a 45-frame reload is absurd, where a SHORT one is a toggle and
-// has to untoggle. Over the 84 chains in csh_weapon_crops.txt this selects
-// eight - six scope and akimbo toggles, plus PB_Deagle and PB_M1Plasma
-// FIRE, which end on a raised slide and read as the recoil settling.
+// ARMORY view strip: a short weapon chain that ends off its first frame rewinds at its end (limits in tics
+// and frames). Selects 8 of the 84 chains in csh_weapon_crops.txt.
 server noarchive int	csh_view_return        = 12;
 server noarchive int	csh_view_return_frames = 8;
 
-// --------------------------------------------------------------------------
-// Damage composition and the shot states
-// --------------------------------------------------------------------------
+// Damage composition and shot states.
 server noarchive float	csh_headshot_factor_p = 2.0;
 server noarchive float	csh_headshot_factor_h = 4.0;
-//
-// Bonuses are SUMMED and then composed by the curve, so a factor is really a
-// claim about this shot's share of the whole budget. Measured at the shipped
-// defaults: backstab contributed 9.00 of the 10.60 total available - 85% of
-// it - against 0.50 for the next largest (headshot and airshot). The curve
-// stopped grading anything and became "did you backstab", with every
-// combination containing one landing near 8x and every combination without
-// one at 1.3-2.5x.
-//
-// It was invisible before because the composition ran TWICE on every PB
-// bullet (see csh_Brain.ModifyDamage), which put a backstab at x63 where
-// everything saturated anyway. With that fixed the imbalance is the only
-// thing left holding the ladder apart.
-//
-// 3.0 keeps backstab comfortably the biggest single bonus - x3.19 alone
-// against x1.59 for a headshot - while leaving a graded ladder up to x4.42
-// for every bonus at once. Every other factor is untouched, because every
-// other factor was in band. E:\tmp\scaling_propose.py has the alternatives.
-//
-// ARCHIVED: an existing config keeps 10.0. Set it in the console or the menu
-// to feel this.
+// Summed-bonus share of a backstab. At 10.0 it takes 85% of the bonus budget; at 3.0 it gives x3.19 alone
+// against x1.59 for a headshot, x4.42 with every bonus. E:/tmp/scaling_propose.py lists alternatives.
 server noarchive float	csh_backstab_factor = 3.0;
 server noarchive int	csh_critical_sound = 2;
 server noarchive int	csh_headshot_sound = 1;
@@ -600,180 +216,59 @@ server noarchive int	csh_backstab_effect = 5;
 server noarchive int	csh_headshot_gibs = 0;
 server noarchive int	csh_backstab_gibs = 0;
 server noarchive float	csh_headshot_stackfactor = 0.5;
-// ------------------------------------------------------------- hit resolution
-// csh_headshot_zbias shifts the head band up or down in fractions of the
-// monster's height. It exists because GZDoom 4.13+ changed how monster sprites
-// are scaled relative to their collision box (ZDoom issue 2759), which Project
-// Brutality warns about on startup: you aim at the drawn head, the mod tests
-// the hitbox. A small positive or negative bias re-aligns the two.
+// csh_headshot_zbias shifts the head band by a fraction of monster height, to match sprites scaled
+// apart from the hitbox in GZDoom 4.13+ (ZDoom issue 2759).
 server noarchive float	csh_headshot_radius = 1.0;
 server noarchive float	csh_headshot_zbias = 0.0;
 server noarchive bool	csh_headshot_nosplash = true;
-// The CEILING damage can approach, and now an asymptote rather than a wall:
-// bonuses are summed and composed by a curve, so no stack can reach this.
+// Asymptote of the damage curve; summed bonuses approach it.
 server noarchive float	csh_damage_maxmult = 12.0;
-// How fast extra bonuses stop mattering. Lower is harsher.
-//
-// BONUSES SUM, they do not multiply. Multiplied, they compound off the
-// chart: measured over the nine at their defaults, two reach 40x and all
-// nine reach 911x against the 12x clamp, so the clamp does the balancing and
-// the sliders do not. Summed, they feed through
-//   mult = 1 + (maxmult - 1) * (1 - exp(-bonus / curve))
-//
-// The curve is applied ONCE per shot. At 9.0 it spans 1.30x to 2.53x over
-// the default feature set - fourteen per cent of the 12x cap - which is a
-// headshot reading as weaker than a plain body shot.
-//
-// The budget is smaller than it looks, which is the real reason this has to
-// be tighter: csh_backstab_enabled is FALSE by default, so the one large
-// factor never fires, and headshot + airshot + longshot is the whole of it -
-// 1.35 of bonus. A curve constant of 9 barely leaves the linear foot of the
-// exponential with a number that small.
-//
-//   curve   body/pb   headshot   head+air+long   % of cap
-//     9.0     1.30x      1.59x           2.53x        14%
-//     4.0     1.67x      2.29x           4.15x        29%
-//     3.0     1.88x      2.69x           4.99x        36%
-//     2.0     2.29x      3.43x           6.40x        49%
-//
-// 3.0 puts an ordinary shot at 1.88x while a headshot on an airborne target
-// at range still reads as dramatic. 2.0 reaches a similar ceiling (6.40) but
-// inflates every plain body shot to 2.29x, which is a different game. UNPLAYTESTED: this is arithmetic over the defaults, not a
-// measurement of feel. E:\tmp\scaling_live.py prints the table.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Bonuses sum, then mult = 1 + (maxmult - 1) * (1 - exp(-bonus / curve)), once per shot; lower is harsher.
+// Multiplied, the nine default bonuses reach 911x against the 12x cap.
+// Default budget 1.35. body/head/head+air+long: 9.0 -> 1.30/1.59/2.53x, 3.0 -> 1.88/2.69/4.99x, 2.0 -> 2.29/3.43/6.40x.
+// Unplaytested arithmetic; E:/tmp/scaling_live.py prints the table.
 server noarchive float	csh_damage_curve = 3.0;
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
 server noarchive float	csh_airshot_factor = 1.5;
 server noarchive float	csh_airshot_minheight = 16.0;
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
 server noarchive float	csh_pointblank_range = 96.0;
 server noarchive float	csh_pointblank_factor = 1.25;
-// ----------------------------------------------------- magnified shots
-// Fired while magnifying, read from the engine's own FOV state so it needs
-// nothing from PB and works on any weapon that zooms.
-//
-// Two tiers because they are different shots. Measured over PB's 525
-// A_ZoomFactor calls: iron sights cluster at 1.1x to 1.5x and scopes at 3x to
-// 4x, so a boundary between them separates sights from a scope cleanly.
-//
-// Recoil cannot be mistaken for aiming: A_ZoomFactor's argument IS the
-// magnification (weapons.zs:469 inverts it), and PB uses 0.80-0.995 to kick
-// the view OUT on recoil against 1.05-4.0 to aim IN - opposite sides of 1.0.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Zoom thresholds for the ADS and scoped tiers.
 server noarchive float	csh_ads_zoom = 1.10;
 server noarchive float	csh_scoped_zoom = 2.00;
-// ------------------------------------------------------------ the loadout
-// What a CONDITION is worth. A condition is something the player switched on
-// and left on, so it is true for every shot taken under it - which is why
-// these are multipliers on what a shot earned rather than values of their own.
-//
-// A flat value would pay for every body shot taken through the goggles. A
-// multiplier pays only where the shot already earned something, so the
-// headshot is worth more and the body shot is still worth what a body shot is
-// worth. See CSH_ShotStates.QualifyMult.
-//
-// 1.15 is deliberately small. Both devices make shots EASIER to take - the
-// imager paints a target through smoke and across a dark room - so the bonus
-// is for the equipment being part of the kill, not a reward for an advantage.
-// Paid once however many instruments are up.
+// Loadout condition multipliers scale what a shot already earned (CSH_ShotStates.QualifyMult), paid once
+// however many devices are active.
 server noarchive float	csh_vision_mult = 1.15;
-// The alternate attack is a choice with a cost - usually ammunition, a longer
-// cycle, or both - so it is priced above the devices.
+// The alternate attack costs ammunition or cycle time, so it pays more than a device.
 server noarchive float	csh_altfire_mult = 1.25;
 server noarchive float	csh_longshot_range = 768.0;
 server noarchive float	csh_longshot_factor = 1.35;
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
 server noarchive float	csh_overkill_threshold = 0.5;
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
 server noarchive int	csh_revenge_window = 350;
-// Treat PB's "Head" as a headshot even where this mod's own geometry would
-// not have called it one. PB knows better: it uses per-monster numbers and
-// per-monster ignoreHeadDamage flags, where this mod has a species table.
+// Counts PB's "Head" verdict as a headshot where this mod's geometry disagrees.
 server noarchive bool	csh_zone_trusthead = true;
-// How much of a headshot bonus this mod adds ON TOP of Project Brutality's,
-// when PB itself ruled on the hit.
-//
-// PB has already multiplied a head hit by that monster's own dmgHeadMult
-// before the damage reaches us - MonDMGMult defaults to 2.0 head against 1.5
-// torso (PBMonster.zsc:1925). Letting this mod's own csh_headshot_factor_*
-// land on top multiplies the same headshot a second time: measured, a head
-// hit worth x2.67 of a torso hit against PB's intended x1.33.
-//
-//   1.0  defer entirely - PB owns the damage outright. A head hit is then
-//        worth x1.33 of a body hit, which is PB's own intended figure.
-//   1.5  THE DEFAULT. A deliberate arcade premium on top of PB's: x2.0 of a
-//        body hit. Headshots still read as special without the mod squaring
-//        a multiplier PB had already applied.
-//   2.0  stacks on PB's multiplier outright: x2.67.
-//
-// This replaces csh_headshot_factor_* on these hits rather than scaling it,
-// and the per-species csh_Profiles headScale stands down with it, because
-// that is a guess at the per-monster number PB has already applied.
-//
-// NONE of this applies unless PB itself ruled on the hit - the inflictor has
-// to descend from PB_Projectile. Vanilla, Brutal Doom and every non-PB weapon
-// keep csh_headshot_factor_* exactly as before.
+// Headshot multiplier when PB ruled on the hit (inflictor descends from PB_Projectile); replaces
+// csh_headshot_factor_* and csh_Profiles headScale. PB already applies head 2.0 / torso 1.5 (PBMonster.zsc:1925).
+//   1.0 = PB alone (x1.33 of a body hit), 1.5 = x2.0, 2.0 = x2.67.
 server noarchive float	csh_zone_headbonus = 1.5;
-// PB's verdict outranks this mod's geometry in BOTH directions. Without this a
-// shot PB scored as an arm could still be announced as a headshot, because the
-// projectile happened to sit high on the hitbox.
+// A PB zone verdict other than Head also suppresses this mod's geometric headshot.
 server noarchive bool	csh_zone_strict = true;
-// Let PB route its own death. Its monsters carry authored Death.Head,
-// Death.Arm and Death.Leg states - 158 head states alone - and the headshot
-// gib clamp (csh_headshot_gibs 1) forces XDeath instead, trading a
-// decapitation for a generic gib. Only that force-gib mode is affected; the
-// cap-at-remaining-health mode makes those states MORE likely to fire and is
-// left alone.
+// Lets PB's authored Death.Head/Arm/Leg states run (158 head states) by exempting PB-ruled hits from
+// the csh_headshot_gibs 1 XDeath force.
 server noarchive bool	csh_zone_deathstates = true;
-// ----------------------------------------------------------- what a kill pays
-// A monster is worth its spawn health divided by this, clamped.
+// Kill value: spawn health / csh_killvalue_div, clamped to min..max.
 server noarchive int	csh_killvalue_div = 10;
 server noarchive int	csh_killvalue_min = 5;
 server noarchive int	csh_killvalue_max = 500;
 
-// --------------------------------------------------------------------------
-// Scoring, the chain, and style
-// --------------------------------------------------------------------------
-// ------------------------------------------------------------------- style
-// Variety, rather than a list of another mod's moves.
-//
-// Every hit is fingerprinted by its damage type plus the class that delivered
-// it, and the first time a chain sees a new fingerprint it scores. That picks
-// up a kick, a knife, a thrown axe and each individual weapon without naming
-// any of them, so it works with whatever happens to be loaded instead of a
-// hand-kept table that rots the moment Project Brutality renames something.
-//
-// What it cannot separate is two firing modes that emit the same projectile.
-// PB's Deagle fires PB_50AE from both its Fire and AltFire states
-// (Deagle.zs:131,711), and the mode lives in a field on PB_WeaponBase that
-// cannot be read without naming that class at compile time.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Scoring, the chain and style.
 server noarchive int	csh_style_value = 150;
 server noarchive int	csh_style_max = 24;
-// The three melee moves that are cleanly identifiable, named as shot states so
-// they get a callout of their own like a headshot does.
+// Gives the three identifiable melee moves their own shot states and callouts.
 server noarchive bool	csh_style_moves = true;
-// What each shot state is worth, before the chain multiplier.
-//
-// These were hardcoded in CSH_ShotStates.GetScore while the docs claimed every
-// point value was a cvar. The defaults are exactly the numbers that were in the
-// code, so nothing changes until a slider moves.
-//
-// There is no glory-kill entry: that bit is never set into shotFlags and
-// only picks the callout, so a value in the registry would be unreachable.
-// Executions are priced by csh_gk_score.
+// Points per shot state, before the chain multiplier. Glory kills are priced by csh_gk_score.
 server noarchive int	csh_val_perfect = 250;
 server noarchive int	csh_val_parry = 220;
-// What a parried shot DID. csh_val_parry above is the shot landing; these are
-// its outcome, read off the parry mod's Parry_Impact. Priced above a plain
-// parry because each of them needs the catch AND something to come of it.
+// Outcomes of a parried shot, read from the parry mod's Parry_Impact.
 server noarchive int	csh_val_returned = 300;
 server noarchive int	csh_val_parrykill = 260;
 server noarchive int	csh_val_soulpunt = 180;
@@ -791,68 +286,31 @@ server noarchive int	csh_val_longshot = 60;
 server noarchive int	csh_val_pointblank = 40;
 server noarchive int	csh_val_scoped = 50;
 server noarchive int	csh_val_ads = 30;
-// Kills in a stylish context rather than stylish hits. The window is how long
-// a taunt or a dash stays live for the kill that follows it.
-//
-// None of these needs a reference to another mod: the taunt is a netevent
-// Project Brutality already broadcasts (KEYCONF.txt, PBHandler.zc:47), the
-// dash is the engine's own BT_USER3 button bit (constants.zs:848), and the
-// slowdown is state this mod already tracks.
+// Context kills; csh_style_window is the tics a taunt or dash stays live. Taunt: PB netevent
+// (KEYCONF.txt, PBHandler.zc:47). Dash: BT_USER3 (constants.zs:848).
 server noarchive int	csh_style_window = 70;
 server noarchive int	csh_style_taunt = 300;
 server noarchive int	csh_style_dash = 150;
 server noarchive int	csh_style_slowmo = 200;
-// --------------------------------------------------------------------- scoring
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
 server noarchive bool	csh_combo_enabled = true;
-// How long the chain survives without a hit.
-//
-// The base is tuned for staying in a fight. The problem is the other case:
-// you build a chain clearing a mob and the instant the last one drops the
-// chain lapses before you reach the next group - you were not idle, there was
-// nothing left to shoot.
-//
-// So the window grows with the multiplier you have actually built, which also
-// means the big chain - the one that hurts to lose - gets the most grace.
-// Capped, so an empty room is not a parking space. csh_combo_window itself is
-// archived in any config that has been played, so the relaxation lives in the
-// new cvars where a default can still reach someone.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Chain timeout in tics. The window grows with the built multiplier, capped at csh_combo_window_max.
 server noarchive int	csh_combo_window = 50;
 server noarchive int	csh_combo_grace = 15;
 server noarchive int	csh_combo_window_max = 210;
 server noarchive int	csh_combo_growth = 4;
 server noarchive int	csh_combo_maxmult = 999;
 server noarchive bool	csh_combo_breakondamage = true;
-// A DRAW MULTIPLIER over every screen-space popup, applied by
-// CSH_Feedback.Place. `float` and not `int` because the useful range is
-// fractions of the shipped size and a whole-number cvar would round a
-// tenth-of-base step to nothing - see the PDA's note on cvar types.
+// Draw scale for every screen-space popup (CSH_Feedback.Place).
 nosave float	csh_callout_scale = 1.0;
-// How long one monster must wait before it can advance the chain again. Held
-// separately from the hitmarker token: one token cannot govern both.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Tics one monster waits before it can advance the chain again; separate from the hitmarker token.
 server noarchive int	csh_chain_guard = 10;
 server noarchive int	csh_floater_max = 6;
 server noarchive bool	csh_rankpop_enabled = true;
-// The composite over the pairs no named combo covers.
-//
-// There are 25 ordered element pairs; five are named, plus PRISM for three at
-// once, so about twenty combinations scored NOTHING. This prices them without
-// inventing a word for each: the callout is the two element labels the pips
-// already use, and the escalation is how many other things were true at the
-// same time - the shot was parried, the victim was mid-windup, the victim is a
-// boss. Same shape as csh_parry_impact_escalate, for the same reason: one more
-// true fact never pays less, and no table anywhere names a combination.
-//
-// Below INFERNO (180), the cheapest named combo, because a composite should
-// not out-earn a recognisable one for the same work.
+// Score for an element pair no named combo covers (about 20 of 25 ordered pairs). Each extra true fact
+// (parried, mid-windup, boss) adds csh_elem_pair_escalate. Kept below INFERNO (180).
 server noarchive int	csh_val_elempair = 90;
 server noarchive float	csh_elem_pair_escalate = 0.5;
-// --------------------------------------------------------------- chain rungs
+// Chain rungs.
 // Chain length at which the multiplier steps to x2/x3/x4/x6/x8. Past the last
 // rung it grows by one every csh_combo_growth hits.
 server noarchive int	csh_combo_rung2 = 3;
@@ -861,25 +319,10 @@ server noarchive int	csh_combo_rung4 = 15;
 server noarchive int	csh_combo_rung6 = 25;
 server noarchive int	csh_combo_rung8 = 40;
 
-// --------------------------------------------------------------------------
-// Grades and par
-// --------------------------------------------------------------------------
-// ============================================================================
-//  Tuning
-// ============================================================================
-// Every number below is guesswork and
-// only play can calibrate them, so they have to be reachable without a rebuild.
+// Grades and par.
 
-// ------------------------------------------------------------- grade ladder
-// score/par ratio required for each rung. Read top down, so they only make
-// sense strictly descending.
-// Thresholds on performance, where 1.0 is exactly the reference player.
-//
-// Chosen from simulation so the whole ladder is reachable by real play rather
-// than by a perfect run: breaking the chain on every kill is F, holding
-// 15-kill chains is around B, 60-kill chains reach SSS, and 200-kill chains
-// with shot and style bonuses reach OMEGA. A flawless map is not the entry
-// fee for the top rung.
+// Score/par ratio for each grade, strictly descending; 1.0 is the reference player. Simulated: a chain broken
+// every kill is F, 15-kill chains about B, 60-kill chains SSS, 200-kill chains with bonuses OMEGA.
 server noarchive float	csh_rank_omega = 14.0;
 server noarchive float	csh_rank_apocalypse = 10.0;
 server noarchive float	csh_rank_annihilator = 7.0;
@@ -893,278 +336,91 @@ server noarchive float	csh_rank_a = 1.10;
 server noarchive float	csh_rank_b = 0.90;
 server noarchive float	csh_rank_c = 0.70;
 server noarchive float	csh_rank_d = 0.50;
-// Par is linear in monster count but score is not: the chain multiplier keeps
-// growing, so a 400-monster map paid roughly four times the ratio of a
-// 100-monster map for identical play. Normalising divides out the mean
-// multiplier the chain curve produces over this map's monster count, measured
-// against a reference map size, so the ladder means the same thing everywhere.
-// Par is what a REFERENCE player scores, not a flawless one.
-//
-// THE REFERENCE CHAIN RESETS every csh_rank_refchain kills. Built instead
-// from an unbroken chain across the whole map, the top of the ladder is a
-// lottery: ANNIHILATOR then needs a literally perfect chain, which wants the
-// perfect map, the perfect fight and the perfect difficulty at once. A fixed
-// reset is a quality bar that does not get easier because the map is bigger.
-//
-// THIS CVAR IS THE GRADE'S CALIBRATION - everything else in the ladder is a
-// ratio against it. At 15 the bar is a mean multiplier of x2.47:
-//
-//   player's average chain      ref 15    ref 12    ref 10     ref 8
-//     resets every  2 kills        F         F         F         D
-//                   3 kills        D         D         D         C
-//                   4 kills        D         D         C         C
-//                   6 kills        D         C         C         C
-//                   8 kills        C         C         C         B
-//                  12 kills        B         B         B         A
-//                  20 kills        A         A         S         S
-//
-// At 15 a B demanded a TWELVE-kill average chain and anything under eight
-// graded D, so a player fighting in ordinary rooms - rather than one long
-// unbroken slaughter - sat at the bottom of the ladder permanently. That is
-// the "too harsh at the bottom" complaint in AGENTS.md, which the grade
-// rebuild fixed the structure of (F exists below D now, and completion
-// cancels out of Performance) without touching the calibration.
-//
-// At 10 the bottom stays honest - breaking every two kills is still F, every
-// three still D - while a 4-to-8-kill chain reaches C and 9+ reaches B. 8 was
-// rejected as too soft: it grades a two-kill chain D and a three-kill chain C.
-//
-// 12, asked for from play. Performance measures chain quality alone - it
-// must not divide by the map's MEAN monster value while counting the
-// monsters actually killed, or anything above average inflates the grade and
-// one revenant reads as a B (see Performance() in score.txt). Against that
-// baseline 10 is loose: a 20-kill chain reaches S. At 12 it is an A and a
-// 4-kill chain is D. 15 is rejected for the reason above.
-//
-// NOARCHIVE, so every player gets this.
-// UNPLAYTESTED: this is the arithmetic of the bar, not a judgement about how a
-// real map plays. E:/tmp/grade_dials.py prints the table.
+// Par divides out the chain curve's mean multiplier for the map's monster count, using a reference chain that
+// resets every csh_rank_refchain kills. Grade by average chain at 12: 2 F, 3-4 D, 6-8 C, 12 B, 20 A.
+// Unplaytested arithmetic; E:/tmp/grade_dials.py prints the table.
+// Performance() (score.txt) must not divide by mean monster value; that inflates grades (one revenant reads B).
 server noarchive int	csh_rank_refchain = 12;
-// Completion is reported, not graded.
-//
-// The grade compares the player's score against par for THE MONSTERS THEY
-// KILLED, so clearing half a map does not halve the grade. Par counted
-// against every monster that SPAWNED makes D mean "did not finish" and
-// unearnable by playing badly: clearing a whole map while breaking the chain
-// on every single kill still scores C.
-//
-// The top ranks are still gated on clearing the map, so performance cannot be
-// farmed off a few good kills and a quit.
-//
-// 5, so A is the ceiling for an unfinished map. At 7 the cap is SS, which
-// lets a 20%-cleared map reach the third-highest band on a strong chain. The
-// gate is light - a single kill grades F on its own merits - but it is the
-// only thing between a short violent burst and the top of the ladder.
+// Par counts only monsters killed. Below csh_rank_clearreq of the map cleared, the grade caps at rung
+// csh_rank_clearcap (5 = A).
 server noarchive float	csh_rank_clearreq = 0.75;
 server noarchive int	csh_rank_clearcap = 5;
-// Grades ignored the skill you picked, so the same score on I'm Too Young To
-// Die graded the same as on Nightmare. Par is divided by a danger coefficient
-// built from the skill's own properties, so a harder skill needs less score
-// for the same grade - which is the same idea as the map-size correction next
-// to it, applied to the other axis.
-//
-// Monster health is deliberately NOT in the coefficient. Par already follows
-// it: KillValue reads GetSpawnHealth, and the engine multiplies that by
-// SKILLP_MonsterHealth (p_mobj.cpp:7777). Counting it here would double it.
-//
-// Read from the skill rather than from a table of names, so Project
-// Brutality's own five skills and any custom one work without being listed.
+// Divides par by a danger coefficient from the skill's properties. Monster health is excluded: KillValue
+// reads spawn health, already scaled by SKILLP_MonsterHealth (p_mobj.cpp:7777).
 server noarchive bool	csh_rank_skillscale = true;
 server noarchive float	csh_rank_skill_dmg = 1.0;
 server noarchive float	csh_rank_skill_aggr = 0.6;
 server noarchive float	csh_rank_skill_fast = 0.15;
 
-// --------------------------------------------------------------------------
-// Elemental status
-// --------------------------------------------------------------------------
-// A GLOBAL ceiling on element pips, not a per-monster one, so it has to be
-// read against the number of elements: at 6 with four elements this was about
-// a monster and a half, and adding blast as a fifth cut it to barely one -
-// a single heavily-statused monster ate the whole budget and every other
-// monster in the fight showed nothing. 10 is two fully-statused monsters, or
-// five carrying two statuses each.
+// Elemental status.
+// Global cap on element pips; 10 covers two monsters carrying every status.
 server noarchive int	csh_elem_pipmax = 10;
 server noarchive int	csh_hitmarker_max = 3;
-// The pip carries three facts, revealed by distance, because they are legible
-// at different ranges and a crowded fight should not be a wall of digits:
-//
-//   any range   WHICH element, by icon and colour
-//   mid         WHAT it has taken off this monster, as a number
-//   close       HOW MUCH is left of it, as a stack bar
-//
-// csh_elem_pipdist is the cutoff past which nothing is drawn at all; the two
-// detail tiers are thirds of it, so one dial moves the whole scheme and the
-// bands cannot cross over each other. A pip at 3000 units is a couple of
-// unreadable pixels, and a big open map speckles with them.
-//
-// A status that has stopped being refreshed is dimmed rather than dropped - it
-// is still doing damage, it just will not be for much longer.
+// Pips show the element at any range; damage taken and stacks left appear at two inner thirds of
+// csh_elem_pipdist. Nothing draws past csh_elem_pipdist; a status no longer refreshed draws dimmed.
 server noarchive bool	csh_elem_pipinfo = true;
 server noarchive int	csh_elem_pipdist = 1536;
 server noarchive int	csh_elem_threshold = 3;
 server noarchive int	csh_elem_maxstacks = 6;
 server noarchive int	csh_elem_decay = 24;
-// How often ONE monster may pay out a combo, in tics.
-//
-// There was no throttle at all, which is a defect rather than a balance
-// choice: the combo tests run per HIT and most of them are "this element onto
-// a target already carrying it", so INFERNO was true on every fire tick after
-// the first. With ModifyDamage running twice per PB bullet over 8-12 shotgun
-// pellets, one trigger pull into a burning monster could award it twenty times
-// over. 14 tics is the same guard the headshot path uses to stop a shotgun
-// multiplying once per pellet.
+// Minimum tics between combo payouts from one monster; matches the headshot path's per-pellet guard.
 server noarchive int	csh_elem_comboguard = 14;
-// Count the damage each element actually deals and show it: on the combo
-// callout for the monster in front of you, and per type at the level end.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Tracks per-element damage for the combo callout and the level-end breakdown.
 server noarchive bool	csh_elem_damage = true;
 
-// What a cancel DENIED, as a weight on what it scores.
-//
-// The cancel system already publishes the cancelled attack's cost; this is
-// the only thing in the mod that can tell a Cyberdemon rocket from a zombie's
-// pistol. 0 turns the weighting off and every cancel scores the same.
-//
-// The cap is where the weight tops out, and everything above it is scored
-// alike. 200 is the measured p90 of the 1453 attack rows that carry a damage
-// figure - p50 is 30, p99 is 1344, the largest is 3485 - so an uncapped weight
-// would be decided entirely by a tail you will rarely meet.
-//
-// Rarely, because a cancel only happens inside csh_cancel_reach, which is
-// melee distance, and the attacks that actually cue there are small: two large
-// live samples put their ceiling at 20 and 11. The cancelled population is the
-// LOW end of that table, not the tail, so at this cap nearly every cancel
-// lands in the part of the curve that still discriminates. Raise it only if
-// you are being hit by the big ones at melee range.
-//
-// See csh_Brain.DeniedWeight for why the curve is a square root.
+// Weights a cancel's score by the cancelled attack's cost (0 = off), as a square root (csh_Brain.DeniedWeight).
+// Cap 200 is the p90 of 1453 attack damage rows (p50 30, p99 1344, max 3485).
+// Live melee-range samples peak at 20 and 11, so cancels sit well under the cap.
 server noarchive float	csh_cancel_denied_weight = 0.5;
 server noarchive int	csh_cancel_denied_cap = 200;
-// Name the attack a cancel cancelled, above the callout.
-//
-// Read from the cancel system's own per-EVENT channel, stamped with the tic
-// it landed on, so it is the attack that was actually cancelled rather than
-// whichever of the 16-19 simultaneously cancellable monsters published last.
-// Blank on an attack the chain has no name for, and inert without that mod.
+// Names the cancelled attack above the callout, from the cancel system's per-event channel.
 server noarchive bool	csh_cancel_name = true;
-// What a cancel pays out. 0 turns a payout off; each is inert without the
-// mod it feeds.
-//
-// Seconds taken off the Glory Kills belch and bomb cooldowns.
+// Cancel payouts; 0 disables each, and each is inert without its mod. Seconds off GK belch and bomb cooldowns.
 server noarchive float	csh_cancel_equip = 1.5;
 server noarchive float	csh_cancel_equip_perfect = 4.0;
-// Crucible charges for a PERFECT cancel, which is the one event here that
-// cannot happen by accident. GK caps the cancel at 3 itself, so this cannot
-// overflow (Crucible.txt:3).
+// Crucible charges per perfect cancel; GK caps the count at 3 (Crucible.txt:3).
 server noarchive int	csh_cancel_crucible = 1;
-// ------------------------------------------------- cancelled-target marker
-// A cancel had no on-target feedback at all. The callout goes to a scattered
-// popup position by design, and the stagger freezes the monster
-// (Cancel_Controller.initStun sets tics = -1), so the one thing on screen
-// that should have changed is the one thing holding still. Both the brackets
-// and the light name the monster you actually cancelled.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Cancelled-target marker.
 server noarchive float	csh_mark_time = 2.0;
 server noarchive float	csh_mark_scale = 1.0;
 server noarchive bool	csh_mark_label = true;
-// --- Parries (needs the Parryable Projectiles mod; inert without it) -------
-// csh_val_parry above prices a parried projectile *landing*; these price the
-// catch itself, which is where the skill is.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Parries. csh_val_parry prices a parried shot landing; these price the catch.
 server noarchive int	csh_parry_score = 350;
 server noarchive float	csh_parry_perfectbonus = 1.5;
 server noarchive int	csh_parry_chainsteps = 1;
-// How many caught projectiles ONE swing may be paid for. The parry mod itself
-// allows up to parry_proj_max (default 96) in a single catch; this is the
-// arcade side refusing to multiply its score by a number it does not own.
+// Caught projectiles one swing is paid for; the parry mod allows parry_proj_max (96) per catch.
 server noarchive int	csh_parry_maxcount = 16;
-// The outcome of a returned shot, scored separately from the catch because it
-// is a separate moment - the victim does not exist when the catch happens.
-//
-// The two scalars are the facts that deliberately get no shot state of their
-// own. A boss victim multiplies; each extra outcome true at the same time adds
-// its share, so "returned it, into a boss, and killed it" escalates without any
-// table naming that combination.
+// Returned-shot outcome, scored apart from the catch. A boss victim multiplies by csh_parry_boss_mult;
+// each extra true outcome adds csh_parry_impact_escalate.
 server noarchive bool	csh_parry_impact = true;
 server noarchive float	csh_parry_boss_mult = 3.0;
 server noarchive float	csh_parry_impact_escalate = 0.5;
 server noarchive float	csh_callout_jitter = 1.0;
 server noarchive bool	csh_tag_points = true;
 server noarchive bool	csh_tag_mult = false;
-// ---------------------------------------------------------- cancel turbo
-// The cancel system owns what a cancel IS and applies its own damage
-// scaling; these AUGMENT it. Arcade is the layer that turbo-charges gameplay,
-// so the knobs still belong here - but on top of the cancel default rather
-// than defining it.
-//
-// DEFAULT 1.0, and that is not a placeholder. These multiply the cancel
-// system's own factors, which are already tuned; an amp above 1.0 would ship
-// a second multiplier on top of a balanced number and nothing on screen would
-// say where the extra damage came from.
-//
-// Label these in the menu as multipliers ON TOP of the cancel default, or
-// two similar-looking knobs in two mods just reads as a duplicate.
+// Cancel turbo: multipliers on the cancel system's own damage factors; 1.0 leaves them as tuned.
 server noarchive float	csh_cancel_amp = 1.0;
 server noarchive float	csh_cancel_amp_perfect = 1.0;
 
-// --------------------------------------------------------------------------
-// Glory kills and champions
-// --------------------------------------------------------------------------
-// The per-map damage-source breakdown on the results screen.
-//
-// The histogram behind it was always being gathered - styleMap / styleKills,
-// up to 256 sources with a kill count each - and only one row of it was ever
-// shown. This is the rest of it.
-// --------------------------------------------------------------- champions
-// Mikk-'s Champions supplies the one thing this mod cannot derive: a per-monster
-// class and rank. Killing one is scored as an explicit bonus rather than through
-// KillValue, because the champion token is attached in PostBeginPlay - after
-// WorldThingSpawned has already counted that monster into par.
-//
-// Inert without Champions: the token classes resolve to null and nothing fires.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Glory kills and champions.
+// Champion kill bonus, paid directly because the token attaches in PostBeginPlay, after
+// WorldThingSpawned has counted the monster into par.
 server noarchive int	csh_champ_score = 300;
-// Gold, Silver and Bronze spawn at weights 1, 2 and 3 against 10 for every
-// ordinary colour, so they are roughly ten times rarer and are paid as such.
+// Gold, Silver and Bronze spawn at weights 1-3 against 10 for other colours.
 server noarchive int	csh_champ_elite = 750;
-// ------------------------------------------------------------- glory kills
-// Hooked off the "Execution" damage type, which both Project Brutality's native
-// fatalities and the GloryKills add-on use. Inert if neither is loaded.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Glory kills. Windows in tics.
 server noarchive int	csh_gk_window = 245;
 server noarchive int	csh_gk_score = 300;
 server noarchive int	csh_gk_chainsteps = 3;
 server noarchive bool	csh_gk_holdchain = true;
-// Chain at which a Project Brutality fatality calls itself RIP AND TEAR
-// instead of BRUTALITY, and a glory kill likewise.
-//
-// A player-facing threshold, so it is a dial rather than a literal written
-// twice in CSH_Finishers.GetGraphic.
+// Chain length at which a fatality or glory kill reads RIP AND TEAR (CSH_Finishers.GetGraphic).
 server noarchive int	csh_gk_ripandtear = 5;
 server noarchive int	csh_gk_bankevery = 3;
 server noarchive float	csh_gk_chainbonus = 0.5;
-// How long a stashed finisher stays valid between the damage landing and the
-// death arriving. Long enough for an execution animation, short enough that an
-// ordinary death later cannot inherit it.
+// Tics a stashed finisher stays valid between the damage and the death; covers an execution animation.
 server noarchive int	csh_gk_stale = 35;
 
-// --------------------------------------------------------------------------
-// Slow motion
-// --------------------------------------------------------------------------
-// ----------------------------------------------------------- slow motion
-// Fuel decides how OFTEN a slowdown fires; csh_slowmo_time decides how LONG
-// it lasts. TWO NUMBERS, because one cannot do both: a trigger that spends
-// whatever fuel it holds makes the gain the real ceiling, the duration slider
-// unreachable, and every slowdown the shortest the economy can produce.
-// One number, one job: a trigger costs csh_slowmo_cost and always runs
-// for csh_slowmo_time.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Slow motion. Times in seconds.
 server noarchive float	csh_slowmo_gain = 0.5;
 server noarchive float	csh_slowmo_gain_perfect = 1.0;
 server noarchive float	csh_slowmo_cost = 1.0;
@@ -1172,42 +428,21 @@ server noarchive float	csh_slowmo_maxfuel = 4.0;
 server noarchive float	csh_slowmo_time = 3.0;
 server noarchive float	csh_slowmo_mult = 4.0;
 server noarchive float	csh_slowmo_radius = 0.0;
-// Seconds of staggered release. Every actor snapping back on the same tic
-// reads as a hard cut rather than as time returning, so each one holds its
-// slowdown for a slightly different extra span and the world spools back up.
+// Seconds of staggered release; each actor returns to speed on a slightly different tic.
 server noarchive float	csh_slowmo_ramp = 0.6;
-// Fire on any cancel rather than only a perfect one. Mostly a diagnostic:
-// if slow motion works with this on and not off, the slowdown is fine and
-// perfect detection is the problem.
+// Fires on any cancel. Diagnostic: separates perfect detection from the slowdown.
 server noarchive bool	csh_slowmo_oncancel = false;
-// The effect fires reliably but is hard to read: the monster you cancelled is
-// frozen solid by the stagger, so the thing you are looking at does not change
-// and the slowdown happens in peripheral vision. These make the moment
-// unmistakable rather than making it stronger.
+// Tint and sound mark the slowdown; the staggered monster in view is frozen.
 server noarchive bool	csh_slowmo_tint = true;
 server noarchive float	csh_slowmo_tintalpha = 0.22;
 server noarchive bool	csh_slowmo_sound = true;
-// Bullet Time X. When it is installed a perfect cancel triggers *it* rather
-// than ours, by sending the same key event the mod already listens for, and
-// presses the key again when the window is up. It is the better effect and the
-// one the player configured, and it scales the player's own movement and
-// weapon speed, which ours deliberately never did.
-//
-// Ours stands in when that mod is absent, or when its key is bound to nothing
-// and there is no press to send. Never both at once: they scale the same tics
-// and velocities, so whichever restored second would restore from a number the
-// other had already changed.
+// With Bullet Time X installed and bound, a perfect cancel triggers it through its own key event and the
+// built-in slowdown stays off. Both scale the same tics, so they never run together.
 server noarchive bool	csh_slowmo_usebt = true;
-// Give Bullet Time X enough charge to cover the window we are about to use, so
-// a cancel adds bullet time instead of spending what the player was saving.
+// Tops up Bullet Time X charge to cover the window, so a cancel adds bullet time.
 server noarchive bool	csh_slowmo_btcharge = true;
 
-// --------------------------------------------------------------------------
-// Chain rewards
-// --------------------------------------------------------------------------
-// Which reward each chain tier banks. See CSH_PowerType in powerups.txt.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Chain rewards.
 server noarchive int	csh_powers_maxbank = 3;
 server noarchive float	csh_combo_ring_radius = 86.0;
 server noarchive bool	csh_multpop_enabled = false;
@@ -1215,131 +450,51 @@ server noarchive bool	csh_hitmarker_sound = true;
 server noarchive float	csh_hitmarker_vol = 0.45;
 server noarchive bool	csh_rank_sting = true;
 
-// --------------------------------------------------------------------------
-// Presentation and the results screen
-// --------------------------------------------------------------------------
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Presentation and the results screen.
 server noarchive int	csh_sources_rows = 8;
-// A ceiling on the total, under the per-kind ones. Skips the two effects that
-// ride on a monster and live as long as what they report.
-//
-// This is the one that decides how early the display gives way and lets the
-// chain multiplier carry the moment instead. It is deliberately the tightest
-// of the caps, and it is new - csh_callout_max and csh_floater_max are
-// archived in any config that has been played, so their defaults reach nobody.
+// Total cap on screen effects, under the per-kind caps; excludes the two effects attached to a monster.
 server noarchive int	csh_fx_max = 8;
 server noarchive int	csh_burst_window = 6;
 
-// ----------------------------------------------------------- the comic card
-// How long the word holds, in tics. The shape inside that is fixed: in past
-// full size over the first 10%, back by 22%, hold, swell and fade from 75%.
+// Comic card. Word lifetime in tics; it grows in over 10%, settles by 22%, swells and fades from 75%.
 server noarchive int	csh_comic_time = 38;
-// Tics before the same monster may raise another word.
-//
-// This is NOT the same throttle as csh_burst_window, which collapses the
-// pellets of one shot. One PUNCH is several projectiles: PB_Fists throws a jab
-// as a single MeleeStrike1, a hook as three at 0 / -25 / +25 degrees, and an
-// uppercut as four (MELEE.dec, the LeftHook and LeftUpperCut branches). At 12
-// a jab-hook-uppercut combo gives two or three words rather than nine.
+// Tics before one monster can raise another word. One PB punch is up to four projectiles (MELEE.dec
+// LeftHook, LeftUpperCut); 12 gives 2-3 words per jab-hook-uppercut.
 server noarchive int	csh_comic_guard = 12;
-// How far BEHIND the monster the word sits, in map units, measured along the
-// player's line to it.
-//
-// Small on purpose. The word is a world sprite so it is depth-tested against
-// the level: the further back it goes, the more often it is inside the wall
-// the monster is standing against and gets clipped away. This only has to be
-// far enough to sort behind the monster's own sprite.
+// Map units the word sits behind the monster along the view line. Small, because the world sprite is
+// depth-tested and a wall behind the monster clips it.
 server noarchive float	csh_comic_depth = 20.0;
-// Word width as a multiple of the victim's height, so the word behind an
-// Archvile is not the word behind a zombie.
+// Word width as a multiple of the victim's height.
 server noarchive float	csh_comic_size = 2.2;
-// Where the word's centre sits up the victim, as a fraction of its height.
-// Above 1.0 is over its head.
+// Height of the word's centre as a fraction of the victim's height; above 1.0 is over its head.
 server noarchive float	csh_comic_rise = 0.95;
-// How far the word may be shrunk to fit the room it is in, as a fraction of
-// its intended width. The word is placed in the world, so the level clips it;
-// three traces measure the space first and the word shrinks into it.
-//
-// 1.0 means never shrink, which lets a word vanish into the wall a monster
-// is backed against. 0.0 means shrink however far the geometry says, which
-// measured 40% of size on an ordinary Mancubus in MAP01. The floor
-// lets the ENDS enter the wall once the word would otherwise get too small,
-// which is the least damaging place to lose one.
+// Smallest fraction the word shrinks to when traces find little room; below it the ends enter the wall.
+// Unlimited shrink measured 40% on a MAP01 Mancubus.
 server noarchive float	csh_comic_minsize = 0.65;
-// How far the sting's pitch wanders, either way, as a fraction.
-//
-// 0.06 - a few percent is enough that the same recording twice does not land
-// identically, and past about 0.15 a brass stab stops sounding like the same
-// instrument and starts sounding like a tape slowing down.
+// Sting pitch variation either way, as a fraction. Above about 0.15 a brass stab sounds slowed.
 server noarchive float	csh_comic_pitch = 0.06;
 
-// ------------------------------------------------------- the threat panel
-// How many rows the panel may show. The measured ceiling of distinct attack
-// types in the air is 3, so this is the measurement, not a budget - raising it
-// buys empty rows.
+// Threat panel. Rows shown; 3 is the measured peak of distinct attack types in the air.
 server noarchive int	csh_threat_rows = 3;
-// Tics between scans. This is a full actor sweep, and a readout nobody can
-// read at 35Hz does not need rebuilding at 35Hz.
+// Tics between full actor sweeps.
 server noarchive int	csh_threat_rate = 3;
-// How far out a projectile is worth naming, in map units.
+// Range for naming a projectile, in map units.
 server noarchive float	csh_threat_range = 1400.0;
-// Tics of warning below which a shot is not worth naming.
-//
-// 7 (0.2s). Measured live: in a close brawl the soonest shot is almost always
-// a rifle bullet at 0.05-0.09s, because bullets move 60 units a tic and the
-// thing firing one is 220 units away. A countdown that has expired before it
-// can be read is noise. A shot from across a room still counts down through
-// this floor; one fired point blank simply never gets a row.
-//
-// 0 shows everything, however little warning it gives.
+// Minimum tics of warning for a shot to get a row; 0 shows all. 7 tics (0.2 s) hides point-blank rifle
+// bullets, measured at 0.05-0.09 s to contact in close fights.
 server noarchive float	csh_threat_minlead = 7.0;
-// ------------------------------------------------------------------- records
-// How many map records to keep. The table is one archived string, so it cannot
-// grow without bound; the lowest-scoring records are dropped first.
+// Records kept in one archived string; the lowest scores drop first.
 server noarchive int	csh_records_max = 200;
-// Tics the map title card stays up. 35 is one second; it fades over the last
-// one. Not a player setting - see CLAUDE.md on the menu/constant split.
+// Tics the map title card stays up (35 = 1 s); it fades over the last second.
 server noarchive int	csh_mapcard_time = 140;
-// Set-level records: the sum of your best on every map of the loaded mapset.
-// Switches off CSH_MapIdent's directory scan as well, which is the only
-// thing that costs anything here.
+// Sum of bests over the loaded mapset; off also skips CSH_MapIdent's directory scan.
 server noarchive bool	csh_set_records = true;
-// The results screen counts its figures up rather than appearing complete,
-// which is most of why the engine's own stat screen reads as a reward. The
-// first keypress finishes the count, the next one leaves.
-//
-// gameinfo's intermissioncounter turns this off as well, so a mod or a
-// player who has already disabled the engine's count-up gets the same here.
-// Tics the results page ignores input for after it has finished counting.
-//
-// Reported as "any interaction dismisses the screen, even touching the
-// mouse". ScreenJobResponder hands every event to StatusScreen.OnEvent, which
-// treats ANY key-down as "advance" - and a mouse button and both wheel
-// directions are key-downs. The fire button still held from the last kill of
-// the level therefore ate the card. 25 tics is about 0.7s.
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
-// ----------------------------------------------------------- results screen
-// (shared note: the settings it also describes are in the
-//  PLAYER SETTINGS half above)
+// Results screen.
 server noarchive int	csh_results_time = 350;
-// ------------------------------------------------------- the commit layer
-// Watch attacks that have ALREADY left the monster and report them exactly,
-// rather than predicting. A projectile carries its own class, Speed, Damage
-// and target the instant it spawns, so time to impact is arithmetic and the
-// cost is already known - none of it needs stored data, and none of it can be
-// stale. Separate from the chain on purpose: the chain WARNS and can be
-// wrong, this only ever reports something that has happened.
+// Commit layer: reports attacks already in flight, from the projectile's own class, Speed, Damage and target.
 server noarchive bool	csh_commit_watch = true;
 
-// ---------------------------------------------------------------- replays
-// Which moments are handed to Satan's Recall as highlights. The engine decides
-// nothing here; it only shoots what it is told is worth shooting.
-//
-// csh_replay_enabled is a PLAYER SETTING and lives in that half - it was
-// declared here with its tuning numbers and inherited their `noarchive`, so
-// turning replays off reverted to on at every launch.
+// Replays: which moments go to Satan's Recall as highlights.
 server noarchive int	csh_replay_chain = 25;		// chain links per highlight tier
 server noarchive int	csh_replay_damage = 2000;	// damage in the window that counts as a burst
 server noarchive int	csh_replay_window = 70;		// tics the burst is measured over
@@ -1349,50 +504,17 @@ server noarchive bool	csh_replay_debug = false;
 
 
 
-// What the results card read out of csh_last_summary, which mode it is in and
-// which face it found. A positional string that stops early is the one fault
-// this screen can have.
+// Prints what the results card parsed from csh_last_summary, its mode and the face it found.
 server noarchive bool	csh_debug_results = false;
 
-// --------------------------------------------------------------------------
-//  THE CANCEL SYSTEM
-//
-//  The parry mod declares none of these: a cvar has exactly one owner, and a
-//  redefinition is a fatal startup error.
-//
-//  CANCELS ARE MILD ON THEIR OWN and this mod is what makes them loud:
-//  csh_critical_factor and _r are 1.25 where the system alone wants 2.0, and
-//  csh_perfect_bonus 1.15 against 1.5. The figures are design constants like
-//  every other one here - `noarchive`, no menu row - so a balance change
-//  reaches a player who has already launched the game, which is the whole
-//  reason the DESIGN CONSTANTS banner asks for that flag.
-//
-//  THIS BLOCK IS NOT SPLIT ACROSS THE TWO HALVES, and that is deliberate.
-//  Seven of these are player settings and nineteen are constants, but they
-//  share comment blocks - csh_cancel_deliberate, _on_melee and _on_groin are
-//  one paragraph, and the archived-constant reasoning above covers four more.
-//  Scattering them would leave each half holding half an explanation.
-//  `audit_dials` enforces the thing that actually matters either way: a player
-//  setting is in the menu and a constant is not, both directions, and it
-//  passes. The halves are developer ergonomics, not a correctness invariant.
-// --------------------------------------------------------------------------
+// Cancel system. Declared only here; a duplicate cvar declaration is a fatal startup error.
+// One block across both halves; tools/audit_dials.py enforces the menu split.
 
-// --- triggers --------------------------------------------------------------
-// With Project Brutality loaded, its melee moves parry. A kick or a punch is
-// bare skin on a fireball and costs health; the quick melee and the axe do
-// not - they put steel between you and it.
-// Without PB none of these can fire and the keybind is the whole mechanic.
-// A shot to the groin cancels on a ROLL, not on contact. It is the one
-// cancel route you can take from across the room, at a target the size of a
-// hitbox corner - and landing it every time made it a button that wins the
-// exchange rather than a thing that sometimes saves you. The melee routes are
-// unrolled: they are already paid for in the distance you had to close.
-//
-// 100 is the old behaviour. The roll happens once per qualifying hit, in play
-// scope, so a missed roll is simply a hit that did not cancel - the damage
-// still lands.
+// Cancel triggers.
+// Percent chance a groin shot cancels; melee routes always do. A failed roll still deals the damage.
 server noarchive int   csh_cancel_groin_chance = 40;
 server bool  	csh_critical_enabled 	= true;
+// Cancel damage factors, milder than the cancel system's own (2.0, and 1.5 for perfect).
 server noarchive float  csh_critical_factor       = 1.25;
 server noarchive float  csh_critical_factor_r     = 1.25;
 server noarchive bool   csh_critical_anticheese   = false;
@@ -1400,223 +522,62 @@ server noarchive bool   csh_critical_dontmultiply = true;
 server noarchive bool		csh_debug_crits			= false;
 server bool		csh_perfect_enabled		= true;
 server noarchive float  csh_perfect_bonus         = 1.15;
-// The perfect band opens PART WAY into the windup, not at the start of it.
-//
-// A cancel used to be an accident. The windup and the perfect window began on
-// the same tic, and reaction to a visual cue is around 9 tics at 35Hz - so the
-// band was already gone before anyone could act on it, and PERFECT could only
-// be hit by luck or by predicting a monster you were not even looking at.
-//
-// csh_perfect_lead is the telegraph: tics of windup before the band opens.
-// csh_perfect_window is now the band's LENGTH, not its end. Hitting during the
-// telegraph still lands an ordinary cancel - being early is not punished, it
-// just is not PERFECT.
-//
-// All three are clamped against each other when read, so the band always fits
-// inside the window however these are set.
+// Perfect band: opens csh_perfect_lead tics into the windup and lasts csh_perfect_window tics, inside
+// csh_critical_window. Visual reaction time is about 9 tics. Values are clamped to fit.
 server noarchive int    csh_perfect_lead          = 9;
 server noarchive int    csh_perfect_window        = 4;
 server noarchive int    csh_critical_window       = 26;
-// The cancel window is driven by the intent chain (csh_classes/intent.txt)
-// when it knows the attack: it reports the tics until the hit actually
-// lands, so the window tracks the monster's swing instead of being a fixed
-// count from whenever detection fired.
-//
-// What turning it off actually costs, measured in game 2026-11-08 on the
-// player's own stack rather than parsed out of the pk3s: one range session,
-// 7 partners, ~1000 tics, `buddha` so hits land.
-//
-//   65 fallback windows opened - 32 by MF_JUSTATTACKED, 33 by the state test
-//   25 attacks learned from 16 hits, 433 countdowns driven off them
-//   2390 transitions, peak 8 a tic
-//
-// So the fallback is NOT "one attack in five". That figure described the
-// state test ALONE, which this mod has not used alone since MF_JUSTATTACKED
-// was added, and the two together open roughly as many windows as each other.
-// The chain's real advantage is that its window is a countdown to the HIT
-// rather than a fixed span from detection, and that it learns melee, which
-// the engine flags nothing for (p_enemy.cpp:2647 is a bare SetState).
+// Drives the cancel window from the intent chain (csh_classes/intent.txt): a countdown to the hit, learned
+// for melee too (p_enemy.cpp:2647 flags none). Off uses MF_JUSTATTACKED and the state test.
+// Measured fallback, 7 monsters ~1000 tics: 65 windows (32 MF_JUSTATTACKED, 33 state test).
 server noarchive bool   csh_cancel_intent        = true;
-// Tics BEFORE the hit lands that count as PERFECT.
-//
-// Not csh_perfect_lead/csh_perfect_window: those are archived in configs
-// against the old meaning - tics forward from detection on a 26-tic fixed
-// window - and they still govern the fallback path. This one is measured
-// backwards from the hit, which is the only reason it can mean anything.
-//
-// 4 against a median learned windup of 10 tics. Larger is more forgiving.
+// Tics before the hit that count as PERFECT on the intent path; median learned windup is 10 tics.
+// csh_perfect_lead and csh_perfect_window govern the fallback path.
 server noarchive int    csh_cancel_perfect       = 4;
-// Tics of cancel window a monster gets when its own shot is parried back
-// into it. 0 disables the link, leaving the parry and cancel halves of this
-// mod independent, which is how they shipped before.
-//
-// 20 because the fallback PERFECT band is csh_perfect_lead (9) to lead + band
-// (17) tics in, and a grant shorter than 17 could never contain it - the
-// grant deliberately reuses that path rather than defining a band of its own,
-// so the window light ramps amber-to-white across it like any other.
-// Shorter than csh_critical_window (26) because a granted window costs the
-// player nothing to hold open, where a real one has to be read.
-//
-// WHAT THIS LANDS ON TOP OF, and the reason the figure matters: a returned
-// shot ALREADY staggers its sender for parry_stun_tics (35, parry.zs:2920),
-// and a parried shot is aimed back at whoever fired it BY DEFAULT with homing
-// (parry.zs:1975-2001), so this fires on the ordinary outcome of a parry, not
-// on a trick shot. The 20-tic grant therefore sits inside a 35-tic stagger:
-// the player reliably gets the time to land the cancel. Turn this down if
-// that reads as too generous. UNPLAYTESTED as a balance figure.
+// Cancel window granted to a monster hit by its own parried shot; 0 unlinks parry and cancel. 20 holds the
+// fallback PERFECT band (ends at tic 17) inside the 35-tic parry stagger (parry.zs:2920). Unplaytested.
+// Parried shots home to the sender by default (parry.zs:1975-2001), so this fires on every ordinary parry.
 server noarchive int    csh_cancel_parry_open    = 20;
-// A cancel is something the player DOES.
-//
-// Any damage inside a monster's window used to cancel its attack. Measured
-// live, 3-6 of 13 monsters are cancelable at any instant, so sustained fire
-// cancelled constantly by accident - which is both why it felt like luck and
-// why no amount of on-screen feedback could explain it. Nothing was being
-// explained: the player had made no choice.
-//
-// Two deliberate routes replace it, read off the damage event itself:
-//
-//   MELEE   kick, punch or quick melee. You have to close on something that
-//           is about to hit you, and being late means wearing the attack -
-//           the same commitment and the same triggers as a parry, so the two
-//           mechanics are one grammar instead of two unrelated systems.
-//   GROIN   a shot to the groin, which PB picks from the monster's OWN
-//           authored hitbox and reports as damage type "Dick"
-//           (MathNMixins.zsc:494-500). The ranged route: aim low on purpose.
-//
-// Off restores the old any-hit behaviour, which is the setting for someone who
-// wants cancels frequent rather than earned.
+// Cancels need a deliberate route: melee (kick, punch, quick melee) or a groin hit, which PB reports as
+// damage type "Dick" (MathNMixins.zsc:494-500). Off lets any hit in the window cancel.
+// Measured: 3-6 of 13 monsters are cancelable at any instant, so off cancels constantly under sustained fire.
 server bool  csh_cancel_deliberate  = true;
 server bool  csh_cancel_on_melee    = true;
 server bool  csh_cancel_on_groin    = true;
-// The verdict sound, played at the moment a cancel LANDS. It confirms, which is
-// what makes it safe where every telegraph here was removed: there is one of
-// them, it describes something that already happened, and the player is
-// already looking at the thing it happened to. 0 silences it.
+// Volume of the sound played when a cancel lands; 0 silences it.
 server float csh_cancel_vol         = 0.75;
-// The only light the cancel system attaches. It marks the monster a cancel
-// landed on, for as long as the stagger holds it still. It reports a RESULT.
-// Every cue the system had was removed: four telegraphs were built here and
-// all four told the player about one monster at a time, which is the wrong
-// shape for a game that fights crowds. The detection, the window, PERFECT and
-// the published verdict are all still live; what to do with them on screen is
-// an open question, and nothing claims an answer in the meantime.
+// Stagger length in tics, and the light marking the cancelled monster while it lasts.
 server noarchive int    csh_critical_stuntime     = 50;
 server bool		csh_mark_glow			= true;
 server noarchive int    csh_mark_glowsize         = 112;
 // Reports what the intent chain has learned and what it costs per tic.
 server noarchive bool csh_intent_debug = false;
-// Pre-seed the intent chain from csh_attacks.txt at startup, so the first
-// cancel of the session is as good as the hundredth. Off falls back to
-// learning only from attacks that have landed on you, which forgets
-// everything when the game closes.
+// Pre-seeds the intent chain from csh_attacks.txt at startup; off learns only from attacks that land.
 server noarchive bool   csh_intent_table          = true;
-// Monster families removed from the cancel system entirely: no window and
-// no cancel. Comma-separated substrings, matched
-// against the CLASS NAME, case-insensitive. Empty disables the filter.
-//
-// The corpse risers only. A damage threshold was tried first and was wrong:
-// at 21 it also silenced the dying-flail variants, the scientists and the
-// labguys - a third of all 1463 attacks - when the thing that actually reads
-// as constant noise is the one family that climbs back out of corpses.
-//
-// Matches 7 of the 197 classes the attack corpus knows:
-//
-//   PB_Horrorspawn1GK          PB_HorrorspawnDecapGK     HungerGK
-//   PB_FreshHorrorspawnGK      PB_HorrorspawnScreamerGK  HungryGK
-//   BurningHorrorspawn
-//
-// Project Brutality groups them itself: every one of these families is
-// declared in a file it calls **DyingFodder.dec**, which is also what settled
-// whether the Hunger belonged here. It was left out on the first pass for
-// want of evidence, then added when that file turned out to hold it.
-//
-// Both spellings are listed because both exist - HungerGK and HungryGK. A
-// shorter "hung" would cover both and is exactly the kind of stem that
-// matches something unrelated later.
-//
-// TWO SAFETY RAILS, because a substring is a blunt instrument and the obvious
-// word to reach for - "fodder" - would also match CyberFodder, which is a
-// powerful enemy that exists in this stack:
-//
-//   * a +BOSS monster is never dropped, whatever it is called
-//   * an attack at or above csh_cancel_heavy stays cancellable, so a
-//     dangerous attack is still worth beating even if its owner's name
-//     matched the list
+// Class-name substrings (comma-separated, case-insensitive) excluded from cancels; empty disables. Matches
+// 7 of 197 corpus classes, the corpse risers in PB's DyingFodder.dec ("fodder" would match CyberFodder).
+// Exempt: +BOSS monsters and attacks at or above csh_cancel_heavy.
 server noarchive string csh_cancel_ignore        = "horrorspawn,hunger,hungry";
-// The damage at which an attack counts as heavy, measured as dmg_max - the
-// worst roll in csh_attacks.txt, which ranks attacks against each other and
-// is NOT "this hits for 100".
-//
-// One reader: csh_cancel_ignore's second rail above, so a matched monster's
-// heavy attacks stay cancellable even though the rest of its kit does not.
-// It used to size a flare as well, and the long case for calibrating it
-// against a real fight went with that flare - a rail either keeps a boss's
-// kit cancellable or it does not.
+// Heavy-attack threshold against dmg_max in csh_attacks.txt; read only by csh_cancel_ignore's exemption.
 server noarchive int    csh_cancel_heavy         = 100;
 
-// --- what the cancel system PUBLISHES ---------------------------------------
-// Written by the system, never read by it: a HUD, a crosshair or another mod
-// reads these. A write goes through CVar.FindCVar('name'), so a sweep for
-// cvars the code reads as a BARE IDENTIFIER does not find one of them - which
-// is how seven of these were nearly left behind in another archive.
-//
-// csh_intent_tics is also read by the PDA's training range, by name.
+// Published by the cancel system for HUDs and other mods, written through CVar.FindCVar('name').
+// csh_intent_tics is also read by the PDA training range.
 
-// How many monsters are cancelable AND aimed at you, this tic. The ROOM
-// statement - the only shape of cancel readout that survived the telegraph
-// removal, because a count gets MORE useful in a crowd where a per-monster cue
-// got less. Written by Cancel_IntentChain.WorldTick.
+// Monsters cancelable and aimed at the player this tic (Cancel_IntentChain.WorldTick).
 nosave noarchive int csh_cancel_ready = 0;
-// HOW the cancel was earned ("KICK", "PUNCH", "KNIFE", "LOW BLOW") and the tic
-// it was earned on. Two cvars because one is useless without the other: the
-// string is only true for the tic the int names, so a reader MUST compare that
-// against level.maptime before showing it. Same contract as
-// csh_cancel_hitmove, which answers the other half - that one is what the
-// monster was about to do, this is what the player did about it.
+// How the cancel was earned ("KICK", "PUNCH", "KNIFE", "LOW BLOW") and its tic. Readers show the
+// string only when the tic equals level.maptime.
 nosave noarchive string csh_cancel_route     = "";
 nosave noarchive int    csh_cancel_route_tic = -1;
-// Soonest hit any tracked monster expects to land, in tics; 0 for none.
-// Read it with CVar.FindCVar from any mod - it is null without this one,
-// so it costs no dependency either way.
-// noarchive as well as nosave, because they are not the same thing: `nosave`
-// sets only CVAR_CONFIG_ONLY ("do not save var to savegame and do not send it
-// across network", c_cvars.h:75) and leaves CVAR_ARCHIVE on, so a value this
-// mod rewrites every tic was being written into the player's ini on exit -
-// where audit_stale_cvars.py can read it back as a deliberate setting.
+// Soonest expected hit from any tracked monster, in tics; 0 for none. `noarchive` too, because `nosave`
+// alone keeps CVAR_ARCHIVE (c_cvars.h:75) and the per-tic value would reach the ini.
 nosave noarchive int csh_intent_tics = 0;
-// The attack a cancel just CANCELLED, by name, and the tic it was cancelled
-// on. Two cvars because one of them is useless without the other.
-//
-// Separate from csh_intent_move below, and not a duplicate of it: that one is
-// published every tic and holds the GLOBAL soonest attack, because a per-tic
-// string cvar can only hold whichever of the 16-19 simultaneously cancellable
-// monsters ticked last. Measured: 16-19 cancellable at once over 153 probe
-// samples, so using the per-tic channel to label one cancel would name
-// another monster's move most of the time.
-//
-// This one is written at the EVENT instead - once, by the controller whose
-// owner is being staggered - so it is the attack that was actually cancelled.
-//
-// A READER MUST REQUIRE THE STAMP TO EQUAL level.maptime. Without that it
-// labels this tic's cancel with a previous one's attack, which is worse than
-// no label. -1, not 0, because maptime 0 is a real tic.
-//
-// Known limit: two cancels landing on the SAME tic share the last writer, so
-// one of the two gets the other's name. Rare, and it degrades to a wrong label
-// on one callout rather than to a wrong score.
+// The attack the last cancel cancelled, and its tic (-1 for none; maptime 0 is real), written once per
+// event. Readers require the tic to equal level.maptime. Same-tic cancels share one name.
+// Per-event because 16-19 monsters are cancelable at once (153 samples); csh_intent_move names the wrong one.
 nosave noarchive string csh_cancel_hitmove = "";
 nosave noarchive int    csh_cancel_hitmove_tic = -1;
-// The NAME of that same attack, or empty when it has none.
-//
-// PB's own state label - fireplasma, chargeloop, meleestart - which is the
-// nearest thing to a move name that exists anywhere: nothing in the state
-// tables carries one, and csh_attacks.txt addresses its rows by label anyway,
-// so the loader already had it and was discarding it after resolution.
-//
-// Known only for attacks the table covers. One learned purely by being hit
-// has no label, because the chain sees a State and never the label it was
-// reached through - so a consumer must branch on empty rather than assume.
-//
-// Read it with CVar.FindCVar from any mod, beside csh_intent_tics: the two
-// describe the same attack in the same tic.
+// PB state label of the soonest attack (fireplasma, chargeloop), beside csh_intent_tics. Empty for
+// attacks learned only by being hit.
 nosave noarchive string csh_intent_move = "";

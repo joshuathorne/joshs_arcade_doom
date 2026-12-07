@@ -1,29 +1,8 @@
-"""Find config keys that NO loaded mod declares any more, and optionally strip them.
-
-WHY THIS EXISTS ALONGSIDE audit_stale_cvars.py. That one asks "does a present
-value equal a default this mod once shipped" - it can only see cvars the mod
-STILL declares. A cvar deleted outright is invisible to it, so the key sits in
-the player's ini forever. Measured 2026-11-15: removing the counter telegraph
-deleted 13 cvars and audit_stale_cvars reported "No stale defaults" while 71
-dead lines sat across two configs.
-
-They are inert - GZDoom keeps unknown keys in a mod section without binding
-anything. The hazard is narrow and this tree has already been bitten by it: if a
-later cvar reuses one of those names it inherits the stale value, which is
-exactly how a stale csh_cancel_heavy=250 reported "0 heavy" for two runs after
-its default became 100.
-
-THE DECLARED UNIVERSE MUST INCLUDE PK3s. Cvars are declared inside archives as
-well as in source directories - Axel's Arcade Doom, which this mod is forked
-from, owns csh_* names of its own - and treating only the source trees as
-authoritative would delete another mod's live settings. 337 CVARINFO lumps
-across this tree declare 4266 cvars between them.
-
+"""Report config keys that no mod in the tree (sources and pk3s) declares, or declares only noarchive.
     python Addons/CUSTOM/joshs_arcade_doom/tools/audit_orphan_cvars.py <config.ini> [...] [--fix]
-
-With --fix each config is copied to <name>.orphanbak beside itself before it is
-rewritten. NEVER run it while the engine is open on that config: GZDoom rewrites
-the whole ini at exit and would put every key back.
+--fix backs each config up to <name>.orphanbak, then strips those keys.
+Close the engine first; GZDoom rewrites the whole ini at exit.
+Exit 0 = done, 2 = no config given. main() prints the usage line as __doc__ line [-4].
 """
 import io, os, re, sys, glob, shutil, zipfile, collections
 
@@ -35,26 +14,13 @@ DECL_RE = re.compile(
     r'^\s*(?:server|user|nosave)((?:\s+(?:noarchive|nosave|cheat|latch))*)\s+\w+\s+(\w+)',
     re.M | re.I)
 
-# A SECOND KIND OF DEAD KEY: declared, but declared `noarchive`.
-#
-# C_ArchiveCVars only writes CVAR_ARCHIVE (gameconfigfile.cpp:805-841), so the
-# engine can never put one of these in a config - but ReadCVars applies
-# whatever it finds with no flag test at all (:776-793, FindCVar then
-# SetGenericRep), so a key left behind from when the cvar WAS archived
-# silently overrides a design constant for as long as the file exists. Found
-# 18 of them across the Heretic and Hexen sections on 2026-11-23, one of them
-# holding thv_range_tau at 1500 against a shipped 700.
-#
-# A name counts as noarchive-dead only when EVERY declaration of it in the
-# tree is noarchive: `csh_` is also Axel's Arcade Doom's prefix, and deleting
-# a key another mod legitimately archives would take a live setting with it.
+# Noarchive keys are also dead: C_ArchiveCVars writes only CVAR_ARCHIVE
+# (gameconfigfile.cpp:805-841), but ReadCVars applies any key with no flag test
+# (:776-793), so a leftover key overrides the declared default.
+# A name is noarchive-dead only when every declaration of it is noarchive;
+# Axel's Arcade Doom also declares csh_ names.
 
-# Only this tree's own prefixes. An undeclared key belonging to some other
-# author's mod is none of our business and may well be declared somewhere this
-# scan cannot see.
-# maptitles_ is here although no mod declares it any more: map_titles was
-# absorbed into this one on 2026-11-15, so every maptitles_ key in every
-# config is an orphan by definition and this is what clears them.
+# This tree's prefixes only. No mod declares maptitles_, so every such key is an orphan.
 PREFIXES = ("parry_", "csh_", "parryrange_", "thv_", "maptitles_")
 KEY_RE = re.compile(r'^((?:%s)[A-Za-z0-9_]+)=' %
                     "|".join(p.rstrip("_") + "_" for p in PREFIXES))

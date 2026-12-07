@@ -1,39 +1,10 @@
-// ============================================================================
-//  The stack report
-// ============================================================================
-//
-// `netevent csh_report`, or Diagnostics -> Stack Report.
-//
-// This mod reads measured tables built OFFLINE from Project
-// Brutality and its add-ons: csh_pbscale.txt (zone multipliers),
-// csh_attacks.txt (1,463 attacks), csh_projectiles.txt and rangemon.txt.
-// Each is stamped with the pk3 it came from. **Nothing checked that stamp
-// against the pk3 actually loaded**, which is the failure this exists to
-// catch: update PB and every table silently describes the previous one,
-// while the
-// menu looks perfectly healthy and every downstream number is wrong.
-//
-// It answers three questions a config file cannot:
-//
-//   1. WHAT IS LOADED  - a fingerprint of the live stack, so two runs can be
-//      compared and a changed parent mod is visible.
-//   2. DO THE TABLES STILL DESCRIBE IT - coverage of each table against the
-//      classes the engine actually has now.
-//   3. IS MY NUMBER IN EFFECT - every cvar whose live value differs from the
-//      default cvarinfo.txt declares. An archived cvar in somebody's config
-//      silently outranks the file; this is how you see that.
-//
-// Measurement, not assertion: every figure is counted from the live engine at
-// the moment you ask.
+// Stack report: `netevent csh_report`, or Diagnostics -> Stack Report.
+// Compares the offline PB-derived tables (csh_pbscale, csh_attacks, csh_projectiles,
+// rangemon, ...) against the loaded stack, and lists cvars that differ from cvarinfo.txt.
 class CSH_Report
 {
-	// Fingerprint probes. A lump's LENGTH identifies the build it came from,
-	// which is the same trick CSH_Records.MapKey uses on maps and for the same
-	// reason - ZScript cannot ask which file a lump came from, because Wads
-	// has no container accessor (base.zs:877-888).
-	//
-	// Full names, not short ones: CheckNumForFullName bypasses the 8-char
-	// shortName the engine stores per entry (texturemanager.cpp:244-250).
+	// A lump's length identifies its build; Wads has no container accessor
+	// (base.zs:877-888). Full names bypass the 8-char shortName (texturemanager.cpp:244-250).
 	private static int LumpLen(String fullName)
 	{
 		int l = Wads.CheckNumForFullName(fullName);
@@ -50,9 +21,6 @@ class CSH_Report
 			"csh_pbscale.txt",
 			"csh_attacks.txt",
 			"rangemon.txt",
-			// Added once they carried a readable stamp. Before that this list
-			// was the only place that knew they were PB-derived at all, and
-			// three of the four it DID list had no `src|` line to compare.
 			"csh_projectiles.txt",
 			"csh_species.txt",
 			"csh_weapon_crops.txt",
@@ -66,8 +34,6 @@ class CSH_Report
 						   n < 0 ? "\cgABSENT\c-" : String.Format("%d bytes", n));
 		}
 
-		// The roster as the ENGINE sees it, which is the number every table
-		// has to be judged against.
 		int monsters = 0, countkill = 0, bosses = 0;
 		for (int i = 0; i < AllActorClasses.Size(); i++)
 		{
@@ -82,12 +48,8 @@ class CSH_Report
 					   monsters, countkill, bosses);
 	}
 
-	// How much of the live roster a table actually covers.
-	//
-	// Reported as BOTH directions, because they fail differently: rows naming
-	// a class that no longer exists means the table is stale, and live classes
-	// the table never heard of means it is thin. A single percentage would
-	// hide whichever one is happening.
+	// Table coverage in both directions: stale rows (class gone) and unlisted
+	// live monsters (table thin).
 	private play static void Coverage(String lumpName, String label,
 									  int classField, bool monsterKeyed = true)
 	{
@@ -111,13 +73,11 @@ class CSH_Report
 			ln.Replace("\r", "");
 			if (ln.Length() == 0) continue;
 
-			// BOTH comment markers, because the tables disagree and have to.
-			// csh_classes/weapons.txt skips only `//`, so the two weapon
-			// tables stamp with that; everything else uses `#`. A reader that
-			// knew one marker parsed the other's comments as data rows.
+			// The weapon tables comment with `//` (csh_classes/weapons.txt skips
+			// only that); the other tables use `#`.
 			if (ln.Mid(0, 1) == "#" || ln.Mid(0, 2) == "//")
 			{
-				// Provenance the generators stamp in: `src|<pk3>`.
+				// Generator provenance stamp: `src|<pk3>`.
 				if (src.Length() == 0 && ln.IndexOf("src|") >= 0)
 					src = ln.Mid(ln.IndexOf("src|") + 4);
 				continue;
@@ -135,7 +95,6 @@ class CSH_Report
 			else gone++;
 		}
 
-		// Live countkill monsters the table never mentions.
 		int unseen = 0;
 		for (int i = 0; i < AllActorClasses.Size(); i++)
 		{
@@ -152,10 +111,6 @@ class CSH_Report
 		Console.Printf("  %-22s %4d rows, %d resolve, %s%d stale\c-%s",
 					   label, rows, known,
 					   gone > 0 ? "\cg" : "", gone, cover);
-		// WHAT THE STAMP IS FOR, said plainly. The build name on its own tells
-		// a reader nothing they can act on; whether it is the build in front of
-		// them is the whole question, so this answers that and only names the
-		// file when the two disagree.
 		if (src.Length() > 0)
 		{
 			String live = LoadedPB();
@@ -170,23 +125,16 @@ class CSH_Report
 		}
 	}
 
-	// The archive supplying PB's own code, by file name. Nothing exposes
-	// "which file is Project Brutality", so this asks which container a lump
-	// only PB declares came from - the same pair CSH_MapName.SourceFile uses,
-	// because GetContainerName takes a CONTAINER index rather than the lump
-	// index its parameter is named for.
+	// File name of the archive holding PB's code, found via a PB-only lump.
 	private play static String LoadedPB()
 	{
 		int lump = Wads.CheckNumForFullName("zscript/MathNMixins.zsc");
 		if (lump < 0) return "";
 
-		String path = Wads.GetContainerName(Wads.GetLumpContainer(lump));
+		String path = CSH_EngineCaps.ContainerName(CSH_EngineCaps.ContainerOf(lump));
 
-		// 47 and 92 as BYTES. A backslash cannot be written in a ZScript
-		// string literal - the rule is `["](([\\]["])|[^"])*["]`
-		// (sc_man_scanner.re:96), so a backslash before the closing quote
-		// pairs with it and the literal runs to the end of the file. The error
-		// then lands far from the cause, or in a dialog with no text at all.
+		// '/' and '\' as byte values; a backslash does not lex in a ZScript
+		// string literal (sc_man_scanner.re:96).
 		int cut = -1;
 		for (int i = path.Length() - 1; i >= 0; i--)
 		{
@@ -202,29 +150,21 @@ class CSH_Report
 		Console.Printf("\cj--- do the tables still describe it ---\c-");
 		Coverage("csh_attacks.txt",     "attacks",     0);
 		Coverage("rangemon.txt",        "parry roster", 0);
-		// Keyed on the PROJECTILE class, not a monster, so the
-		// monster-coverage figure would be meaningless here.
+		// Keyed on projectile class; monster coverage does not apply.
 		Coverage("csh_projectiles.txt", "projectiles", 0, false);
-		// The other three PB-derived tables. Listing them above proves only
-		// that they are loaded; this is what compares their stamp against the
-		// stack and counts how many of their rows still resolve.
 		Coverage("csh_species.txt",      "species",      0);
 		Coverage("csh_weapon_crops.txt", "weapon crops", 0, false);
 		Coverage("csh_weapon_models.txt", "weapon models", 0, false);
 
-		// pbscale verifies itself against live readings rather than by
-		// coverage - it already compares its parse to ApplyDamageFactor.
+		// pbscale is verified by csh_selftest against ApplyDamageFactor.
 		let pbs = csh_PBScale.Get();
 		Console.Printf("  %-22s %s", "pb zone scaling",
 					   pbs ? "loaded - run csh_selftest for its live check"
 						   : "\cgnot loaded\c-");
 	}
 
-	// Which numbers are not the ones the file declares.
-	//
-	// ZScript cannot read a cvar's default (CVar has getters and
-	// ResetToDefault and nothing else), so the defaults ship as data:
-	// csh_defaults.txt, generated from cvarinfo.txt by tools/make_defaults.py.
+	// Cvars whose live value differs from cvarinfo.txt. ZScript cannot read a
+	// cvar default, so csh_defaults.txt is generated by tools/make_defaults.py.
 	private play static void Constants()
 	{
 		Console.Printf("\cj--- is my number in effect ---\c-");
@@ -251,7 +191,7 @@ class CSH_Report
 			Array<String> bits;
 			ln.Split(bits, "|");
 			if (bits.Size() < 4) continue;
-			if (bits[2] == "runtime") continue;	 // data, not a setting
+			if (bits[2] == "runtime") continue;
 
 			let cv = CVar.FindCVar(bits[0]);
 			if (!cv) { missing++; continue; }
@@ -266,9 +206,7 @@ class CSH_Report
 
 			String want = bits[3];
 
-			// Compare floats numerically: "1.5" and "1.5000" are the same
-			// number and a string compare would report a difference that is
-			// only formatting.
+			// Floats compare numerically so "1.5" equals "1.5000".
 			bool same;
 			if (bits[1] == "float")
 				same = abs(cv.GetFloat() - want.ToDouble()) < 0.0005;
@@ -296,17 +234,8 @@ class CSH_Report
 			Console.Printf("  \cg%d declared cvars did not resolve\c-", missing);
 	}
 
-	// ------------------------------------------------------------- the loadout
-	//
-	// How much of the GEAR table the loaded stack actually defines, and
-	// whether the thermal mod's Service answered.
-	//
-	// This is the question a config file cannot answer and the one most likely
-	// to go quietly wrong: the table names Project Brutality's mode tokens, so
-	// against a stack without PB every row resolves to null and the whole
-	// feature is present and inert. A count of nineteen says it is wired; a
-	// count of zero says this is a vanilla stack and nothing is broken; a
-	// count that DROPS after a PB update says PB renamed a token.
+	// Gear tokens resolved against the loaded stack, and whether THV_Service answers.
+	// 0 resolved means a stack without PB; a drop after a PB update means a renamed token.
 	private static void Loadout()
 	{
 		Console.Printf("\cj-- loadout --\c-");
@@ -326,8 +255,6 @@ class CSH_Report
 					   got == 0 ? "  \cj(no parent mod defines any - "
 								  "vanilla stack)\c-" : "");
 
-		// Named one by one when some but not all resolved, because that is the
-		// state a rename produces and the missing name is the whole answer.
 		if (got > 0 && got < CSH_Gear.GEAR_COUNT)
 		{
 			String gone = "";
@@ -350,10 +277,7 @@ class CSH_Report
 					   thv ? "\cdthe thermal mod answers\c-"
 						   : "not loaded - the THERMAL state cannot fire");
 
-		// NIGHT VISION needs no mod: PowerLightAmp is an engine class and the
-		// test is a subclass test, so this counts what the loaded stack
-		// actually derives from it - PB's goggles and its railgun imager are
-		// two of them. One is enough for the state to be reachable.
+		// Night vision is reachable when any PowerLightAmp subclass is loaded.
 		int amps = 0;
 
 		for (int i = 0; i < AllClasses.Size(); i++)
@@ -364,13 +288,8 @@ class CSH_Report
 					   amps == 0 ? "  \cj(no goggles in this stack)\c-" : "");
 	}
 
-	// -- kit --
-	//
-	// Does EQUIPMENT still see PB's data? It arrives through the generated
-	// csh_equipment.txt, which carries PB names and no PB code, so the tab
-	// degrades silently - a rename drops rows one at a time and the screen
-	// just shows fewer things. The two halves are counted separately because
-	// they come from different PB files and fail separately.
+	// Resolution of csh_equipment.txt (generated by tools/make_equipment.py)
+	// against the loaded stack; each section comes from a different PB file.
 	private static void Kit()
 	{
 		Console.Printf("\cj-- kit --\c-");
@@ -393,11 +312,9 @@ class CSH_Report
 		int art, artOk;
 		int modes, modesOk, modeGated;
 
-		// Named, not just counted: "33 of 34" leaves the one to be found by
-		// hand, which is the work this is here to save.
 		String artGone = "";
 
-		// Which section the walk is in: "" for the equipment rows.
+		// Current section; "" for the equipment rows.
 		String sec = "";
 
 		for (int i = 0; i < lines.Size(); i++)
@@ -418,9 +335,7 @@ class CSH_Report
 
 				art++;
 
-				// Through FrameOf, not "<base>A0": a base does not promise
-				// frame A, and testing the wrong one would report a sprite
-				// missing that the tab draws perfectly well.
+				// A sprite base does not guarantee frame A; FrameOf finds the real one.
 				if (CSH_TallyArt.FrameOf(f[1]).Length() > 0) artOk++;
 				else
 				{
@@ -447,11 +362,11 @@ class CSH_Report
 				continue;
 			}
 
-			if (f.Size() < 6) continue;
+			if (sec.Length() > 0 || f.Size() < 6) continue;
 
 			cards++;
 
-			// A Name variable, never a literal - see CSH_Kit.
+			// Name variable required; a literal binds at compile time (see CSH_Kit).
 			Name an = f[4];
 			if ((class<Inventory>)(an)) cardsOk++;
 
@@ -481,8 +396,6 @@ class CSH_Report
 						   ? "  \cg(no icon resolves - PB moved its wheel "
 							 "art)\c-" : "");
 
-		// What the player's own loadout turns that into, which is the figure
-		// the screen actually shows.
 		let pm = players[consoleplayer].mo;
 
 		if (!pm)
@@ -514,20 +427,14 @@ class CSH_Report
 
 					String an = at.GetClassName();
 
-					// DISTINCT types, not weapon-barrel slots: a pool shared
-					// by six guns is one ammo type and was counted six times.
+					// Count distinct ammo types; one pool can feed several weapons.
 					if (seen.Find(an) != seen.Size()) continue;
 					seen.Push(an);
 
 					let ad = GetDefaultByType(at);
 
-					// The tab's split: a Tag that is just the class name
-					// is a Tag nobody wrote.
-					//
-					// Raw, because this asks WHETHER a tag exists rather
-					// than what it says. A bare StringTable key already
-					// differs from the class name, so resolving it changes
-					// the text and never the answer.
+					// A tag equal to the class name means no tag was written.
+					// Read raw: only the existence of a tag matters.
 					if (ad && ad.GetTag("") != an) tagged++;
 				}
 			}

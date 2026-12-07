@@ -1,20 +1,6 @@
-"""Gate: the PB scaling corpus is well formed, complete and self-consistent.
-
-csh_pbscale.txt is the single source of truth for what PB does to a damage
-figure before this mod ever sees it. If it is malformed, every multiplier the
-arcade layer displays is wrong by an unknown factor - so it gets a gate like
-the attack table does.
-
-Checks, each one guarding a mistake that actually happened while building it:
-
-  schema      every section present; every row the right width
-  references  every @class zoneset/posset/facset id exists
-  ranges      multipliers and fractions inside sane bounds
-  duplicates  no class named twice
-  dryness     no set tuple declared twice (the point of normalising)
-  coverage    the fallback consts exist, since most of the roster uses them
-  names       every @name id is unique and cites a source
-"""
+"""Validate csh_pbscale.txt: schema, references, ranges, duplicates, dryness, coverage, names.
+Usage: python tools/audit_pbscale.py
+Exit 0 = clean, 1 = violation or missing corpus."""
 
 import collections
 import io
@@ -72,7 +58,7 @@ def main():
     for s in SECTIONS:
         print("  @%-9s %d rows" % (s, len(rows.get(s, []))))
 
-    # ---- references ----
+    # references
     zids = set()
     for f in rows["zoneset"]:
         zids.add(f[1])
@@ -85,7 +71,7 @@ def main():
         if p != "*" and p not in pids:
             bad.append("class %s references missing posset %s" % (name, p))
 
-    # ---- ranges ----
+    # ranges
     for f in rows["zoneset"]:
         for z, v in zip(ZONE_ORDER, f[2:8]):
             try:
@@ -106,7 +92,7 @@ def main():
             if not (0.0 <= x <= 1.0):
                 bad.append("posset %s %s not a fraction: %s" % (f[1], z, v))
 
-    # ---- duplicates ----
+    # duplicates
     seen = set()
     for f in rows["class"]:
         low = f[1].lower()
@@ -114,7 +100,7 @@ def main():
             bad.append("duplicate class row: %s" % f[1])
         seen.add(low)
 
-    # ---- dryness: the whole reason this is normalised ----
+    # dryness: each set tuple is declared once
     for kind, lo, hi in (("zoneset", 2, 8), ("posset", 2, 6)):
         tuples = collections.Counter(tuple(f[lo:hi]) for f in rows[kind])
         for t, c in tuples.items():
@@ -122,14 +108,14 @@ def main():
                 bad.append("%s tuple declared %d times (not DRY): %s"
                            % (kind, c, "|".join(t)))
 
-    # ---- coverage ----
+    # coverage: non-PB_Monster classes use the fallback consts
     consts = {f[1] for f in rows["const"]}
     for z in ZONE_ORDER:
         if "fallback." + z not in consts:
             bad.append("missing const fallback.%s - most of the roster is "
                        "not a PB_Monster and needs it" % z)
 
-    # ---- names ----
+    # names
     nids = collections.Counter(f[1] for f in rows["name"])
     for nid, c in nids.items():
         if c > 1:
@@ -138,12 +124,9 @@ def main():
         if not f[5].strip() or f[5].strip() == "-":
             bad.append("@name %s cites no source" % f[1])
 
-    # @runtime must say how to read what is NOT tabled. Without it a reader
-    # finds no DamageFactors and concludes PB declares none, when in fact
-    # there are 5341 of them and the engine will hand them over on request.
-    # make_table.py divides these out of measured damage; without them every
-    # pfactor in the attack table silently reads 1.000, which was measured
-    # when the section was briefly removed.
+    # make_table.py divides @player factors out of measured damage; without
+    # them every attack-table pfactor reads 1.000. @runtime documents how to
+    # read the 5341 untabled DamageFactors (ApplyDamageFactor).
     pf = {f[1]: f[2] for f in rows["player"]}
     for need in ("ssg", "fire", "burn"):
         if need not in pf:

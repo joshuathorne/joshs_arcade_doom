@@ -1,23 +1,6 @@
-// ============================================================================
-//  Josh's Arcade Doom - player menu
-// ============================================================================
-//
-// This menu is NOT the whole settings surface, and is deliberately not meant
-// to be.
-//
-// `cvarinfo.txt` holds ~230 values. Most are DESIGN CONSTANTS - the 14 grade
-// rungs, the 19 shot-state point values, every damage factor, window, decay
-// rate and threshold - and they live in that one file so they can be changed
-// in ONE place. They are not here. Harvesting hardcoded numbers into a config
-// file was so the mod could be tuned from a single place; it was never so the
-// player would be handed the design document as a wall of sliders.
-//
-// What belongs here: whether a feature runs, where it sits on screen, how loud
-// it is, and which reward a chain tier gives. Roughly forty things.
-//
-// `tools/audit_dials.py` enforces the split BOTH ways - a player setting
-// missing from this menu fails, and a design constant appearing in it fails -
-// so the menu cannot quietly grow back.
+// Josh's Arcade Doom player menu: feature toggles, placement, volume and chain
+// tier rewards. Design constants stay in cvarinfo.txt only; tools/audit_dials.py
+// fails on a player setting missing here or a design constant present here.
 
 AddOptionMenu "OptionsMenu"
 	{
@@ -25,7 +8,7 @@ AddOptionMenu "OptionsMenu"
 	Submenu "$CSH_TITLE", "csh_Menu"
 	}
 
-// The threat panel's two shapes. See csh_threat_mode in cvarinfo.txt.
+// Threat panel layouts (csh_threat_mode).
 OptionValue "CSH_ThreatMode"
 	{
 	0, "$CSH_PANEL_BANNER"
@@ -60,7 +43,7 @@ OptionMenu "csh_Menu"
 	Submenu "$CSH_CONTROLS",					"csh_Controls"
 	}
 
-// ---------------------------------------------------------------- features
+// Features
 OptionMenu "csh_Features"
 	{
 	Title "$CSH_FEATURES"
@@ -90,7 +73,7 @@ OptionMenu "csh_Features"
 	StaticText "$CSH_SATANS_RECALL_MOD_INERT_WITHOUT", "gold"
 	}
 
-// ------------------------------------------------------------- what scores
+// What scores
 OptionMenu "csh_Shots"
 	{
 	Title "$CSH_WHAT_SCORES"
@@ -114,10 +97,7 @@ OptionMenu "csh_Shots"
 	StaticText "$CSH_UNDER_EVERY_CALLOUT", "gold"
 	}
 
-// ------------------------------------------------------- batman beatdowns
-// The comic word and everything that rides with it. Its own page rather than
-// two lines under "What Scores": a punch is not a shot type, and the feature
-// has a sound and a test command of its own.
+// Batman beatdowns: comic word on punches, its sting volume and test command.
 OptionMenu "csh_Batman"
 	{
 	Title "$CSH_BATMAN_BEATDOWNS"
@@ -130,7 +110,7 @@ OptionMenu "csh_Batman"
 	StaticText "$CSH_REPLACES_THE_CALLOUT_POPUP_ON", "gold"
 	StaticText " "
 
-	Slider "$CSH_STING_VOLUME",				"csh_comic_vol",		0.0, 2.0, 0.05, 2,	"csh_comic_enabled"
+	Slider "$CSH_STING_VOLUME",				"csh_comic_vol",		0.0, 2.7, 0.05, 2,	"csh_comic_enabled"
 	StaticText "$CSH_ITS_OWN_VOLUME_ON_TOP_OF_THE_G", "gold"
 	StaticText " "
 
@@ -139,7 +119,7 @@ OptionMenu "csh_Batman"
 	StaticText "$CSH_PLAYS_THE_STING_WITHOUT_NEEDIN", "gold"
 	}
 
-// ---------------------------------------------------------- screen & sound
+// Screen and sound
 OptionMenu "csh_Screen"
 	{
 	Title "$CSH_SCREEN_SOUND"
@@ -173,12 +153,7 @@ OptionMenu "csh_Screen"
 	StaticText "$CSH_REALLY_GAVE_IT_ONE_RATHER_THAN", "gold"
 	}
 
-// ----------------------------------------------------------- threat panel
-// Three rows at the top naming what is in the air and how long you have.
-// Three is measured, not chosen - see csh_classes/threat.txt.
-// Beat a monster to its own blow. Seven rows, and the only seven the system
-// has - every window, factor and threshold it owns is a design constant in
-// cvarinfo.txt, which audit_dials enforces.
+// Cancels. Windows, factors and thresholds are design constants in cvarinfo.txt.
 OptionMenu "csh_Cancels"
 	{
 	Title "$CSH_CANCELS"
@@ -202,6 +177,7 @@ OptionMenu "csh_Cancels"
 	Slider	"$CSH_CANCEL_VOLUME",		"csh_cancel_vol",	0.0, 1.0, 0.05, 2,	"csh_critical_enabled"
 	}
 
+// Threat panel: up to three incoming shots (row count measured, see csh_classes/threat.txt).
 OptionMenu "csh_Threat"
 	{
 	Title "$CSH_INCOMING"
@@ -225,7 +201,7 @@ OptionMenu "csh_Threat"
 	StaticText "$CSH_LIST_WITHOUT_IT_SMOKE_TRAILS_M", "gold"
 	}
 
-// ----------------------------------------------------------------- the HUD
+// Score HUD
 OptionMenu "csh_ScoreHUD"
 	{
 	Title "$CSH_SCORE_HUD"
@@ -239,12 +215,7 @@ OptionMenu "csh_ScoreHUD"
 	StaticText "$CSH_HUD_PLACE_NOTE", "gray"
 	}
 
-// ------------------------------------------------------- results & records
-// ------------------------------------------------------------------ device
-// The PDA's own look and reach. These were filed under RESULTS & RECORDS,
-// which is where the device is FIRST seen rather than what they are about -
-// a palette is not a result, and nobody looking for the theme would open that
-// page to find it.
+// Device (PDA) settings
 OptionMenu "csh_Device"
 	{
 	Title "$CSH_THE_DEVICE"
@@ -254,12 +225,11 @@ OptionMenu "csh_Device"
 	StaticText " "
 	}
 
+// Results and records
 OptionMenu "csh_Records"
 	{
 	Title "$CSH_RESULTS_RECORDS"
 
-	option "$CSH_RESULTS_SCREEN",			"csh_results_enabled",		"OnOff"
-	StaticText " "
 	option "$CSH_RESULTS_SCREEN_MODE",		"csh_tally_page",			"cshResultsPage"
 	StaticText "$CSH_INSTEAD_OF_THE_ARCADE_SCREEN_I", "gold"
 	StaticText "$CSH_THE_ENGINE_S_OWN_FIGURES_ON_IT", "gold"
@@ -273,7 +243,7 @@ OptionMenu "csh_Records"
 	StaticText "$CSH_MAP01_KEEPS_ITS_OWN_BEST_RATHE", "gold"
 	}
 
-// ----------------------------------------------------------- chain rewards
+// Chain rewards
 OptionMenu "csh_Powers"
 	{
 	Title "$CSH_CHAIN_REWARDS"
@@ -286,8 +256,7 @@ OptionMenu "csh_Powers"
 	Submenu "$CSH_TIERS", "csh_PowerTiers"
 	}
 
-// ------------------------------------------------------------- diagnostics
-
+// How it works
 OptionMenu "csh_About"
 	{
 	Title "$CSH_HOW_IT_WORKS"
@@ -399,9 +368,8 @@ optionValue "cshTallyPage"
 	2, "$CSH_AFTER_THE_LEVEL_TALLY"
 	}
 
-// Its own list, not cshTallyPage's. The results page gained a mode that the
-// source chart has no meaning for - and that one reads its cvar as a bool
-// anyway (score.txt:3047), so sharing a list would mislabel both.
+// Separate from cshTallyPage: the source chart reads its cvar as a bool
+// (score.txt:3047) and has no "instead of" mode.
 optionValue "cshResultsPage"
 	{
 	0, "$CSH_OFF"
@@ -424,11 +392,7 @@ optionValue "cshTallyArt"
 	2, "$CSH_COUNTS_AND_THE_CLASSES_WITH_NO"
 	}
 
-// --------------------------------------------------- which tiers pay out
-//
-// ONE LEVEL DOWN, because the choice on the page above is "do chain rewards
-// happen". Which of the five tiers pays out is a detail of that, and five
-// rows of it beside the master toggle made the detail look like the decision.
+// Reward per chain tier
 OptionMenu "csh_PowerTiers"
 	{
 	Title "$CSH_TIERS"

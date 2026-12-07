@@ -1,11 +1,6 @@
-// ============================================================================
-//  Shot states and hit resolution
-// ============================================================================
+// Shot states and hit resolution.
 
-// Bit flags, so one shot can carry several states at once. The stock mod had
-// three mutually-exclusive branches that each assigned newDamage from the
-// original damage, meaning whichever branch ran last silently discarded the
-// others - a critical headshot was worth exactly a headshot.
+// Bit flags; one shot carries several states at once.
 enum CSH_ShotState
 {
 	CSH_NONE		= 0,
@@ -20,86 +15,41 @@ enum CSH_ShotState
 	CSH_REVENGE		= 1 << 8,
 	CSH_GLORYKILL	= 1 << 9,
 
-	// Stylish melee. Identified from the damage type and the inflictor's class
-	// name, never from a class reference - naming a Project Brutality class
-	// resolves at compile time and would stop this mod loading without it.
+	// Melee. Identified by damage type and inflictor class name; a PB class
+	// reference binds at compile time and makes PB mandatory.
 	CSH_KICK		= 1 << 10,
 	CSH_KNIFE		= 1 << 11,
 	CSH_THROWN		= 1 << 12,
 
-	// A projectile the player parried back into the monster it came from.
-	// Set from the Parry_Mark item the parry mod leaves on the projectile,
-	// found by name - that mod is optional and must stay so.
+	// Parried projectile. Set from the parry mod's Parry_Mark, found by name
+	// so the parry mod stays optional.
 	CSH_PARRY		= 1 << 13,
 
-	// Fired while magnifying. Two tiers, because they are different shots:
-	// down the sights is a steadying nudge, a scope is a different weapon.
-	// Detected from the engine's own FOV state, not from anything PB owns -
-	// see CSH_ShotStates.Magnification.
+	// Fired while magnified, read from the engine FOV state.
+	// See CSH_ShotStates.Magnification.
 	CSH_SCOPED		= 1 << 14,
 	CSH_ADS			= 1 << 15,
 
-	// What a parried shot DID, as opposed to the fact that it landed.
-	// CSH_PARRY above is set in ModifyDamage from the Parry_Mark on the
-	// inflictor; these come from the parry mod's Parry_Impact actor, because
-	// the outcome is not knowable where CSH_PARRY is set - "it hit the monster
-	// that fired it" and "it killed it" both need the victim, and the victim
-	// does not exist until the shot arrives (parry.zs:977-1000).
-	//
-	// 16, not 14: the two tiers above are the magnification bands.
-	//
-	// There is no bit for "the victim was a boss" or "the catch was
-	// last-instant". Both scale what the moment is worth instead of naming a
-	// moment of their own, which is what keeps this a composite rather than a
-	// table of combinations.
+	// Parry outcomes, set from the parry mod's Parry_Impact actor; they need
+	// the victim (parry.zs:977-1000). Boss and last-instant scale the award.
 	CSH_RETURNED	= 1 << 16,
 	CSH_PARRYKILL	= 1 << 17,
 	CSH_SOULPUNT	= 1 << 18,
 
-	// A fist. Identified from the inflictor's class name alone - see
-	// CSH_ScoreHandler.PunchFlags for why neither the damage type nor a
-	// substring of the class name can be used.
+	// Fist, identified by inflictor class name. See CSH_ScoreHandler.PunchFlags.
 	CSH_PUNCH		= 1 << 19,
 
-	// ------------------------------------------------------------ conditions
-	//
-	// What the player had SET UP, as opposed to what the shot did. All three
-	// are QUIET - see CSH_ShotStates.IsQuiet - because each one is true for
-	// every shot taken under it, and a word that appears on every hit is not a
-	// callout. They are counted for the record and they multiply what the shot
-	// already earned.
-	//
-	// The imager and the goggles are separate bits because they are separate
-	// instruments: one reads emitted heat, the other amplifies the light that
-	// is there. They can both be up, and the multiplier is paid once.
-	//
-	// CSH_ALTFIRE is the weapon's alternate ATTACK, which is not the same as
-	// the engine's bAltFire latch - CSH_Loadout.AltAttack is where the two are
-	// told apart.
+	// Conditions: quiet states that multiply the shot's award (see
+	// CSH_ShotStates.IsQuiet). CSH_ALTFIRE is resolved in CSH_Loadout.AltAttack.
 	CSH_THERMAL		= 1 << 20,
 	CSH_NIGHTVIS	= 1 << 21,
 	CSH_ALTFIRE		= 1 << 22,
 }
 
-// ----------------------------------------------------------------- hit zones
-//
-// Project Brutality has a locational damage system of its own, and it is
-// better than anything this mod can derive from geometry: GetLimbDamage
-// (MathNMixins.zsc:432) picks the zone from where the bullet crossed the
-// monster, using *that monster's* authored hitbox fractions and multipliers -
-// posHeadHB / posTorsoHB / posDickHB / posLegHB and dmgHeadMult / dmgArmMult /
-// dmgLegMult / dmgDickMult, declared as the MonPosHB and MonDMGMult properties
-// on PB_Monster (PBMonster.zsc:74-81) - together with per-monster
-// ignoreHeadDamage / ignoreArmDamage / ignoreLegDamage / ignoreDickDamage
-// flags. It then replaces the damage type with the zone it chose and hands
-// that to DamageMobj (BulletProjectile.zsc:48, :71).
-//
-// So on any PB bullet weapon the damage type arriving at ModifyDamage *is* the
-// hit zone, decided by the monster's own author. This mod's geometric band is
-// a fallback for everything else - vanilla, hitscan with a puff, other mods.
-//
-// A torso hit keeps the weapon's own damage type, so there is no 'Torso' to
-// match: only the four zones PB actually names can be counted.
+// Hit zones. PB bullets replace the damage type with the zone chosen by
+// GetLimbDamage (MathNMixins.zsc:432; BulletProjectile.zsc:48, :71) from
+// per-monster hitboxes (PBMonster.zsc:74-81). Torso keeps the weapon's type.
+// The geometric band in CSH_HitLocation covers all other damage.
 enum CSH_HitZone
 {
 	CSH_ZONE_NONE = -1,
@@ -113,11 +63,8 @@ enum CSH_HitZone
 
 class CSH_Zones
 {
-	// The spellings are PB's own string literals (MathNMixins.zsc:488, :501,
-	// :506 and the "Head" / "Dick" branches above them). The longer anatomy
-	// names are the damage types its monsters route death states on -
-	// Death.MinorHead, Death.HeadExplode, Death.LegInTheAir and the rest - so
-	// a kill that lands in one of those is still attributed to its zone.
+	// Spellings from MathNMixins.zsc:488, :501, :506; the longer names are
+	// PB death-state damage types (Death.MinorHead etc.).
 	clearscope static int Classify(Name damageType)
 	{
 		switch(damageType)
@@ -189,21 +136,8 @@ struct CSH_HitInfo
 
 class CSH_HitLocation
 {
-	// Work out where on the monster a hit landed.
-	//
-	// Three things this has to get right, each of which was wrong once:
-	//
-	//  - measure from the monster, not from FloorZ. They agree only while it
-	//    stands on the ground, and PB throws monsters around constantly.
-	//  - measure sideways as well as up. Height alone makes a Mancubus shot in
-	//    the shoulder a headshot.
-	//  - reject splash. Radius damage hands every victim the blast centre as
-	//    its hit point, so one rocket headshots the whole crowd.
-	// The hit offset projected onto the axis across a line of fire, as a
-	// fraction of the body radius. One copy, because the three callers below
-	// differ only in whose line it is.
-	//
-	// sin/cos take DEGREES in ZScript, which is what both angle sources give.
+	// Hit offset perpendicular to the line of fire, as a fraction of radius.
+	// ang is in degrees.
 	private clearscope static double Across(vector2 off, double ang, double r)
 	{
 		vector2 across = (-sin(ang), cos(ang));
@@ -218,10 +152,8 @@ class CSH_HitLocation
 
 		if(!mo || !inflictor) return;
 
-		// A hitscan with no puff passes the shooter itself as the inflictor
-		// (P_LineAttack: `puff ? puff : t1`). There is no hit point to read in
-		// that case - the shooter's own position says nothing about where the
-		// monster was struck - so the location is simply unresolvable.
+		// Puff-less hitscan passes the shooter as inflictor
+		// (P_LineAttack: `puff ? puff : t1`), so there is no hit point.
 		if(inflictor == source || inflictor.player)
 		{
 			hit.unresolved = true;
@@ -231,39 +163,15 @@ class CSH_HitLocation
 		double h = max(1.0, mo.Height);
 		double r = max(1.0, mo.radius);
 
-		// Anchored to the monster, not to the floor under it.
+		// Measured from the monster's origin; FloorZ diverges once PB knocks it airborne.
 		hit.heightFrac = (inflictor.pos.z - mo.pos.z) / h;
 
-		// Lateral offset, measured across the line of fire rather than from the
-		// body axis.
-		//
-		// A bullet puff spawns at trace.HitPos, which is where the trace
-		// crossed the monster's bounding *cylinder* - so its distance from the
-		// body axis is always about one radius no matter where on the monster
-		// you hit, and comparing that against a fraction of the radius rejects
-		// nearly everything. Projecting onto the axis perpendicular to the shot
-		// is the measure that actually distinguishes a centred hit (~0) from a
-		// shoulder graze (~1).
+		// A puff spawns on the bounding cylinder, so its distance from the axis
+		// is always ~1 radius; the perpendicular component separates hits.
 		vector2 off = (inflictor.pos.x - mo.pos.x, inflictor.pos.y - mo.pos.y);
 
-		// WHOSE line of fire, which is a different question per inflictor.
-		//
-		// A hitscan's puff sits on the trace, and the trace left the shooter
-		// this tic, so the shooter's current bearing IS that line and the
-		// perpendicular component is the aim offset itself.
-		//
-		// A missile flew its own heading, and either end may have moved since
-		// it left. Measuring it across the shooter's CURRENT bearing injects
-		// sin(drift): a dead-centre hit reads 0.34 at 20 degrees and 0.50 at
-		// 30, against head radii of 0.58 (Mancubus) to 0.88 (Demon) - so drift
-		// alone turns a headshot into a body hit.
-		//
-		// `angle` rather than Vel, because P_ExplodeMissile zeroes the
-		// velocity (p_mobj.cpp:1569) and can already have run by the time
-		// damage is being scaled. Yaw is the travel direction by construction:
-		// a missile spawns with its velocity derived FROM the yaw
-		// (p_mobj.cpp:7177-7178) and a seeker turns the yaw and re-derives
-		// from it (p_mobj.cpp:1955-1970).
+		// Missile yaw: Vel is zeroed on explode (p_mobj.cpp:1569) and derives from yaw (p_mobj.cpp:7177-7178, 1955-1970).
+		// Shooter yaw drifts 20 deg = 0.34 radius, against head radii 0.58-0.88.
 		if(inflictor.bMISSILE)
 			hit.radialFrac = Across(off, inflictor.angle, r);
 		else if(source && source != mo)
@@ -271,8 +179,6 @@ class CSH_HitLocation
 		else
 			hit.radialFrac = off.Length() / r;
 
-		// "Off the ground" only counts for monsters that are supposed to be on
-		// it, otherwise every Cacodemon in the game is a permanent airshot.
 		hit.airborne = !mo.bNOGRAVITY && !mo.bFLOAT && !mo.bFLOATBOB &&
 					   (mo.pos.z - mo.FloorZ) > csh_airshot_minheight;
 
@@ -294,44 +200,16 @@ class CSH_HitLocation
 
 class CSH_ShotStates
 {
-	// Loudest first. The callout announces the first state a shot matched;
-	// scoring awards every state it matched.
-	//
-	// This is a switch rather than a static const array because ZScript will
-	// not read a static const array from inside a static function.
+	// Tiers, loudest first. The callout announces the first match; scoring
+	// awards all. A switch, since static functions cannot read static const arrays.
 	const TIER_COUNT = 23;
 
-	// Guards csh_skills, which stores one lifetime count per TierAt index and
-	// so depends on that order. Bump it whenever TierAt's order changes - see
-	// the note above TierAt.
+	// Version of csh_skills, which stores one count per TierAt index.
+	// Bump when TierAt's order changes; appending needs no bump.
 	const SKILLS_FORMAT = 1;
 
-	// The three melee moves slot in above HEADSHOT, which keeps every existing
-	// tier in its existing relative order. A kick to the head announces KICK,
-	// because the kick is the interesting half.
-	//
-	// PUNCH goes directly above KICK, so a punch outranks everything a punch
-	// routinely lands alongside - POINT BLANK on every one of them, and
-	// CRITICAL or HEADSHOT often - and is outranked only by the six states
-	// that are rarer events than "you hit it with your fist". That is what
-	// decides whether the comic card is raised: it replaces the callout when
-	// the punch is the loudest thing about the hit, and stands aside for a
-	// glory kill or a backstab, which have announcements of their own.
-	//
-	// The parry family sits together: the two outcomes that are rarer than the
-	// catch above it, the flourish below.
-	//
-	// INSERTING IS NOT FREE. Reordering
-	// changed nothing "because the only thing that reads an index is this
-	// switch". There is a second reader now and it is a PERSISTED one:
-	// csh_skills is a positional vector, one lifetime count per index, sitting
-	// in the player's config. Insert a tier mid-list and every stored count
-	// shifts one technique down - every GLORYKILL becomes PERFECT - silently,
-	// in every existing profile.
-	//
-	// So SKILLS_FORMAT below is the guard. Bump it when this order changes and
-	// the stored counts are discarded instead of misread, which is the same
-	// contract CSH_Table.FORMAT has. Appending at the end is still free.
+	// Order decides the callout and whether the punch comic card replaces it.
+	// csh_skills is positional: inserting mid-list requires a SKILLS_FORMAT bump.
 	clearscope static int TierAt(int i)
 	{
 		switch(i)
@@ -355,17 +233,11 @@ class CSH_ShotStates
 			case 16: return CSH_LONGSHOT;
 			case 17: return CSH_POINTBLANK;
 
-			// Quietest, deliberately. A scoped headshot should announce HEADSHOT -
-			// the scope is how you did it, not what you did - so this only speaks
-			// when nothing louder matched. Appending also leaves every existing
-			// tier in its existing relative order.
+			// Magnification announces only when nothing else matched.
 			case 18: return CSH_SCOPED;
 			case 19: return CSH_ADS;
 
-			// The conditions, appended - which leaves every stored csh_skills
-			// count where it is and needs no SKILLS_FORMAT bump. Their
-			// position in this order never reaches the callout, because
-			// Loudest skips them outright.
+			// Quiet conditions; Loudest skips them.
 			case 20: return CSH_THERMAL;
 			case 21: return CSH_NIGHTVIS;
 			case 22: return CSH_ALTFIRE;
@@ -373,22 +245,9 @@ class CSH_ShotStates
 		return CSH_NONE;
 	}
 
-	// How much the view is magnified right now: 1.0 is no magnification.
-	//
-	// Read off the engine's own FOV state, so it needs nothing from PB and
-	// works on any weapon that magnifies. PlayerInfo.DesiredFOV is the base and
-	// .FOV is the current animated value (player.zs:994-1002, :2875-2876), so
-	// this is the magnification actually in effect at the instant of the shot
-	// rather than what some weapon intends. PB's own HUD uses the same ratio
-	// for its magnification readout (PB_Hud.zs:351).
-	//
-	// Why a ratio and not the weapon's FOVScale, or a keybind: A_ZoomFactor
-	// does `zoom = 1 / clamp(zoom, 0.1, 50)` (weapons.zs:469), so its argument
-	// IS the magnification, and PB uses it for both jobs - 1.05 to 4.0 to aim,
-	// and 0.80 to 0.995 to kick the view on recoil. Aiming and recoil therefore
-	// sit on OPPOSITE sides of 1.0 and cannot be confused, which a keybind
-	// could not tell us anyway: aiming is on alt-fire, which means something
-	// different on every weapon.
+	// Current view magnification, 1.0 = none: DesiredFOV / FOV
+	// (player.zs:994-1002, :2875-2876; same ratio as PB_Hud.zs:351).
+	// PB aims at 1.05-4.0 and recoils at 0.80-0.995 (weapons.zs:469).
 	clearscope static double Magnification(Actor shooter)
 	{
 		if(!shooter || !shooter.player)
@@ -403,11 +262,8 @@ class CSH_ShotStates
 		return p.DesiredFOV / p.FOV;
 	}
 
-	// Which magnification tier a shot was taken in, or CSH_NONE.
-	//
-	// Two bands rather than one, because they are different shots. Measured
-	// over PB's 525 A_ZoomFactor calls: iron sights cluster at 1.1 to 1.5 and
-	// scopes at 3.0 to 4.0, so a boundary anywhere in between separates them.
+	// Magnification tier, or CSH_NONE. Over PB's 525 A_ZoomFactor calls, sights
+	// sit at 1.1-1.5 and scopes at 3.0-4.0.
 	clearscope static int MagTier(Actor shooter)
 	{
 		if(!csh_scoped_enabled)
@@ -424,18 +280,8 @@ class CSH_ShotStates
 		return CSH_NONE;
 	}
 
-	// A CONDITION rather than an event: true for every shot taken under it.
-	//
-	// The imager, the goggles and an alternate attack are all things the player
-	// switched ON and then left on, so each is set on every hit until they
-	// switch it off. Announcing one would put a word on screen for every shot,
-	// and scoring one flat would pay for every shot - so a quiet state is
-	// counted for the record, multiplies what the shot earned by its own
-	// merits, rides the callout's label, and never speaks.
-	//
-	// They stay in TierAt because the lifetime counters and the SKILLS roster
-	// are positional in that order and a condition is worth counting. Only the
-	// three readers below treat them differently.
+	// Quiet states hold for every shot taken under them: counted and used as
+	// multipliers, never announced or scored flat.
 	clearscope static bool IsQuiet(int bit)
 	{
 		return (bit & (CSH_THERMAL | CSH_NIGHTVIS | CSH_ALTFIRE)) != 0;
@@ -452,16 +298,8 @@ class CSH_ShotStates
 		return CSH_NONE;
 	}
 
-	// What the conditions multiply the shot's award by.
-	//
-	// A multiplier rather than points, and that is the whole balance decision:
-	// a flat value would pay for every body shot taken through the goggles,
-	// where a multiplier pays only when the shot earned something on its own.
-	// A headshot through the imager is worth more than a headshot; a miss
-	// through the imager is still worth nothing.
-	//
-	// Paid ONCE for vision however many instruments are up, because looking
-	// through two of them is still looking through one pair of eyes.
+	// Award multiplier from quiet conditions. Vision pays once when both
+	// thermal and night vision are up.
 	clearscope static double QualifyMult(int shotFlags)
 	{
 		double m = 1.0;
@@ -480,9 +318,6 @@ class CSH_ShotStates
 		switch(bit)
 		{
 			case CSH_GLORYKILL:		return "GLORY KILL!";
-			// PERFECT alone did not say what was perfect, and the parry half
-			// has its own last-instant catch - so the bare word was ambiguous
-			// between two mechanics.
 			case CSH_PERFECT:		return "PERFECT CANCEL!";
 			case CSH_PARRY:			return "PARRY!";
 			case CSH_RETURNED:		return "RETURNED!";
@@ -491,10 +326,7 @@ class CSH_ShotStates
 			case CSH_BACKSTAB:		return "BACKSTAB!";
 			case CSH_OVERKILL:		return "OVERKILL!";
 			case CSH_HEADSHOT:		return "HEADSHOT!";
-			// What the player reads is what the mechanic IS: you beat a monster
-			// to its blow and the blow never happened. The flag keeps the name
-			// CSH_CRITICAL because csh_val_critical and friends are archived in
-			// players' configs.
+			// Named CSH_CRITICAL to match the archived csh_val_critical cvars.
 			case CSH_CRITICAL:		return "CANCEL!";
 			case CSH_REVENGE:		return "REVENGE!";
 			case CSH_AIRSHOT:		return "AIRSHOT!";
@@ -507,8 +339,7 @@ class CSH_ShotStates
 			case CSH_KNIFE:			return "KNIFE!";
 			case CSH_THROWN:		return "THROWN!";
 
-			// Quiet: these never reach a callout. The words exist for the
-			// SKILLS roster, which labels a technique by this name.
+			// Quiet states: names used by the SKILLS roster only.
 			case CSH_THERMAL:		return "THERMAL!";
 			case CSH_NIGHTVIS:		return "NIGHT VISION!";
 			case CSH_ALTFIRE:		return "ALT FIRE!";
@@ -547,16 +378,8 @@ class CSH_ShotStates
 		return Font.CR_UNTRANSLATED;
 	}
 
-	// Every value is a cvar. They were hardcoded here, which is the one place
-	// in the mod that contradicted "tune in cvars, not in code" - the defaults
-	// are the numbers the code would otherwise carry as literals, so nothing
-	// moves by converting
-	// them.
-	//
-	// CSH_GLORYKILL has no entry on purpose. It is never set into shotFlags
-	// (nothing ORs it in), so ScoreOf could never reach it, and executions are
-	// priced by csh_gk_score where they are actually scored. The bit survives
-	// in the tables below because it still picks a callout.
+	// Point value per state, from cvars. CSH_GLORYKILL is never set in
+	// shotFlags; executions are priced by csh_gk_score.
 	clearscope static int GetScore(int bit)
 	{
 		switch(bit)
@@ -584,10 +407,7 @@ class CSH_ShotStates
 		return 0;
 	}
 
-	// Callout art. One graphic per state, all 200x200 with a heavy black
-	// outline over a saturated fill, all built by tools/make_callouts.py from
-	// the measurements and colours of the two hand-drawn originals, which are
-	// kept untouched in the 1.2 folder.
+	// Callout art, 200x200, generated by tools/make_callouts.py.
 	clearscope static String GetGraphic(int bit)
 	{
 		switch(bit)
@@ -612,8 +432,7 @@ class CSH_ShotStates
 			case CSH_KNIFE:			return "Graphics/csh_knife.png";
 			case CSH_THROWN:		return "Graphics/csh_thrown.png";
 
-			// Drawn for the SKILLS roster, which needs a picture per row.
-			// Nothing puts these on the HUD.
+			// SKILLS roster only.
 			case CSH_THERMAL:		return "Graphics/csh_thermal.png";
 			case CSH_NIGHTVIS:		return "Graphics/csh_nightvis.png";
 			case CSH_ALTFIRE:		return "Graphics/csh_altfire.png";
@@ -621,12 +440,8 @@ class CSH_ShotStates
 		return "";
 	}
 
-	// Per-state sting. The two original sounds stay on the two original
-	// states; everything else gets its own patch from the generated set.
-	//
-	// There is no CSH_PUNCH row. The comic word plays its own sting from
-	// CSH_Comic.Card, so the two are raised together - on this path a punch
-	// the throttle refused would have made a noise with no word behind it.
+	// Per-state sting. CSH_PUNCH plays its sting from CSH_Comic.Card so the
+	// sound and the card share one throttle.
 	clearscope static Sound GetSting(int bit)
 	{
 		switch(bit)
@@ -652,9 +467,7 @@ class CSH_ShotStates
 		return "";
 	}
 
-	// Starburst tint behind the callout. The alpha channel is the blend
-	// amount for DTA_ColorOverlay, so these stay low - the burst is a flash
-	// behind the word, not a second word.
+	// Starburst tint behind the callout. Alpha is the DTA_ColorOverlay blend amount.
 	clearscope static Color GetTint(int bit)
 	{
 		switch(bit)
@@ -683,7 +496,6 @@ class CSH_ShotStates
 		return Color(60, 255, 255, 255);
 	}
 
-	// How big the callout should pop, by importance.
 	clearscope static double GetScale(int bit)
 	{
 		switch(bit)
@@ -708,11 +520,7 @@ class CSH_ShotStates
 		return 1.25;
 	}
 
-	// Total point value of every state a shot matched.
-	//
-	// The quiet conditions are skipped: they scale this total in QualifyMult
-	// instead of adding to it, so they have no GetScore row and could not
-	// contribute here even by accident.
+	// Sum of GetScore over matched states; quiet states apply in QualifyMult.
 	clearscope static int ScoreOf(int shotFlags)
 	{
 		int total = 0;
@@ -726,14 +534,7 @@ class CSH_ShotStates
 		return total;
 	}
 
-	// How many states a shot matched. The parry outcome escalates on this
-	// count - more true at once is worth more - rather than on which
-	// combination it was, because that space cannot be enumerated.
-	//
-	// Quiet conditions are excluded, so a parry taken with the goggles up
-	// escalates on what the catch DID. Including them would have raised the
-	// floor of every parry payout for the whole time a device was on, which
-	// is a change to an economy that is already calibrated.
+	// Count of matched non-quiet states; the parry payout escalates on it.
 	clearscope static int CountOf(int shotFlags)
 	{
 		int n = 0;
@@ -749,24 +550,17 @@ class CSH_ShotStates
 	}
 }
 
-// The parry mod's outcome bits, read off Parry_Impact.args[3].
-//
-// The numbers are COPIED here, not referenced. Parry_Impact names them as
-// constants on itself (parry.zs:1004-1008), but naming that class from this
-// mod would be a compile-time link to an optional dependency - the same trap a
-// string-literal cast sets - so arcade has to carry its own copy. This is the
-// one place to follow if that wire format ever changes; the actor's own
-// documentation block is parry.zs:977-1000.
+// Parry mod outcome bits from Parry_Impact.args[3]. Copied from
+// parry.zs:1004-1008 to keep the parry mod optional; format at parry.zs:977-1000.
 class CSH_ParryOutcome
 {
 	const EV_SENDER  = 1;	// it hit the monster that fired it
 	const EV_BOSS    = 2;	// the victim is a boss
 	const EV_KILL    = 4;	// the victim died of it
-	const EV_SOUL    = 8;	// what came back was a lost soul, not a projectile
+	const EV_SOUL    = 8;	// the returned object was a lost soul
 	const EV_PERFECT = 16;	// the catch was a last-instant one
 
-	// Only three of the five become states. Boss and perfect scale the award
-	// instead - see the enum comment on CSH_RETURNED.
+	// Boss and perfect scale the award and set no state.
 	clearscope static int Flags(int bits)
 	{
 		int f = 0;

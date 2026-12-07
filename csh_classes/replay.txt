@@ -1,39 +1,20 @@
-// Highlight selection.
-//
-// Satan's Recall is a replay engine with no opinion about what is worth watching.
-// This file is the opinion: a chain that has climbed far enough, or a burst of
-// damage big enough, is a highlight, and the engine gets told so.
-//
-// Reached through its Service, which ServiceIterator.Find matches on a STRING
-// (engine/service.zs:106-126). Nothing here names a class from that mod, so
-// this file loads unchanged with it absent and simply does nothing.
-//
-// It COMPOSES with the engine's own default policy rather than replacing it.
-// Satan's Recall arms provisionally on the first kill and plays a capture whose
-// interest reaches its threshold, where a kill is worth 1. So without this
-// file only a large raw body count plays; with it, a long chain or a damage
-// spike pushes a modest moment over the line, and a spike with no kills at all
-// can arm a capture of its own.
+// Replay highlight selection: chain tiers and damage bursts add interest to
+// Satan's Recall captures (a kill is worth 1), or arm one when none is running.
+// Reached by Service name (engine/service.zs:106-126); loads with that mod absent.
 
 class CSH_Replay : EventHandler
 {
-	// Damage dealt inside the current window, per player, and when that
-	// window opened. A tumbling window rather than a reset-on-gap one: a
-	// sustained stream never leaves a gap, so a gap-based accumulator would
-	// climb forever and call every long fight a highlight.
+	// Per-player damage in a fixed (tumbling) window. A reset-on-gap window
+	// never resets under sustained fire.
 	private int dmgAccum[MAXPLAYERS];
 	private int winStart[MAXPLAYERS];
 
-	// Highest chain tier already sent, so one chain is not announced twice.
+	// Highest chain tier already sent.
 	private int chainTier[MAXPLAYERS];
 	private int lastPush[MAXPLAYERS];
 
-	// Who the moment is ABOUT: the thing that took the most damage inside the
-	// current window. Satan's Recall follows it - orbits it, rides it when it is
-	// thrown, pans to hold it from the floor - and following one actor is what
-	// makes a chain of explosions a story rather than footage.
-	//
-	// The player is never a candidate, and Satan's Recall refuses one anyway.
+	// Most-damaged actor in the window; Satan's Recall's camera follows it.
+	// Players never qualify.
 	private Actor victim[MAXPLAYERS];
 	private int   victimDmg[MAXPLAYERS];
 
@@ -56,10 +37,7 @@ class CSH_Replay : EventHandler
 		}
 	}
 
-	// Tell the engine this moment is worth more than its body count says.
-	//
-	// Scores a capture already running, arms one if nothing is, and stays out
-	// of the way of a replay already on screen.
+	// Scores a running capture, arms one if idle, skips while a replay plays.
 	private void Push(int pnum, String reason, int interest, Actor hero)
 	{
 		if(interest <= 0) return;
@@ -75,16 +53,14 @@ class CSH_Replay : EventHandler
 		int sent;
 		if(mode == 1)
 		{
-			// Already capturing: score it, and hand over the protagonist if
-			// this push found a better one than whatever armed it.
+			// Capturing: add interest and update the followed actor.
 			sent = s.GetInt("score", "", interest);
 			if(hero) s.GetInt("hero", "", 0, 0, hero);
 		}
 		else if(s.GetInt("ready") == 1)
 		{
-			// The seed is the protagonist when there is one. Falling back to
-			// the player's pawn only centres the capture - Satan's Recall will
-			// not make a player the hero.
+			// The player pawn as seed only centres the capture; Satan's Recall
+			// never makes a player the hero.
 			Actor seed = hero;
 			if(!seed) seed = players[pnum].mo;
 			if(!seed) return;
@@ -93,7 +69,7 @@ class CSH_Replay : EventHandler
 		}
 		else
 		{
-			return;			// cooling down; nothing to say
+			return;			// cooling down
 		}
 
 		lastPush[pnum] = level.time;
@@ -104,9 +80,8 @@ class CSH_Replay : EventHandler
 				hero ? hero.GetClassName() : 'none');
 	}
 
-	// Damage the player dealt to something that counts. DamageSource is the
-	// shooter and Inflictor the projectile; unlike WorldThingDied, this event
-	// populates both along with the amount (events.cpp:1849-1853).
+	// DamageSource is the shooter, Inflictor the projectile; this event fills
+	// both plus the amount (events.cpp:1849-1853).
 	override void WorldThingDamaged(WorldEvent e)
 	{
 		if(!csh_replay_enabled || !e.Thing || e.Damage <= 0) return;
@@ -129,9 +104,6 @@ class CSH_Replay : EventHandler
 
 		dmgAccum[pnum] += e.Damage;
 
-		// The hardest-hit thing in the window is the protagonist. In a parry
-		// chain that is the monster whose own shot came back at it, which is
-		// exactly the actor the camera should be following.
 		if(e.Damage > victimDmg[pnum] || !victim[pnum])
 		{
 			victim[pnum] = e.Thing;
@@ -141,12 +113,11 @@ class CSH_Replay : EventHandler
 		int bar = max(1, csh_replay_damage);
 		if(dmgAccum[pnum] < bar) return;
 
-		// Interest scales with how far past the bar the burst went, so a
-		// cataclysm outranks a merely good one.
+		// Interest scales with multiples of the damage bar.
 		int steps = dmgAccum[pnum] / bar;
 		Push(pnum, "damage burst", max(1, csh_replay_interest) * steps, victim[pnum]);
 
-		// Consumed: the same damage must not pay twice.
+		// Consumed, so the same damage pays once.
 		winStart[pnum] = level.time;
 		dmgAccum[pnum] = 0;
 		victimDmg[pnum] = 0;
@@ -177,9 +148,7 @@ class CSH_Replay : EventHandler
 				continue;
 			}
 
-			// A tier for every `step` links. Crossing one is the highlight;
-			// the tier only resets when the chain itself does, so a chain that
-			// hovers at the threshold does not fire every tic.
+			// One tier per `step` links; pushes once per tier crossed.
 			int tier = sc.combo / step;
 
 			if(tier > chainTier[pnum] && tier > 0)
@@ -188,8 +157,6 @@ class CSH_Replay : EventHandler
 
 			chainTier[pnum] = tier;
 
-			// What this handler actually sees, so a chain that never fires can
-			// be told apart from a chain that never climbed.
 			if(csh_replay_debug && pnum == consoleplayer && (level.time % 70) == 0)
 				Console.Printf("\c[Gold]csh replay\c- t%d p%d: chain %d (tier %d of step %d), burst %d/%d",
 					level.time, pnum, sc.combo, tier, step,

@@ -1,28 +1,6 @@
-"""
-Gate csh_attacks.txt before it ships. Exits 1 on any violation.
-
-The attack table is the most expensive artifact in this mod - it costs a full
-in-engine sweep to produce - and it was the only invariant here without a
-check. A bad regeneration is silent: the loader counts what it could not use,
-but nobody reads a counter until something is already wrong in play.
-
-Constants are read out of csh_classes/intent.txt rather than restated, so this
-cannot drift from the code it is gating. That is the same rule the other audit
-tools in this directory follow.
-
-Checks:
-  schema      every row has the same field count, 9 (pre-sprite) or 10
-  bounds      1 <= lead <= MAX_LEAD, 0 <= index <= TABLE_MAXINDEX, damage >= 0
-  duplicates  one row per (class, label, index)
-  identity    (class, sprite, frame) is what the runtime key actually hashes,
-              so rows sharing one are indistinguishable in play - reported
-              when their leads disagree, because the loader silently keeps
-              whichever Learn() saw as tightest
-  coverage    how many of the manifest's classes have any row at all
-
-Usage:
-    python audit_attack_table.py [csh_attacks.txt] [--manifest simlabels.txt]
-"""
+"""Validate csh_attacks.txt: schema, bounds, duplicates, sprite identity, coverage.
+Usage: python audit_attack_table.py [csh_attacks.txt] [--manifest simlabels.txt]
+Exit 0 = clean, 1 = violation. Limits are read from csh_classes/cancel/intent.zs."""
 import collections
 import os
 import re
@@ -30,22 +8,23 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(HERE)
-INTENT = os.path.join(MOD, "csh_classes", "intent.txt")
-# The table lives with the CANCEL half, which is parry - it moved
-# there in the split and this still pointed at this mod's own root, so
-# running the audit bare reported "no table" instead of gating anything.
+INTENT = os.path.join(MOD, "csh_classes", "cancel", "intent.zs")
 TABLE = os.path.join(MOD, "csh_attacks.txt")
 MANIFEST = os.path.join(MOD, "..", "intent_sim", "simlabels.txt")
 
 
-def const(name, default):
-    """Read a ZScript `const NAME = n;` out of intent.txt."""
+def const(name):
+    """Read a ZScript `const NAME = n;` out of intent.zs; exit 1 when it is missing."""
     try:
         src = open(INTENT, encoding="utf-8", errors="replace").read()
     except OSError:
-        return default
+        print("FAIL: cannot read %s" % INTENT)
+        sys.exit(1)
     m = re.search(r"\bconst\s+%s\s*=\s*(\d+)\s*;" % re.escape(name), src)
-    return int(m.group(1)) if m else default
+    if not m:
+        print("FAIL: no const %s in %s" % (name, INTENT))
+        sys.exit(1)
+    return int(m.group(1))
 
 
 def main():
@@ -57,15 +36,15 @@ def main():
     if "--manifest" in args:
         manifest = args[args.index("--manifest") + 1]
 
-    max_lead = const("MAX_LEAD", 45)
-    max_index = const("TABLE_MAXINDEX", 200)
+    max_lead = const("MAX_LEAD")
+    max_index = const("TABLE_MAXINDEX")
 
     if not os.path.exists(table):
         print("FAIL: no table at %s" % table)
         return 1
 
     rows = []
-    raw = []   # the untouched fields, for the player-factor join check
+    raw = []   # unparsed fields, for the player-factor join check
     widths = collections.Counter()
     bad = []
 
@@ -114,8 +93,8 @@ def main():
         bad.append("%d duplicated (class,label,index) addresses, e.g. %s"
                    % (len(dupes), dupes[:3]))
 
-    # What the runtime key really hashes is (class, sprite, frame) - index does
-    # not enter it - so rows that share those three are one entry in play.
+    # The runtime key hashes (class, sprite, frame); rows sharing those are one
+    # entry in play, and the loader keeps the tightest lead.
     ident = collections.defaultdict(set)
     for cls, lb, idx, lead, art in rows:
         if art != "-":
@@ -149,9 +128,8 @@ def main():
         return 1
 
     print()
-    # The player-factor columns, which only exist once the corpus has been
-    # built. A row whose pfactor is missing or zero-with-a-number is a join
-    # that silently went wrong, and the nominal damage would be fiction.
+    # Player-factor columns exist only after the corpus build. A non-numeric
+    # pfactor, or 0 with a nominal value, marks a failed join.
     wide = [r for r in raw if len(r) >= 13]
     if wide:
         badjoin = []

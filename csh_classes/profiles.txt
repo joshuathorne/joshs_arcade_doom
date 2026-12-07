@@ -1,30 +1,14 @@
-// ============================================================================
-//  Hit-zone profiles
-// ============================================================================
-//
-// The stock mod decided headshots from one global constant - the top 20% of
-// every monster's hitbox - gated by a blacklist of vanilla class names. That
-// blacklist is largely inert under a replacement mod such as Project Brutality,
-// because PB's monsters mostly do not inherit from the vanilla actors they
-// replace: PB_Afrit replaces Cacodemon but descends straight from Actor, so
-// "is Cacodemon" is false and an all-head floater ends up headshottable, while
-// PB_InfernalCaco does inherit and is correctly skipped. Same family, opposite
-// treatment, purely by accident of how each actor happens to be declared.
-//
-// PB does maintain a Species field on its monsters, which is stable across its
-// many variants and cheap to test, so species is consulted first. Anything we
-// don't recognise falls through to the original class-inheritance blacklist and
-// then to a generic humanoid profile, so vanilla and unknown mods behave as
-// before - just with the radial constraint the stock check never had.
+// Hit-zone profiles. Resolved by Species first: most PB monsters do not inherit
+// the vanilla class they replace (PB_Afrit replaces Cacodemon but derives from Actor).
+// Unknown species fall back to the vanilla class blacklist, then a humanoid profile.
 
 struct CSH_HitProfile
 {
-	bool   allowHead;	// is a headshot meaningful on this monster at all?
+	bool   allowHead;	// headshots apply to this monster
 	double headLow;		// bottom of the head band, as a fraction of Height
 	double headHigh;	// top of the head band, as a fraction of Height
-	double headRadius;	// furthest off the line of fire a head hit may land,
-						// as a fraction of Radius. 0 is dead centre, 1 is a
-						// graze at the edge of the hitbox.
+	double headRadius;	// max offset from the line of fire for a head hit, as a
+						// fraction of Radius (0 = centre, 1 = hitbox edge)
 	double headScale;	// per-monster trim on headshot damage
 
 	void Set(bool allow, double low, double high, double rad, double scale)
@@ -39,11 +23,8 @@ struct CSH_HitProfile
 
 class CSH_Profiles
 {
-	// The original vanilla blacklist from csh_Info.headshot_Ignore, written out
-	// as inheritance tests rather than as a loop over the static const array,
-	// because ZScript will not read a static const array from inside a static
-	// function. Inheritance still does the work, so a mod's subclass of any of
-	// these is covered the same way it was before.
+	// Vanilla headshot blacklist as inheritance tests: a static function cannot
+	// read a static const array.
 	clearscope static bool AllowHeadByClass(class<Actor> c)
 	{
 		if(!c) return false;
@@ -75,9 +56,8 @@ class CSH_Profiles
 		return true;
 	}
 
-	// Project Brutality's Species field. Compared as lowercased strings rather
-	// than Names because PB spells these inconsistently ("Marines" vs
-	// "marines") and Name comparison is case sensitive.
+	// PB Species, compared lowercased: PB mixes case ("Marines"/"marines") and
+	// Name comparison is case sensitive.
 	private clearscope static bool FromSpecies(Name species, out CSH_HitProfile prof)
 	{
 		if(species == 'None') return false;
@@ -95,10 +75,8 @@ class CSH_Profiles
 			return true;
 		}
 
-		// All head, or no head worth naming. "flyingballs" is PB's own grouping
-		// for the Afrit, Lost Souls, Phantasms, Pain Elementals and Suffering
-		// Elementals - exactly the actors the stock blacklist meant to protect
-		// and mostly failed to.
+		// No separate head. "flyingballs" is PB's group for Afrit, Lost Souls,
+		// Phantasms, Pain and Suffering Elementals.
 		if(s == "flyingballs" || s == "cacodemon")
 		{
 			prof.Set(false, 0, 0, 0, 1.0);
@@ -119,7 +97,7 @@ class CSH_Profiles
 			return true;
 		}
 
-		// Pinkies lunge low and are mostly head-first.
+		// Pinkies.
 		if(s == "demon")
 		{
 			prof.Set(true, 0.68, 1.08, 0.88, 1.0);
@@ -140,17 +118,14 @@ class CSH_Profiles
 			return true;
 		}
 
-		// Mancubus. A small head on an enormous body, so the radial term
-		// matters more here than anywhere else, and the damage is trimmed to
-		// keep a lucky shot from deleting a tank.
+		// Mancubus: small head on a wide body, tight radius and trimmed damage.
 		if(s == "bigfatass")
 		{
 			prof.Set(true, 0.80, 1.08, 0.58, 0.85);
 			return true;
 		}
 
-		// Arachnotron. The stock blacklist excluded these outright; the exposed
-		// brain is a legitimate weak point, so it is allowed with a tight band.
+		// Arachnotron: the exposed brain counts as head, tight band.
 		if(s == "arachnotron")
 		{
 			prof.Set(true, 0.72, 1.08, 0.62, 1.0);
@@ -163,7 +138,7 @@ class CSH_Profiles
 			return true;
 		}
 
-		// Bosses keep their stock behaviour.
+		// Spider Mastermind: no headshots.
 		if(s == "mastermind")
 		{
 			prof.Set(false, 0, 0, 0, 1.0);
@@ -175,7 +150,7 @@ class CSH_Profiles
 
 	clearscope static void Resolve(Actor mo, out CSH_HitProfile prof)
 	{
-		// Generic fallback: mirrors the stock top-20% band, plus a radius.
+		// Generic fallback: top-20% band plus a radius.
 		prof.Set(true, 0.78, 1.08, 0.80, 1.0);
 
 		if(!mo)
@@ -186,8 +161,7 @@ class CSH_Profiles
 
 		if(FromSpecies(mo.Species, prof))
 		{
-			// A species match still defers to an explicit class blacklist hit,
-			// so hand-listed exceptions keep working.
+			// The class blacklist overrides a species match.
 			if(prof.allowHead && !AllowHeadByClass(mo.GetClass()))
 				prof.allowHead = false;
 			return;

@@ -1,21 +1,6 @@
-"""
-At what range does an element pip's number and stack bar stop being readable?
-
-The pip reveals three facts by distance - which element, what it has done, how
-much is left - and the obvious implementation is wrong. The icon's scale floors
-at 0.25 (csh_elem_pipscale aside), so past that point distance and rendered
-size stop tracking each other: tiers cut at thirds of the draw distance put a
-4.8px number and a 0.7px bar on screen. Both are noise.
-
-So the pip gates on measured pixels instead, and this prints what those
-thresholds actually mean in units of Doom map distance.
-
-Every constant is parsed out of the real files - the thresholds and the bar
-thickness from csh_classes/feedback.txt, the scale floor and the icon/glyph
-sizes from the generated art - so this cannot drift from the code.
-
-Run:  python tools/audit_pip_legibility.py
-"""
+"""Print the map distances at which an element pip's number and stack bar pass their pixel thresholds.
+Constants are parsed from csh_classes/feedback.txt and the generated art.
+Run: python tools/audit_pip_legibility.py"""
 import os
 import re
 import sys

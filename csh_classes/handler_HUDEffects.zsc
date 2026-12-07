@@ -14,11 +14,7 @@ struct EffectPropeties
 
 class UIEffect : Object
 {
-	// Passing between play and UI here is normally a huge mess.
-	// However, structs are implemented scope agnostic, which makes them
-	// accessible to the same degree from wherever, this can cause MP issues
-	// desyncs etc, but here, just used as a visual HUD effect, it's really
-	// not an issue.
+	// Structs are scope-agnostic, so play and ui both write prop; this can desync multiplayer.
 	EffectPropeties prop;
 	
 	ui ViewProjection view3d;
@@ -47,7 +43,7 @@ class UIEffect : Object
 	
 	ui static void DrawEffects(out Array<UIEffect> fxlist, double deltaTime)
 	{
-		// Reverse-Iterate to enable elements to be dynamically deleted.
+		// Reverse order so elements can be deleted during the walk.
 		for(int i = fxlist.Size()-1; i >= 0; i--)
 		{
 			UIEffect effect = fxlist[i];
@@ -57,7 +53,7 @@ class UIEffect : Object
 	}
 	play static void UpdateEffects(out Array<UIEffect> fxlist)
 	{
-		// Reverse-Iterate to enable elements to be dynamically deleted.
+		// Reverse order so elements can be deleted during the walk.
 		for(int i = fxlist.Size()-1; i >= 0; i--)
 		{	
 			UIEffect effect = fxlist[i];
@@ -157,17 +153,11 @@ class CSH_UIEffects : EventHandler
 	ui double prevMS;
 	ui double dT;
 	
-	// Rotating slot index for CSH_Feedback.Scatter, so consecutive popups are
-	// placed apart from each other instead of being left to chance.
+	// Rotating slot index for CSH_Feedback.Scatter; consecutive popups take different slots.
 	int scatterSeq;
 
-	// ABOVE THE SCORE CARD. RenderOverlay walks the handler list in ascending
-	// Order and registration order within a tie (events.cpp:287-290, :939-940),
-	// and mapinfo.txt lists this handler BEFORE CSH_ScoreHUD - so at the
-	// default Order the card painted over every callout that reached it.
-	//
-	// 1000 and not 1000000: CSH_PSpriteGuard takes that, and this only has to
-	// outrank one sibling.
+	// Draws above CSH_ScoreHUD, which mapinfo.txt registers later; RenderOverlay runs in ascending
+	// Order, then registration order (events.cpp:287-290, :939-940). CSH_PSpriteGuard uses 1000000.
 	override void OnRegister()
 	{
 		SetOrder(1000);
@@ -182,16 +172,10 @@ class CSH_UIEffects : EventHandler
 		return handler.scatterSeq;
 	}
 
-	// Retire the oldest effects of a type until at most `keep` remain.
-	//
-	// Spreading popups stops them stacking on one spot, but it does not stop
-	// there being twenty of them. A hard ceiling on how many callouts can be
-	// alive at once is the only thing that actually bounds the noise during a
-	// busy fight.
+	// Destroys the oldest effects of a type until at most `keep` remain.
 	play static void CapEffects(class<UIEffect> type, int keep)
 	{
-		// keep == 0 means none of this kind, which is a legitimate request -
-		// returning early here silently caps nothing.
+		// keep == 0 is valid and removes every effect of the type.
 		if(keep < 0) return;
 
 		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
@@ -204,7 +188,7 @@ class CSH_UIEffects : EventHandler
 			if(fx && fx.GetClass() == type) alive++;
 		}
 
-		// The list is append-ordered, so the oldest of the type come first.
+		// Append-ordered: oldest first.
 		for(int i = 0; i < handler.effects.Size() && alive > keep; i++)
 		{
 			let fx = handler.effects[i];
@@ -216,11 +200,8 @@ class CSH_UIEffects : EventHandler
 		}
 	}
 
-	// Two effects are parented to a monster and live for as long as the thing
-	// they report - an element pip stands for a burning status, a cancel mark
-	// for a stagger. Culling either by a global cap would make it vanish while
-	// its subject was still there, so the total cap skips them and their own
-	// ceilings bound them instead.
+	// Effects that last as long as the monster state they report (element status, stagger).
+	// CapTotal skips them; their per-kind ceilings bound them.
 	play static bool IsPersistent(class<UIEffect> type)
 	{
 		Name n = type.GetClassName();
@@ -228,10 +209,7 @@ class CSH_UIEffects : EventHandler
 		return n == 'CSH_Effect_ElemPip' || n == 'CSH_Effect_CancelMark';
 	}
 
-	// How many of one kind may be on screen.
-	//
-	// Compared by class name rather than by a class literal, so this stays one
-	// table instead of a reference per entry.
+	// Per-kind on-screen limit.
 	play static int CeilingFor(class<UIEffect> type)
 	{
 		Name n = type.GetClassName();
@@ -243,12 +221,11 @@ class CSH_UIEffects : EventHandler
 		if(n == 'CSH_Effect_ElemPip')		return max(1, csh_elem_pipmax);
 		if(n == 'CSH_Effect_Hitmarker')		return max(1, csh_hitmarker_max);
 
-		// Tier-ups, grades and cancel marks. Singular by nature, so this is a
-		// backstop rather than a budget.
+		// Tier-ups, grades and cancel marks.
 		return 3;
 	}
 
-	// The total, as a backstop under the per-kind ceilings.
+	// Limit on all non-persistent effects combined.
 	play static void CapTotal(int keep)
 	{
 		if(keep < 1) return;
@@ -263,7 +240,7 @@ class CSH_UIEffects : EventHandler
 			if(fx && !IsPersistent(fx.GetClass())) alive++;
 		}
 
-		// Append-ordered, so the oldest come first.
+		// Append-ordered: oldest first.
 		for(int i = 0; i < handler.effects.Size() && alive > keep; i++)
 		{
 			let fx = handler.effects[i];
@@ -275,9 +252,7 @@ class CSH_UIEffects : EventHandler
 		}
 	}
 
-	// Lets other classes add an effect to the list. Pushing into `effects`
-	// through a handler reference from outside this class is rejected as a
-	// write to a readonly struct, so it has to be done in here.
+	// Adds an effect for other classes; an outside push into `effects` fails to compile as a readonly struct write.
 	play static void PushEffect(UIEffect fx)
 	{
 		if(!fx) return;
@@ -289,10 +264,7 @@ class CSH_UIEffects : EventHandler
 			return;
 		}
 
-		// Capped here, not at the call sites. It was the spawner's job and only
-		// 2 of 13 spawners did it, which left every other path - including four
-		// of the five that put a word on screen - unlimited. One place means a
-		// new spawner is capped without having to remember to ask.
+		// Every spawner's effects are capped here.
 		CapEffects(fx.GetClass(), CeilingFor(fx.GetClass()) - 1);
 
 		if(!IsPersistent(fx.GetClass()))
@@ -328,7 +300,7 @@ class CSH_UIEffects : EventHandler
 
 		UIEffect.DrawEffects(effects, dT);
 		
-		// Keep track of time, always.
+		// Frame delta in units of 1/ANIM_FPS seconds.
 		if(!prevMS)
 		{
 			prevMS = MSTime();

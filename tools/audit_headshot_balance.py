@@ -1,17 +1,6 @@
-"""
-What a shot actually deals, before and after deferring to Project Brutality.
-
-The question this answers: how far had the mod's own multipliers drifted from
-what PB was already doing? PB applies a per-monster locational multiplier in
-GetLimbDamage (MathNMixins.zsc:486-512) BEFORE DamageMobj is called, so
-csh_Brain.ModifyDamage sees an already-scaled figure and scales it again.
-
-Every number below is read out of the real files - PB's MonDMGMult defaults
-from PBMonster.zsc, the arcade factors from cvarinfo.txt - so this cannot drift
-from either side.
-
-Run:  python tools/audit_headshot_balance.py
-"""
+"""Print headshot damage with arcade multipliers stacked on PB's GetLimbDamage scaling
+(MathNMixins.zsc:486-512) versus deferring to it. Reads PBMonster.zsc and cvarinfo.txt.
+Usage: python tools/audit_headshot_balance.py"""
 import os
 import re
 import sys
@@ -27,11 +16,7 @@ PBMON = os.path.join(PB, "zscript", "Monsters", "PBMonster.zsc")
 def arcade_cvars():
     out = {}
     text = open(CVARS, encoding="utf-8", errors="replace").read()
-    # `noarchive` is optional in the pattern because the cvar file grew a
-    # DESIGN CONSTANTS half after this was written, and every constant in it
-    # carries that keyword. Without it this matched none of them and died on a
-    # KeyError for csh_damage_maxmult - the audit has been dead since the
-    # split, which is why nothing has been balance-checked in a while.
+    # Design constants are declared noarchive.
     for m in re.finditer(
             r"^server\s+(?:noarchive\s+)?(?:float|int|bool)\s+(csh_\w+)\s*=\s*([\w.]+);",
             text, re.M):
@@ -60,8 +45,7 @@ def main():
     base = 20          # one rifle bullet's base damage, for scale
     cap = cv["csh_damage_maxmult"]
 
-    # headScale from profiles.txt - the mod's own per-species trim, which is a
-    # guess at the per-monster number PB already applied.
+    # headScale values from csh_classes/profiles.txt.
     species = [
         ("Zombieman  (headScale 1.00)", 1.00),
         ("Mancubus   (headScale 0.85)", 0.85),
@@ -72,18 +56,14 @@ def main():
     for k in ("head", "torso", "arm", "lowtorso", "dick", "leg"):
         print("    %-9s x%.2f" % (k, pb[k]))
     print("\narcade factors (cvarinfo.txt):")
-    # csh_critical_factor and csh_perfect_bonus are GONE from this mod: the
-    # counter system owns those now, and what is left here are the two amps
-    # that multiply ON TOP of its defaults (see the block above
-    # csh_cancel_amp in cvarinfo.txt). This audit still named the retired
-    # pair and died on a KeyError for them.
+    # csh_cancel_amp* multiply on top of the cancel system's defaults (cvarinfo.txt).
     for k in ("csh_headshot_factor_p", "csh_headshot_factor_h",
               "csh_cancel_amp", "csh_cancel_amp_perfect",
               "csh_pointblank_factor", "csh_damage_maxmult"):
         print("    %-24s %s" % (k, cv[k]))
     print("    csh_zone_headbonus       %s" % cv["csh_zone_headbonus"])
 
-    hs = cv["csh_headshot_factor_p"]     # PB bullets are projectiles, not puffs
+    hs = cv["csh_headshot_factor_p"]     # PB bullets are projectiles
     bonus = max(1.0, cv["csh_zone_headbonus"])
 
     print("\n%s" % ("=" * 74))

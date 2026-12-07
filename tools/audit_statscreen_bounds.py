@@ -1,28 +1,13 @@
-"""
-Does anything on the results screen run off the edge?
+"""Checks that every results-screen and PDA element fits the screen at 12 resolutions.
 
-The page is laid out in a 1080-high design space scaled by u = H/1080 and
-centred, so every horizontal extent is a function of the screen's aspect ratio
-alone. That makes overflow a thing you can calculate instead of a thing you
-notice in a screenshot three builds later - which is how the PRESS A KEY hint
-shipped clipped on every aspect ratio there is.
-
-Widths come from the real CSHARCADE glyph PNGs and the real FONTDEFS kerning,
-and the geometry is read out of the files that drive the layout rather than
-retyped, so this cannot quietly drift from what it is auditing.
-
-    python tools/audit_statscreen_bounds.py
+Run: python tools/audit_statscreen_bounds.py. Exit 0 = all fit, 1 = overflow.
 """
 import glob
 import os
 import re
 import sys
 
-# Prefer whatever Pillow the interpreter already has, and fall back to the
-# E:/tmp/pylibs copy only if there is none. Inserting that path FIRST shadowed
-# a working Pillow with a half-installed one ("cannot import name _imaging"),
-# which made this gate exit 1 on every run - a build check that always fails is
-# a build check nobody reads.
+# E:/tmp/pylibs is a fallback only; placed first it shadows a working Pillow.
 try:
     from PIL import Image
 except ImportError:
@@ -33,51 +18,29 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 GLYPHS = os.path.join(ROOT, "graphics", "cshfont")
 FONTDEFS = os.path.join(ROOT, "fontdefs.txt")
-# Every number this audit uses is READ from the file that drives the layout,
-# never retyped - a local copy is how a bounds check ends up passing a layout
-# it has stopped describing, which is exactly what happened to the cell name
-# scale (0.22 here against a different value in the source).
-#
-# The PDA framework is its own mod now (Addons/CUSTOM/pda), so the geometry
-# lives outside this tree and the split follows the code's own:
-#
-#   layout.txt  the DESIGN SPACE and the content width - PDA_Layout owns every
-#               region now, and resultspage.txt, which used to hold these, is
-#               down to policy overrides.
-#   grid.txt    cell SIZE, which is the shared widget's
-#   tabs/base.txt   cell CONTENT, which is this mod's - what it draws inside a
-#               cell, which the widget has no business knowing about.
-#
-# THIS MOD'S DESTINATIONS LIVE IN THE PDA ARCHIVE, under integrations/arcade/,
-# because a PDA_Tab subclass binds that framework at compile time and this mod
-# has to load without it. The check stays here: the geometry is still this
-# stack's, and this is where the bounds harness lives.
+# Geometry is read from the layout sources in Addons/CUSTOM/pda:
+#   layout.txt      design space and content width (PDA_Layout)
+#   grid.txt        cell size
+#   tabs/base.txt   cell content (integrations/arcade)
 PDA = os.path.join(ROOT, "..", "pda", "pda_classes")
 ARC = os.path.join(PDA, "integrations", "arcade")
 LAYOUTSRC = os.path.join(PDA, "widgets", "layout.txt")
 GRIDSRC = os.path.join(PDA, "widgets", "grid.txt")
 TABSRC = os.path.join(PDA, "widgets", "tabs.txt")
 SAVESRC = os.path.join(PDA, "screens", "savepanel.txt")
-# The title bar's height, which decides where the content region starts.
+# Title bar height, which sets the content region's top.
 CHROMESRC = os.path.join(PDA, "widgets", "chrome.txt")
 CELLSRC = os.path.join(ARC, "tabs", "base.txt")
 ARMORYSRC = os.path.join(ARC, "tabs", "armory.txt")
-# The two-column card constants are CSH_Tab's, so ARMORY and EQUIPMENT
-# cannot drift into different proportions.
+# CSH_Tab's two-column card constants, shared by ARMORY and EQUIPMENT.
 TABBASESRC = os.path.join(ARC, "tabs", "base.txt")
-# NEW GAME is the FRAMEWORK'S screen now, so its geometry is read from
-# there. The check stays here because this is where the bounds harness
-# lives and the screen is still one this stack draws.
 NEWGAMESRC = os.path.join(PDA, "screens", "tabnewgame.txt")
+PAGESRC = os.path.join(PDA, "shell", "page.txt")
+GRANTSRC = os.path.join(PDA, "shell", "newgamegrants.txt")
 
 
 def font_height():
-    """Font.GetHeight() for CSHARCADE.
-
-    GZDoom sets FontHeight to the tallest glyph in the font, so the PNGs are
-    the authority. Needed because the grid cell now stacks two text lines under
-    the art and the only thing that decides whether they fit is their height.
-    """
+    """Font.GetHeight() for CSHARCADE: the tallest glyph PNG."""
     tallest = 0
     for name in os.listdir(GLYPHS):
         if name.lower().endswith(".png"):
@@ -115,30 +78,10 @@ def load_font():
 
 
 def count_tabs():
-    """How many destinations the rail will actually have.
-
-    DISCOVERED, not listed: PDA_Page walks AllClasses for PDA_Tab subclasses
-    with a non-empty Label(), so there is no list in the source to count any
-    more - this used to count `tabs.Push(` calls in the page. Counting the
-    declarations the same way the engine does is the only way this stays true
-    when a destination is added as a file, which is the whole point of the
-    design.
-
-    An EMPTY label is what marks a shared base rather than a destination, so
-    the test here has to be the same test: a label with something in it.
-    """
+    """Rail destinations: PDA_Tab declarations with a non-empty Label(), as PDA_Page discovers them."""
     srcs = sorted(glob.glob(os.path.join(ARC, "tabs", "*.txt")))
 
-    # The framework's own PDA_SharedTabs land on every rail, so they count
-    # toward the stack height too - SAVE and LOAD from tabsave.txt, SETTINGS
-    # from tabsettings.txt.
-    #
-    # GLOBBED, not listed. This named tabsave.txt alone, and by the time the
-    # count was asserted against a cap it was reporting 11 where the engine
-    # reported 12 - tabsettings.txt had been added to the framework and this
-    # list had not followed. The whole argument of the docstring above is that
-    # a destination is found by being declared; a hand list here contradicts
-    # it, so the framework's tabs are discovered the same way the mod's are.
+    # Framework PDA_SharedTabs (tab*.txt) appear on every rail.
     srcs += sorted(glob.glob(os.path.join(PDA, "**", "tab*.txt"),
                              recursive=True))
 
@@ -164,13 +107,7 @@ def const_from_source(name, path=None):
 
 
 def field_from_source(name, path=None):
-    """Pull `l.name = VALUE;` out of a source file.
-
-    PDA_Layout's gaps are FIELDS, not consts - a consumer is meant to be able
-    to hand the device a different canvas - so the defaults live in Default()
-    as assignments. Read rather than retyped, for the same reason as every
-    other number in this file.
-    """
+    """Pull `l.name = VALUE;` out of a source file (PDA_Layout field defaults)."""
     path = path or LAYOUTSRC
     src = open(path, encoding="utf-8").read()
     m = re.search(r"\bl\.%s\s*=\s*([0-9.]+)" % name, src)
@@ -185,14 +122,7 @@ DESIGN_H = const_from_source("DESIGN_H")
 DESIGN_W = const_from_source("DESIGN_W")
 HALF_W = const_from_source("HALF_W")
 
-# The killed grid's cell geometry, read from the file rather than retyped here.
-# These used to be local copies, and the name scale had already drifted from
-# 0.22 to a different value in statscreen.txt without this audit noticing -
-# which is the failure mode where a bounds check keeps passing a layout it has
-# stopped describing.
-# Cell SIZE from the shared widget, cell CONTENT from the screen - the same
-# split the code makes, so this audit cannot be reading one file while the
-# layout is driven by another.
+# Grid cell size from the shared widget, cell content from the arcade tab.
 CELL_W = const_from_source("CELL_W", GRIDSRC)
 CELL_H = const_from_source("CELL_H", GRIDSRC)
 BAR_W = const_from_source("BAR_W", GRIDSRC)
@@ -200,18 +130,17 @@ CELL_ART_H = const_from_source("CELL_ART_H", CELLSRC)
 CELL_NAME_SCL = const_from_source("CELL_NAME_SCL", CELLSRC)
 CELL_COUNT_SCL = const_from_source("CELL_COUNT_SCL", CELLSRC)
 
-# The worst case NEW GAME has to fit, measured in engine on the PB stack:
-# the longest skill name and the longest line of MAPINFO description.
-# Uppercase because CSHARCADE has no lowercase glyphs.
+# NEW GAME worst case, measured in engine on the PB stack. CSHARCADE has no
+# lowercase glyphs.
 NG_NAME = "I'M TOO YOUNG TO DIE!"
 NG_LINE = "THE TRUE PROJECT BRUTALITY EXPERIENCE FOR SKILLED PLAYERS."
 
-# ARMORY's heading scale, which the view chip shares a row with.
-HEAD_S = const_from_source("HEAD_S", TABBASESRC)
+# Heading scales (CSH_Tab.DrawHeading); the ARMORY view chip shares the title row.
+TITLE_SCL = const_from_source("TITLE_SCL", PAGESRC)
+TOTAL_SCL = const_from_source("TOTAL_SCL", TABBASESRC)
+SUB_SCL = const_from_source("SUB_SCL", TABBASESRC)
 
-# The least art height a species card may give the monster, in design
-# units. Below this the preview is a smear and the card would be
-# better off saying nothing.
+# Minimum species-card art height, in design units.
 MIN_ART = 90.0
 
 
@@ -224,8 +153,7 @@ def sw(s):
     return sum(ADV[c] for c in s)
 
 
-# The widest plausible content for each row, so this audits the worst case and
-# not whatever one screenshot happened to contain.
+# Widest plausible content per row.
 SAMPLES = {
     "heading":   "MAP31",
     "score":     "15435940",
@@ -236,7 +164,7 @@ SAMPLES = {
 
 
 def report(w, h):
-    # Fit-scale, mirroring DrawPage - see the comment on `u` there.
+    # Fit-scale, mirroring DrawPage.
     u = min(h / DESIGN_H, w / DESIGN_W)
     cx = w * 0.5
     half = min(HALF_W * u, w * 0.5 - 40 * u)
@@ -255,16 +183,15 @@ def report(w, h):
         x = left if x is None else x
         rows.append((tag, x, x + sw(s) * scl * u))
 
-    # The scrollbar lives in the reserved gutter at the right margin.
     rows.append(("scrollbar", right - barW, right - barW + 11 * u + 3 * u))
 
-    centred("heading", SAMPLES["heading"], 0.44)
-    centred("score", SAMPLES["score"], 1.15)
-    centred("grade", SAMPLES["grade"], 0.40)
+    centred("heading", SAMPLES["heading"], TITLE_SCL)
+    centred("score", SAMPLES["score"], TOTAL_SCL)
+    centred("grade", SAMPLES["grade"], SUB_SCL)
     from_left("context", SAMPLES["context"], 0.26)
 
-    # The killed grid: cells tile from the column split to the right margin,
-    # less the scrollbar gutter, and the fallback name is centred in its cell.
+    # Killed grid: cells tile from the column split to the right margin less
+    # the gutter; the name is centred in its cell.
     lx = cx + 40 * u
     cols = max(1, int((right - lx - barW) / cellW))
     last_mid = lx + (cols - 1) * cellW + cellW * 0.5
@@ -297,10 +224,7 @@ def report(w, h):
     bad += progress_card(u, left, right)
     bad += armory_chip(u, left, right)
 
-    # The card's own height, as DrawSpecies computes it: the content
-    # floor less where the heading left off. 300*u is a generous
-    # heading; the real one is shorter, so this is the pessimistic
-    # case.
+    # Card height as DrawSpecies computes it; 300*u is a pessimistic heading.
     bad += bestiary_card(u, max(120 * u, (h - 150 * u) - 300 * u))
     bad += newgame_split(u, left, right, h)
     print()
@@ -309,19 +233,8 @@ def report(w, h):
 
 
 def figure_column(u, w, left, right):
-    """Is there still room for the LABEL + VALUE column beside the grid?
-
-    Overflow is not the only way a layout dies. This page is two columns -
-    figures left, monster grid right - and that split assumes a landscape
-    screen. Nothing runs off the edge in portrait; the figure column simply
-    collapses to less than the width of its own widest row, and the labels
-    draw straight through the values.
-
-    So this measures what the column NEEDS against what it has. The need is
-    the widest label plus the widest value, because the values are
-    right-aligned to colSplit and the labels start at left.
-    """
-    # Mirrors DrawPage: the values are right-aligned on this line.
+    """Checks the figure column holds its widest label plus value beside the grid."""
+    # Values right-align on colSplit, as in DrawPage.
     cx = w * 0.5
     col_split = cx - 40 * u
     scl = 0.34 * u          # rowScl before leftFit squeezes it
@@ -341,15 +254,7 @@ def figure_column(u, w, left, right):
 
 
 def save_panel(u, h, left, right):
-    """Does the save screen's list still hold a row, beside its preview?
-
-    Two columns like the results page, and the same failure mode: nothing runs
-    off the edge, the LIST collapses. The preview is clamped between a floor
-    and a ceiling, so on a narrow screen it takes its floor and the list pays
-    for it - which is the case worth measuring.
-
-    Geometry mirrors PDA_SavePanel.Layout.
-    """
+    """Checks the save list holds a row beside its preview (mirrors PDA_SavePanel.Layout)."""
     pic_w = const_from_source("PIC_W", SAVESRC) * u
     pic_min = const_from_source("PIC_MIN", SAVESRC) * u
     list_w = const_from_source("LIST_W", SAVESRC) * u
@@ -360,18 +265,11 @@ def save_panel(u, h, left, right):
     px = right - pw
     lw = min(max(px - gap - left, 120 * u), list_w)
 
-    # A row is NewConsoleFont at 22 design units, inset by the panel pad.
-    #
-    # Measured by CHARACTER COUNT, not by sw(): that sweeps CSHARCADE, which
-    # has no lowercase at all - it returned "no glyph for 'utosave'" and the
-    # whole measurement with it. NewConsoleFont is monospaced, so a count is
-    # the right measurement anyway. The advance was read off a capture:
-    # "Autosave 2026-11-14 17:41:02", 28 characters, spanned 353px at u=1.03
-    # with a 22-unit cell, which is 12.2 design units each.
+    # Rows use monospaced NewConsoleFont at 22 units, so width is a character
+    # count. 12.2 design units per char, measured from a capture (28 chars = 353px at u=1.03).
     CHAR_W = 12.2
     need = len("Autosave 2026-11-14 17:41:02") * CHAR_W * u + 32 * u
 
-    # The list's own floor, which the notice line under it has to clear too.
     lh = (h - 170 * u) - 0
 
     bad = 0
@@ -390,28 +288,11 @@ def save_panel(u, h, left, right):
 
 
 def tab_rail(u, left, right):
-    """Does the rail leave enough room for the content beside it?
-
-    It used to run horizontally across the top, and seven destinations did not
-    fit - this check measured the overrun at 57px on 1280x1024, which is why it
-    is vertical now. A vertical rail eats width rather than running out of it,
-    so the first question is "is there still a page next to it".
-
-    BUT IT CAN RUN OFF THE BOTTOM, and the docstring here used to claim it
-    could not "no matter how many destinations it grows". That is wrong and the
-    arithmetic says where: PDA_Layout puts REG_RAIL at y=0 with the full screen
-    height, so the stack is n * TAB_H * u against H, and u is at most H/1080.
-    The rail therefore fits exactly while n * TAB_H <= 1080 - seventeen
-    labelled destinations - and the eighteenth falls off the bottom at every
-    resolution at once. Twelve today.
-    """
+    """Checks the vertical rail leaves content width and fits n * TAB_H <= DESIGN_H."""
     tab_w = const_from_source("TAB_W", TABSRC) * u
     tab_h = const_from_source("TAB_H", TABSRC) * u
     n = count_tabs()
 
-    # Vertical now, so WIDTH is one tab and HEIGHT is all of them. The rail
-    # eats into the content, so what matters is that enough is left over for
-    # the figure column beside it.
     span = n * tab_h
     left_over = (right - left) - tab_w
 
@@ -421,9 +302,7 @@ def tab_rail(u, left, right):
         flag += "  CONTENT SQUEEZED to %.0fpx" % left_over
         bad = 1
 
-    # The rail starts at y=0 (PDA_Layout REG_RAIL), so the whole screen height
-    # is the budget. Expressed in DESIGN units rather than pixels because the
-    # limit is a property of the design space, not of one resolution.
+    # REG_RAIL starts at y=0 with full height, so the cap is in design units.
     room = const_from_source("DESIGN_H")
     cap = int(room // const_from_source("TAB_H", TABSRC))
 
@@ -438,25 +317,13 @@ def tab_rail(u, left, right):
 
 
 def continue_panel(w, h, u, right):
-    """Does the CONTINUE panel fit on screen?
-
-    It is the one way out of the results page, so it running off the bottom or
-    the right is not a cosmetic fault - it is a page the player cannot leave
-    with the mouse. Anchored up from the bottom edge and sized from the font,
-    so like everything else here its extent is a function of the screen alone.
-
-    Geometry mirrors PDA_Layout.Resolve plus SetFooterWidth, which is where it
-    lives now - the panel is REG_FOOTER, a named region like every other, and
-    its width is the one a component hands back because it depends on a string
-    the layout cannot measure.
-    """
+    """Checks the CONTINUE panel (REG_FOOTER, PDA_Layout.Resolve + SetFooterWidth) is on screen."""
     scl = 0.30 * u
 
     pw = sw("CONTINUE") * scl + 56 * u
     ph = const_from_source("FOOT_H", LAYOUTSRC) * u
 
-    # Against the CONTENT's right edge rather than the screen's, so it moves
-    # with the rail and with the content width.
+    # Anchored to the content's right edge.
     x0 = right - pw
     y0 = h - const_from_source("FOOT_INSET", LAYOUTSRC) * u - ph
 
@@ -478,25 +345,11 @@ def continue_panel(w, h, u, right):
 
 
 def cell_stack(u):
-    """Do the art, name and count fit INSIDE one grid cell, vertically?
-
-    Horizontal overflow was the only thing this audit ever modelled, which left
-    the whole vertical axis of a cell unchecked - and the cell is where two text
-    lines now have to share whatever the art slot does not take. A name line
-    that overruns does not go off screen; it goes through the count, or through
-    the top of the cell below, which is the collision class that shipped once
-    already (SET AVERAGE drawn over HIT ZONES).
-
-    Geometry mirrors DrawKilled: art occupies CELL_ART_H from the cell top and
-    is anchored centre-bottom at that line, the name sits 4 units below it, and
-    the count sits 2 units below the name. The cursor frame is drawn at
-    cellY - 2 with height CELL_H - 8, so the last thing a cell may paint is
-    CELL_H - 10 from its own top.
-    """
+    """Checks art, name and count fit vertically in a grid cell (mirrors DrawKilled; limit CELL_H - 10)."""
     art_h = CELL_ART_H * u
     cell_h = CELL_H * u
 
-    # The name scale after the fit clamp, which is what actually gets drawn.
+    # Name scale after the fit clamp.
     name_scl = CELL_NAME_SCL * u
     fit = CELL_W * u * 0.92
     name_w = sw(SAMPLES["tallyname"]) * name_scl
@@ -508,6 +361,7 @@ def cell_stack(u):
     count_top = name_bot + 2 * u
     count_bot = count_top + FONT_H * CELL_COUNT_SCL * u
 
+    # DrawKilled draws the cursor frame at cellY - 2, height CELL_H - 8.
     frame_bot = cell_h - 10 * u
 
     bad = 0
@@ -524,29 +378,14 @@ def cell_stack(u):
 
 
 def armory_chip(u, left, right):
-    """Does ARMORY's view chip fit beside its heading?
-
-    Geometry mirrors CSH_TabArmory.DrawSourceChip and the heading above it:
-
-        srcW = 18*u + 7*u + sw(label)*0.26*u
-        srcX = right - srcW
-
-    Two ways it can go wrong, and the chip is the only control that reaches
-    SOURCES, so both of them are the view becoming unreachable rather than
-    merely untidy:
-
-        it runs past the content's left edge on a narrow screen, or
-        it runs under the CENTRED heading, which is drawn second and wins.
-
-    The heading is "ARMORY" at HEAD_S, read from the source.
-    """
+    """Checks ARMORY's view chip stays inside the content and clear of the heading (mirrors DrawSourceChip)."""
     label = "S  DAMAGE SOURCES"
 
     scl = 0.26 * u
     w = 18 * u + 7 * u + sw(label) * scl
     x0 = right - w
 
-    head_half = sw("ARMORY") * HEAD_S * u * 0.5
+    head_half = sw("ARMORY") * TITLE_SCL * u * 0.5
     cx = (left + right) * 0.5
 
     bad = 0
@@ -563,10 +402,7 @@ def armory_chip(u, left, right):
     print("   %-10s %7.0f .. %7.0f  (heading ends %.0f)%s"
           % ("arm chip", x0, right, cx + head_half, flag))
 
-    # The key hint on the same destination, which grew when the wheel moved
-    # to the shelf and V took over the view strip. Drawn from `left` at
-    # 0.26, unscaled - it does not shrink to fit, so if it does not fit it
-    # is simply cut off.
+    # Key hint, drawn from `left` at 0.26 without fit scaling.
     hint = ("ARROWS WHEEL OR CLICK  PICK A WEAPON"
             "     V  VIEW     S  DAMAGE SOURCES")
 
@@ -583,26 +419,14 @@ def armory_chip(u, left, right):
 
 
 def bestiary_card(u, h):
-    """Does the species card leave the monster any room?
-
-    Mirrors CSH_TabBestiary.DrawSpecies:
-
-        scl     = 0.26*u                lh = FONT_H*scl + 7*u
-        factsH  = lh + 3*lh + lh*0.4 + FONT_H*scl*0.85     (a full row)
-        nameH   = FONT_H*0.34*u + 4*u   (+ an ENVIRONMENTAL line)
-        availH  = (h - pad - factsH) - pad - 8*u
-
-    `h` is the card's own height, which DrawSpecies takes as
-    max(120*u, floorY - y). The floor is the worst case and the one worth
-    checking, because a tall heading is what makes a card short.
-    """
+    """Checks the species card leaves MIN_ART for the monster (mirrors CSH_TabBestiary.DrawSpecies)."""
     pad = 16 * u
     scl = 0.26 * u
     lh = FONT_H * scl + 7 * u
 
     facts = lh + lh * 3 + lh * 0.4 + FONT_H * scl * 0.85
 
-    # The name, plus the ENVIRONMENTAL line a hazard adds - the taller case.
+    # Name plus the ENVIRONMENTAL line.
     name = FONT_H * 0.34 * u + 4 * u + FONT_H * 0.20 * u + 4 * u
 
     avail = (h - pad - facts) - pad - 8 * u
@@ -621,179 +445,145 @@ def bestiary_card(u, h):
     return bad
 
 
+def ng_const(name):
+    return const_from_source(name, NEWGAMESRC)
+
+
+def ng_col_h(rows, u):
+    """PDA_TabNewGame.ColHeight: heading, rule, rows, and the +2 the grid needs."""
+    return (ng_const("HEAD_H") + 8 + rows * ng_const("ROW_H") + 2) * u
+
+
 def newgame_split(u, left, right, h):
-    """Do the difficulty options, their description and the launch block fit?
-
-    Mirrors CSH_TabNewGame: the column splits LIST_FRAC to the options and the
-    rest to the description, neither side wraps, and the description column
-    now gives its bottom strip to the readout and the LAUNCH button.
-
-    Both text samples are MEASURED IN ENGINE, not invented: on the PB stack
-    the longest skill name is 21 characters and the longest MustConfirmText
-    line is 59. Uppercase because CSHARCADE has no lowercase glyphs.
-
-    Two failures this catches. The list clamping its own text back down -
-    which is what "make them larger" was asked to fix, and would undo itself
-    silently if the fraction or the scale moved. And the description no longer
-    fitting above the launch block: it hugs its content, so growing the button
-    does not make it look cramped, it makes it CLIP.
-    """
-    frac = const_from_source("LIST_FRAC", NEWGAMESRC)
-    nscale = const_from_source("NAME_SCL", NEWGAMESRC)
-
+    """Checks NEW GAME names and description lines fit their columns unclamped (mirrors PDA_TabNewGame)."""
     content = right - left
-    listw = content * frac - 16 * u
-    panelw = content * (1 - frac) - 28 * u
+    side = content * ng_const("SIDE_FRAC")
 
-    nw = sw(NG_NAME) * nscale * u
+    # DrawLists: EPISODE, MAP and DIFFICULTY share the rest; DrawColumn and
+    # DrawRows each take their margin.
+    col_w = (content - side) / NG_LIST_COLS
+    name_room = col_w - 12 * u - 16 * u
+
+    # DrawSide insets 12; START WITH rows take DrawColumn's and DrawRows' margins.
+    side_in = side - 12 * u
+    grant_room = side_in - 12 * u - 16 * u
+
+    # DrawDescription wraps at the panel less its 14-unit insets.
+    line_room = side_in - 28 * u
+
+    nscale = ng_const("NAME_SCL") * u
+    nw = sw(NG_NAME) * nscale
+    gw = sw(NG_GRANT) * nscale
     lw = sw(NG_LINE) * 0.24 * u
 
     bad = 0
     flag = ""
 
-    if nw > listw:
-        flag += "  NAME CLAMPED (%.0f into %.0f)" % (nw, listw)
+    if nw > name_room:
+        flag += "  NAME CLAMPED (%.0f into %.0f)" % (nw, name_room)
         bad += 1
 
-    if lw > panelw:
-        flag += "  DESCRIPTION OVERRUNS by %.0fpx" % (lw - panelw)
+    if gw > grant_room:
+        flag += "  GRANT CLAMPED (%.0f into %.0f)" % (gw, grant_room)
         bad += 1
 
-    print("   %-10s list %4.0f (name %4.0f)  panel %4.0f (line %4.0f)%s"
-          % ("new game", listw, nw, panelw, lw, flag))
+    if lw > line_room:
+        flag += "  DESCRIPTION WRAPS (%.0f into %.0f)" % (lw, line_room)
+        bad += 1
+
+    print("   %-10s list %4.0f (name %4.0f)  grants %4.0f (row %4.0f)  panel %4.0f (line %4.0f)%s"
+          % ("new game", name_room, nw, grant_room, gw, line_room, lw, flag))
 
     bad += newgame_column(u, left, right, h)
 
     return bad
 
 
-# The worst description on the PB stack, as (full lines, blanks, rules) -
-# measured 2026-11-17 against zmapinfo.txt by walking BuildBody: NIGHTMARE is
-# 10 full lines (8 of blurb, 2 figures), 2 blank lines and 2 "---" rules.
-# I'm Too Young To Die! is the runner-up at 9/3/2, and it is the longest only
-# in line COUNT, not height, because a blank costs half a line.
+# Worst PB description (NIGHTMARE, zmapinfo.txt via BuildBody): full lines,
+# blank lines, "---" rules.
 NG_BODY = (10, 2, 2)
 
-# The NOTES over the button, at their worst: the episode's own name and an
-# author line. Neither is drawn on stock Doom 2 - the episode is dropped when
-# the pack name already contains it, and DOOM2.WAD declares no author - and
-# the pack and the start map are the title bar's, so this is the squeeze
-# rather than the usual case.
-NG_TGT_ROWS = 2
+# Worst loadout description: builtin + strip + HARDCORE, PANEL_ITEMS tags, "+ N more".
+NG_LOADOUT_BODY = (12, 1, 1)
 
-# Skills on the PB stack, measured: baby, easy, normal, hard, HELL.
+# Skills on the PB stack.
 NG_SKILLS = 5
 
-# The header's own worst case: the pack line, drawn at PACK_SCL across the
-# whole content width. Measured on the live stack - the IWAD's own title out
-# of iwadinfo.txt - and uppercase because CSHARCADE has no lowercase glyphs.
-NG_PACK = "DOOM 2: HELL ON EARTH" 
+# List columns when the stack has several episodes: EPISODE, MAP, DIFFICULTY.
+NG_LIST_COLS = 3
+
+# Widest START WITH row label.
+NG_GRANT = "PB WEAPON UPGRADES   OFF"
 
 
 def newgame_column(u, left, right, h):
-    """Do the two columns and the launch block under them all fit?
-
-    CSH_TabNewGame stops its columns at the taller of the WORST description
-    and the whole skill list - never at the current one - so the button
-    underneath cannot move when the cursor does. The content box's budget is
-    therefore
-
-        max(tallest panel, ROW_H * skills) + BTN_GAP + (notes + gap + button)
-
-    and the failure is not a cramped screen: the panel hugs its content
-    (DrawPanel takes min(PanelH, box.h)), so running out of room cuts the
-    description off mid-sentence at the bottom of the box.
-
-    Everything here is read from the files that drive it: the content region's
-    top out of PDA_Layout and PDA_Chrome, the block's parts out of the tab.
-    """
-    rule_h = const_from_source("RULE_H", NEWGAMESRC)
-    panel_t = const_from_source("PANEL_T", NEWGAMESRC)
-    panel_b = const_from_source("PANEL_B", NEWGAMESRC)
-    btn_h = const_from_source("BTN_H", NEWGAMESRC)
-    btn_w = const_from_source("BTN_W", NEWGAMESRC)
-    btn_gap = const_from_source("BTN_GAP", NEWGAMESRC)
-    tgt_line = const_from_source("TGT_LINE", NEWGAMESRC)
-    frac = const_from_source("LIST_FRAC", NEWGAMESRC)
-
-    # REG_CONTENT's top: the title bar, the air under it, and the band gap.
-    # PDA_Page.HeaderHeight is (HEADER_BAR + 3) * u.
+    """Checks both columns plus the LAUNCH band fit the content box (mirrors PDA_TabNewGame.Draw)."""
+    # REG_CONTENT top; PDA_Page.HeaderHeight is (HEADER_BAR + 3) * u.
     header = const_from_source("HEADER_BAR", CHROMESRC) + 3
     top = (header + field_from_source("headerGap")
            + field_from_source("bandGap")) * u
 
-    # The tab's own heading block, line for line with Draw().
+    # Heading block, line for line with Draw(); the crumb at full scale.
     y = top
-    title_scl = const_from_source("TITLE_SCL", NEWGAMESRC)
-    pack_scl = const_from_source("PACK_SCL", NEWGAMESRC)
-    map_scl = const_from_source("TGT_MAP_SCL", NEWGAMESRC)
-    instruct_scl = const_from_source("INSTRUCT_SCL", NEWGAMESRC)
-
-    y += FONT_H * title_scl * u + 10 * u      # NEW GAME
-    y += FONT_H * pack_scl * u + 4 * u        # the pack
-    y += FONT_H * map_scl * u + 4 * u         # the start map
-    y += 8 * u                                # DrawTarget's tail
-    y += FONT_H * instruct_scl * u + 14 * u   # CHOOSE A DIFFICULTY
-    y += 18 * u                              # the rule, and the air under it
+    y += FONT_H * const_from_source("TITLE_SCL", PAGESRC) * u + 10 * u
+    y += FONT_H * ng_const("CRUMB_SCL") * u + 14 * u
+    y += 18 * u
 
     box_h = max(0.0, (h - 150 * u) - y)
-    panel_w = (right - left) * (1 - frac) - 16 * u
+    band = (ng_const("BTN_H") + ng_const("BTN_GAP")) * u
+    body_h = box_h - band
 
-    # The launch block, as ActionH builds it.
-    act = NG_TGT_ROWS * (FONT_H * tgt_line * u + 4 * u)
-    act += btn_gap * u + btn_h * u
+    # DIFFICULTY in full, then LOADOUT with at least one row.
+    lists = (ng_col_h(NG_SKILLS, u) + ng_const("SIDE_GAP") * u
+             + ng_col_h(1, u))
 
-    # What the worst description wants, as PanelH measures it.
-    full, blank, rules = NG_BODY
+    # Worst description, as DrawDescription measures it; its panel caps at 0.62.
     lh = FONT_H * 0.24 * u + 5 * u
-    body = full * lh + blank * lh * 0.5 + rules * rule_h * u
-    want = panel_t * u + body + panel_b * u
+    head = FONT_H * 0.34 * u + 10 * u
+    rule_h = ng_const("RULE_H") * u
 
-    # The list beside it: five skills on the PB stack, measured.
-    rows = const_from_source("ROW_H", NEWGAMESRC) * NG_SKILLS * u
+    def panel(body):
+        full, blank, rules = body
+        return (ng_const("PANEL_T") * u + head + full * lh + blank * lh * 0.5
+                + rules * rule_h + ng_const("PANEL_B") * u)
 
-    need = max(want, rows) + btn_gap * u + act
+    desc = max(panel(NG_BODY), panel(NG_LOADOUT_BODY))
+    cap = body_h * 0.62
 
-    # The pack line is centred across the content and clamps rather than
-    # overruns, so what this checks is whether it had to.
-    pack_w = sw(NG_PACK) * pack_scl * u
-    pack_fit = right - left
+    grants = (const_from_source("G_COUNT", GRANTSRC)
+              + const_from_source("R_COUNT", GRANTSRC))
+    side = min(desc, cap) + 14 * u + ng_col_h(grants, u)
+
+    btn = min(right - left, ng_const("BTN_W") * u)
 
     bad = 0
     flag = ""
 
-    if pack_w > pack_fit:
-        flag += "  PACK CLAMPED (%.0f into %.0f)" % (pack_w, pack_fit)
+    if body_h < 0:
+        flag += "  LAUNCH OFF THE BOX by %.0fpx" % -body_h
         bad += 1
 
-    if need > box_h:
-        flag += "  COLUMNS CLIPPED by %.0fpx" % (need - box_h)
+    if lists > body_h:
+        flag += "  LISTS CLIPPED by %.0fpx" % (lists - body_h)
         bad += 1
 
-    print("   %-10s box %4.0f  worst desc %4.0f  list %4.0f  launch %4.0f"
-          "  need %4.0f  button %4.0f%s"
-          % ("ng column", box_h, want, rows, act, need,
-             min(panel_w, btn_w * u), flag))
+    if desc > cap:
+        flag += "  DESCRIPTION CAPPED (%.0f into %.0f)" % (desc, cap)
+        bad += 1
+
+    if side > body_h:
+        flag += "  START WITH CLIPPED by %.0fpx" % (side - body_h)
+        bad += 1
+
+    print("   %-10s body %4.0f  lists %4.0f  desc %4.0f (cap %4.0f)  side %4.0f"
+          "  launch %3.0f x %3.0f%s"
+          % ("ng column", body_h, lists, desc, cap, side, btn, band, flag))
 
     return bad
 
 
 def progress_card(u, left, right):
-    """Do the PROGRESS card's two columns fit inside the content rect?
-
-    Geometry mirrors CSH_TabProgress.DrawCardBody and Killed():
-
-        full   = right - left
-        twoCol = full >= 1500*u
-        cw     = min(full*0.52, 900*u)   when two columns
-        x0     = left
-        gx     = x0 + cw + 24*u
-        gr     = right
-
-    A grid column narrower than one cell plus the scrollbar gutter cannot
-    draw a single monster, which is the failure that looks like "the grid is
-    missing" rather than like a layout fault.
-    """
+    """Checks PROGRESS card columns fit and the grid holds one cell plus gutter (mirrors CSH_TabProgress)."""
     full = right - left
     two_col = full >= 1500 * u
 
@@ -820,7 +610,6 @@ def progress_card(u, left, right):
         print("   %-10s card %4.0f  grid %4.0f (%d cols)%s"
               % ("prog card", cw, gw, cols, flag))
     else:
-        # Stacked. The only way to overrun is a card wider than the content.
         cw = min(full, 900 * u)
 
         if cw > full + 0.5:
@@ -834,10 +623,7 @@ def progress_card(u, left, right):
 
 
 def main():
-    # The shapes people actually run Doom in, not just the polite ones.
-    # Touchscreen ports and handhelds are real, and PORTRAIT is the case that
-    # breaks a design space scaled by HEIGHT: u grows while the width stays
-    # small, so everything is drawn BIG on a narrow screen.
+    # Portrait modes stress a height-scaled design space.
     modes = [
         (2560, 1440), (1920, 1080), (1600, 900), (1280, 720),
         (1280, 1024), (1024, 768), (800, 600), (640, 480),

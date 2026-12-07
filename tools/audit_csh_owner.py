@@ -1,13 +1,6 @@
-"""One owner per csh_ cvar, across every mod that declares the prefix.
-
-Two mods declaring one name is a hard load abort - d_main.cpp:1851-1854,
-`sc.ScriptError("cvar '%s' already exists")` - so the whole stack fails to
-start, not just the second mod. The counter system lives in parry and
-keeps its csh_ names, which leaves the prefix split across two pk3s with
-nothing checking the seam.
-
-Run from the mod directory or from E:/M.Doom.
-"""
+"""Fail when two mods declare the same csh_ cvar; the duplicate aborts the whole stack (d_main.cpp:1851-1854).
+The prefix is split between joshs_arcade_doom and parry.
+Run from the mod directory or E:/M.Doom.   (exit 1 on a collision, 2 on a missing file)"""
 import io
 import os
 import re

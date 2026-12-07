@@ -1,94 +1,80 @@
 # Josh's Arcade Doom
 
-An arcade scoring layer for Doom. Hits get named and scored, kills build a
-multiplier, maps get graded, and your best runs are saved per map.
+An arcade scoring layer for Doom. Hits get named and scored, hits build a chain multiplier, each map gets a grade, and your best runs are saved per map.
 
-It sits on top of whatever you already play. Project Brutality is what it was
-built against, but nothing is required. The parts that read other mods switch
-themselves off when those mods aren't there.
+It runs on any mod stack. The parts that read other mods (Project Brutality, Parryable Projectiles, Thermal Vision, GloryKills, Bullet Time X, Satan's Recall, Champions, DamNums) switch off when those mods are absent.
+
+Scoring, grade and chain values are untested in play. Expect them to change.
+
+Maintainers: see [AGENTS.md](AGENTS.md) for internals and [CLAUDE.md](CLAUDE.md) for working rules.
 
 ## Install
 
-Drop `joshs_arcade_doom.pk3` in with your other mods and load it **last**.
+1. Load `joshs_arcade_doom.pk3` after your other mods, DamNums included.
+2. If you use the PDA, load `pda.pk3` after this mod. The last one loaded draws the end-of-map screen.
 
 ```
-uzdoom.exe -iwad DOOM2.WAD -file Project_Brutality.pk3 joshs_arcade_doom.pk3
+uzdoom.exe -iwad DOOM2.WAD -file Project_Brutality.pk3 joshs_arcade_doom.pk3 pda.pk3
 ```
 
-Needs GZDoom 4.12 or newer, or any recent fork (UZDoom, VKDoom). Don't load
-AxeL Arcade DooM 1.2 at the same time. This is a fork of it and they clash.
+Requires GZDoom 4.12.2 or newer, UZDoom or VKDoom. Do not load AxeL Arcade DooM 1.2 alongside it; this mod is a fork of it and the two conflict.
 
 ## Scoring
 
-Every hit is checked against a list of named shots. One hit can earn several,
-and the bonuses add up rather than replacing each other.
+Each hit is checked against the named shots below. One hit can earn several; their bonuses add together. The highest-priority one is shown as the callout.
 
-| Shot | How you get it |
-|---|---|
-| Headshot | Hit in the head |
-| Critical | Hit a monster while it's winding up an attack |
-| Perfect | The same, in the first moments of the windup |
-| Airshot | Target off the ground |
-| Point Blank | Very close |
-| Long Shot | Very far |
-| Overkill | Far more damage than the monster had left |
-| Revenge | Hitting back at whatever just hurt you |
-| Backstab | Melee from behind (off by default) |
-| Kick | Project Brutality's kick, in any of its forms |
-| Knife | Quick melee with the knife |
-| Thrown | A thrown axe or grenade |
-| Scoped | Fired down a scope |
-| Sighted | Fired down the sights |
-| Parry | Landing a shot you parried back |
-| Returned | A parried shot that hit the monster that fired it |
-| Parry Kill | A parried shot that killed what it hit |
-| Soul Punt | The thing you parried was a lost soul |
+| Callout | How you get it | Points |
+|---|---|---|
+| HEADSHOT! | Hit the head | 100 |
+| CANCEL! | Hit a monster inside its attack window (see [Cancels](#cancels)) | 120 |
+| PERFECT CANCEL! | A cancel in the last moment before the blow | 250 |
+| AIRSHOT! | Target is off the ground | 90 |
+| POINT BLANK! | Target within 96 map units (about three player widths) | 40 |
+| LONG SHOT! | Target beyond 768 map units (about 24 player widths) | 60 |
+| OVERKILL! | Damage exceeds the monster's remaining health by half its full health (at least 20) | 150 |
+| REVENGE! | Hit whatever last hurt you | 80 |
+| BACKSTAB! | Melee from behind; off by default | 200 |
+| PUNCH! | Project Brutality fists | 115 |
+| KICK! | Project Brutality kick | 110 |
+| KNIFE! | Quick melee with the knife | 130 |
+| THROWN! | A thrown axe or grenade | 140 |
+| SCOPED! | Fired through a scope | 50 |
+| SIGHTED! | Fired down the sights | 30 |
+| PARRY! | A parried shot lands | 220 |
+| RETURNED! | A parried shot hits the monster that fired it | 300 |
+| PARRY KILL! | A parried shot kills what it hits | 260 |
+| SOUL PUNT! | The parried thing was a lost soul | 180 |
+| GLORY KILL! | An execution (see [Glory kills](#glory-kills)) | 300 |
 
-The last four need the Parryable Projectiles mod loaded. Without it they
-simply never fire — nothing breaks.
+The four parry callouts need the Parryable Projectiles mod and Features -> Parry Scoring on.
 
-### How you were set up
+Point values are multiplied by the chain multiplier. Named shots also raise the hit's damage; the combined damage multiplier is capped at x12.
 
-Three more things are counted, and they behave differently to everything above:
-they are true for *every* shot you take while they are on, so they never shout.
-They are tallied on the SKILLS page and they multiply what a shot earned on its
-own merits.
+### Loadout bonuses
 
-| Condition | How you get it |
-|---|---|
-| Thermal | The shot was taken through the thermal imager |
-| Night Vision | The shot was taken through light-amp goggles |
-| Alt Fire | The shot came from the weapon's alternate attack |
+Three conditions multiply what a shot already earned. They have no callout and no points of their own. Thermal and Night Vision pay x1.15 once between them; Alt Fire's x1.25 stacks on top (x1.44 with both).
 
-A multiplier rather than points, deliberately: a headshot through the imager is
-worth more than a headshot, and a body shot through it is worth what a body
-shot is worth. The equipment is credit on a good shot, not a reward for
-wearing it. Thermal needs the Thermal Vision mod; night vision works with
-Project Brutality's goggles, its railgun imager, or the plain Doom pickup.
+| Condition | When | Multiplier |
+|---|---|---|
+| Thermal | Shot taken through the Thermal Vision mod's imager | x1.15 |
+| Night Vision | Shot taken through light-amp goggles (PB goggles, PB railgun imager, Doom's pickup) | x1.15 |
+| Alt Fire | Shot from the weapon's alternate attack | x1.25 |
 
-Your **fire mode** is named on the line under a callout where it can be read —
-BURST, FULL BLAST, NUKAGE — and switching mode mid-chain counts as a new way of
-dealing damage, so clearing a room in two modes is worth more than either
-alone. Every weapon Project Brutality gives a mode to is named — the rocket
-launcher's homing rockets, the grenade launcher's five shell types, the
-shotgun's slug, the minigun's triple barrel, the cryo rifle's beam, and the
-rest. Anything a future weapon keeps somewhere unreadable goes unnamed rather
-than being guessed at. The gun's own name is
-left off that line on purpose: you are holding it, and printing it on every
-callout put a second word on screen for every hit.
+Toggles: What Scores -> Loadout Bonuses, Thermal And Night Vision, Alternate Attacks.
 
-Head zones are set per monster rather than one height for everything, so a
-Mancubus and a Revenant have different heads. Splash damage can't score a
-headshot by default, because an explosion hits everything in the same spot.
+With What Scores -> Name The Fire Mode on, the line under a callout names your Project Brutality fire mode (BURST, NUKAGE, and so on). Switching mode mid-chain counts as a new damage source for [Style](#style).
 
-### The chain
+### Head zones
 
-Kills and named shots build a multiplier. The window starts at about a second
-and a half and grows with the multiplier you have built, so clearing a mob and
-walking to the next group does not cost you the chain. Taking damage still
-breaks it.
+Head height and width are set per monster. Splash damage does not score headshots.
 
-| Hits | Multiplier |
+On a Project Brutality weapon, PB's hit zone decides: a PB head hit is a headshot, a PB body hit is not. A PB headshot scores twice a body hit. Every other weapon uses this mod's head-zone geometry.
+
+## Chain
+
+Every hit that lands adds one to the chain, at most once per monster every 0.3 s. The multiplier climbs at set counts:
+
+| Chain | Multiplier |
 |---|---|
 | 3 | x2 |
 | 8 | x3 |
@@ -96,380 +82,251 @@ breaks it.
 | 25 | x6 |
 | 40 | x8 |
 
-Past x8 it keeps going up, one per few hits, with no real ceiling.
+Past 40 it rises by one every 4 hits.
 
-### Grades
-
-Each map is graded on how much you scored against what the map was worth. The
-target is built from the monsters that actually spawned, so it fits the map
-instead of using a fixed number. It's corrected for two things: map size, so a
-big map doesn't grade higher for the same play, and difficulty, so a score on
-Nightmare isn't judged against the same bar as the same score on Hurt Me
-Plenty.
-
-You also get campaign grades across a whole mapset - your best grade anywhere
-in it, and your average.
-
-```
-D · C · B · A · S · SS · SSS · SLAYER · WARLORD · DEMIGOD · ANNIHILATOR · APOCALYPSE · OMEGA
-```
-
-## Style
-
-Holding one trigger is the boring way to play Doom, so variety scores.
-
-Every hit is identified by what dealt it. The first time a chain uses a source
-it has not used yet, that scores, at the chain multiplier. A kick, a knife, a
-thrown axe and each separate weapon all count as different ways of doing it, so
-a chain built out of five things is worth far more than the same chain built out
-of one.
-
-Kicks count as one source however you throw them, not five. The same goes for
-the knife and for thrown weapons. The point is variety, not repetition in
-different postures.
-
-Three kinds of kill score for the situation rather than the hit:
-
-| Kill | Worth it for |
-|---|---|
-| After a taunt | Taunting, then killing before you recover |
-| Out of a dash | Killing within a moment of dashing |
-| In slow motion | Any kill while time is slowed |
-
-Slow-motion kills pay without a callout, because a three-second slowdown can
-cover several kills and a popup on each would bury the thing you are meant to
-be watching.
-
-The taunt and dash come from Project Brutality. Nothing here breaks without it,
-and the variety scoring works with any mod at all. Options -> Josh's Arcade
-Doom -> Style & Variety.
-
-One honest limit: a weapon's alt fire often cannot be told apart from its
-primary, because many of them fire exactly the same thing. Variety counts
-sources, not trigger modes.
-
-## Cancels
-
-Beat a monster to its own blow and the attack **does not happen**: it is
-cancelled, the monster staggers, and your hit lands harder. Landing it in the
-last instants before the blow is a PERFECT, worth more again.
-
-It used to be called a cancel, and the rename is the mechanic getting an
-honest name — what you are doing is deleting an attack from the fight.
-
-### A cancel is something you DO
-
-This is the part that was wrong until now. Any damage landing inside a
-monster's window used to cancel its attack, and measured live, 12-19 of 54
-monsters are cancelable at any instant — so sustained fire cancelled things
-constantly, by accident, and no amount of on-screen feedback could explain it.
-Nothing was being explained: the player had made no choice.
-
-Two routes, and both are deliberate acts:
-
-- **Melee** — a kick, a punch or the knife. You have to close on something
-  that is about to hit you, and being late means wearing the attack. The same
-  commitment, the same range and the same triggers as a parry, so the two
-  mechanics are one grammar instead of two unrelated systems.
-- **A low blow** — a shot to the groin. Project Brutality picks the zone from
-  each monster's *own* authored hitbox and reports it as damage type `Dick`
-  (`MathNMixins.zsc:494-500`), so this needs no geometry here and is correct
-  for every monster in the stack. It is the ranged route: aim low on purpose,
-  instead of at the head where everything else rewards you for aiming.
-
-  **It is rolled, and it is the only route that is.** `csh_cancel_groin_chance`
-  (40%) decides whether a qualifying hit cancels; a failed roll is simply a hit
-  that did not cancel, and the damage still lands. The reason is reach: a low
-  blow is the one cancel you can take from across the room, and landing it
-  every time made it a button that wins the exchange rather than a thing that
-  sometimes saves you. The melee routes are unrolled - they are already paid
-  for in the distance you had to close. 100 restores the old behaviour.
-
-  The roll is made at the CALL SITE in `ModifyDamage` and not inside
-  `Cancel_Controller.CancelRoute`, which is `clearscope static`: the self-test
-  calls that one to check the routing, and a clearscope function that consumed
-  the gameplay RNG would both desync a netgame and make the test depend on the
-  roll.
-
-*Parry and Cancel → Earned Cancels Only* turns the gate off and restores
-the old any-hit behaviour, for anyone who wants cancels frequent rather than
-earned.
-
-### The window tracks the monster
-
-The mod watches attacks land, learns how long each one takes, and from then on
-the window IS the countdown to that specific blow — so it means the same thing
-on a slow mancubus and a fast imp. An attack it has never seen falls back to
-spotting the swing start, which is less accurate but never nothing.
-
-### What tells you it happened
-
-**Nothing warns you a blow is coming.** Five telegraphs were built on the
-monsters and all five were removed — a light ramping amber to white, a
-one-frame flash, a flare of the monster's own sprite, a *ti … ti … TA* rhythm,
-and a timing bar before them. Every one worked. Every one failed for a reason
-that has nothing to do with how it was drawn: each told you about ONE monster,
-and this is a game fought against crowds, so a per-monster cue is either about
-the wrong monster or about thirty at once.
-
-What there is instead reports things that **already happened**, or the room:
-
-- **A verdict sound** the instant a cancel lands, and a different one for a
-  PERFECT. A confirmation, not a warning — there is exactly one of them, it is
-  about something that already happened, and you are already looking at it.
-- **A crosshair mark** when the thing you are aiming at can be cancelled right
-  now, gold when a hit would score PERFECT. The one place a per-monster tell
-  works: there is exactly one crosshair, *you* chose what is under it, and it
-  cannot clutter however full the room is. Binary, never a countdown. (Drawn
-  by Arcade Doom, which owns the HUD.)
-- **A count of what is cancelable**, published for a HUD to show. A count gets
-  *more* useful as the room fills, which is exactly where a per-monster cue got
-  less — measured, 0-9 monsters cancelable and aimed at you in a 155-monster
-  fight.
-- **The staggered monster glows**, because that reports a result.
-- With Arcade Doom, the callout says **what you did and what you stopped** —
-  `LOW BLOW  MANCUBUS FLAME`.
-
-### Parrying and cancelling connect
-
-Putting a monster's own shot back into it opens a cancel window on it for a
-moment, even though it is not winding up. A successful parry buys you a cancel.
-
-Arcade Doom scores all of this if it is loaded, and pays a PERFECT cancel in
-Crucible energy. Without it, cancels still work — they just do not earn points.
+The chain breaks when you take damage or go too long without a hit. The time allowed starts at 1.4 s and grows with the multiplier: 1.9 s at x2, 3.6 s at x6, up to 6 s.
 
 ## Chain rewards
 
-Crossing a multiplier tier **banks** a powerup instead of using it. You spend
-it when you want it, with **Z**. The key spends the best one you're holding.
+Crossing a multiplier tier banks a powerup. Press Z to spend the best one held. You can hold up to 3.
 
 | Tier | Default reward | Lasts |
 |---|---|---|
-| x2 | Overdrive (quad damage) | 10s |
-| x3 | Adrenaline (speed) | 18s |
+| x2 | Overdrive (quad damage) | 10 s |
+| x3 | Adrenaline (speed) | 18 s |
 | x4 | Soul Sphere | instant |
-| x6 | Invulnerability | 8s |
-| x8+ | Megasphere | instant |
+| x6 | Invulnerability | 8 s |
+| x8 and up | Megasphere | instant |
 
-Each tier can be set to any of fifteen rewards, or to nothing. Durations are
-short because you earn these in seconds, not find them on the floor. There's an
-auto-spend option if you'd rather not manage them.
+Chain Rewards -> Which tiers pay out sets each tier to one of 15 rewards or Nothing. Chain Rewards -> Use Them Automatically spends each reward as it is banked.
 
-## Elemental status
+## Grades
 
-Fire, ice, shock, acid and blast build up on monsters from damage other mods
-already deal, fade when you stop, and combine into SHATTER, OVERLOAD,
-MELTDOWN, FIRESTORM, INFERNO and PRISM. Any *other* two elements on one
-monster score as a pair — ICE+BLAST, FIRE+SHOCK — worth more when other things
-were true at the same time: the shot was a parry, the monster was winding up,
-the monster is a boss. Twenty of the twenty-five pairings used to score
-nothing at all. Icons float over affected monsters.
-Does nothing on its own. It needs a mod that deals those kinds of damage.
+Each map is graded on your score against par.
 
-Blast is Project Brutality's explosive family - rockets, thrown grenades, prox
-mines, the BFG, barrels. It was the one large kind of damage the status layer
-ignored, so none of it had an icon, a status or a line at the end of a map.
+- Par is built from the monsters you killed, so the grade measures how you killed them.
+- Par is adjusted for skill level: a harder skill needs less score for the same grade.
+- Clearing less than 75% of the map's monsters caps the grade at A.
 
-The icon over a monster tells you three things, and reveals them as you get
-close enough to read them:
+```
+F  D  C  B  A  S  SS  SSS  SLAYER  WARLORD  DEMIGOD  ANNIHILATOR  APOCALYPSE  OMEGA
+```
 
-| Range | Shows |
-|---|---|
-| any | **which** status, by icon and colour |
-| mid | **what it has taken off that monster**, as a number |
-| close | **how much is left**, as a stack bar under it |
+An average chain of 12 grades about B; 20 grades about A.
 
-A status that has stopped being re-applied dims rather than disappearing — it's
-still burning, it just won't be for much longer. That's the cue to top it up.
+Across a mapset you also get a best grade and an average grade.
 
-Those bands are set by what's actually legible on screen, not by raw distance,
-so turning the icon size up pushes the detail further out. All of it is under
-`Elemental Status`.
+## Style
 
-## Hit zones
+Each damage source you have not used yet in the current chain scores 150 x the chain multiplier, from the second source onward, up to 24 sources per chain. Every weapon is a source; each fire mode of a weapon is a separate source. Kicks count as one source, as do knives and thrown weapons.
 
-Project Brutality works out where your bullet landed before the damage ever
-reaches this mod, using each monster's own hitbox, and names the zone in the
-damage type. This mod reads that instead of guessing: head hits count as
-headshots even where its own geometry would have missed them, and the end-of-map
-screen shows how your hits were distributed across head, arm, leg and groin.
+Situational kills:
 
-PB also **already** doubles a head hit before this mod ever sees it, so the
-headshot multiplier used to land on top and multiply the same shot twice —
-accidentally, and by a different amount per monster. That's fixed: PB owns the
-damage, this mod owns the score. A headshot is now a flat **×2.00 of a body
-shot** on every PB monster, instead of drifting between ×2.13 and ×2.67
-depending on which species table entry it happened to match.
+| Kill | Points | Callout |
+|---|---|---|
+| Within 2 s of a Project Brutality taunt | 300 | yes |
+| Within 2 s of a dash | 150 | yes |
+| Any kill during slow motion or bullet time | 200 | no |
 
-`Headshot Bonus On Top Of PB` under `Aim & Hit Zones` is the dial — 1.00 is
-PB's own value, 1.50 is the default, 2.00 restores the old stacking. The
-callout, the chain and the points are identical at every setting.
+Toggle: Features -> Style & Variety.
 
-**None of this touches anything but PB.** It's gated on the shot actually
-coming from one of PB's own bullet projectiles, not on the damage type's name —
-Brutal Doom uses the same `Head` and `Leg` names for kicks and gore without any
-multiplier behind them, so matching on the name would have broken it. Vanilla,
-Brutal Doom, and any non-PB weapon in a PB stack all keep the ordinary headshot
-settings, unchanged.
+## Cancels
+
+Hit a monster during its attack window and the attack is cancelled: the monster staggers for about 1.4 s and your hit does x1.25 damage. A hit in the last 0.1 s before the blow is a PERFECT CANCEL, x1.15 more.
+
+The window is a countdown to each attack's blow, timed per attack from a measured table.
+
+### Routes
+
+With Cancels -> Earned Cancels Only on (default), a cancel needs one of:
+
+- Melee: a kick, punch or knife. Toggle: Cancels -> By Melee.
+- A low blow: a shot to the groin, which requires Project Brutality's hit zones. A groin hit cancels 40% of the time; the damage lands either way. Toggle: Cancels -> By A Low Blow.
+
+With Earned Cancels Only off, any hit in the window cancels.
+
+### Feedback
+
+Nothing warns you an attack is coming. You get:
+
+- A sound when a cancel lands, with a different one for PERFECT. Cancels -> Cancel Volume.
+- A mark on the crosshair when the monster you aim at can be cancelled now; gold when the hit would be PERFECT. Incoming -> Cancel Mark On The Crosshair.
+- A count of cancelable monsters on the Incoming panel.
+- A glow and corner brackets on the staggered monster. Cancels -> Glow On A Staggered Monster; Screen & Sound -> Mark Staggered Monsters.
+- The callout names the route and the cancelled attack, for example `LOW BLOW  MANCUBUS FLAME`.
+
+### Payouts
+
+- A parried shot that hits its sender opens a 0.6 s cancel window on that monster. Needs Parryable Projectiles.
+- A PERFECT cancel starts Bullet Time X if it is installed and its key is bound; otherwise it starts this mod's own slow motion.
+- A PERFECT cancel pays one Crucible charge (GloryKills).
+- Cancels cut the GloryKills flame belch and ice bomb cooldowns: 1.5 s, or 4 s for a PERFECT.
+
+### Slow motion
+
+The built-in slow motion slows monsters and projectiles to a quarter speed for 3 s. You stay at full speed. Each cancel adds fuel (half a charge, a full charge for PERFECT, at most 4 charges held); each slowdown spends one charge. Only PERFECT cancels trigger it. Toggle: Features -> Slow Motion.
 
 ## Glory kills
 
-Executions score on their own chain that climbs with each one, and deep chains
-upgrade the callout from GLORY KILL to RIP AND TEAR. Milestones bank a reward.
-An execution keeps your shooting chain alive instead of breaking it, since the
-animation runs longer than the chain window.
+Executions (Project Brutality fatalities or the GloryKills add-on, including Crucible and Blood Punch) score 300 each on their own chain. At 5 in a row the callout becomes RIP AND TEAR. Every 3 bank a reward. An execution keeps your shooting chain alive while it plays.
 
-Works with Project Brutality's own fatalities and with the GloryKills add-on,
-including Crucible and Blood Punch. Inert without either.
+Toggle: Features -> Glory Kill Scoring.
 
-## Records
+## Elemental status
 
-Per-map best score and grade, plus lifetime score, kills, headshots and best
-chain. Saved as you play, not just when you finish, so dying or quitting
-doesn't throw the run away.
+Fire, ice, shock, acid and blast build up on monsters from damage other mods deal, and fade once that damage stops. Element combos score, multiplied by the chain multiplier:
 
-Records are tied to the actual map, not its slot name. Every megawad ships a
-MAP01, and a plain name would make them all share one record, so each map is
-identified by its own layout. The level name is stored with it, so the list
-reads `MAP01   Waste Abandonment   10870   S` rather than a code.
+| Combo | Callout | Points |
+|---|---|---|
+| Three or more elements on one monster | PRISM | 400 |
+| Fire into a monster with acid | MELTDOWN | 260 |
+| Explosion into a burning monster | FIRESTORM | 250 |
+| Shock into a frozen monster | OVERLOAD | 240 |
+| A heavy blow (explosion, melee, kick, super shotgun, saw, shrapnel) into a frozen monster | SHATTER | 220 |
+| Fire stacked on a burning monster | INFERNO | 180 |
+| Any other pair of elements | text line | 90; +45 each for a parried shot, a cancel, a boss |
 
-You also get a total per mapset and a count of how many of its maps you've
-scored on.
+Acid is Project Brutality's `Disintegrate` damage; blast is its explosives. Nothing happens without a mod dealing these damage types.
 
-The name shown is the map's OWN. A mapset that ships no level names inherits
-the IWAD's, so 9.4% of a 113-set library would otherwise file every untitled
-MAP01 under "Entryway"; those are left blank instead of named wrongly.
+An icon over each affected monster shows its status within 1536 map units (about 48 player widths); closer in it adds the damage taken, and closer still the stacks left. A dimmed icon means the status is no longer being refreshed.
+
+Toggles: Features -> Elemental Status, Elemental Combos; Screen & Sound -> Elemental Pips, Pip Size.
+
+## Champions
+
+With the Champions mod loaded, killing a champion pays 300; a Gold, Silver or Bronze champion pays 750. Toggle: Features -> Champions.
+
+## Batman beatdowns
+
+When a punch is the hit's callout, a comic word (POW!, BAM!) appears behind the monster with a brass sting, in place of the callout popup. Needs Project Brutality's fists.
+
+Batman Beatdowns menu: Comic Word On Punches, Sting Volume, Try One Now (puts a word on the monster you are looking at).
+
+## Incoming panel
+
+Names up to three damaging projectiles closing on you, soonest first, within 1400 map units (about 44 player widths). Shots arriving in under 0.2 s are left off. It can also count monsters aiming at you and monsters you can cancel.
+
+Incoming menu: panel on/off, both counts, size, banner or column layout, X/Y position, crosshair cancel mark and its size.
+
+## Instant replays
+
+With Satan's Recall loaded, big chains and damage bursts are handed to it as replay highlights. Toggle: Features -> Instant Replays.
 
 ## On screen
 
-- **Callouts** with the shot name, the multiplier it earned, and the points it
-  scored. They scatter so repeat hits don't stack in one spot.
-- **Score HUD** with the running score, the multiplier, your banked powerup,
-  and the record you're chasing, which switches to your margin once you beat
-  it.
-- **Cooldown ring** at the crosshair showing what's left of the chain window.
-- **Hitmarkers**, gold on a kill.
-- **Tier-ups** slam the new multiplier across the screen.
-- **Results screen** at the end of a map, before the normal level tally: the
-  score big at the top, then grade, kills, headshots, best chain, style count,
-  which weapon finished the most monsters, a bar chart of everything that
-  finished one, where your hits landed on them, the damage each element did,
-  and every monster that died drawn as its own sprite with a count under it.
-  FLAWLESS if nothing touched you. The figures count up as they arrive; the
-  first key finishes the count, the next one moves on.
+| Element | Settings |
+|---|---|
+| Callouts: shot name, multiplier earned, points | Screen & Sound: on/off, size, most at once, style and equipment callouts, sting volume |
+| Damage floaters | Screen & Sound -> Damage Floaters |
+| Hitmarkers, gold on a kill | Screen & Sound -> Hitmarkers |
+| Chain ring: time left on the chain | Screen & Sound -> Chain Ring: off, at the crosshair, on the score card |
+| Score card: score, multiplier, banked powerup, record to beat | Score HUD: on/off, panel, scale, side, X/Y |
+| Map title card | Screen & Sound -> Map Title Card, Card Size |
 
-If you use **DamNums**, this mod colours Project Brutality's damage types to
-match its own: fire orange, ice cyan, shock yellow, acid green, salmon for
-explosives, purple for the BFG, white for a head hit and tan for a limb, gold
-for executions. Ordinary gunfire is deliberately left in your own colour - that
-is the baseline the rest read against. Nothing to set up, and it does nothing if
-DamNums isn't loaded.
+Once you pass the record, the score card's BEST line shows how far ahead of it you are.
 
-## The SKILLS pages
+### DamNums
 
-The SKILLS destination in the PDA is a guide any mod can add a page to, and
-this mod fills six of them: SCORING, THE CHAIN, STYLE, ELEMENTS, GLORY KILLS
-and BEATDOWNS.
+With DamNums loaded, Project Brutality damage types get their own number colours: fire orange, ice cyan, shock yellow, acid green, and so on. Ordinary gunfire keeps your DamNums colour.
 
-Only what this mod owns. Cancels are the Parry and Cancel mod's mechanic and
-have their own entry from there; this mod scores the verdict and never detects
-it (`CancelVerdict` in `csh_classes/core.txt` resolves `Cancel_Controller` by
-name and returns nothing when it is absent). Executions are Project
-Brutality's or the GloryKills add-on's; the chain, the callout and the banking
-are this mod's, so GLORY KILLS stays.
+## Results screen
 
-It contributes them the same way a stranger would, over `Service`
-(`csh_classes/skillsguide.txt`). `CSH_TabSkills` owns the destination but
-supplies nothing itself — it calls `guide.Draw(..., "")` — so there is no host
-path to keep in step with the module one.
+At the end of a map: score, grade, kills, headshots, best chain, style count, the weapon that finished the most monsters, a chart of kills per damage source, hits per body zone, damage per element, and every monster you killed with its count. FLAWLESS appears if nothing hurt you.
 
-Pages for a switched-off system are not offered. Turn off style scoring and
-the STYLE entry is gone, rather than describing something that will not
-happen.
+MONSTERS (shown in "Instead of the level tally" mode) counts every monster that died, infighting and the environment included; KILLS counts yours.
 
-Every figure on them is read live from `cvarinfo.txt`: the chain rewards name
-whichever powerup each tier is **set** to, not the shipped default, and the
-SPEND row shows your own bind.
+With the PDA loaded, the PDA draws this screen. Without it, this mod draws a simpler card.
+
+Results & Records menu:
+
+| Setting | Does |
+|---|---|
+| Results Screen | End-of-map results on or off |
+| Results Screen Mode | Where it appears: in place of the level tally (default), after it, or before it |
+| Show The Source Chart | Damage-source chart on or off |
+
+The first key finishes the count-up; the next one moves on.
+
+## Records
+
+Per-map best score and grade, plus lifetime score, kills, headshots and best chain. Progress saves every 20 s during play, so dying or quitting keeps the run.
+
+With Results & Records -> One Record Per Mapset on (default), each mapset's MAP01 keeps its own record. Up to 200 map records are kept; the lowest score is dropped first.
+
+Each record shows the map's own title. A map that only inherits the IWAD's level name shows a blank title. You also get a total per mapset and a count of its maps you have scored.
+
+## SKILLS pages
+
+With the PDA loaded, its SKILLS destination carries two groups from this mod, each figure read from your current settings:
+
+- ARCADE: SCORING, THE CHAIN, THE DAMAGE HUD, STYLE, ELEMENTS, GLORY KILLS, BEATDOWNS
+- CANCEL: CANCELS, THE WINDOW, NO WARNING
+
+STYLE, ELEMENTS, BEATDOWNS and the CANCEL group are hidden while their feature is switched off; the other pages always show.
 
 ## Controls
 
-`Options → Josh's Arcade Doom → Controls`
-
 | Key | Does |
 |---|---|
-| Z | Spend your banked powerup |
+| Z | Spend your best banked powerup |
 | C | Show map records and your current run |
-| T | Print lifetime records to the console |
+| T | Print lifetime totals to the console |
 
-If a key doesn't work, something else already has it. Large mod stacks use up
-most of the keyboard. Rebind it in the menu.
+A default key is skipped when another mod already uses it. Rebind in Options -> Josh's Arcade Doom -> Controls, or in Options -> Customize Controls.
 
 ## Settings
 
-The menu holds the things you'd actually choose: whether a feature runs, where
-it sits on screen, how loud it is, and which reward each chain tier gives.
-About fifty, over six pages.
+Options -> Josh's Arcade Doom:
 
-```
-Options -> Josh's Arcade Doom
-  |- Features              whole systems on or off
-  |- What Scores           which named shots are recognised
-  |- Screen & Sound        callouts, floaters, pips, volume
-  |- Score HUD             corner, scale, panel, telegraph
-  |- Results & Records     results screen, tally, saved records
-  |- Chain Rewards         which reward per tier, auto-spend
-  |- Controls
-  `- Diagnostics           self-test, console readouts, stack report
-```
+| Page | Holds |
+|---|---|
+| How It Works | Short rules summary |
+| Quick toggles | Scoring, callout popups, score HUD |
+| Features | Whole systems on or off: scoring, style, hit zones, elements, slow motion, chain rewards, champions, glory kills, parry scoring, point blank and long shot (listed as Practice Range Support), instant replays |
+| What Scores | Each named shot, loadout bonuses, fire-mode label |
+| Batman Beatdowns | Comic words and their sting |
+| Cancels | Cancels, PERFECT cancels, earned routes, glow, volume |
+| Incoming | Threat panel and crosshair cancel mark |
+| Screen & Sound | Callouts, floaters, hitmarkers, marks, chain ring, pips, stings, title card |
+| Score HUD | Score card placement and size |
+| The Device | Unlock All Bestiary And Armory Entries (PDA) |
+| Results & Records | Results screen and saved records |
+| Chain Rewards | Rewards on/off, auto-spend, reward per tier |
+| Controls | Key binds |
 
-**The balance numbers are deliberately not in there.** Grade thresholds, point
-values, damage factors, windows, decay rates - about a hundred and seventy of
-them - live together in `cvarinfo.txt` under a DESIGN CONSTANTS banner. They
-are the design rather than preferences, and a menu of a hundred and eighty
-sliders is not a settings screen, it is a design document with a cursor in it.
+Balance values (points, chain counts, grade thresholds, windows) are console variables listed in `cvarinfo.txt` below the DESIGN CONSTANTS banner. Set one at the console; it resets to the shipped value on restart.
 
-Nothing is locked in code: every one of those numbers is still a cvar, still
-settable from the console, and the file is one place to change any of them.
+## Troubleshooting
 
-### If headshots aren't registering
+### Headshots
 
-Recent GZDoom versions changed how monster sprites line up with the boxes the
-game actually tests for hits, and Project Brutality warns about this at startup.
-You aim at the drawn head; the mod checks the box. If they disagree on your
-setup, you can correct it:
+GZDoom 4.13 and later can draw a monster's head away from its hitbox (ZDoom issue 2759). To correct it at the console:
 
-1. `Options → Josh's Arcade Doom → Aim & Hit Zones`
-2. Turn on **Print Hit Zones To Console** and shoot a few monsters in the head.
-   Each hit reports how far up the body it landed and how far off centre.
-3. Head hits reading too low? Lower **Head Zone Height Bias**. Too high? Raise
-   it. Centre-mass hits being rejected? Widen **Head Zone Width**.
-4. Turn the readout back off. It's noisy.
+1. `csh_debug_hitzones 1`, then shoot a few heads. Each hit prints its height and offset.
+2. Head hits reading low: lower `csh_headshot_zbias` (a fraction of monster height; default 0). Reading high: raise it.
+3. Centre hits rejected: raise `csh_headshot_radius` (a multiple of each monster's head width; default 1.0).
+4. `csh_debug_hitzones 0`.
 
-### Checking it works
+Project Brutality weapons use PB's own hit zones and are unaffected.
 
-`Options → Josh's Arcade Doom → Diagnostics → Self-Test On Map Load` reports
-what the mod can see on the map you're standing on: how many monsters, how many
-can be cancelled, how many allow headshots, whether it found Project Brutality
-and GloryKills, and what each grade needs here.
+### Diagnostics
 
-There are console readouts for hit zones, cancel timing, damage types and
-glory kills. If glory kills aren't scoring, turn that one on first. They are
-detected entirely from another mod's damage, so that is where it will show.
+`csh_selftest 1` reports on the next map load (`2` on every load): monster and cancelable counts, whether Project Brutality and GloryKills were found, and the score each grade needs on this map.
 
-## A warning
+Console readouts:
 
-This is new and barely playtested. Scoring, grades, chain thresholds, reward
-durations and the audio mix are all first guesses. If something feels wrong,
-it probably is. It is also a slider, so change it.
+| Command | Prints |
+|---|---|
+| `csh_debug_hitzones 1` | Each hit's zone geometry |
+| `csh_debug_crits 1` | Cancel timing |
+| `csh_debug_elements 1` | Element damage |
+| `csh_debug_finishers 1` | Glory kills and parries |
+| `csh_stackreport` | Loaded mods and settings changed from the defaults |
 
 ## Credits
 
-A fork of **AxeL Arcade DooM 1.2**, built on **Mikk's Critical Shots**, which is
-where headshots, criticals and backstabs come from.
-
-HUD projection and UI effects by **Lewisk3**, used unmodified. Element icons
-are built from **Font Awesome Free** (CC BY 4.0 / SIL OFL 1.1). See
-`credits.txt`.
-
-All art and sound in this mod is generated by scripts rather than drawn or
-recorded: the callouts, the element icons, the arcade font and the sound set.
+- Fork of AxeL Arcade DooM 1.2 by Axel Moore, built on Mikk's Critical Shots.
+- HUD projection and UI effects by Lewisk3, used unmodified.
+- Element icons from Font Awesome 6 Free Solid (icons CC BY 4.0, fonts SIL OFL 1.1).
+- Callouts, element icons, the arcade font, comic words and the callout sounds are generated by scripts in `tools/`. Comic stings are recordings conditioned by `tools/make_stings.py`.
+- Inherited 1.2 effects and sounds: see `credits.txt`.

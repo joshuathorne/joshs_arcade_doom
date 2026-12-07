@@ -1,26 +1,5 @@
-"""
-Generate csh_equipment.txt - PB's equipment roster and ammo art, as data.
-
-A BUILD STEP BECAUSE ZSCRIPT CANNOT READ EITHER TABLE. PB registers equipment
-as `equipmentCard` subclasses; that registry can be ENUMERATED at runtime for
-free (`is` takes a class variable) but not READ - calling `InfoFiller` needs
-`equipmentCard(obj)`, a cast type is a literal, and a literal binds at compile
-time, which would make PB mandatory for this whole archive.
-
-Everything InfoFiller pushes is a STRING, though, and each resolves at runtime
-with no binding:
-
-    tag    "$PB_FRAGGRENADE_TAG"             StringTable.Localize
-    owned  "PB_GrenadeToken"                 Actor.CountInv(Name)
-    ammo   "PB_GrenadeAmmo"                  Actor.CountInv(Name)
-    icon   "graphics/pywheel/Equip_Frag.png" TexMan.CheckForTexture
-
-So the file carries PB NAMES and no PB code, and CSH_Kit drops any row that
-fails to resolve - PB absent empties the category rather than breaking.
-
-    python tools/make_equipment.py [path/to/project_brutality*.pk3]
-
-With no argument it finds the newest staging pk3 under Mods/.
+"""Generate csh_equipment.txt: PB equipment cards, ammo art, fire modes and upgrades as name data.
+Run: python tools/make_equipment.py [project_brutality*.pk3]  (default: newest staging pk3 under Mods/).
 """
 import glob
 import os
@@ -32,24 +11,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 OUT = os.path.join(ROOT, "csh_equipment.txt")
 
-# Where PB keeps the cards. Both are scanned rather than one being assumed:
-# the declarations sat in EquipmentMenu.zs and in gearbox/pb/tokens.zs on the
-# build this was written against, and which file holds them is not a contract.
+# Every script lump is scanned; cards have lived in EquipmentMenu.zs and gearbox/pb/tokens.zs.
 SCAN_EXT = (".zs", ".zsc", ".zc", ".dec", ".txt")
 
-# `tags.push("...")` and friends, in whatever order a card writes them, with
-# the array names PB actually uses. Captured per class block.
+# `tags.push("...")`, per class block.
 PUSH = re.compile(r'(\w+)\s*\.\s*push\s*\(\s*"([^"]*)"\s*\)', re.I)
 
-# A class block: `class X : equipmentCard` through to the next class or EOF.
-# Non-greedy to the next `class` at column-ish start, which is how these files
-# are written.
+# `class X : equipmentCard` through the next class header or EOF.
 BLOCK = re.compile(
     r'(?is)\bclass\s+(\w+)\s*:\s*equipmentCard\b(.*?)(?=\bclass\s+\w+\s*:|\Z)')
 
-# InfoFiller's parameters are named differently from the fields they fill, and
-# a card pushes to the PARAMETER names. Map both spellings onto one column so
-# this does not break when PB renames a parameter.
+# InfoFiller parameter and field spellings, both mapped to one column.
 COLUMN = {
     "tags": "TAG",
     "tag": "TAG",
@@ -65,78 +37,33 @@ COLUMN = {
 
 HEADER = "CLASS;TAG;TOKEN;OWNED;AMMO;ICON"
 
-# ---------------------------------------------------------------------------
-# THE SECOND SECTION: ammo art.
-#
-# PB's ammo pools have no sprite in their Spawn state (0 of 30), so a state
-# walk finds nothing. The art is assigned at RUNTIME:
-# `PB_Ammo.PB_SetAmmoSprite()` switches on the class's own `ammotype` property
-# in PostBeginPlay - `case 'lowcal': s = "MBLK";` - and the pool classes
-# declare that property themselves. Pool -> sprite is therefore a join of two
-# plain-text tables, neither readable from ZScript.
+# Ammo art: PB_SetAmmoSprite's `case 'lowcal': s = "MBLK";` joined to each
+# pool's PB_Ammo.ammotype. The pools' Spawn states carry no sprite (0 of 30).
 AMMO_SECTION = "@ammoart"
 AMMO_HEADER = "CLASS;SPRITE"
 
-# ---------------------------------------------------------------------------
-# THE THIRD SECTION: fire modes.
-#
-# A weapon names a wheel with `PB_WeaponBase.WheelInfo <Container>`, and the
-# container's GetSpecials() pushes one PB_SpecialWheel_Mode per mode with an
-# icon path, a localizable Alias and a token. 10 weapons, 43 modes.
-#
-# Some modes are GATED: the pump shotgun's Dragon's Breath sits inside
-# `if(requester.FindInventory("DragonBreathUpgrade"))`, with a "Not Available"
-# entry in the else. The gate is a class NAME, so it resolves at runtime with
-# CountInv and the tab can draw an unfound mode as locked instead of hiding it.
+# Fire modes: PB_WeaponBase.WheelInfo names a container whose GetSpecials()
+# allocates one PB_SpecialWheel_Mode per mode. GATE is a FindInventory class.
 MODE_SECTION = "@weaponmodes"
-# FACTS is the fifth and is EMPTY: PB publishes no prose about what a mode
-# does - PB_SpecialWheel_Mode carries img, Alias, tokentogive and two scales,
-# and its language lumps hold names only. The column exists so a hand-written
-# table can fill it without touching the reader.
-MODE_HEADER = "WEAPON;ALIAS;ICON;GATE;FACTS"
+MODE_HEADER = "WEAPON;ALIAS;ICON;GATE"
+
+# Powerups: the inventory effect each PB_Inventory pickup grants, directly or
+# through a PowerupGiver. The effect carries no tag or art; the pickup does.
+POWER_SECTION = "@powerups"
+POWER_HEADER = "POWER;PICKUP"
+
+CLASSDEF = re.compile(r'(?im)^[ \t]*(?:actor|class)\s+(\w+)\s*:\s*(\w+)')
+POWERTYPE = re.compile(r'(?i)Powerup\.Type\s+"(\w+)"')
 
 # `PB_WeaponBase.WheelInfo PB_PumpShotgunWheel`, inside a weapon's Default.
 WHEELINFO = re.compile(r'(?i)PB_WeaponBase\.WheelInfo\s+"?(\w+)"?')
 
-# ---------------------------------------------------------------------------
-# THE FOURTH SECTION: upgrades.
-#
-# PB ships eight `PB_UpgradeItem` subclasses. Each is a floor pickup that
-# turns a weapon you already hold into a different one - the minigun's
-# tri-barrel, the DMR's heavy receiver, the flamethrower's three-tank rig -
-# and the ARMORY had no idea any of them existed.
-#
-# EVERY FIELD IS DERIVED FROM THE PICKUP STATE, which matters because
-# make_weapon_models.py's header claims the weapon link is "only DERIVABLE
-# for two of them" and that is what kept this out. It is derivable for all
-# eight: the Pickup state names its weapon outright.
-#
-#   WEAPON   the first `A_GiveInventory("PB_x")` whose name is in the
-#            player class's own WeaponSlot roster. Matching against the
-#            roster rather than taking the first PB_ name is what stops
-#            PB_ShotgunMag - an ammo class - being read as the weapon.
-#
-#   TOKEN    the inventory flag that says the upgrade is HELD, taken as the
-#            FIRST name its refusal guard tests that it also grants. Every
-#            one of these opens with `if(!FindInventory(<flag>) || ...)` or
-#            the same test in TryPickup, because a pickup has to refuse
-#            itself once you have it - so the flag it sets is the first
-#            thing it asks about. Transient markers like DrumMagNotInserted
-#            are granted and never tested and drop out on their own.
-#
-#            Source order is what disambiguates. PB_SGMagazine tests three
-#            things it also grants - DragonBreathUpgrade, PB_ShotgunMag and
-#            PumpshotgunMagazine - and only the order says which is the
-#            upgrade. A grant of MORE THAN ONE is a pool rather than a flag
-#            and is dropped before the order is consulted.
-#
-#   TAG      the second argument of A_SetWeaponTag, which PB uses to rename
-#            the weapon in place. Four of the eight carry one.
-#
-#   SPRITE   the editor's own `//$Sprite`, else the first DRAWABLE frame of
-#            the Spawn state. Zero-tic frames are skipped for the reason the
-#            engine never shows one: PB opens these with a `VGUN A 0` voxel
-#            handoff that has no picture.
+# Upgrades: PB_UpgradeItem pickups (8), parsed from the pickup body.
+#   WEAPON  first granted class that is in the player's WeaponSlot roster.
+#   TOKEN   first guard-tested class it also grants singly (source order decides,
+#           e.g. PB_SGMagazine); grants with amount > 1 are pools and skipped.
+#   TAG     second argument of A_SetWeaponTag.
+#   SPRITE  `//$Sprite`, else the first Spawn frame with nonzero tics.
 UPGRADE_SECTION = "@upgrades"
 UPGRADE_HEADER = "WEAPON;UPGRADE;TOKEN;TAG;SPRITE"
 
@@ -149,49 +76,34 @@ GUARDS = re.compile(r'(?i)(?:FindInventory|CountInv)\s*\(\s*"(\w+)"')
 SETTAG = re.compile(r'(?i)A_SetWeaponTag\s*\(\s*"\w+"\s*,\s*"([^"]+)"')
 EDSPRITE = re.compile(r'(?i)//\s*\$Sprite\s+(\w+)')
 
-# `SPRT A 10 ...` - a state line with a real duration. The 0-tic ones are
-# skipped by the same test the engine uses.
+# `SPRT A 10 ...` state line.
 FRAMELINE = re.compile(r'(?im)^\s*([A-Z0-9_]{4})\s+([A-Z])\s+(-?\d+)')
 
-# An actor or class header, at the start of a line. Used to SLICE, never to
-# search backwards from a match: the weapon's property sits in a file that
-# also declares its tokens, and "nearest preceding header" picks up a token.
+# Actor or class header at line start. Used to slice files into class bodies.
 ACTORHEAD = re.compile(r'(?im)^[ \t]*(?:actor|class)\s+(\w+)')
 
-# ONE FACE PER ALLOCATION. What ties a face's fields together is the `new`
-# that opens it, NOT the local's name - PB writes the two branches of a toggle
-# with the same local, so keying on the name loses one of them. See
-# _mode_rows.
+# One wheel face per allocation; PB reuses the local name across toggle branches.
 ALLOC = re.compile(r'(?i)new\s*\(\s*"PB_SpecialWheel_Mode"\s*\)')
 ALIAS = re.compile(r'(?i)\.\s*Alias\s*=\s*"([^"]*)"')
 IMG = re.compile(r'(?i)\.\s*img\s*=\s*"([^"]*)"')
 TOKTOGIVE = re.compile(r'(?i)\.\s*tokentogive\s*=\s*"(\w*)"')
 
-# A face that is the ABSENCE of a capability. Dropped only when its toggle
-# has another face to fall back on, so a weapon whose only mode is named
-# this way keeps it. There is no structural signal for this - PB writes
-# `if(!akimboMode)` for "single vs akimbo" and `if(!burstFire)` for "burst
-# vs full auto" in exactly the same shape - so it is a named list on
-# purpose, and a short one.
+# Alias suffixes of faces that mean a capability is off. Dropped only when the
+# toggle has another face. PB's source gives no structural signal for these.
 ABSENCE = ("_WHEEL_SINGLE", "_SUPPRESSOFF")
 
-# `if(requester.FindInventory("DragonBreathUpgrade"))` - the unlock gate.
+# `if(requester.FindInventory("DragonBreathUpgrade"))`, the unlock gate.
 GATE = re.compile(r'(?i)FindInventory\s*\(\s*"(\w+)"')
 
-# `case 'lowcal': s = "MBLK";` - the switch arm.
+# `case 'lowcal': s = "MBLK";`
 CASE = re.compile(r"""case\s*['"](\w+)['"]\s*:\s*s\s*=\s*"(\w{1,4})"
                    """, re.I | re.X)
 
-# `PB_Ammo.ammotype 'lowcal'`, which the pool classes declare on themselves.
-#
-# A class header. The BODY is taken as the slice up to the next header rather
-# than by a bounded lazy match, because a class with no ammotype would
-# otherwise swallow the next class's property and shift every row after it by
-# one - measured in AmmoExplosive.zsc, where PB_GrenadeToken came out as
-# 'nadestun' (PB_StunGrenadeToken's) and the stun token as 'proxmine'. The
-# equipmentCard parser above already slices this way; this one did not.
+# Class header. The body is sliced to the next header so a class lacking
+# ammotype cannot take its neighbour's (AmmoExplosive.zsc).
 CLSHEAD = re.compile(r"(?i)\bclass\s+(\w+)\s*:\s*(\w+)")
 
+# `PB_Ammo.ammotype 'lowcal'`
 AMMOTYPE = re.compile(r"(?i)PB_Ammo\.ammotype\s+['\"]?(\w+)['\"]?")
 
 
@@ -205,7 +117,6 @@ def find_pk3():
     for p in pats:
         found += glob.glob(p, recursive=True)
 
-    # Prefer a staging build, then newest mtime.
     staging = [f for f in found if "staging" in os.path.basename(f).lower()]
     pool = staging or found
     if not pool:
@@ -231,22 +142,15 @@ def cards_from(pk3):
         for m in BLOCK.finditer(src):
             cls, body = m.group(1), m.group(2)
 
-            # The base class itself declares the signature, not a row.
             if "InfoFiller" not in body:
                 continue
 
             row = {"CLASS": cls}
             for arr, val in PUSH.findall(body):
                 col = COLUMN.get(arr.lower())
-                # First push wins: a card pushes each array exactly once, and
-                # taking the first keeps a stray push in a comment-ish tail
-                # from overwriting a real value.
                 if col and col not in row:
                     row[col] = val
 
-            # A row is only useful if it can be looked up AND drawn. TOKEN is
-            # the wheel's select token and this tab never sends one, so it is
-            # carried but not required.
             if row.get("AMMO") and row.get("TAG"):
                 row.setdefault("TOKEN", "")
                 row.setdefault("OWNED", "")
@@ -274,7 +178,6 @@ def ammo_art(pk3):
         for at, spr in CASE.findall(src):
             sprite_of.setdefault(at.lower(), spr.upper())
 
-        # Slice at class headers, then look inside one block only.
         heads = list(CLSHEAD.finditer(src))
 
         for i, h in enumerate(heads):
@@ -296,25 +199,11 @@ def ammo_art(pk3):
 
 
 def _mode_rows(body):
-    """Modes of one container, as (alias, icon, gate), in declaration order.
-
-    ONE FACE PER ALLOCATION. A wheel entry is a toggle, written as an
-    `if(!weapon.someMode) ... else ...` with a `new ("PB_SpecialWheel_Mode")`
-    in each branch - and PB REUSES THE VARIABLE NAME across the two, so
-    `smg_dualwield` is assigned in both. An index keyed by variable silently
-    keeps whichever branch is written second: measured, that lost 5 of the 53
-    faces, on three wheels, and left the carbine advertising SINGLE CARBINE
-    with no akimbo row at all. Splitting at the allocation is the fix, and it
-    is exact - 53 allocations against 53 Alias assignments.
-
-    `gate` survives only if the matching else holds the NOTAVAILABLE
-    placeholder.
-    """
+    """Modes of one container as (alias, icon, gate), split per allocation (53 faces)."""
     rows = []
 
     gates = {m.start(): m for m in GATE.finditer(body)}
 
-    # Which conditional region each position falls in.
     regions = []         # (start, end, gate, is_else)
 
     for pos, g in sorted(gates.items()):
@@ -355,7 +244,7 @@ def _mode_rows(body):
                 return gate, is_else
         return "", False
 
-    # A gate is an UNLOCK only when its else-branch is the placeholder.
+    # A gate is an unlock when its else-branch holds the NOTAVAILABLE placeholder.
     unlock = set()
 
     for a, b, gate, is_else in regions:
@@ -376,39 +265,25 @@ def _mode_rows(body):
 
         alias = al.group(1)
 
-        # PB's stand-in for a mode you have not unlocked. We draw the real
-        # mode silhouetted instead, so this row would be a duplicate of
-        # nothing.
+        # Locked-mode placeholder; the reader draws the real mode as locked.
         if "NOTAVAILABLE" in alias.upper():
             continue
 
-        # THE LAST img, which is the unsuppressed one. A face carries two
-        # when the weapon has a silencer that reskins it - `if(hasSilencer)
-        # SMG_DUAL_SUPPRESSED else SMG_DUAL` - and the plain picture is what
-        # a reference card wants. The suppressed variants are PB's only
-        # cross-axis art and nothing here draws them.
+        # Last img is the unsuppressed icon.
         imgs = IMG.findall(chunk)
         tk = TOKTOGIVE.search(chunk)
 
         gate, is_else = region_of(at)
 
-        # Only an unlock survives, and only on the branch that needs it.
+        # Gate kept only on the unlocked branch of an unlock.
         if gate and (is_else or gate not in unlock):
             gate = ""
 
         rows.append((alias, imgs[-1] if imgs else "", gate,
                      tk.group(1) if tk else ""))
 
-    # ONE ROW PER CAPABILITY, not per face.
-    #
-    # Both faces of a toggle share a `tokentogive`, so they group by it. A
-    # toggle whose faces are two real modes keeps both - BURST and FULL AUTO
-    # are different things the gun does. A toggle whose second face is the
-    # ABSENCE of the first keeps only the capability: "Single Pistol" is the
-    # pistol not being akimbo, and "Detach Suppressor" is an instruction to
-    # somebody who already has one. Seven rows, and the ARMORY is a
-    # reference rather than a control - it says what a weapon can do, where
-    # PB's wheel says what you may switch to from where you are standing.
+    # Faces sharing a tokentogive form one toggle; drop ABSENCE faces from
+    # toggles that have another face.
     faces = {}
 
     for r in rows:
@@ -462,9 +337,7 @@ def weapon_modes(pk3):
 
 
 def weapon_roster(z):
-    """The player class's own WeaponSlot list - the same source the ARMORY
-    builds its rack from, so an upgrade can only claim a weapon the rack
-    actually shows. Keyed by the FOLDED name onto PB's own spelling."""
+    """Player WeaponSlot classes, lowercased name -> PB spelling."""
     out = {}
 
     for n in z.namelist():
@@ -481,8 +354,7 @@ def weapon_roster(z):
 
 
 def spawn_sprite(body):
-    """The first frame of the Spawn state that the engine would actually
-    show. See UPGRADE_SECTION on why a zero-tic frame is not a picture."""
+    """First Spawn frame with nonzero tics, as SPRTA0; skips TNT1."""
     i = re.search(r"(?im)^\s*Spawn\s*:", body)
     if not i:
         return ""
@@ -499,12 +371,7 @@ def spawn_sprite(body):
 
 
 def weapon_upgrades(pk3):
-    """Every PB_UpgradeItem, joined to the weapon it upgrades.
-
-    Returns (rows, skipped) where a skipped entry carries its own reason -
-    an upgrade that cannot be resolved is REPORTED rather than guessed at,
-    because a wrong join here puts the wrong gun on the card.
-    """
+    """Return (rows, skipped) for every PB_UpgradeItem; skipped entries carry a reason."""
     z = zipfile.ZipFile(pk3)
     roster = weapon_roster(z)
     rows, skipped = [], []
@@ -524,16 +391,9 @@ def weapon_upgrades(pk3):
         for m in UPGRADE_BLOCK.finditer(t):
             cls, body = m.group(1), m.group(2)
 
-            # ZScript class names are CASE-INSENSITIVE, and PB spells this
-            # one both ways: the slot roster says PB_AutoShotgun and the
-            # upgrade gives PB_Autoshotgun. Fold both sides or the join
-            # silently loses a weapon.
             granted = GRANTS.findall(body)
 
-            # ZScript class names are CASE-INSENSITIVE, and PB spells this
-            # one both ways: the slot roster says PB_AutoShotgun and the
-            # upgrade gives PB_Autoshotgun. Fold both sides or the join
-            # silently loses a weapon.
+            # Case-folded: PB spells PB_AutoShotgun and PB_Autoshotgun.
             weapon = next((roster[g.lower()] for g, _n in granted
                            if g.lower() in roster), "")
 
@@ -564,6 +424,37 @@ def weapon_upgrades(pk3):
     rows.sort()
 
     return rows, skipped
+
+
+def powerups(pk3):
+    """(effect class, pickup class) for every PB_Inventory pickup that grants an effect."""
+    z = zipfile.ZipFile(pk3)
+    parent, body_of = {}, {}
+
+    for name in z.namelist():
+        if not name.lower().endswith(SCAN_EXT):
+            continue
+
+        src = z.read(name).decode("latin-1")
+        heads = list(CLASSDEF.finditer(src))
+
+        for i, h in enumerate(heads):
+            end = heads[i + 1].start() if i + 1 < len(heads) else len(src)
+            parent[h.group(1)] = h.group(2)
+            body_of[h.group(1)] = src[h.end():end]
+
+    rows = []
+
+    for cls in sorted(c for c, p in parent.items() if p == "PB_Inventory"):
+        for granted, _n in GRANTS.findall(body_of[cls]):
+            held = POWERTYPE.search(body_of.get(granted, ""))
+
+            if held:
+                rows.append((held.group(1), cls))
+            elif parent.get(granted, "").startswith("Power"):
+                rows.append((granted, cls))
+
+    return rows
 
 
 def main():
@@ -601,6 +492,13 @@ def main():
         raise SystemExit(
             "parsed no upgrades - PB ships eight PB_UpgradeItem subclasses, "
             "so an empty table means the declaration shape changed")
+
+    powers = powerups(pk3)
+
+    if not powers:
+        raise SystemExit(
+            "parsed no powerups - PB_Inventory or its A_GiveInventory calls "
+            "changed shape")
 
     if not modes:
         raise SystemExit(
@@ -649,7 +547,15 @@ def main():
         f.write("# %s\n" % MODE_HEADER)
 
         for weap, alias, icon, gate in modes:
-            f.write("%s;%s;%s;%s;%s\n" % (weap, alias, icon, gate, ""))
+            f.write("%s;%s;%s;%s\n" % (weap, alias, icon, gate))
+
+        f.write("\n")
+        f.write("# The pickup that names and pictures each inventory effect.\n")
+        f.write("%s\n" % POWER_SECTION)
+        f.write("# %s\n" % POWER_HEADER)
+
+        for power, pickup in powers:
+            f.write("%s;%s\n" % (power, pickup))
 
         f.write("\n")
         f.write("# Upgrades: a floor pickup that turns a weapon you already\n")
@@ -675,6 +581,7 @@ def main():
     print("  modes:    %d rows (%d weapons name a wheel, %d wheels parsed)"
           % (len(modes), nweap, nwheel))
 
+    print("  powerups: %d" % len(powers))
     print("  upgrades: %d" % len(upgrades))
     for weap, cls, token, tag, spr in upgrades:
         print("    %-18s <- %-24s %-26s %-9s %s"

@@ -1,27 +1,8 @@
-// ============================================================================
-//  Chain rewards - powerups banked by climbing the multiplier
-// ============================================================================
-//
-// Crossing a chain tier banks a charge rather than firing immediately. Holding
-// a reward until you choose to spend it is the whole point: it turns a combo
-// from something that just scores into something you spend, and it means the
-// payoff lands when you need it instead of when the cancel happened to tick.
-//
-// Bound to a key through keyconf.txt, which routes to a netevent - the only
-// supported way for a keypress to reach play scope.
-//
-// Durations are deliberately short. These are bursts earned inside a chain
-// window measured in seconds, not the minute-long powerups you pick up off the
-// floor, and Project Brutality is already generous with those.
+// Chain rewards: crossing a multiplier tier banks a charge, spent by a key
+// (keyconf.txt -> netevent). Durations are in seconds (negative Powerup.Duration).
 
-// The reward catalogue. Each chain tier picks one of these from the menu, so
-// the ladder is yours to set rather than mine.
-//
-// The sphere and pickup entries use the vanilla class names on purpose. Project
-// Brutality replaces those items where they are *placed in a map*, but the base
-// classes always exist and behave predictably when handed straight to the
-// player, which is what matters here. PB's own PB_SoulSphereSpawner and friends
-// are spawners, not pickups, so they are not usable for this.
+// Reward catalogue; each tier's choice comes from the menu. Pickups use vanilla
+// class names: PB replaces only map-placed items; PB_*Spawner classes cannot be given as pickups.
 enum CSH_PowerType
 {
 	CSH_PWR_NONE,
@@ -44,7 +25,7 @@ enum CSH_PowerType
 	CSH_PWR_COUNT
 }
 
-// ------------------------------------------------------------- the powerups
+// Powerups
 class CSH_Power_Damage : PowerDamage
 {
 	Default
@@ -90,9 +71,7 @@ class CSH_Power_Freeze : PowerTimeFreezer
 	}
 }
 
-// ---------------------------------------------------------------- the givers
-// AUTOACTIVATE means handing one of these to the player fires it on the spot,
-// which is what spending a charge should do.
+// Givers. AUTOACTIVATE fires the powerup when given.
 class CSH_Give_Base : PowerupGiver
 {
 	Default
@@ -113,19 +92,11 @@ class CSH_Give_Regen  : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Regen"
 class CSH_Give_Invuln : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Invuln"; } }
 class CSH_Give_Freeze : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Freeze"; } }
 
-// ------------------------------------------------------------- the registry
+// Registry
 class CSH_Powers
 {
-	// Which reward each chain tier banks, read from the menu.
-	//
-	// Ranges, not exact values: the multiplier is open-ended and will not
-	// always land on a named rung.
-	// -1 for "no reward", never CSH_PWR_NONE.
-	//
-	// CSH_PWR_NONE is 0, so it slipped through every `t < 0` guard and banked a
-	// charge in slot 0 that GiverClass() has no class for - a dud you could
-	// see, select and spend for nothing. The menu offers "Nothing" per tier, so
-	// it was reachable, not hypothetical.
+	// Reward for a multiplier, by range. Returns -1 for no reward: callers test
+	// t < 0, and CSH_PWR_NONE (0) has no giver class.
 	clearscope static int ForTier(int mult)
 	{
 		if(mult < 2) return -1;
@@ -137,7 +108,7 @@ class CSH_Powers
 		else if(mult < 8) sel = csh_pwr_tier6;
 		else              sel = csh_pwr_tier8;
 
-		// A tier set to "Nothing" is disabled, not a reward worth storing.
+		// Menu choice "Nothing".
 		if(sel <= CSH_PWR_NONE) return -1;
 
 		return clamp(sel, CSH_PWR_NONE + 1, CSH_PWR_COUNT - 1);
@@ -153,7 +124,7 @@ class CSH_Powers
 			case CSH_PWR_INVULN:	return "CSH_Give_Invuln";
 			case CSH_PWR_FREEZE:	return "CSH_Give_Freeze";
 
-			// Handed over directly; all of these autoactivate on pickup.
+			// Vanilla items; these autoactivate on pickup.
 			case CSH_PWR_SOUL:		return "Soulsphere";
 			case CSH_PWR_MEGA:		return "Megasphere";
 			case CSH_PWR_BERSERK:	return "Berserk";

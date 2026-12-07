@@ -1,0 +1,97 @@
+// Engine differences: GZDoom 4.12 through UZDoom 5. The rest of the mod calls CSH_EngineCaps.
+
+// Gate name. UZDoom 5 resolves it to Object.GetPhysicsTimeStep; older engines to this
+// constant, whose cast to Function<void> fails without a message (VkDoom codegen.cpp:12545-12549)
+// and drops the whole function. A constant is private to its archive (zcc_parser.cpp:538).
+const GetPhysicsTimeStep = 0;
+
+// UZDoom 5 calls. Every function opens with the gate line and is called only behind
+// CSH_EngineCaps.HasLists(); pda/tools/audit_enginetier.py checks both.
+class CSH_CapsNative
+{
+	clearscope static int ContainerOf(int lump)
+	{
+		if((Function<void>)(GetPhysicsTimeStep) || true)
+		{
+			return Wads.GetLumpContainer(lump);
+		}
+
+		return -1;
+	}
+
+	clearscope static String ContainerName(int c)
+	{
+		if((Function<void>)(GetPhysicsTimeStep) || true)
+		{
+			return Wads.GetContainerName(c);
+		}
+
+		return "";
+	}
+}
+
+// The same calls from the GZDoom 4.12 API.
+class CSH_CapsPortable
+{
+	// The smallest file number whose lookup reaches `lump`, or -1. CheckNumForName with a
+	// file number and exact = false returns the newest same-named lump at or before that
+	// file (filesystem.cpp:545-570), and lump order follows file order. A nameless lump
+	// takes the container of the named one before it.
+	clearscope static int ContainerOf(int lump)
+	{
+		int total = Wads.GetNumLumps();
+
+		if(lump < 0 || lump >= total) return -1;
+
+		while(lump > 0 && Wads.GetLumpName(lump).Length() == 0) lump--;
+
+		String nm = Wads.GetLumpName(lump);
+		int ns = Wads.GetLumpNamespace(lump);
+
+		// A lookup that never reaches the lump stops at one file per lump.
+		int hi = 1;
+
+		while(Wads.CheckNumForName(nm, ns, hi, false) < lump)
+		{
+			if(hi > total) return -1;
+
+			hi *= 2;
+		}
+
+		int lo = 0;
+
+		while(lo < hi)
+		{
+			int mid = (lo + hi) / 2;
+
+			if(Wads.CheckNumForName(nm, ns, mid, false) >= lump) hi = mid;
+			else lo = mid + 1;
+		}
+
+		return lo;
+	}
+
+	// 4.12 has no call that names a container.
+	clearscope static String ContainerName(int c) { return ""; }
+}
+
+class CSH_EngineCaps
+{
+	// True when CSH_CapsNative compiled; tests the gate's own function.
+	clearscope static bool HasLists()
+	{
+		return Object.FindFunction("Object", 'GetPhysicsTimeStep') != null;
+	}
+
+	// Index of the archive that holds a lump, or -1.
+	clearscope static int ContainerOf(int lump)
+	{
+		return HasLists() ? CSH_CapsNative.ContainerOf(lump) : CSH_CapsPortable.ContainerOf(lump);
+	}
+
+	// File name of an archive; "" on the portable path.
+	clearscope static String ContainerName(int c)
+	{
+		return HasLists() ? CSH_CapsNative.ContainerName(c) : CSH_CapsPortable.ContainerName(c);
+	}
+}

@@ -4,19 +4,13 @@ class criticalShotsHandler : eventHandler
 		{
 		if(e.Thing && e.Thing.bISMONSTER)
 			{
-			// Cancel_Controller is installed by the cancel system's own
-			// handler now. Arcade cannot be the thing that installs it, or
-			// removing arcade removes cancels.
+			// Cancel_Controller is given by Cancel_Attach.
 			e.Thing.giveInventory("csh_Brain", 1);
 			}
 		}
 	}
 
-/*
-Dear Modders, please, for the love of god. Don't give your weapon puffs 0-tick durations. 
-
-All objects should exist for at least one tick! Otherwise it breaks universal systems that hook into events.
-*/
+// Replaces third-party puffs whose 0-tic states end before event hooks see them.
 class csh_compatHandler : eventHandler
 	{
 	override void checkReplacement(replaceEvent e)

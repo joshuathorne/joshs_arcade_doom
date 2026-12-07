@@ -1,50 +1,17 @@
-// ============================================================================
-//  Champions integration
-// ============================================================================
+// Champions (Mikk-) integration. Inventory tokens:
+//   champion_Token   affix, 17 colours (tokens.txt:71-88)
+//   champion_Token2  mutation: Titan, Undying, Ghost, Balloon
+// Spawn weights: ordinary colours 10, Bronze 3, Silver 2, Gold 1 (Champions cvarinfo.txt).
+// Classes are matched by name at runtime so this mod loads without Champions.
 //
-// Mikk-'s Champions promotes a fraction of a map's monsters into champions: the
-// same Imp, given a colour, an aura and one modifier that changes how it
-// fights. It is the one mod in this stack that supplies what this mod has no
-// way to derive - a per-monster CLASS and RANK.
-//
-// Two independent axes, each a token in the monster's inventory:
-//
-//   champion_Token   the affix - 17 colours (tokens.txt:71-88)
-//   champion_Token2  a mutation - Titan, Undying, Ghost, Balloon, Hybrid
-//
-// Rank is spawn weight, not a stated tier: the ordinary colours sit at 10,
-// Bronze at 3, Silver at 2 and Gold at 1 (its cvarinfo.txt). So gold, silver
-// and bronze are genuinely rare and are treated here as elite.
-//
-// EVERYTHING is matched by class NAME at runtime. Naming a Champions class in
-// a cast or an `is` would resolve at compile time and stop this mod loading
-// without it, which is the rule the whole mod is built on.
-//
-// ---------------------------------------------------------------------------
-// WHY THE SCORE IS AWARDED AT THE KILL AND NOT THROUGH KillValue
-//
-// The obvious implementation - multiply KillValue for a champion - silently
-// inflates every grade on the map.
-//
-// mapPar is accumulated in WorldThingSpawned, and the champion token is
-// attached in champion_BaseController.PostBeginPlay (baseclass.txt:291), which
-// does not run until the thinker's first tic. So at the moment par is counted
-// the monster is not a champion yet, and KillValue would hand out points par
-// never budgeted for. The grade is score/par, so every map would drift upward.
-//
-// Instead this is an explicit bonus at the kill, the same shape as StyleKill
-// and ElementCombo. Par is deliberately kill-value-only and the grade ladder is
-// already calibrated knowing bonuses stack on top of it.
+// The champion bonus is paid at the kill. The token is attached in
+// champion_BaseController.PostBeginPlay (baseclass.txt:291), after mapPar is
+// counted in WorldThingSpawned, so a KillValue multiplier would inflate score/par.
 
 class CSH_Champions
 {
-	// The affix name for a token class.
-	//
-	// These are the names Target Spy prints for the same tokens
-	// (ts_data.zs:54-70). Deliberately NOT the colour: if Target Spy is loaded
-	// it is already drawing "Reflective Hell Knight" over that monster, and a
-	// callout reading SILVER for the same kill would be two names for one
-	// thing. Champions itself ships no display names to borrow.
+	// Affix names match Target Spy's labels for the same tokens (ts_data.zs:54-70).
+	// Champions ships no display names.
 	clearscope static String AffixName(Name tokenClass)
 	{
 		switch(tokenClass)
@@ -71,14 +38,8 @@ class CSH_Champions
 		return "CHAMPION";
 	}
 
-	// Mutations ride on top of an affix rather than replacing it.
-	//
-	// These four are the complete set of champion_Token2 subclasses
-	// (tokens.txt:91-94). Hybrid is the fifth entry in Champions' mutation
-	// WEIGHT list and deliberately absent here: it is not a token at all but a
-	// second affix grafted on (champion_DoHybrid, handler.txt:503), which is
-	// why champion_Token carries MaxAmount 2. Naming a champion_HybridToken
-	// would have been inventing a class from a cvar name.
+	// All champion_Token2 subclasses (tokens.txt:91-94). Hybrid has no token: it
+	// adds a second affix (champion_DoHybrid, handler.txt:503; champion_Token MaxAmount 2).
 	clearscope static String MutationName(Name tokenClass)
 	{
 		switch(tokenClass)
@@ -91,9 +52,7 @@ class CSH_Champions
 		return "";
 	}
 
-	// Gold, Silver and Bronze. Their spawn weights are 1, 2 and 3 against 10
-	// for every ordinary colour, so they are roughly an order of magnitude
-	// rarer and are worth announcing as such.
+	// Spawn weights 1-3 against 10 for ordinary colours.
 	clearscope static bool IsElite(Name tokenClass)
 	{
 		return tokenClass == 'champion_GoldToken' ||

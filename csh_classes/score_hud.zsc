@@ -1,21 +1,6 @@
-// ============================================================================
-//  Score HUD
-// ============================================================================
-//
-// Score, live grade, chain multiplier and its decay meter, laid out in the same
-// 1920x1080 canvas as the rest of the UI and mapped to the real resolution.
-//
-// The score is the loudest thing here on purpose. A number ticking up quietly
-// in a corner is invisible during a fight, which is when it has to be read.
-//
-// Rules the layout follows:
-//
-//   - one element per line, aligned to one edge. Side captions are how the
-//     grade letter and its label ended up on top of each other.
-//   - a dimmed panel underneath. Doom runs from black corridors to bright
-//     marble and an outline alone does not survive both.
-//   - read the handler's fields, never write them. This is ui scope; ui may
-//     read play but not touch it.
+// Score HUD: score, grade, chain multiplier and decay meter on the 1920x1080
+// design canvas. One element per line, aligned to one edge. ui scope: reads the
+// handler, never writes it.
 
 class CSH_ScoreHUD : EventHandler
 {
@@ -35,11 +20,8 @@ class CSH_ScoreHUD : EventHandler
 		Screen.Dim(col, alpha, int(p.x), int(p.y), max(1, int(s.x)), max(1, int(s.y)));
 	}
 
-	// Outlined text on its own line, aligned to the block edge.
-	//
-	// Position is divided by the scale and the virtual canvas multiplied by it,
-	// so the outline offset stays proportional to the glyph size instead of
-	// turning into a smear on small text and a hairline on large text.
+	// Outlined text. Position and canvas are scaled together so the outline
+	// offset stays proportional to glyph size.
 	ui static void Label(Font fnt, String text, vector2 pos, int color,
 						 double alpha, double scl, bool rightAlign,
 						 int thickness = 2)
@@ -70,12 +52,7 @@ class CSH_ScoreHUD : EventHandler
 			DTA_KeepRatio, true, DTA_Alpha, alpha);
 	}
 
-	// Combo cooldown ring, drawn as arc segments rather than as a sprite sheet
-	// so it stays smooth at any fill fraction and any resolution.
-	//
-	// It unwinds clockwise from twelve o'clock and runs hot as it empties, so
-	// the chain timer is readable at the crosshair without taking the eye off
-	// the fight.
+	// Combo cooldown ring: 64 line segments, clockwise from twelve o'clock.
 	ui static void Ring(vector2 centre, double radius, double frac,
 						Color col, double alpha, double thickness)
 	{
@@ -101,27 +78,19 @@ class CSH_ScoreHUD : EventHandler
 		}
 	}
 
-	// How far down the block to step after drawing a line at `scl`.
-	//
-	// This has to come from the font, not from a constant. The layout was first
-	// tuned against BIGFONT, whose glyphs are about 20px tall; CSHARCADE's are
-	// 65px, so every hardcoded advance was roughly half of what the glyphs
-	// actually occupied and the whole block drew on top of itself.
+	// Line advance at `scl`, from the font height (CSHARCADE glyphs are 65px;
+	// BIGFONT's are about 20px).
 	ui static double Adv(Font fnt, double scl)
 	{
 		return fnt ? (fnt.GetHeight() * scl * 1.04) : (20.0 * scl);
 	}
 
-	// Where the view centre actually is, accounting for a status bar eating
-	// the bottom of the screen.
+	// View centre above the status bar.
 	ui static vector2 ViewCentre()
 	{
 		return (CSH_Layout.DESIGN_W * 0.5, (CSH_Layout.DESIGN_H * CSHSBS.GetStatusBarHeightRatio()) * 0.5);
 	}
 
-	// Centred text. Label divides the position by the scale and scales the
-	// canvas to match, so the centre is cx/scl and the offset is half the
-	// string's scaled width.
 	ui static void Centre(Font fnt, String text, double cx, double y, int col,
 						  double alpha, double scl, int thickness = 2)
 	{
@@ -131,13 +100,8 @@ class CSH_ScoreHUD : EventHandler
 		Label(fnt, text, (px, y), col, alpha, scl, false, thickness);
 	}
 
-	// A wash of colour while time is slowed.
-	//
-	// The slowdown itself is reliable but nearly unreadable: the monster you
-	// cancelled is frozen by the stagger, so your focal point does not move and
-	// the change happens entirely in peripheral vision. This gives the moment
-	// an edge you cannot miss. It fades in fast and out slowly, which is what
-	// time stretching feels like.
+	// Blue screen tint while slow motion runs; the staggered target gives no
+	// visible cue of the slowdown.
 	ui static void SlowTint(CSH_PlayerScore ps)
 	{
 		if(!csh_slowmo_tint || ps.slowTotal <= 0) return;
@@ -145,7 +109,7 @@ class CSH_ScoreHUD : EventHandler
 		double f = ps.slowActive / double(ps.slowTotal);
 		double gone = 1.0 - f;
 
-		// Up over the first tenth, then a long decay.
+		// Rises over the first tenth, then decays.
 		double a = (gone < 0.1) ? (gone / 0.1) : f;
 		a *= clamp(csh_slowmo_tintalpha, 0.0, 1.0);
 
@@ -154,12 +118,9 @@ class CSH_ScoreHUD : EventHandler
 		Screen.Dim(0xFF2060FF, a, 0, 0, Screen.GetWidth(), Screen.GetHeight());
 	}
 
-	// The results card. Shown at the start of the map after a run, and on the
-	// records key - not at the exit, since RenderOverlay only runs while the
-	// status bar draws (shared_sbar.cpp:1226).
-	//
-	// The handler builds the strings. None of these numbers are ui's to work
-	// out.
+	// Results card, shown at the next map's start and on the records key.
+	// RenderOverlay runs only while the status bar draws (shared_sbar.cpp:1226).
+	// The handler builds the strings.
 	ui static void ResultsCard(CSH_ScoreHandler sc)
 	{
 		Font fnt = CSH_Art.Arcade();
@@ -186,7 +147,6 @@ class CSH_ScoreHUD : EventHandler
 		double y = (CSH_Layout.DESIGN_H - panelH) * 0.42;
 		double cx = CSH_Layout.DESIGN_W * 0.5;
 
-		// Fades at both ends so it does not simply appear and vanish.
 		int life = max(35, csh_results_time);
 		int age = life - sc.resTimer;
 
@@ -214,8 +174,6 @@ class CSH_ScoreHUD : EventHandler
 			rows[i].Split(cell, "	");
 			if(cell.Size() < 2) continue;
 
-			// Label to the left edge, value to the right, so the numbers line up
-			// in a column instead of chasing the label widths.
 			Label(fnt, cell[0], (x, ry), Font.CR_GRAY, alpha, szRow, false, 2);
 			Label(fnt, cell[1], (x + panelW, ry), Font.CR_WHITE, alpha, szRow,
 				  true, 2);
@@ -230,7 +188,7 @@ class CSH_ScoreHUD : EventHandler
 		if(!csh_score_enabled) return;
 		if(!CSH_Art.InLevel()) return;
 		if(automapactive) return;
-		if(CSH_Art.MenuUp()) return;
+		if(CSH_Art.MenuUp() && !CSH_Art.Previewing()) return;
 
 		let sc = CSH_ScoreHandler.Get();
 		if(!sc || !e.Camera) return;
@@ -241,26 +199,20 @@ class CSH_ScoreHUD : EventHandler
 		let ps = sc.GetScore(pnum);
 		if(!ps) return;
 
-		// Drawn whether or not the live block is on.
+		// Independent of csh_score_hud.
 		if(ps.slowActive > 0) SlowTint(ps);
 
-		// The summary of a finished run, not part of the in-fight readout.
 		if(sc.resTimer > 0) ResultsCard(sc);
 
 		if(!csh_score_hud) return;
 
-		// The same generated face the callouts use, so the HUD belongs to the
-		// same design rather than sitting in stock BIGFONT beside it.
 		Font big = CSH_Art.Arcade();
 		Font small = big;
 		if(!big) return;
 
 		double scl = max(0.25, csh_score_hudscale);
 
-		// Always shown, even at x1 with no chain running. A number that appears
-		// and disappears cannot be read at a glance mid-fight; one that always
-		// sits in the same place can, and it is the only place the multiplier
-		// is stated here, because the popups do not carry it.
+		// The multiplier shows at x1 too; the popups do not carry it.
 		bool showCombo = csh_combo_enabled;
 		bool showBest  = (sc.mapPrevBest > 0);
 		bool showGK    = (csh_gk_enabled && ps.gkChain > 0);
@@ -269,9 +221,7 @@ class CSH_ScoreHUD : EventHandler
 		int  bestPwr   = banked > 0 ? ps.BestBanked() : -1;
 		bool showPwr   = (bestPwr >= 0);
 
-		// ------------------------------------------------- block geometry
-		// Per-element type sizes. Every advance below is derived from these
-		// through Adv(), so changing a size cannot desynchronise the layout.
+		// Type sizes; every advance below derives from these through Adv().
 		double szScore = 1.50 * scl;
 		double szGain  = 0.60 * scl;
 		double szRank  = 0.85 * scl;
@@ -290,19 +240,14 @@ class CSH_ScoreHUD : EventHandler
 					  + (showSlow ? Adv(small, szPwr) : 0)
 					  + (showCombo ? (Adv(big, szMult) + Adv(small, szChain) + hMeter) : 0);
 
-		// FREE PLACEMENT, and a HANDEDNESS that is chosen rather than guessed.
-		//
-		// `right` aligns the rows to the right of x and puts the panel's
-		// yellow edge on that side; left does the mirror. The VERTICAL is
-		// still derived, because "do not run off the bottom" is a constraint
-		// rather than a look: a card below the middle grows upward.
+		// csh_score_hudside 0 right-aligns rows to x. A card anchored below
+		// mid-screen grows upward to stay on screen.
 		double x = clamp(csh_score_x, 0.0, CSH_Layout.DESIGN_W);
 		double y = clamp(csh_score_y, 0.0, CSH_Layout.DESIGN_H);
 
 		bool right = (csh_score_hudside == 0);
 		if(y > CSH_Layout.DESIGN_H * 0.5) y -= blockH;
 
-		// ------------------------------------------------- backing panel
 		if(csh_score_hudpanel)
 		{
 			double pad = 14.0 * scl;
@@ -311,13 +256,12 @@ class CSH_ScoreHUD : EventHandler
 			Bar((px - pad, y - pad), (blockW + pad * 2, blockH + pad * 2),
 				0xFF000000, 0.42);
 
-			// A thin edge on the inboard side reads as a panel rather than a
-			// smudge, without boxing the whole thing in.
+			// Yellow edge on the aligned side.
 			double ex = right ? (px - pad) : (px + blockW + pad - 3.0 * scl);
 			Bar((ex, y - pad), (3.0 * scl, blockH + pad * 2), 0xFFFFC000, 0.55);
 		}
 
-		// ---------------------------------------------------------- score
+		// Score
 		int shown = int(floor(ps.displayScore + 0.5));
 
 		double punch = clamp(ps.scorePunch, 0.0, 1.0);
@@ -329,7 +273,7 @@ class CSH_ScoreHUD : EventHandler
 
 		y += Adv(big, szScore);
 
-		// The amount just gained, rising away under the score.
+		// Last gain, rising and fading over 30 tics.
 		if(ps.lastGain > 0)
 		{
 			int age = level.maptime - ps.lastGainTic;
@@ -345,7 +289,7 @@ class CSH_ScoreHUD : EventHandler
 
 		y += Adv(small, szGain);
 
-		// ----------------------------------------------------- live grade
+		// Live grade
 		String rank = sc.GradeFor(pnum);
 		int rcol = CSH_ScoreHandler.RankColor(rank);
 		double rscale = szRank;
@@ -357,20 +301,16 @@ class CSH_ScoreHUD : EventHandler
 			if((ps.rankFlash / 3) % 2 == 0) rcol = Font.CR_WHITE;
 		}
 
-		// The top of the ladder has names, not letters - SLAYER, ANNIHILATOR,
-		// APOCALYPSE. They are drawn at full size and allowed to run past the
-		// block; a grade that overruns its own panel reads as the brag it is.
-		// Long grades drop the "RANK " prefix so the name itself carries it.
+		// Named grades (SLAYER, ANNIHILATOR, APOCALYPSE) drop the "RANK " prefix
+		// and may overrun the block.
 		String rtext = (rank.Length() > 3) ? rank : ("RANK " .. rank);
 
 		Label(big, rtext, (x, y), rcol, 1.0, rscale, right, 3);
 
 		y += Adv(big, szRank);
 
-		// ---------------------------------------------------- best on file
-		// The record as it stood at the start, not the running best. Reading
-		// mapHighScore turned this into a second copy of the score the moment
-		// you passed it, permanently gold, with the figure you beat gone.
+		// Best on file as of map start (mapPrevBest); mapHighScore tracks the
+		// current score once passed.
 		if(showBest)
 		{
 			bool ahead = (ps.score > sc.mapPrevBest);
@@ -379,7 +319,6 @@ class CSH_ScoreHUD : EventHandler
 
 			if(ahead)
 			{
-				// Past it, the margin is the useful number.
 				btxt = String.Format("BEST %d  +%d", sc.mapPrevBest,
 									 ps.score - sc.mapPrevBest);
 			}
@@ -397,7 +336,7 @@ class CSH_ScoreHUD : EventHandler
 			y += Adv(small, szBest);
 		}
 
-		// ---------------------------------------------- glory kill chain
+		// Glory kill chain
 		if(showGK)
 		{
 			int gcol = (ps.gkChain >= 5) ? Font.CR_FIRE : Font.CR_ORANGE;
@@ -408,8 +347,7 @@ class CSH_ScoreHUD : EventHandler
 			y += Adv(small, szGK);
 		}
 
-		// ------------------------------------------------- banked powerups
-		// What the key will spend, and how many are waiting behind it.
+		// Banked powerups: the one the key spends next, and the total banked.
 		if(showPwr)
 		{
 			int pcol = CSH_Powers.GetColor(bestPwr);
@@ -430,9 +368,7 @@ class CSH_ScoreHUD : EventHandler
 			y += Adv(small, szPwr);
 		}
 
-		// ------------------------------------------------- slow-motion fuel
-		// Without this the mechanic is invisible: a perfect cancel that does
-		// not slow time looks broken rather than out of fuel.
+		// Slow-motion fuel in seconds.
 		if(showSlow)
 		{
 			Label(small, String.Format("SLOW-MO %.1fS", ps.slowFuel),
@@ -441,11 +377,10 @@ class CSH_ScoreHUD : EventHandler
 			y += Adv(small, szPwr);
 		}
 
-		// -------------------------------------------------- cooldown ring
+		// Cooldown ring
 		if(csh_combo_ring > 0 && ps.combo > 0 && csh_combo_window > 0)
 		{
-			// The same window AdvanceChain used, or the ring would sit pinned
-			// at full whenever the grace made the real window longer.
+			// Must match the window AdvanceChain uses, grace included.
 			double rwin = CSH_ScoreHandler.ComboWindow(
 							  CSH_ScoreHandler.ComboMult(ps.combo));
 			double rfrac = clamp(ps.comboTimer / rwin, 0.0, 1.0);
@@ -463,9 +398,8 @@ class CSH_ScoreHUD : EventHandler
 				else if(rm >= 4)  ringc = Color(255, 255, 170, 40);
 			}
 
-			// ON THE CARD'S OWN BLOCK, not on a corner margin: `x` is the
-			// anchor the whole card is laid out from, and the block runs left
-			// from it when it is right-aligned.
+			// Mode 1: view centre. Otherwise centred on the card block, which
+			// extends left of `x` when right-aligned.
 			vector2 ringAt = (csh_combo_ring == 1)
 							 ? ViewCentre()
 							 : (right ? (x - blockW * 0.5) : (x + blockW * 0.5),
@@ -474,12 +408,12 @@ class CSH_ScoreHUD : EventHandler
 			double rrad = max(16.0, csh_combo_ring_radius)
 						  * (csh_combo_ring == 1 ? 1.0 : 0.5);
 
-			// A dim full ring behind the live arc gives it a track to run in.
+			// Dim full track behind the live arc.
 			Ring(ringAt, rrad, 1.0, Color(255, 0, 0, 0), 0.35, 7.0 * scl);
 			Ring(ringAt, rrad, rfrac, ringc, 0.95, 5.0 * scl);
 		}
 
-		// ----------------------------------------------- chain multiplier
+		// Chain multiplier
 		if(showCombo)
 		{
 			int m = CSH_ScoreHandler.ComboMult(ps.combo);
@@ -506,8 +440,7 @@ class CSH_ScoreHUD : EventHandler
 
 			y += Adv(small, szChain);
 
-			// Decay meter. The chain window is short by design, so this is the
-			// part the player actually watches.
+			// Chain decay meter.
 			double frac = 0.0;
 			if(live && csh_combo_window > 0)
 				frac = clamp(ps.comboTimer / CSH_ScoreHandler.ComboWindow(
@@ -518,14 +451,11 @@ class CSH_ScoreHUD : EventHandler
 			double barH = hMeter * 0.7;
 			double bx = right ? (x - barW) : x;
 
-			// Outline, trough, then fill - so it reads against any background.
 			Bar((bx - 2, y - 2), (barW + 4, barH + 4), 0xFF000000, 0.9);
 			Bar((bx, y), (barW, barH), 0xFF303030, 0.95);
 
 			if(frac > 0)
 			{
-				// Runs hot as it empties, so losing a big chain registers in
-				// peripheral vision.
 				Color fillc = (frac < 0.3) ? 0xFFFF3020
 							: (frac < 0.6) ? 0xFFFFC000 : 0xFFFFFFFF;
 

@@ -1,28 +1,9 @@
-// ============================================================================
-//  Shot feedback - callouts, stings, multiplier pops, hitmarkers
-// ============================================================================
-//
-// The stock mod drew its two callout graphics at hardcoded screen coordinates:
-//
-//     PlayUIEffect("Graphics/Critical.png", ..., (400,350), ...)
-//     PlayUIEffect("Graphics/Headshot.png", ..., (400,250), ...)
-//
-// Those are absolute positions inside a 1920x1080 virtual canvas (see
-// statscr_base_width/height in SBS/sbs_base.zsc) with no anchor flag, so the
-// callouts landed in the upper-left quadrant instead of near the crosshair.
-// They are centred here and driven off cvars.
-//
-// A callout is a cluster rather than a single graphic: a starburst behind the
-// word, the damage multiplier the shot actually earned tagged above it, and the
-// points it scored tagged below. Everything in the cluster shares one face -
-// the callout art and the CSHARCADE font come out of the same generator pair,
-// tools/make_callouts.py and tools/make_font.py - so the popups, the floating
-// numbers and the HUD all read as one piece of design rather than three.
+// Shot feedback: callouts, stings, multiplier pops, hitmarkers.
+// Art and the CSHARCADE font: tools/make_callouts.py, tools/make_font.py. Canvas 1920x1080 (SBS/sbs_base.zsc).
 
 class CSH_Art
 {
-	// The generated arcade font, falling back to BIGFONT if the lump is
-	// missing for any reason.
+	// Generated arcade font, falling back to BIGFONT.
 	ui static Font Arcade()
 	{
 		Font f = Font.FindFont("CSHARCADE");
@@ -30,29 +11,23 @@ class CSH_Art
 		return bigfont ? bigfont : smallfont;
 	}
 
-	// Is a menu covering the world?
-	//
-	// Every HUD overlay here has to ask. A menu PAUSES the world in single
-	// player - `menuactive != MENU_Off && menuactive != MENU_OnNoPause` is
-	// most of what P_CheckTickerPaused tests (p_tick.cpp:59-66) - so a
-	// readout drawn over one is frozen, and a countdown that cannot count
-	// down reads as a live number.
-	//
-	// `automapactive` is a separate question each caller keeps its own answer
-	// to: the automap overlay draws exactly when the others do not.
+	// A menu pauses the world in single player (p_tick.cpp:59-66), so overlays hide
+	// under one. Callers test automapactive separately.
 	ui static bool MenuUp()
 	{
 		return Menu.GetCurrentMenu() != null;
 	}
 
-	// Is a real map running? A third question beside MenuUp and automapactive.
-	//
-	// THE TITLE SCREEN IS A MAP: PB ships maps/TITLEMAP.wad, and D_Display
-	// runs the statusbar block - where RenderOverlay is dispatched from
-	// (shared_sbar.cpp:1312) - for GS_TITLELEVEL as well as GS_LEVEL
-	// (d_main.cpp:1000). Photographed drawing RANK and NO CHAIN over PB's
-	// title art. GS_LEVEL also excludes the intermission, which reports
-	// GS_CUTSCENE.
+	// HUD Arranger positions overlays from a menu, over the real ones. Read by name;
+	// HUD Arranger is optional.
+	ui static bool Previewing()
+	{
+		let c = CVar.FindCVar("hud_arranger_preview");
+		return c && c.GetBool();
+	}
+
+	// The title screen is a map (PB's TITLEMAP) and overlays draw there (shared_sbar.cpp:1312,
+	// d_main.cpp:1000). GS_LEVEL also excludes the intermission (GS_CUTSCENE).
 	ui static bool InLevel()
 	{
 		return gamestate == GS_LEVEL;
@@ -60,21 +35,12 @@ class CSH_Art
 }
 
 
-// Base for the timed effects below. Life is counted in play scope so the
-// timing is frame-rate independent and does not stall while the console is up;
-// Draw only reads it.
+// Base for timed effects. Life counts in play scope, frame-rate independent; Draw only reads it.
 class CSH_TimedEffect : UIEffect
 {
 	double life, maxLife;
 
-	// THE PLAYER'S SIZE KNOB, caught at birth by CSH_Feedback.Place.
-	//
-	// On the base because the four screen-space popups keep their own size in
-	// two different fields - `baseScale` on the art ones, `prop.scale` on the
-	// text ones - and this is the one multiply all four share.
-	//
-	// ScaleK() treats zero as one, so an effect pushed outside Place draws at
-	// the size its spawner asked for.
+	// Player size multiplier, set by CSH_Feedback.Place. Zero reads as 1.0.
 	double uiScale;
 
 	double ScaleK() const { return uiScale > 0 ? uiScale : 1.0; }
@@ -107,7 +73,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 	double	spinIn;			// extra rotation that unwinds as it settles
 
 
-	String	tagMult;		// "X3.2" - what the shot actually multiplied for
+	String	tagMult;		// "X3.2": the shot's multiplier
 	String	tagScore;		// "+450"
 	String	tagName;		// the attack a cancel cancelled, when known
 	int		tagColor;
@@ -116,8 +82,6 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 	{
 		SetLife(54);
 
-		// Wider than the old +/-7 degrees. Repeat callouts need to look thrown
-		// rather than placed.
 		tilt = frandom(-14.0, 14.0);
 		spinIn = frandom(-26.0, 26.0);
 	}
@@ -128,7 +92,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 
 		double t = Age();
 
-		// Overshoot well past full size, snap back, hold, then drop away.
+		// Overshoot, settle, hold, drop.
 		double s;
 		if(t < 0.11)       s = 0.30 + (1.00 * (t / 0.11));
 		else if(t < 0.24)  s = 1.30 - (0.30 * ((t - 0.11) / 0.13));
@@ -156,7 +120,6 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 
 		CSHSBS.DrawImage(graphic, at, 0, alpha, (total, total), rotation: rot);
 
-		// Tags, in the arcade font so they match the word above them.
 		Font fnt = CSH_Art.Arcade();
 		if(!fnt) return;
 
@@ -176,10 +139,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 								  canvas, Font.CR_GOLD, alpha, 0.70 * total, 2);
 		}
 
-		// Above the word, mirroring the score below it. A fixed offset like
-		// the other two, and allowed to be: these are positions on a 200x200
-		// graphic whose band is centred at y=100, not line spacing between
-		// stacked lines - nothing stacks here, so there is nothing to overlap.
+		// Offsets are positions on the 200x200 graphic, band centred at y=100.
 		if(tagName.Length() > 0)
 		{
 			CSH_TextDraw.Outlined(fnt, tagName,
@@ -189,11 +149,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 	}
 }
 
-// Combo tier-up. Bigger, faster and more violent than a callout.
-// Combo tier-up. Drawn as text rather than from baked art: the multiplier is
-// open-ended, so there is no finite set of graphics that could cover it. The
-// CSHARCADE font is the same face the art was generated from, so an x137 reads
-// exactly like an x8 PNG.
+// Combo tier-up, drawn as text because the multiplier is open-ended.
 class CSH_Effect_MultPop : CSH_TimedEffect
 {
 	String	text;
@@ -243,8 +199,7 @@ class CSH_Effect_MultPop : CSH_TimedEffect
 	}
 }
 
-// Grade promotion. Drawn as text rather than baked art, because the grade set
-// moves with the thresholds and nine more graphics would have to track them.
+// Grade promotion, drawn as text because the grade set follows the thresholds.
 class CSH_Effect_RankPop : CSH_TimedEffect
 {
 	String	text;
@@ -286,8 +241,7 @@ class CSH_Effect_RankPop : CSH_TimedEffect
 	}
 }
 
-// Crosshair hitmarker. The mod shipped HITMARKR.png and a csh_Hitmarker class,
-// but the code that drew them was commented out.
+// Crosshair hitmarker.
 class CSH_Effect_Hitmarker : CSH_TimedEffect
 {
 	double	baseScale;
@@ -390,7 +344,7 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 		double dist = max(64.0, viewActor.Distance3D(onActor));
 		double scl = prop.scale.x * pop * clamp(380.0 / dist, 0.30, 0.95);
 
-		// Sideways drift, so a burst of numbers fans out rather than stacking.
+		// Sideways drift fans a burst of numbers out.
 		spos.x += drift * rise;
 
 		CSH_TextDraw.Outlined(fnt, text, spos,
@@ -399,33 +353,20 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 	}
 }
 
-// An element icon riding above a monster for as long as the status holds.
-//
-// Unlike every other effect here this one is open-ended rather than timed: it
-// asks the monster's csh_Brain each tick whether the status is still active and
-// retires itself when it is not. That keeps the pip honest - it cannot outlive
-// the thing it is reporting.
-//
-// What it reveals at which range, and why the bands are thirds of one dial,
-// is documented with csh_elem_pipdist in cvarinfo.txt.
+// Element icon above a monster while the status is active; retires itself when csh_Brain
+// reports it inactive. Range bands: csh_elem_pipdist in cvarinfo.txt.
 class CSH_Effect_ElemPip : UIEffect
 {
 	int		element;
 	int		slot;			// which column, so several pips sit side by side
 	double	bob;
 
-	// Sampled once a tic in PlayUpdate rather than read in Draw.
-	//
-	// Draw runs once a FRAME; PlayUpdate runs once a TIC, and play scope is
-	// the only scope that may call csh_Brain's own accessors. Caching here
-	// means Draw does no inventory lookup at all, rather than two.
+	// Sampled per tic in PlayUpdate; only play scope may call csh_Brain's accessors.
 	int		stacks;
 	int		dmg;
 	bool	decaying;
 
-	// Below these a number or a bar is noise rather than information. Real
-	// pixels, checked against the font's own height and the icon's own drawn
-	// size, so they survive a resolution or an art change.
+	// Minimum on-screen pixel sizes for the number and the bar.
 	const PIP_NUM_MINPX  = 9.0;
 	const PIP_BAR_MINPX  = 2.0;
 	const BAR_THICKNESS  = 0.08;	// of the icon's height
@@ -456,10 +397,7 @@ class CSH_Effect_ElemPip : UIEffect
 		stacks = brain.elemStacks[element];
 		dmg = brain.elemDamage[element];
 
-		// csh_Brain.DoEffect drops a stack once nothing has refreshed this
-		// element for twice the decay interval. Past that point the status is
-		// bleeding out - which is the half of "how much is left" that a stack
-		// count on its own cannot say.
+		// csh_Brain.DoEffect drops stacks after twice the decay interval without a refresh.
 		decaying = (level.maptime - brain.elemLast[element]) >=
 				   max(1, csh_elem_decay) * 2;
 	}
@@ -483,9 +421,7 @@ class CSH_Effect_ElemPip : UIEffect
 												viewOffs.z);
 		if(!infront) return;
 
-		// Near the top of its stack range the icon switches to its bright
-		// core, so a heavily stacked target reads differently from a freshly
-		// lit one.
+		// Near max stacks the icon uses its bright core.
 		bool hot = stacks >= max(1, csh_elem_maxstacks) - 1;
 
 		String icon = CSH_Elements.GetIcon(element, hot);
@@ -493,29 +429,20 @@ class CSH_Effect_ElemPip : UIEffect
 
 		double scl = clamp(300.0 / dist, 0.25, 1.0) * csh_elem_pipscale;
 
-		// Columns, so several statuses do not sit on top of each other.
-		//
-		// Centred on the element count rather than on a literal. This was 1.5,
-		// which centres exactly four slots; adding a fifth element pushed the
-		// whole row off-centre by half a column until it was derived.
+		// Columns centred on CSH_EL_COUNT.
 		double res = Screen.GetWidth() / 1920.0;
 		double step = 46.0 * scl * res;
 		double x = spos.x + (slot - (CSH_EL_COUNT - 1) * 0.5) * step;
 		double y = spos.y + sin(bob) * 2.0 * res;
 
-		// A status bleeding out is dimmed, not dropped. It is still doing
-		// damage; it just will not be for much longer, and that is the cue to
-		// re-apply rather than to stop reading it.
+		// A decaying status is dimmed.
 		double a = prop.alpha * (decaying ? 0.55 : 1.0);
 
 		CSHSBS.DrawImage(icon, (x, y), 0, a, (scl, scl), absolute: true);
 
 		if(!csh_elem_pipinfo) return;
 
-		// The icon's real drawn height, from the texture and the same ratio
-		// CSHSBS uses in absolute mode (sbs_base.zsc:150-153). Measured rather
-		// than assumed from the 72px source, so regenerating the art at a
-		// different size cannot silently detach the number from the icon.
+		// Drawn height, using CSHSBS's absolute-mode ratio (sbs_base.zsc:150-153).
 		TextureID tex = TexMan.CheckForTexture(icon, TexMan.Type_Any);
 		if(!tex.IsValid()) return;
 
@@ -524,18 +451,8 @@ class CSH_Effect_ElemPip : UIEffect
 
 		int col = CSH_Elements.GetColor(element);
 
-		// Detail by LEGIBILITY, not by raw distance.
-		//
-		// Thirds of the cutoff were tried first and are wrong: the icon scale
-		// floors at 0.25, so distance and readable size stop tracking each
-		// other. Measured at the default icon size, the number band reached
-		// 1014 units where it renders 4.8px tall, and the bar band reached 512
-		// where the bar is 1.7px - a line. Both were drawing noise.
-		//
-		// These thresholds are in real pixels and read the font's own metric,
-		// so they hold at any resolution, aspect or icon size - and turning
-		// csh_elem_pipscale up extends the detail further out, which is what
-		// anyone turning it up would expect.
+		// Detail is gated on pixel size because icon scale floors at 0.25. Distance thirds
+		// measured 4.8px numbers at 1014 units and 1.7px bars at 512.
 		double textScl = scl * 0.6;
 
 		if(dmg > 0)
@@ -559,9 +476,7 @@ class CSH_Effect_ElemPip : UIEffect
 			double bx = x - bw * 0.5;
 			double by = y + iconH * 1.05;
 
-			// Screen.Dim directly rather than CSHSBS.Fill: that one rescales
-			// width and height by the base-resolution ratio even in absolute
-			// mode (sbs_base.zsc:230-237), and these are already real pixels.
+			// CSHSBS.Fill rescales even in absolute mode (sbs_base.zsc:230-237); these are real pixels.
 			Screen.Dim(Color(20, 20, 24), a * 0.6,
 					   int(bx), int(by), max(1, int(bw)), max(1, int(bh)));
 
@@ -573,18 +488,8 @@ class CSH_Effect_ElemPip : UIEffect
 	}
 }
 
-// Brackets locked onto the monster you just cancelled.
-//
-// A cancel had no on-target feedback. The callout goes to a scattered popup
-// position on purpose - it must stay off the crosshair - and the stagger
-// freezes the monster, so the two things that fire on a cancel both avoid
-// saying which monster it was.
-//
-// The box is measured rather than guessed. The monster's feet and the top of
-// its head are each projected, which gives the on-screen height exactly; the
-// pixels-per-unit that falls out of those two points converts its radius into
-// the width. So it is correct at any distance, FOV or aspect without a fudge
-// factor, and a Cyberdemon gets a Cyberdemon-sized bracket.
+// Brackets on a cancelled monster. Height from projected feet and head; width from
+// radius times the resulting pixels per unit.
 class CSH_Effect_CancelMark : UIEffect
 {
 	int		life;
@@ -602,7 +507,7 @@ class CSH_Effect_CancelMark : UIEffect
 
 	override void PlayUpdate()
 	{
-		// Open-ended effects have to retire themselves; nothing else owns this.
+		// Open-ended; retires itself.
 		if(!onActor || !viewActor || onActor.health <= 0)
 		{
 			Destroy();
@@ -612,9 +517,7 @@ class CSH_Effect_CancelMark : UIEffect
 		if(--life <= 0) Destroy();
 	}
 
-	// Bracket arm, with a black copy a pixel down-right. The HUD font gets its
-	// legibility from an outline for the same reason - a thin bright bar over
-	// a bright wall is invisible otherwise.
+	// Bracket arm with a 1px black drop shadow for contrast on bright walls.
 	ui static void Arm(double x, double y, double w, double h,
 					   Color col, double alpha)
 	{
@@ -643,17 +546,14 @@ class CSH_Effect_CancelMark : UIEffect
 		double boxH = abs(feet.y - top.y);
 		if(boxH < 6) return;
 
-		// No distance or FOV term of its own: both are already in the two
-		// projected points.
+		// Distance and FOV are already in the projected points.
 		double pxPerUnit = boxH / onActor.height;
 		double halfW = max(5.0, onActor.radius * pxPerUnit)
 					 * clamp(csh_mark_scale, 0.25, 3.0);
 
 		int age = maxLife - life;
 
-		// Snaps in from outside the target and settles, eased so it decelerates
-		// onto the box. A bracket that simply appears reads as a HUD artefact;
-		// one that converges reads as a lock.
+		// Converges onto the box with ease-out over LOCK tics.
 		double t = clamp(age / double(LOCK), 0.0, 1.0);
 		double ease = 1.0 - (1.0 - t) * (1.0 - t);
 		double spread = (1.0 - ease) * boxH * 0.45;
@@ -685,9 +585,7 @@ class CSH_Effect_CancelMark : UIEffect
 
 		if(!csh_mark_label) return;
 
-		// Name and colour come from the shot-state registry rather than being
-		// written again here, so the bracket agrees with the callout and the
-		// HUD by construction.
+		// Name and colour come from the shot-state registry, matching the callout and HUD.
 		Font fnt = Font.FindFont("CSHARCADE");
 		if(!fnt) return;
 
@@ -701,24 +599,10 @@ class CSH_Effect_CancelMark : UIEffect
 	}
 }
 
-// The windup tell: a ring over a monster that is winding up to attack.
-//
-// This is the one cue that teaches the timing rather than just announcing that
-// something is happening. A fixed bright arc marks the perfect band and a
-// sweeping marker runs toward it, so the player can see the slice they are
-// aiming at instead of discovering it by accident.
-//
-// Drawn in real pixels with its own arc loop rather than through CSH_Art.Ring.
-// That one works in the HUD's 1920x1080 virtual space and converts with a
-// non-uniform scale, which is fine for a ring centred on the crosshair but
-// would distort one anchored to a projected world position.
+// Spawners for every feedback effect.
 class CSH_Feedback
 {
-	// PUT A SCREEN-SPACE POPUP WHERE THE PLAYER ASKED FOR IT, at the size they
-	// asked for. The one route every screen-space effect takes, so place and
-	// size travel together - they are one decision about one cluster.
-	//
-	// `alpha` and `frames` ride along: all ten spawners want the same pair.
+	// Positions and sizes a screen-space popup from the player's settings; sets alpha and frames.
 	play static void Place(CSH_TimedEffect fx)
 	{
 		if(!fx) return;
@@ -729,56 +613,30 @@ class CSH_Feedback
 		fx.uiScale = PopupScale();
 	}
 
-	// HOW BIG A CALLOUT IS DRAWN, as a multiple of what the spawner asked for.
-	//
-	// The one knob over every screen-space popup, applied by Place below. The
-	// world-anchored floaters are outside it: those are sized against a
-	// monster. 0.3 to 3 bounds legibility at each end.
+	// Size multiplier for screen-space popups, clamped 0.3-3. World-anchored floaters
+	// are sized against their monster.
 	play static double PopupScale()
 	{
 		return clamp(csh_callout_scale, 0.3, 3.0);
 	}
 
-	// WHERE A POPUP GOES: the anchor the player set, plus a scatter.
-	//
-	// The scatter is what keeps two simultaneous callouts off each other -
-	// stacked, they read as one flickering graphic instead of two events, and
-	// the rapid-fire weapons trigger them in bursts.
-	//
-	// THE SPAN IS MOST OF THE VIEW. Narrow spans were tried and read badly:
-	// at one graphic wide every callout in a burst lands in the same column
-	// and they stack into one flickering smear, which is the clumping the
-	// scatter exists to prevent.
-	//
-	// 790 x 400 is the figure that read well before anyone made the anchor
-	// movable, and it is kept exactly. Both spans take the size knob, so
-	// half-size art scatters half as far.
+	// Scatter span in canvas px (tuned); both scale with PopupScale.
 	const POP_SPAN_X = 790.0;
 	const POP_SPAN_Y = 400.0;
 
-	// The canvas the positions are in - CSHSBS's own base, which DrawImage
-	// maps to the whole screen through DTA_VirtualWidthF with KeepRatio.
+	// CSHSBS base canvas, mapped to the screen via DTA_VirtualWidthF with KeepRatio.
 	const POP_CANVAS_W = 1920.0;
 	const POP_CANVAS_H = 1080.0;
 
-	// How close to an edge a SAMPLE may land, so the art is never clipped.
+	// Sample inset from canvas edges, so art is never clipped.
 	const POP_INSET_X = 180.0;
 	const POP_INSET_Y = 120.0;
 
-	// The sequence is R2, the 2D low-discrepancy quasirandom sequence: step
-	// two irrational constants and take the fractional part. It fills a
-	// rectangle far more evenly than uniform noise, which clumps by nature.
-	// Two keep-out zones are carved from it - the crosshair, so popups never
-	// sit on what you are shooting at, and the HUD corner.
+	// Samples the R2 low-discrepancy sequence over the span, rejecting the crosshair
+	// and score-card zones.
 	play static vector2 PopupPos()
 	{
-		// THE ANCHOR IS FIXED, and callouts are not a placeable element.
-		//
-		// They are chrome: they land where the eye already is, scatter over
-		// most of the view and keep clear of the crosshair and the score card
-		// on their own. A movable anchor made them look like a widget, and
-		// the one thing a player actually wants moved - the card - now has
-		// its own x and y.
+		// Fixed anchor near screen centre; the score card has its own position cvars.
 		double cx = POP_CANVAS_W * 0.5;
 		double cy = POP_CANVAS_H * 0.481;
 
@@ -791,45 +649,18 @@ class CSH_Feedback
 		double spanX = POP_SPAN_X * j * s;
 		double spanY = POP_SPAN_Y * j * s;
 
-		// THE RECTANGLE IS NEVER SHRUNK TO FIT. Trimming it against the
-		// nearer screen edge sounds right and is the bug that made every
-		// callout land on one column: at an anchor 1708 across,
-		// `1920 - 1708 - half the art width` is 1, so the span collapsed to a
-		// single pixel and the scatter stopped existing. Measured, against the
-		// anchor a player had actually set.
-		//
-		// The sample is clamped to the canvas at the end instead, which is
-		// what this did before the anchor became movable.
+		// Clamp only the final sample: trimming the span collapses it to 1px near an edge (anchor x=1708).
+		// Keep-outs always apply (disarming them piles callouts on the score card); 8 tries, then the last sample.
 
-		// THE KEEP-OUTS ALWAYS APPLY. Asking whether the ANCHOR is inside one
-		// and disarming them if so is the second half of the same bug: the
-		// default anchor sits in neither, but any anchor near the score HUD
-		// turned the HUD guard off and let callouts pile onto the card - which
-		// is exactly what they are there to prevent.
-		//
-		// Eight samples, then the last one regardless. An anchor buried inside
-		// a zone gets a less even scatter; it does not get callouts on top of
-		// the thing they would hide.
-
-		// Rejection sampling over the whole rectangle.
-		//
-		// Two earlier attempts both produced the "favours some areas" look for
-		// the same underlying reason: they *moved* unwanted points instead of
-		// discarding them. Shoving points out of the crosshair piled them on
-		// its boundary ring; sliding them out of the HUD piled them at one
-		// offset; and placing everything in an annulus to dodge the problem
-		// just meant popups only ever used a ring band and never the corners.
-		//
-		// Drawing again from the sequence keeps the distribution exactly as
-		// uniform as it started, and leaves no edge for points to collect on.
+		// Rejection sampling keeps the distribution uniform; displacing rejected points
+		// piles them on zone edges.
 		double px = cx, py = cy;
 
 		for(int tries = 0; tries < 8; tries++)
 		{
 			int n = CSH_UIEffects.NextScatterSlot();
 
-			// R2 low-discrepancy pair, jittered by half a cell so a handful of
-			// popups on screen at once do not trace the sequence's pattern.
+			// R2 pair jittered by half a cell to hide the sequence's pattern.
 			double fx = ((n * 0.7548776662) % 1.0) + frandom(-0.09, 0.09);
 			double fy = ((n * 0.5698402909) % 1.0) + frandom(-0.09, 0.09);
 
@@ -842,18 +673,13 @@ class CSH_Feedback
 			break;
 		}
 
-		// THE SAMPLE IS INSET, the anchor is not. The anchor is the player's
-		// and is theirs to put in a corner; a SAMPLE landing there would draw a
-		// clipped callout for no reason, since the scatter had the whole
-		// rectangle to choose from. These are the figures this used before the
-		// anchor became movable.
+		// Inset the sample from the canvas edges.
 		return (clamp(px, POP_INSET_X, POP_CANVAS_W - POP_INSET_X),
 				clamp(py, POP_INSET_Y, POP_CANVAS_H - POP_INSET_Y));
 	}
 
-	// What you are shooting at: the middle of the canvas, which is where the
-	// crosshair stays wherever the player puts the callouts. The x is divided
-	// because the zone is an ellipse on a 16:9 canvas and a circle on screen.
+	// Crosshair keep-out. x is divided by 1.6 so the ellipse on the 16:9 canvas is
+	// a circle on screen.
 	private play static bool InAimZone(double px, double py)
 	{
 		double dx = (px - POP_CANVAS_W * 0.5) / 1.6;
@@ -862,15 +688,8 @@ class CSH_Feedback
 		return sqrt(dx * dx + dy * dy) < 150.0;
 	}
 
-	// WHERE THE SCORE CARD ACTUALLY IS, so the callouts keep clear of it
-	// wherever the player has put it rather than of a corner it is no longer
-	// tied to. Same two cvars and the same away-from-the-nearer-edge rule the
-	// card itself draws by, so the two cannot disagree about where it sits.
-	//
-	// 486 is the reach the fixed corner zones had at scale 1 - 1920-1390 one
-	// way and 530-44 the other - so a card left where it has always been keeps
-	// exactly the margin it has always had. It takes the size knob, because a
-	// card drawn at 2x covers four times the screen.
+	// Score-card keep-out, placed by the same cvars and edge rule the card draws with.
+	// 486 = corner margin at scale 1 (1920-1390, 530-44); scales with csh_score_hudscale.
 	private play static bool InHudZone(double px, double py)
 	{
 		double scl = max(0.25, csh_score_hudscale);
@@ -886,8 +705,7 @@ class CSH_Feedback
 		return px > x0 && px < x0 + w && py > y0 && py < y0 + h;
 	}
 
-	// Kept for the world-anchored floaters, which scatter around a monster
-	// rather than around the screen.
+	// Scatter for world-anchored floaters, around a monster.
 	play static vector2 Scatter(double sx, double sy)
 	{
 		double j = clamp(csh_callout_jitter, 0.0, 4.0);
@@ -900,8 +718,7 @@ class CSH_Feedback
 		return (cos(ang) * sx * rad * j, sin(ang) * sy * rad * j);
 	}
 
-	// Colour band for a chain multiplier. Keeps climbing past the named rungs,
-	// so a three-digit chain does not come out the same colour as an x8.
+	// Colour band for a chain multiplier, extending to x100.
 	clearscope static int ChainColor(int m)
 	{
 		if(m >= 100) return Font.CR_PURPLE;
@@ -913,7 +730,7 @@ class CSH_Feedback
 		return Font.CR_WHITE;
 	}
 
-	// Colour band for a damage multiplier, so a big number looks big.
+	// Colour band for a damage multiplier.
 	clearscope static int MultColor(double m)
 	{
 		if(m >= 6.0) return Font.CR_FIRE;
@@ -923,7 +740,7 @@ class CSH_Feedback
 		return Font.CR_GREEN;
 	}
 
-	// ------------------------------------------------------------- callouts
+	// Callouts.
 	play static void CalloutGraphic(String graphic, double scale, double mult,
 									int points, Color tint, String label = "")
 	{
@@ -935,9 +752,7 @@ class CSH_Feedback
 		fx.baseScale = scale * frandom(0.92, 1.12);
 		Place(fx);
 
-		// The damage multiplier is off by default. Every callout carrying its
-		// own "X2.0" put the same number on screen a dozen times over, which is
-		// what made the display unreadable - the HUD cancel says it once.
+		// Damage multiplier tag, off by default (csh_tag_mult).
 		if(csh_tag_mult && mult >= 1.05)
 			fx.tagMult = String.Format("X%.1f", mult);
 
@@ -983,8 +798,7 @@ class CSH_Feedback
 		fx.prop.alpha = 1.0;
 		fx.prop.frames = 1;
 
-		// Scattered in world space around the victim, so a burst of hits on one
-		// monster fans its numbers out instead of stacking them into a blur.
+		// World-space scatter so burst numbers fan out.
 		fx.viewActor = viewer;
 		fx.onActor = victim;
 		fx.viewOffs = (frandom(-18.0, 18.0), frandom(-18.0, 18.0),
@@ -994,7 +808,7 @@ class CSH_Feedback
 		CSH_UIEffects.PushEffect(fx);
 	}
 
-	// ----------------------------------------------------- multiplier pops
+	// Multiplier pops.
 	play static void MultiplierPop(Actor source, int mult)
 	{
 		if(!csh_multpop_enabled || mult < 2) return;
@@ -1006,8 +820,7 @@ class CSH_Feedback
 			fx.text = String.Format("X%d", mult);
 			fx.textColor = ChainColor(mult);
 
-			// Bigger numbers land bigger, but tail off so a three-digit
-			// multiplier does not cover the screen.
+			// Scale grows with the multiplier, capped at +1.4.
 			fx.baseScale = 1.6 + min(1.4, 0.16 * (mult - 2));
 
 			Place(fx);
@@ -1018,8 +831,7 @@ class CSH_Feedback
 
 		if(source)
 		{
-			// Five stings for an open-ended ladder, so they keep pace with the
-			// number rather than running out at x8.
+			// Five sting tiers across the open-ended ladder.
 			int idx = (mult >= 50) ? 5 : (mult >= 25) ? 4
 					: (mult >= 10) ? 3 : (mult >= 4) ? 2 : 1;
 
@@ -1050,7 +862,7 @@ class CSH_Feedback
 			source.A_StartSound("csh/rank", 106, 0, csh_sting_vol);
 	}
 
-	// ------------------------------------------------------------ elements
+	// Elements.
 	play static void ElementProc(Actor source, Actor victim, int e)
 	{
 		if(!source || !csh_score_callouts) return;
@@ -1101,12 +913,8 @@ class CSH_Feedback
 		CSH_UIEffects.PushEffect(fx);
 	}
 
-	// A champion died. The affix is drawn as text rather than from art: there
-	// are 17 of them times 5 mutations, so no finite set of PNGs covers it -
-	// the same reason the chain multiplier is text (see CSH_Effect_MultPop).
-	//
-	// The word sits on the generic CHAMPION graphic, which carries the weight,
-	// with the affix tagged above it in that champion's own colour.
+	// Champion kill: CHAMPION graphic with the affix as a coloured text tag; 17 affixes
+	// x 5 mutations have no per-affix art.
 	play static void ChampionKill(Actor source, Actor victim, String label,
 				  int col, int points, bool elite)
 	{
@@ -1132,8 +940,7 @@ class CSH_Feedback
 			CSH_UIEffects.PushEffect(fx);
 		}
 
-		// Elites are an order of magnitude rarer, so they get the loudest
-		// sting the mod has rather than the ordinary one.
+		// Elites play the loudest sting.
 		source.A_StartSound(elite ? "csh/perfect" : "csh/overkill",
 							  111, 0, csh_sting_vol);
 	}
@@ -1162,9 +969,7 @@ class CSH_Feedback
 					fx.tagColor = col;
 				}
 
-				// The tag above the word, which an element combo has no shot
-				// multiplier to put there. What the status has taken off this
-				// monster is the more interesting number anyway.
+				// The upper tag shows the element damage dealt to this monster.
 				if(elemDamage > 0)
 				{
 					fx.tagMult = String.Format("%d DMG", elemDamage);
@@ -1180,14 +985,8 @@ class CSH_Feedback
 		if(st != "") source.A_StartSound(st, 110, 0, csh_sting_vol);
 	}
 
-	// The composite's line. No art, no sting, no new word: the two element
-	// labels the pips already carry, in the incoming element's colour.
-	//
-	// Quieter than a named combo on purpose. The named six keep the big
-	// graphic and the sting; this is twenty-odd combinations that would be
-	// silent, so it has to be legible without becoming the loudest thing on
-	// screen - and there is no csh/<pair> lump to play, which is the same
-	// reason every named combo borrows a shot-state sting.
+	// Composite pair line: both element labels in the incoming element's colour. No art
+	// or sting; no csh/<pair> lump exists.
 	play static void ElementPair(Actor source, Actor victim, int incoming,
 								 int other, int points, int facts)
 	{
@@ -1202,22 +1001,13 @@ class CSH_Feedback
 		if(csh_tag_points && points > 0)
 			text = text .. String.Format("  +%d", points);
 
-		// Scaled by how much was true at once, so four facts reads as bigger
-		// than one without a second word for it.
+		// Scale grows with the number of simultaneous facts.
 		Callout(text, CSH_Elements.GetColor(incoming),
 				0.8 + 0.12 * clamp(facts - 1, 0, 3));
 	}
 
-	// ------------------------------------------------------------ windup tell
-	// Spawned by the monster's own controller the tic a windup is spotted, so
-	// there is no damage event to take a viewer from - the local player is the
-	// one who needs to see it.
 
-	// ---------------------------------------------------------------- style
-	// A damage source this chain had not used yet. The running count rides
-	// above the word, the points below - the same cluster every other callout
-	// uses, so variety reads as one more kind of scoring event rather than as
-	// a separate system.
+	// Style: a damage source new to this chain. Count above the word, points below.
 	play static void StyleProc(Actor source, Actor victim, int count,
 							   int points)
 	{
@@ -1267,10 +1057,8 @@ class CSH_Feedback
 		if(sting != "") source.A_StartSound(sting, 113, 0, csh_sting_vol);
 	}
 
-	// ----------------------------------------------------------- equipment
-	// The GloryKills equipment launcher. Detected from its readiness token
-	// being taken rather than from any projectile, because that is the moment
-	// the thing is actually used, and it works for both pieces identically.
+	// Equipment: the GloryKills launcher, detected when its readiness token is taken;
+	// covers both pieces.
 	play static void Equipment(Actor source, int kind)
 	{
 		if(!source || !csh_equip_callouts) return;
@@ -1284,16 +1072,12 @@ class CSH_Feedback
 							111, 0, csh_sting_vol);
 	}
 
-	// --------------------------------------------------------------- parry
-	// Uses the shot state's own art and tint, so catching a shot and that shot
-	// killing something read as one move rather than two unrelated events.
+	// Parry: the CSH_PARRY shot-state art and tint, matching the returned shot's callout.
 	play static void Parry(Actor source, int count, bool perfect, int points)
 	{
 		if(!source || !csh_score_callouts) return;
 
-		// Scale carries the size of the catch; mult is deliberately 1.0
-		// because that tag renders as a damage multiplier ("X2.0") and a
-		// count is not one.
+		// The count goes into scale; mult stays 1.0 because its tag renders as a damage multiplier.
 		double scale = CSH_ShotStates.GetScale(CSH_PARRY)
 					 + 0.1 * (count - 1) + (perfect ? 0.2 : 0.0);
 
@@ -1304,7 +1088,7 @@ class CSH_Feedback
 							csh_sting_vol);
 	}
 
-	// ------------------------------------------------------------- records
+	// Records.
 	play static void NewRecord(Actor source)
 	{
 		if(!source) return;
@@ -1315,9 +1099,7 @@ class CSH_Feedback
 		source.A_StartSound("csh/rank", 112, 0, csh_sting_vol);
 	}
 
-	// --------------------------------------------------------- glory kills
-	// A deep execution chain graduates from GLORY KILL to RIP AND TEAR, which
-	// is the only honest thing to call it.
+	// Glory kills. The art switches to RIP AND TEAR at csh_gk_ripandtear.
 	play static void GloryKill(Actor source, Actor victim, int chain, int points,
 							   int kind = 0)
 	{
@@ -1338,8 +1120,7 @@ class CSH_Feedback
 			if(chain > 1) fx.tagMult = String.Format("X%d GK", chain);
 			if(csh_tag_points && points > 0)
 				fx.tagScore = String.Format("+%d", points);
-			// Same threshold the art switches on, so the colour and the word
-			// change together rather than one of them lagging a rung behind.
+			// Same threshold as the art switch.
 			fx.tagColor = (chain >= csh_gk_ripandtear) ? Font.CR_FIRE
 													   : Font.CR_ORANGE;
 
@@ -1349,7 +1130,7 @@ class CSH_Feedback
 
 		source.A_StartSound("csh/overkill", 108, 0, csh_sting_vol);
 
-		// The chain climbing is worth hearing on top of the execution itself.
+		// Chain combo sting on top of the execution sting.
 		if(chain > 1)
 		{
 			int idx = clamp(chain - 1, 1, 5);
@@ -1358,7 +1139,7 @@ class CSH_Feedback
 		}
 	}
 
-	// ------------------------------------------------------- chain rewards
+	// Chain rewards.
 	play static void PowerBanked(Actor source, int t)
 	{
 		if(!source) return;
@@ -1389,8 +1170,7 @@ class CSH_Feedback
 		source.A_StartSound("csh/perfect", 107, 0, csh_sting_vol);
 	}
 
-	// Pressing the key with nothing banked should say so rather than do
-	// nothing silently.
+	// Audible feedback when nothing is banked.
 	play static void PowerEmpty(Actor source)
 	{
 		if(!source) return;
@@ -1403,7 +1183,7 @@ class CSH_Feedback
 		source.A_StartSound("csh/combobreak", 104, 0, csh_sting_vol * 0.8);
 	}
 
-	// ----------------------------------------------------------- hitmarker
+	// Hitmarker.
 	play static void Hitmarker(Actor source, bool killShot)
 	{
 		if(!csh_hitmarker_enabled || !source || !source.player) return;
@@ -1424,8 +1204,7 @@ class CSH_Feedback
 			source.A_StartSound("csh/hit", 105, 0, csh_hitmarker_vol);
 	}
 
-	// ------------------------------------------------------------ announce
-	// Announce the loudest state on a shot, tagged with what the shot earned.
+	// Announces the loudest state on a shot, tagged with what it earned.
 	play static void Announce(Actor source, Actor monster, int topState,
 							  double mult, int points, String label = "")
 	{

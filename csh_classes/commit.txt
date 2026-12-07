@@ -1,79 +1,21 @@
-// The live commit layer.
-//
-// Everything about an attack EXCEPT its windup is observable as it happens,
-// with no stored data at all, so this derives it instead of looking it up:
-//
-//   projectile  WorldThingSpawned - the missile carries its class, Speed and
-//               target the instant it exists, so time to impact is
-//               distance/Speed, exactly, with nothing stored
-//   hitscan     NOT OBSERVED. WorldHitscanFired would show it, but that event
-//               is GZDoom 4.14.0+ and overriding it is a hard load failure
-//               below that - see ModifyDamage.
-//   melee       WorldThingDamaged, which the rest of the mod already reads
-//
-// DAMAGE is the exception, and it was worth finding out the hard way: PB
-// declares `DamageFunction random(5,7)` rather than a literal, so
-// Actor.Damage reads 0 and the real figure is rolled at impact by a function
-// ZScript cannot see. So the cost of an incoming shot stays with the measured
-// table; everything else here needs no stored data and cannot go stale.
-//
-// OBSERVED and PREDICTED are published separately and never mixed. The intent
-// chain predicts - it says a hit is coming before anything has happened, which
-// is the whole point of a cancel, and it can be wrong. This layer only ever
-// reports something that has already left the monster. A consumer that wants
-// certainty reads this one; a consumer that wants warning reads the chain.
-//
-// ---------------------------------------------------------------- the rule
-//
-// THIS LAYER NEVER ROLLS ANYTHING AND NEVER WRITES TO THE WORLD.
-//
-// No RNG call, no GetMissileDamage, no spawn, no SetState, no field written on
-// any actor it did not make. Damage is a plain read of `Damage` (the DamageVal
-// field) and nothing else.
-//
-// The reason is specific, not general caution. GetMissileDamage PERFORMS the
-// roll (p_mobj.cpp:3274-3305): with a literal and mask 0 it is a free
-// multiply, but with a DamageFunction it VMCalls the function, which consumes
-// the playsim RNG and so shifts every random outcome after it. Reading a
-// number must never change the game, so where the number is not already
-// sitting in a field, this layer reports 0 and the measured table supplies it.
-//
-// Twelve things in this mod write to the world.
-// This is not a thirteenth.
+// Publishes the soonest observed incoming projectile (tics, declared damage); hitscan is unobserved.
+// Never call GetMissileDamage or RNG: a DamageFunction consumes playsim RNG (p_mobj.cpp:3274-3305).
 
 class csh_CommitWatch : StaticEventHandler
 {
-	// Projectile classes measured to actually deal damage, read from
-	// csh_projectiles.txt.
-	//
-	// A monster throws out a crowd of MISSILE-flagged cosmetics alongside the
-	// real shot - casings, lens flares, smoke, floor craters - and measured on
-	// this stack three of every four launches are one of those. `Damage > 0`
-	// does not separate them either: ArachnoArtyPlasmaBall declares Damage 0
-	// and hurts from its Death state. So the filter is a measured set, for the
-	// same reason nothing else here keeps a hand-written list of another mod's
-	// internals.
+	// Damaging projectile classes, measured, from csh_projectiles.txt. 3 of 4 monster MISSILE spawns are
+	// cosmetic; `Damage > 0` misses ArachnoArtyPlasmaBall (Damage 0, hurts from its Death state).
 	private Map<Name, int> damaging;
 	private bool loaded;
 
-	// Shots currently IN FLIGHT, not a value latched when one spawned.
-	//
-	// Publishing at spawn and clearing every tic means a reader
-	// sampling even once a second almost never landed on a spawn tic and read
-	// 0 - measured, it reported 0 for an entire session while the prediction
-	// channel beside it was working. What a consumer wants is "the soonest
-	// thing about to hit me", which is a property of the air, not of one tic.
-	//
-	// A kept list rather than a ThinkerIterator per tic: the parry mod
-	// measured 0 to 1 shots inside its window on 93% of tics even with 30
-	// monsters firing, so this array is tiny and walking all actors instead
-	// would cost far more than it found.
+	// Shots in flight; soonest arrival is recomputed every tic so a slow reader sees a live value.
+	// Kept list over a per-tic ThinkerIterator: parry measured 0-1 shots in window on 93% of tics with 30 monsters.
 	private Array<Actor> flight;
 	private int soonest, soonestDmg;
 
 	const FLIGHT_MAX = 128;
 
-	int watched, ignored;			// instrumentation, as everything here reports
+	int watched, ignored;			// csh_commit_debug counters
 
 	override void WorldLoaded(WorldEvent e)
 	{
@@ -106,7 +48,6 @@ class csh_CommitWatch : StaticEventHandler
 		}
 	}
 
-	// A projectile has left a monster. Everything needed is on it already.
 	override void WorldThingSpawned(WorldEvent e)
 	{
 		if (!csh_commit_watch)
@@ -117,8 +58,7 @@ class csh_CommitWatch : StaticEventHandler
 		if (!mo || !mo.bMISSILE)
 			return;
 
-		// A monster's missile carries its shooter in `target`
-		// (P_SpawnMissile), which is also how a player's own shot is excluded.
+		// P_SpawnMissile sets `target` to the shooter; player shots fail the bISMONSTER test.
 		let src = mo.target;
 
 		if (!src || !src.bISMONSTER)
@@ -132,7 +72,7 @@ class csh_CommitWatch : StaticEventHandler
 
 		watched++;
 
-		// A speed of zero never arrives; some spawners use it for effects.
+		// Speed 0 is used by effect spawners and never arrives.
 		if (mo.Speed <= 0)
 			return;
 
@@ -140,25 +80,9 @@ class csh_CommitWatch : StaticEventHandler
 			flight.Push(mo);
 	}
 
-	// There was a WorldHitscanFired override here, counting hitscan shots taken
-	// so the debug line could say how much of a stack's incoming fire the
-	// flight list can never cover.
-	//
-	// REMOVED FOR THE VERSION FLOOR. That event arrived in GZDoom 4.14.0 and
-	// overriding it is a hard load failure below that - measured, 4.12.2 and
-	// 4.13.1 both refuse with "Attempt to override non-existent virtual
-	// function". It bought one number in one Console.Printf behind a debug
-	// cvar, and it cost every player on 4.12 or 4.13 the entire mod. There is
-	// no conditional compilation in ZScript, so the choice is binary and this
-	// is the cheap side of it.
-	//
-	// Nothing else in this file needs it: projectiles come from
-	// WorldThingSpawned and melee from WorldThingDamaged, both of which are
-	// old API.
+	// Do not override WorldHitscanFired: it is GZDoom 4.14.0+, and 4.12.2/4.13.1 fail to load.
 
-	// Published as our own cvars, distinct from the chain's csh_intent_tics so
-	// a reader can tell "seen" from "expected" without having to trust us
-	// about which it got.
+	// Publishes csh_commit_tics and csh_commit_dmg (observed), separate from csh_intent_tics (predicted).
 	override void WorldTick()
 	{
 		if (!csh_commit_watch)
@@ -167,7 +91,7 @@ class csh_CommitWatch : StaticEventHandler
 		soonest = 0;
 		soonestDmg = 0;
 
-		// Walk the kept list backwards so a removal does not skip an entry.
+		// Backwards so Delete does not skip an entry.
 		for (int n = flight.Size() - 1; n >= 0; n--)
 		{
 			let mo = flight[n];
@@ -188,8 +112,7 @@ class csh_CommitWatch : StaticEventHandler
 				if (pawn.health <= 0)
 					continue;
 
-				// Speed is per tic, so distance over speed is tics: exact for
-				// a straight shot, an over-estimate for a seeker.
+				// Speed is units per tic. Exact for straight shots; over-estimates seekers.
 				int tics = int(mo.Distance3D(pawn) / mo.Speed);
 
 				if (tics < 0 || tics > 350)
@@ -199,12 +122,7 @@ class csh_CommitWatch : StaticEventHandler
 				{
 					soonest = tics;
 
-					// The projectile's DECLARED damage, which is 0 for
-					// anything using a DamageFunction - most of PB. Not a
-					// fallback to the table on purpose: this channel reports
-					// only what was actually seen, and a measured median
-					// dressed up as an observation is the mixing the whole
-					// split exists to prevent.
+					// Declared damage; 0 for DamageFunction projectiles (most of PB). Measured values come from the table.
 					soonestDmg = mo.Damage;
 				}
 			}

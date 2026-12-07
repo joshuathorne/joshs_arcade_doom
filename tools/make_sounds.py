@@ -1,34 +1,22 @@
-"""
-Generates the arcade sound effects for Arcade Doom 1.3.
-
-The mod shipped with exactly two sounds - a headshot voice clip and a ding -
-which meant every new shot state had to borrow one of them. These are
-synthesised from scratch (stdlib only, no samples) in a chiptune register that
-sits on top of Doom's and Project Brutality's much heavier weapon audio without
-fighting it: short, bright, square-wave stings that cut through rather than
-add weight.
-
-Everything is 16-bit mono 44.1kHz WAV, which GZDoom loads natively.
+"""Synthesises Arcade Doom's sound effects (stdlib only) into sounds/arcade/.
+Run: python make_sounds.py. Output is 16-bit mono 44.1 kHz WAV.
 """
 import os, math, struct, wave, random
 
 RATE = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sounds", "arcade")
 
-# Deterministic noise, so rebuilds are identical - verified: the pre-edit
-# script reproduces every shipped WAV byte for byte. One stream for the whole
-# run, though, so the bytes of a patch depend on its POSITION in PATCHES below.
-# Append new patches; reordering rewrites every file after the change.
+# Fixed seed makes rebuilds byte-identical. The run shares one stream, so a
+# patch's bytes depend on its position in PATCHES: append new patches only.
 random.seed(0xA2CADE)
 
 
-# ---------------------------------------------------------------- primitives
+# Primitives
 def silence(dur):
     return [0.0] * int(RATE * dur)
 
 
 def osc(freq, dur, kind="square", duty=0.5, detune=0.0):
-    """One oscillator. Square by default - the arcade staple."""
     n = int(RATE * dur)
     out = [0.0] * n
     ph = 0.0
@@ -76,7 +64,7 @@ def noise(dur):
 
 
 def env(buf, a=0.002, d=0.05, s=0.6, r=0.08):
-    """ADSR, lengths in seconds. Sustain is a level, not a time."""
+    """ADSR; a, d, r in seconds, s is a level."""
     n = len(buf)
     ai, di, ri = int(RATE * a), int(RATE * d), int(RATE * r)
     out = [0.0] * n
@@ -94,7 +82,7 @@ def env(buf, a=0.002, d=0.05, s=0.6, r=0.08):
 
 
 def decay(buf, power=3.0):
-    """Simple exponential-ish fall, for percussive hits."""
+    """Power-curve fall for percussive hits."""
     n = len(buf)
     return [buf[i] * ((1.0 - i / n) ** power) for i in range(n)]
 
@@ -140,7 +128,7 @@ def echo(buf, delay=0.07, feedback=0.35, taps=3):
 
 
 def arp(freqs, step, kind="square", duty=0.5, a=0.001, r=0.012):
-    """Ascending/descending note run - the core arcade sting."""
+    """Note run, one enveloped note per frequency."""
     parts = []
     for f in freqs:
         parts.append(env(osc(f, step, kind, duty), a=a, d=step * 0.3, s=0.7, r=r))
@@ -164,27 +152,24 @@ def write(name, buf):
     return path, len(buf) / RATE
 
 
-# ------------------------------------------------------------------- patches
+# Patches
 def s_hit():
-    """Hitmarker tick. Must be tiny - it plays on every single landed shot."""
+    """Hitmarker tick; kept short because it plays on every landed shot."""
     return env(osc(1760, 0.035, "square", 0.25), a=0.001, d=0.01, s=0.3, r=0.02)
 
 
 def s_perfect():
-    """Bright four-note run up a major arpeggio, with a tail."""
     return echo(arp([784, 1047, 1319, 1976], 0.045, duty=0.35),
                 delay=0.06, feedback=0.3, taps=2)
 
 
 def s_backstab():
-    """Downward stab - lower, dirtier, with a knife-ish noise transient."""
     body = arp([880, 587, 392], 0.05, kind="saw", duty=0.5)
     tick = gain(decay(lowpass(noise(0.05), 0.5), 4.0), 0.5)
     return mix(body, tick)
 
 
 def s_overkill():
-    """Heavy: detuned low square stack plus a filtered noise blast."""
     low = env(osc(110, 0.38, "square", 0.5, detune=-0.25), a=0.001, d=0.2, s=0.35, r=0.12)
     low2 = env(osc(165, 0.38, "saw", detune=-0.2), a=0.001, d=0.2, s=0.25, r=0.12)
     blast = gain(decay(lowpass(noise(0.3), 0.18), 2.2), 0.8)
@@ -193,66 +178,56 @@ def s_overkill():
 
 
 def s_airshot():
-    """Rising whoosh - filtered noise sweeping up under a pitch glide."""
     air = gain(decay(lowpass(noise(0.3), 0.12), 1.2), 0.9)
     gliss = env(sweep(440, 1568, 0.3, "square", 0.3), a=0.01, d=0.1, s=0.5, r=0.1)
     return mix(air, gain(gliss, 0.7))
 
 
 def s_pointblank():
-    """Close-range thump. Low, short, no sparkle."""
     body = env(sweep(220, 70, 0.17, "sine"), a=0.001, d=0.06, s=0.4, r=0.07)
     snap = gain(decay(noise(0.05), 3.0), 0.45)
     return mix(gain(body, 1.0), snap)
 
 
 def s_longshot():
-    """Distant ping with repeats, to sell the range."""
     ping = env(osc(1319, 0.07, "sine"), a=0.002, d=0.03, s=0.5, r=0.04)
     return echo(ping, delay=0.11, feedback=0.5, taps=4)
 
 
 def s_scoped():
-    """Lens settling: a short rising glass tone, then one clean strike.
-
-    Deliberately quieter and tighter than LONG SHOT's ping, because the two
-    land together often and a scoped long shot should read as one event with a
-    sharper edge, not as two stings fighting."""
+    """Rising sine then a strike; quieter than s_longshot, which often plays with it."""
     glass = env(sweep(880, 1760, 0.06, "sine"), a=0.004, d=0.02, s=0.4, r=0.03)
     strike = env(osc(2349, 0.05, "sine"), a=0.001, d=0.02, s=0.3, r=0.03)
     return cat(gain(glass, 0.7), gain(strike, 0.9))
 
 
 def s_sighted():
-    """The same idea one step down - sights are the quieter half of the pair."""
+    """Lower, quieter variant of s_scoped's rising tone."""
     glass = env(sweep(659, 988, 0.05, "sine"), a=0.004, d=0.02, s=0.4, r=0.03)
     return gain(glass, 0.6)
 
 
 def s_revenge():
-    """Two hard low stabs."""
     one = env(osc(196, 0.09, "saw"), a=0.001, d=0.04, s=0.5, r=0.04)
     two = env(osc(147, 0.14, "saw"), a=0.001, d=0.06, s=0.5, r=0.07)
     return cat(gain(one, 0.9), silence(0.02), two)
 
 
 def s_kick():
-    """Boot impact. Low body, hard snap, no sparkle - it is a blunt hit."""
+    """Boot impact."""
     body = env(sweep(180, 55, 0.2, "sine"), a=0.001, d=0.07, s=0.45, r=0.09)
     snap = gain(decay(lowpass(noise(0.07), 0.4), 2.6), 0.6)
     return mix(gain(body, 1.0), snap)
 
 
 def s_knife():
-    """Short metallic slice: a fast bright sweep with a thin noise edge."""
     slice_ = env(sweep(2300, 900, 0.09, "saw"), a=0.001, d=0.03, s=0.35, r=0.05)
     edge = gain(decay(noise(0.05), 4.0), 0.3)
     return mix(gain(slice_, 0.85), edge)
 
 
 def s_parry():
-    """Metallic deflect - a bright ping with a hard transient and a short
-    upward tail, so it reads as something bouncing OFF rather than landing."""
+    """Parry deflect."""
     ping = env(osc(2093, 0.11, "square", 0.2), a=0.001, d=0.03, s=0.25, r=0.06)
     ring = env(osc(3136, 0.09, "sine", detune=0.15), a=0.001, d=0.02, s=0.2, r=0.05)
     clank = gain(decay(lowpass(noise(0.05), 0.65), 5.0), 0.55)
@@ -262,11 +237,7 @@ def s_parry():
 
 
 def s_returned():
-    """
-    The shot went back out. Same struck-metal family as s_parry, but the
-    gesture RISES and keeps going - a two-note kick upward where the blunt
-    stings fall, so "it left again" is audible without a word.
-    """
+    """Returned shot."""
     ring = gain(decay(lowpass(noise(0.03), 0.6), 4.5), 0.7)
     chime = mix(gain(decay(osc(1245, 0.2, "sine"), 2.4), 0.8),
                 gain(decay(osc(2093, 0.2, "sine"), 3.2), 0.35))
@@ -276,10 +247,7 @@ def s_returned():
 
 
 def s_parrykill():
-    """
-    A parry that finished it. The rebound as above, then a low body under it
-    so it lands - the rising half says it went back, the floor says it stuck.
-    """
+    """Parry kill."""
     rise = arp([1047, 1568], 0.045, kind="square", duty=0.3)
     body = env(sweep(260, 90, 0.18, "sine"), a=0.001, d=0.06, s=0.5, r=0.08)
     ring = gain(decay(lowpass(noise(0.03), 0.6), 4.5), 0.5)
@@ -287,41 +255,33 @@ def s_parrykill():
 
 
 def s_soulpunt():
-    """
-    A lost soul kicked back. Not metal - it is a skull, so a hollow whoop:
-    a quick upward sine bend with no transient and a wide tail.
-    """
+    """Lost soul kicked back."""
     whoop = env(sweep(420, 1180, 0.16, "sine"), a=0.012, d=0.05, s=0.6, r=0.1)
     air = gain(decay(lowpass(noise(0.1), 0.12), 1.6), 0.3)
     return echo(mix(gain(whoop, 0.9), air), delay=0.08, feedback=0.4, taps=3)
 
 
 def s_thrown():
-    """Whoosh into a thunk, so a throw lands rather than just leaving."""
     whoosh = gain(decay(lowpass(noise(0.14), 0.1), 1.0), 0.55)
     thunk = env(osc(130, 0.1, "sine"), a=0.001, d=0.04, s=0.5, r=0.05)
     return cat(whoosh, gain(thunk, 0.9))
 
 
 def s_style():
-    """Variety reward. Ascending sparkle, distinct from the chain tier-ups:
-    four quick notes rather than three, and brighter."""
+    """Variety reward: four quick rising notes, distinct from the three-note s_combo."""
     return echo(arp([659, 880, 1109, 1397], 0.035, duty=0.25),
                 delay=0.06, feedback=0.3, taps=3)
 
 
 def s_combo(step):
-    """
-    Chain tier-up. One patch per tier, each a rung higher, so climbing the
-    chain is audible without looking at the HUD.
-    """
+    """Chain tier-up; step 0-4 selects the base pitch, higher per tier."""
     base = [392, 523, 659, 784, 1047][step]
     notes = [base, base * 1.26, base * 1.5]
     return echo(arp(notes, 0.04, duty=0.3), delay=0.05, feedback=0.25, taps=2)
 
 
 def s_combobreak():
-    """Chain lost. Downward, dull."""
+    """Chain lost."""
     return env(sweep(523, 131, 0.26, "square", 0.5), a=0.003, d=0.1, s=0.45, r=0.1)
 
 
@@ -331,10 +291,7 @@ def s_rank():
                 delay=0.09, feedback=0.35, taps=3)
 
 
-
-# ---------------------------------------------------------- counter telegraph
-# A counter is a RHYTHM, not an alarm: the intent chain knows how many tics
-# until the blow lands, so the cue can count it down instead of just shouting.
+# Order is fixed by the shared RNG stream; append only.
 PATCHES = [
     ("arcade_hit",        s_hit),
     ("arcade_perfect",    s_perfect),
@@ -354,12 +311,6 @@ PATCHES = [
     ("arcade_combobreak", s_combobreak),
     ("arcade_rank",       s_rank),
 
-    # Appended, not slotted in next to arcade_parry where they belong by
-    # subject. One RNG stream is shared by the whole run (see the seed above),
-    # so a patch's bytes depend on how many noise samples were drawn before it:
-    # inserting here would have rewritten every sound below the insertion point
-    # with an identical-sounding but byte-different file. Append, and nothing
-    # already shipped moves.
     ("arcade_returned",   s_returned),
     ("arcade_parrykill",  s_parrykill),
     ("arcade_soulpunt",   s_soulpunt),

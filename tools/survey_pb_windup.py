@@ -1,21 +1,6 @@
-"""
-How long is a monster's windup, really?
-
-A counter system needs a window: a span of tics between "this monster has
-committed to an attack" and "the damage lands". Everything downstream - how
-early to cue, how long the player has, what a counter is worth - is a function
-of that number, and nobody has measured it.
-
-This walks the state tables of whatever is loaded (directories or pk3s) and,
-for every monster attack entry point, sums the tics from the label to the first
-action that actually deals damage. It also counts how the entry points are
-shaped, because the shape decides whether the window is DETECTABLE at runtime:
-an entry that opens on a zero-tic A_Jump has no frame to observe before the
-branch is taken.
-
-Usage:
-    python survey_pb_windup.py <pk3-or-dir> [more...]
-"""
+"""Measure tics from each monster Melee/Missile label to its first damaging action, and the entry frame shape.
+Usage: python survey_pb_windup.py <pk3-or-dir> [more...]
+A zero-tic A_Jump entry has no observable frame before the branch."""
 import io
 import os
 import re
@@ -95,7 +80,6 @@ def survey(paths):
                 m = LABEL.match(line)
                 if m:
                     name = m.group(1).lower().split(".")[0]
-                    # A new label ends whatever was being counted.
                     counting = name in ATTACK_LABELS and cur is not None
                     label = m.group(1)
                     tics = 0

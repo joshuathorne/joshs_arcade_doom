@@ -1,63 +1,15 @@
-"""Enforce the split between PLAYER SETTINGS and DESIGN CONSTANTS.
-
-This audit used to check the opposite thing. It asserted that *every* archived
-cvar was reachable from the menu, which quietly encoded a misreading: that
-"harvest the hardcoded numbers into a config file" meant "expose every number
-to the player". It did not. It meant the mod should be tunable from ONE file.
-Following the old rule produced a menu of 218 sliders.
-
-So the rule now runs both ways:
-
-  * every cvar named in menudef.txt must be in PLAYER below, and
-  * every cvar in PLAYER must actually appear in menudef.txt.
-
-Adding a slider for a design constant therefore FAILS until somebody edits
-PLAYER on purpose, which is the point - the menu cannot grow back by accident.
-
-Everything not in PLAYER is a design constant and lives in cvarinfo.txt, which
-is the single place to change it.
-
-A third rule, because a setting that cannot be saved does not exist either:
-
-  * every cvar in PLAYER must be ARCHIVED.
-
-That one caught `csh_replay_enabled`, declared among its tuning numbers in the
-DESIGN CONSTANTS half and so carrying their `noarchive`: a menu toggle that
-reverted to its default at every launch.
-
-WHAT `nosave` MEANS, because this script had it wrong. CVARINFO starts every
-cvar at CVAR_MOD|CVAR_ARCHIVE (d_main.cpp:1761). `nosave` only ORs in
-CVAR_CONFIG_ONLY, which keeps it out of savegames and off the wire
-(d_main.cpp:1789, c_cvars.h:75) - it is still written to the ini, in the
-ConfigOnlyVariables.Mod section (gameconfigfile.cpp:841, read back at :744).
-ONLY `noarchive` clears CVAR_ARCHIVE (d_main.cpp:1777). Treating `nosave` as
-unarchived hid all 18 of this mod's persistent tables and lifetime stats from
-the count below, and made "design constants hidden" print a negative number.
-
-Run from E:\\M.Doom:  python Addons/CUSTOM/joshs_arcade_doom/tools/audit_dials.py
+"""Checks that a mod's menu names exactly its player-settings set (MODS) and that each is archived (only `noarchive` clears CVAR_ARCHIVE, d_main.cpp:1777).
+Run: python tools/audit_dials.py [MOD_DIR]   (MOD_DIR defaults to this mod)
+Exit 0 when clean, 1 on any failure.
 """
 import io, os, re, sys
 
-import os as _os
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, ".."))
 
-# Resolved from this file, not from the caller's directory. These used to be
-# relative to E:\M.Doom while audit_strings wanted the mod directory, so
-# running the suite from either place produced failures that were invocation
-# errors rather than findings - which teaches the reader to ignore red.
-_HERE = _os.path.dirname(_os.path.abspath(__file__))
-_MOD = _os.path.dirname(_HERE)
-_TREE = _os.path.dirname(_os.path.dirname(_os.path.dirname(_MOD)))
-
-
-ROOT = _MOD
-
-# ---------------------------------------------------------------- the policy
-# Whether a feature runs, where it sits, how loud it is, and which reward a
-# chain tier gives. Nothing that defines balance or timing.
-PLAYER = {
-    # the cancel system: seven rows of its thirty-three cvars - whether
-    # cancels run, whether PERFECT runs, which hits earn one, and the two
-    # presentation dials. Every window, factor and threshold stays a constant.
+# Player settings: feature toggles, placement, volume, chain-tier rewards. Balance and timing stay design constants.
+ARCADE = {
+    # cancel system toggles and presentation
     "csh_critical_enabled", "csh_perfect_enabled", "csh_cancel_deliberate",
     "csh_cancel_on_melee", "csh_cancel_on_groin", "csh_mark_glow",
     "csh_cancel_vol",
@@ -65,13 +17,12 @@ PLAYER = {
     "csh_score_enabled", "csh_style_enabled", "csh_zone_enabled",
     "csh_elem_enabled", "csh_elem_combos", "csh_slowmo_enabled",
     "csh_powers_enabled", "csh_champ_enabled", "csh_gk_enabled",
-    "csh_parry_enabled", "csh_results_enabled", "csh_range_enabled",
+    "csh_parry_enabled", "csh_range_enabled",
     "csh_replay_enabled",
     # which shots are recognised
     "csh_headshot_enabled", "csh_backstab_enabled", "csh_airshot_enabled",
     "csh_overkill_enabled", "csh_revenge_enabled", "csh_scoped_enabled",
-    # the loadout: whether it runs, which conditions count, and whether the
-    # gun and mode are named under a callout
+    # loadout
     "csh_loadout_enabled", "csh_vision_enabled", "csh_altfire_enabled",
     "csh_loadout_label",
     # screen and sound
@@ -79,14 +30,12 @@ PLAYER = {
     "csh_callout_max", "csh_score_floaters", "csh_hitmarker_enabled",
     "csh_mark_enabled", "csh_combo_ring", "csh_elem_pips",
     "csh_comic_enabled", "csh_comic_vol",
-    # the map title card: whether it runs, where it sits, how big
+    # map title card and threat panel
     "csh_mapcard", "csh_mapcard_scale",
     "csh_threat_panel", "csh_threat_aimed", "csh_threat_scale",
     "csh_threat_x", "csh_threat_y", "csh_threat_mode", "csh_threat_cancel",
     "csh_callout_scale",
-    # The crosshair cancel mark. A feature toggle and its size, which is why
-    # these two are here and the cancel's thresholds, windows and payouts are
-    # not - those live in the parry mod's CVARINFO and in the DESIGN half.
+    # crosshair cancel mark
     "csh_cancel_reticle", "csh_cancel_reticle_scale",
     "csh_elem_pipscale", "csh_sting_vol",
     # the HUD
@@ -94,24 +43,47 @@ PLAYER = {
     "csh_score_hudpanel",
     "csh_score_hudscale",
     # results and records
-    "csh_results_enabled", "csh_tally_page", "csh_sources_page",
+    "csh_tally_page", "csh_sources_page",
     "csh_unlock_all",
     "csh_record_autosave",
     "csh_records_permapset",
     # chain rewards
     "csh_powers_autouse", "csh_pwr_tier2", "csh_pwr_tier3", "csh_pwr_tier4",
     "csh_pwr_tier6", "csh_pwr_tier8",
-    # THE 14 DIAGNOSTICS ARE NOT PLAYER SETTINGS and were removed from this
-    # list on 2026-11-18, along with their menu page. "Stateless weapon
-    # layers" and "Duplicate damage passes" are instrumentation for whoever
-    # is building the mod - a player cannot act on either, so a row offering
-    # them is noise in the one screen a player goes to to make the mod behave.
-    #
-    # They are `noarchive` now as well, which they should always have been: a
-    # debug toggle that persists in somebody's ini is a debug toggle left on.
-    # Still reachable where a developer switch belongs - `csh_debug_psprites
-    # 1` at the console works exactly as it did.
+    # Debug cvars (csh_debug_*) are console-only and `noarchive`.
 }
+
+PDA = {
+    # device appearance and behaviour
+    "pda_palette", "pda_chrome_on", "pda_dim", "pda_mainmenu", "pda_reveal",
+    "pda_cc_bridge", "pda_title_quiet",
+    # automap overlay
+    "pda_map_overlay", "pda_map_overlay_view", "pda_map_markscale",
+    # training range drills and pens
+    "parryrange_cancel", "parryrange_solo", "parryrange_drill",
+    "parryrange_speed", "parryrange_distance", "parryrange_interval",
+    "parryrange_monsters", "parryrange_melee",
+    # autosave: whether it runs, how often, when it is safe, the notice
+    "temporal_enabled", "temporal_at_start", "temporal_cooldown",
+    "temporal_threshold", "temporal_w_secret", "temporal_w_weapon",
+    "temporal_w_boss", "temporal_w_area", "temporal_w_clock",
+    "temporal_dwell", "temporal_health_floor", "temporal_lockout",
+    "temporal_latent", "temporal_latent_range", "temporal_threat_range",
+    "temporal_notify", "temporal_notify_tics",
+    # pda_dev and temporal_dev are console-only readouts.
+}
+
+# Mod folder name -> (cvar prefixes it declares, player-settings set name, set).
+MODS = {
+    "joshs_arcade_doom": (("csh_",), "ARCADE", ARCADE),
+    "pda": (("pda_", "parryrange_", "temporal_"), "PDA", PDA),
+}
+
+# Option menu items whose second argument is a command, a menu or a colour (optionmenuitems.zs:111-627).
+NOT_A_CVAR = {"command", "safecommand", "submenu", "statictext",
+              "statictextswitchable", "control", "mapcontrol"}
+
+ITEM = re.compile(r'^\s*(\w+)\s+"[^"]*"\s*,\s*"?([A-Za-z_]\w*)"?', re.M)
 
 
 def read(name):
@@ -125,8 +97,13 @@ def read(name):
 
 
 def main():
+    mod = os.path.basename(ROOT)
+    if mod not in MODS:
+        raise SystemExit("audit_dials: no player-settings set for %s in MODS" % mod)
+    prefixes, setname, player = MODS[mod]
+
     cvarinfo = read("cvarinfo.txt")
-    menu = read("menudef.txt")
+    menu = re.sub(r"//[^\n]*", "", read("menudef.txt"))
 
     declared, archived = {}, set()
     for i, ln in enumerate(cvarinfo.split("\n"), 1):
@@ -135,56 +112,48 @@ def main():
         if not m:
             continue
         declared[m.group(2)] = i
-        # Archived means "written to the ini". Only `noarchive` stops that -
-        # see the header on why `nosave` does not.
+        # CVARINFO starts at CVAR_ARCHIVE (d_main.cpp:1761); `nosave` adds CVAR_CONFIG_ONLY (d_main.cpp:1789) and still writes the ini (gameconfigfile.cpp:841, read at :744).
         if "noarchive" not in m.group(1):
             archived.add(m.group(2))
 
-    in_menu = set(re.findall(r'"(csh_[a-z0-9_]+)"', menu)) & set(declared)
+    named = set(m.group(2) for m in ITEM.finditer(menu)
+                if m.group(1).lower() not in NOT_A_CVAR
+                and m.group(2).startswith(prefixes))
+    in_menu = named & set(declared)
 
     fails = []
 
-    # A menu entry naming a cvar that does not exist silently does nothing.
-    ghost = sorted(n for n in re.findall(r'"(csh_[a-z0-9_]+)"', menu)
-                   if n not in declared and not n.startswith(
-                       ("csh_show", "csh_use", "csh_reset")))
+    # A menu entry for an undeclared cvar does nothing.
+    ghost = sorted(named - set(declared))
     if ghost:
         fails.append(("menu names a cvar that is not declared", ghost))
 
-    exposed = sorted(in_menu - PLAYER)
+    exposed = sorted(in_menu - player)
     if exposed:
         fails.append(("DESIGN CONSTANT exposed in the menu "
-                      "(add to PLAYER only if it is really a preference)", exposed))
+                      "(add to %s only if it is really a preference)" % setname, exposed))
 
-    # A NAME IN PLAYER THAT NO LONGER EXISTS reads as "missing from the menu",
-    # which sends the reader to menudef.txt to add a row for a cvar that is not
-    # there. Separate the two: a cvar that was deleted is this list's problem.
-    ghosts = sorted(PLAYER - set(declared))
+    # Undeclared set names are reported apart from missing menu rows.
+    ghosts = sorted(player - set(declared))
     if ghosts:
-        fails.append(("PLAYER names a cvar that is not declared anywhere - "
-                      "delete it from this list", ghosts))
+        fails.append(("%s names a cvar that is not declared anywhere - "
+                      "delete it from the set" % setname, ghosts))
 
-    missing = sorted(PLAYER - in_menu - set(ghosts))
+    missing = sorted(player - in_menu - set(ghosts))
     if missing:
-        fails.append(("PLAYER setting missing from the menu", missing))
+        fails.append(("%s setting missing from the menu" % setname, missing))
 
-    # A menu entry for an unarchived cvar is a switch that forgets. The player
-    # sets it, the engine never writes it, and it is back to its default next
-    # launch with nothing to say so.
+    # An unarchived menu cvar resets to its default every launch.
     unsaved = sorted(in_menu - archived)
     if unsaved:
-        fails.append(("PLAYER setting is `noarchive`, so it cannot be saved "
-                      "(drop the flag; it belongs in the PLAYER half)",
-                      unsaved))
+        fails.append(("menu setting is `noarchive`, so it cannot be saved "
+                      "(drop the flag)", unsaved))
 
-    print("audit_dials - player settings vs design constants")
+    print("audit_dials %s - player settings vs design constants" % mod)
     print("=" * 60)
     print("  declared cvars           %4d" % len(declared))
     print("  archived (in the ini)    %4d" % len(archived))
     print("  player settings (menu)   %4d" % len(in_menu))
-    # Constants are what is NOT a player setting, so the hidden count comes off
-    # `declared`. It used to come off `archived`, which is not a superset of
-    # the menu, and so could go negative.
     print("  design constants hidden  %4d" % (len(declared) - len(in_menu)))
 
     if not fails:

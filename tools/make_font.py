@@ -1,186 +1,33 @@
-"""
-Generates CSHARCADE, the arcade font, so the HUD and the score popups share the
-same face as the callout art instead of sitting in plain BIGFONT next to it.
-
-Glyphs are rendered as solid WHITE with no baked outline. That matters:
-
-  - solid white translates cleanly through GZDoom's CR_* colour ramps, so one
-    font covers every state colour, and
-  - the heavy black outline is applied at draw time by the eight-direction pass
-    in PDA_TextDraw.Outlined (the pda mod), which keeps it *pure* black. Baking the outline
-    into the glyphs instead would make GZDoom tint it along with the fill,
-    turning black into dark brown on a gold string.
-
-Vertical alignment is the easy thing to get wrong here. GZDoom stacks glyphs
-from the image top, so trimming each one to its own bounding box would leave a
-full stop floating at cap height. Every glyph is therefore cropped to one shared
-vertical band, computed across the whole character set, and trimmed only
-horizontally.
-"""
-import os, shutil, string, sys
-
-# Prefer whatever Pillow the interpreter already has, and fall back to the
-# E:/tmp/pylibs copy only if there is none - the same two-step the audits use.
-# Without it this script is simply unrunnable on this machine, which is how a
-# generated asset ends up hand-edited.
-try:
-    from PIL import Image, ImageDraw, ImageFont
-except ImportError:
-    sys.path.insert(0, "E:/tmp/pylibs")
-    from PIL import Image, ImageDraw, ImageFont
-
-FONT = "C:/Windows/Fonts/impact.ttf"
-PT = 72              # source size; the game scales from here
-SHEAR = 0.22         # forward lean, matching the callout art
-SS = 4               # supersample
-PAD = 1              # horizontal breathing room, in final pixels
+"""Generate the CSHARCADE font (graphics/cshfont, fontdefs.txt).
+Usage: python tools/make_font.py (Pillow in E:/tmp/pylibs)
+The renderer is pda/tools/make_font.py; CSHARCADE is the PDA's PDAFACE under the CSHF lump prefix.
+Glyphs are solid white; the outline is drawn at runtime by CSH_TextDraw.Outlined (csh_classes/draw.txt)."""
+import importlib.util
+import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "graphics", "cshfont")
-
-# char -> lump name. Lump names stay short and distinct; GZDoom takes the
-# filename (minus extension) as the lump name.
-CHARS = {}
-for d in string.digits:
-    CHARS[d] = "CSHFN" + d
-for c in string.ascii_uppercase:
-    CHARS[c] = "CSHFL" + c
-CHARS.update({
-    "+": "CSHFPLUS",
-    "-": "CSHFMINS",
-    "!": "CSHFBANG",
-    "%": "CSHFPCT",
-    ".": "CSHFDOT",
-    ",": "CSHFCOMA",
-    ":": "CSHFCOLN",
-    "/": "CSHFSLSH",
-    "'": "CSHFAPOS",
-    # The locked-slot marker. The bestiary draws "???" over a silhouette for a
-    # species you have not met, and without this glyph StringWidth returns 0
-    # and the label draws NOTHING - which a capture showed as cells with no
-    # text at all, reading as a bug rather than as a deliberate blank.
-    "?": "CSHFQUES",
-})
-
-
-def render_glyph(ch, font):
-    """Glyph on a tall canvas at a fixed baseline, sheared, supersampled."""
-    W, H = PT * SS * 3, PT * SS * 3
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-
-    # Fixed origin for every glyph, so baselines agree.
-    d.text((W // 3, H // 2), ch, font=font, fill=(255, 255, 255, 255),
-           anchor="ls")
-
-    cy = H / 2
-    img = img.transform(img.size, Image.AFFINE,
-                        (1, SHEAR, -SHEAR * cy, 0, 1, 0),
-                        resample=Image.BICUBIC)
-    return img
+FONTDEFS = os.path.join(HERE, "..", "fontdefs.txt")
+RENDERER = os.path.join(HERE, "..", "..", "pda", "tools", "make_font.py")
 
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
-    font = ImageFont.truetype(FONT, PT * SS)
+    spec = importlib.util.spec_from_file_location("pda_make_font", RENDERER)
+    face = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(face)
 
-    rendered = {}
-    for ch in CHARS:
-        rendered[ch] = render_glyph(ch, font)
-
-    # One shared vertical band across the whole set.
-    top = min(im.getbbox()[1] for im in rendered.values() if im.getbbox())
-    bot = max(im.getbbox()[3] for im in rendered.values() if im.getbbox())
-
-    written = []
-    for ch, lump in sorted(CHARS.items()):
-        im = rendered[ch]
-        bb = im.getbbox()
-        if not bb:
-            continue
-
-        # Crop horizontally to the glyph, vertically to the shared band.
-        im = im.crop((bb[0], top, bb[2], bot))
-
-        w = max(1, round(im.width / SS) + PAD * 2)
-        h = max(1, round(im.height / SS))
-        im = im.resize((w, h), Image.LANCZOS)
-
-        # Pad back out so the glyph is not flush against the edge.
-        canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        canvas.paste(im, (0, 0), im)
-
-        canvas.save(os.path.join(OUT, lump + ".png"))
-        written.append((ch, lump, w, h))
-
-    # FONTDEFS, written next to the mod root.
     lines = ["// Generated by tools/make_font.py - do not edit by hand.",
              "//",
              "// Glyphs are solid white with no baked outline; the black ring is",
              "// applied at draw time so it stays pure black under any CR_ colour.",
              "",
              "CSHARCADE",
-             "{"]
-    for ch, lump, w, h in written:
-        # Space and the mapping characters that would confuse the parser are
-        # handled by SPACEWIDTH / quoting.
-        key = ch if ch not in ('"',) else '\\"'
-        lines.append("\t%s %s" % (key, lump))
-    lines.append("\tSPACEWIDTH %d" % max(6, round(PT * 0.22)))
-    lines.append("\tKERNING -2")
-    lines.append("}")
+             "{"] + face.render("CSHF", OUT) + ["}"]
 
-    fd = os.path.join(HERE, "..", "fontdefs.txt")
-    with open(fd, "w", encoding="utf-8", newline="\n") as f:
+    with open(FONTDEFS, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
-    hh = written[0][3] if written else 0
-    print("%d glyphs written to %s" % (len(written), os.path.normpath(OUT)))
-    print("glyph band height: %dpx" % hh)
-    print("fontdefs.txt written to %s" % os.path.normpath(fd))
-
-    mirror_into_pda(lines)
-
-
-# THE PDA'S DISPLAY FACE IS THIS FACE. Every raw text scale in the device is
-# tuned against its 65-unit height, and the PDA loads without this mod, so it
-# carries its own copy as PDAFACE with the glyph lumps renamed CSHF -> PDQF.
-# Written here so the two copies are regenerated together.
-PDA = os.path.join(HERE, "..", "..", "pda")
-PDA_BEGIN = "// >>> PDAFACE - generated by joshs_arcade_doom/tools/make_font.py"
-PDA_END = "// <<< PDAFACE"
-
-
-def mirror_into_pda(lines):
-    out = os.path.join(PDA, "graphics", "pdafont")
-    fd = os.path.join(PDA, "fontdefs.txt")
-    if not os.path.isdir(PDA):
-        raise SystemExit("no such mod folder: %s" % os.path.normpath(PDA))
-
-    os.makedirs(out, exist_ok=True)
-    for f in os.listdir(out):
-        if f.upper().startswith("PDQF"):
-            os.remove(os.path.join(out, f))
-    for f in os.listdir(OUT):
-        if f.upper().startswith("CSHF"):
-            shutil.copyfile(os.path.join(OUT, f),
-                            os.path.join(out, "PDQF" + f[4:]))
-
-    body = [l.replace("CSHARCADE", "PDAFACE").replace(" CSHF", " PDQF")
-            for l in lines if not l.startswith("//") and l]
-    block = "\n".join([PDA_BEGIN] + body + [PDA_END])
-
-    existing = open(fd, encoding="utf-8").read() if os.path.isfile(fd) else ""
-    if PDA_BEGIN in existing and PDA_END in existing:
-        head, rest = existing.split(PDA_BEGIN, 1)
-        tail = rest.split(PDA_END, 1)[1]
-        text = head + block + tail
-    else:
-        text = block + "\n\n" + existing
-    with open(fd, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-
-    print("PDAFACE mirrored into %s" % os.path.normpath(fd))
+    print("fontdefs.txt written to %s" % os.path.normpath(FONTDEFS))
 
 
 if __name__ == "__main__":

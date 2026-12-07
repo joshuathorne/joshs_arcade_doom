@@ -1,33 +1,17 @@
-// ============================================================================
-//  Self-test
-// ============================================================================
-//
-// Compiling proves the mod loads. It proves nothing about whether a feature
-// fires, and there is no easy way to watch one: -stdout dies when the window
-// opens, and +logfile never runs under -norun.
-//
-// So this writes what it finds into csh_selftest_result, an archived cvar you
-// can read straight out of the ini. The record table already works that way.
-//
-// It checks what fails silently because it depends on another mod or on the
-// engine: whether a cancel window can open on this map's monsters, whether
-// headshots are allowed on them, whether the glory-kill classes are loaded,
-// and what each grade costs here.
-//
-// csh_selftest: 0 off, 1 next map, 2 every map.
+// Self-test of cross-mod and engine dependencies that fail silently. Results go to the
+// archived cvar csh_selftest_result and the console. csh_selftest: 0 off, 1 next map, 2 every map.
+// Output is a cvar because -stdout dies when the window opens and +logfile never runs under -norun.
 
-// Not CSH_SelfTest: ZScript names are case insensitive, so that shadows the
-// csh_selftest cvar and reading it stops compiling.
+// Named CSH_Diagnostics because CSH_SelfTest would shadow the csh_selftest cvar (names are case-insensitive).
 class CSH_Diagnostics
 {
-	// WorldLoaded fires after the monsters exist. Only PostBeginPlay waits for
-	// the first tic (dthinker.cpp:610), so this sees the whole map.
+	// Called from WorldLoaded, after monsters exist (dthinker.cpp:610).
 	play static void MaybeRun(CSH_ScoreHandler sc)
 	{
 		int mode = csh_selftest;
 		if(mode <= 0 || !sc) return;
 
-		// Disarm first, so a fault below cannot wedge every later map load.
+		// Disarm before running so a fault cannot repeat on every map load.
 		if(mode == 1)
 		{
 			let m = CVar.FindCVar('csh_selftest');
@@ -39,9 +23,6 @@ class CSH_Diagnostics
 
 	private play static void Run(CSH_ScoreHandler sc)
 	{
-		// The damage-type memos sit on the hot path and are never exercised by
-		// a compile or by a quiet map load, so they are checked here where
-		// everything else unprovable-without-shooting is checked.
 		sc.MemoSelfCheck();
 
 		Array<class<Actor> > seen;
@@ -50,15 +31,15 @@ class CSH_Diagnostics
 		int headOk = 0;
 		int headNo = 0;
 
-		// How the attack-detection pointer test fares per class.
-		int wHeld = 0;	// entry frame holds for a tic - directly observable
-		int wZero = 0;	// zero-duration entry - needs the fall-through or flag
-		int wNone = 0;	// no Missile and no Melee label at all
+		// Attack-entry buckets per class; see WindowBucket.
+		int wHeld = 0;
+		int wZero = 0;
+		int wNone = 0;
 
-		// PB's share, per monster class, for a head hit.
+		// PB head-hit multiplier per monster class.
 		let pbs = csh_PBScale.Get();
-		int pbScaled = 0;	// PB does scale a headshot on this class
-		int pbFlat = 0;		// PB applies 1.0 - or the table did not resolve
+		int pbScaled = 0;
+		int pbFlat = 0;		// 1.0, or the lookup did not resolve
 		double pbSum = 0, pbWorst = 0;
 
 		ThinkerIterator it = ThinkerIterator.Create("Actor");
@@ -84,10 +65,6 @@ class CSH_Diagnostics
 			else if(bucket == 1) wHeld++;
 			else wZero++;
 
-			// PB's own head multiplier for this monster, composed from the
-			// tabled zone multiplier and the factor read live. Checked here
-			// because the damage path only runs when the player shoots, so a
-			// compile proves nothing about whether the lookup resolves.
 			if(pbs)
 			{
 				double share = pbs.PBShare(mo, 'Head');
@@ -117,13 +94,10 @@ class CSH_Diagnostics
 			"heads ok=%d blocked=%d | window held=%d zero=%d none=%d",
 			headOk, headNo, wHeld, wZero, wNone);
 
-		// Two mapsets should print different keys for the same map name. They
-		// would print the same one and share a record.
+		// Two mapsets must print different keys for the same map slot.
 		String keyLine = String.Format("key %s", CSH_Records.MapKey());
 
-		// If this line reads scaled=0 on a map full of PB monsters, the
-		// corpus did not load or the zone lookup is not resolving, and every
-		// multiplier the mod shows is only its own share again.
+		// scaled=0 on a PB map means the damage corpus or zone lookup failed to resolve.
 		String outPB = String.Format(
 			"pbscale head scaled=%d flat=%d mean=%.2f worst=%.2f %s",
 			pbScaled, pbFlat,
@@ -137,41 +111,25 @@ class CSH_Diagnostics
 			Present("FlameBelchReady") ? "y" : "n",
 			Present("IceBombReady") ? "y" : "n");
 
-		// The ladder in points rather than ratios, against this map's own par,
-		// so "is OMEGA reachable here" is a number and not a guess.
+		// Grade thresholds in points against this map's effective par.
 		String out4 = String.Format(
 			"grade A=%d S=%d SSS=%d SLAYER=%d DEMIGOD=%d OMEGA=%d",
 			int(effPar * csh_rank_a), int(effPar * csh_rank_s),
 			int(effPar * csh_rank_sss), int(effPar * csh_rank_slayer),
 			int(effPar * csh_rank_demigod), int(effPar * csh_rank_omega));
 
-		// The cross-mod surfaces added in 1.4, each of which fails silently when
-		// the mod it reads is absent - which is the whole reason this file exists.
-		//
-		// zones: PB's locational damage comes from PB_Projectile mixing in
-		// PB_LocationalDamage and reading PB_Monster's hitbox properties
-		// (BulletProjectile.zsc:37, :48). Both present means the damage types
-		// this mod now reads are being produced.
-		//
-		// dmgcol is a real test, not a presence check: it asks the string table
-		// for the colour our language.txt claims to set on PB's most common
-		// damage type. Localize hands back the key itself when there is no
-		// entry, so "DamBrick" means the table is live and winning the load
-		// order, and anything else means it is not.
+		// zones: PB locational damage needs PB_Projectile and PB_Monster (BulletProjectile.zsc:37, :48).
+		// dmgcol reads "DamBrick" when this mod's language.txt entry wins the load order.
 		String dmgcol = StringTable.Localize("$DAMNUM_TYPECOLOR_EXPLOSIVEIMPACT");
 
-		// pbproj is the gate on every "PB already decided this" behaviour, so it
-		// is the one to check when the hit-zone features look inert. Brutal Doom
-		// deals the same Head/Leg/Dick damage types with no multiplier behind
-		// them, which is exactly why the class is tested and not the type.
+		// pbProjectile gates every PB-hit-zone behaviour. The class is tested because Brutal
+		// Doom emits the same Head/Leg damage types with no multiplier.
 		String defer = sc.pbProjectile
 			? String.Format("headbonus=%.2f strict=%d deaths=%d",
 				  csh_zone_headbonus, csh_zone_strict, csh_zone_deathstates)
 			: "inactive (vanilla path)";
 
-		// Champions resolves two token bases. Reporting the live count of
-		// champions actually on this map is the only way to tell "Champions is
-		// not loaded" from "it is loaded and spawned none here".
+		// Live champion count separates "Champions absent" (off) from "none spawned" (0).
 		String champ = "off";
 		if(sc.champToken)
 		{
@@ -197,17 +155,8 @@ class CSH_Diagnostics
 			Present("ts_EventHandler") ? "y" : "n",
 			Present("DamNum") ? "y" : "n", dmgcol);
 
-		// ------------------------------------------------------------ loadout
-		// Everything about the loadout layer that can be wrong while the mod
-		// loads perfectly: the GEAR table resolving to nothing because no
-		// parent mod defines its tokens, the thermal Service absent so the
-		// THERMAL state can never fire, and the weapon-name rule returning
-		// nothing for the gun actually in hand.
-		//
-		// The gun's word is the one that needs a LIVE pawn: it comes off
-		// ReadyWeapon's Tag, and the rule behind it was derived from PB's tag
-		// list offline. This is where it gets checked against the weapon the
-		// player is really holding.
+		// Loadout: GEAR token resolution, thermal Service presence, and the weapon name
+		// derived from the held weapon's Tag.
 		ServiceIterator sit = ServiceIterator.Find("THV_Service");
 		Service thvs = sit ? sit.Next() : null;
 
@@ -233,16 +182,7 @@ class CSH_Diagnostics
 			snap && (snap.flags & CSH_ALTFIRE) != 0,
 			csh_vision_mult, csh_altfire_mult);
 
-		// ------------------------------------------------- the published surface
-		// Asked THROUGH THE SERVICE, by string, exactly the way another mod
-		// would ask - never off the snapshot directly. That is the whole point
-		// of the line: the internals being right proves nothing about whether
-		// the broadcast works, and a Service that fails to register answers
-		// every request with its default and looks identical to one that is
-		// simply reporting empty.
-		//
-		// So `svc=n` here means nothing outside this mod can read any of it,
-		// which is invisible in play and loud in this readout.
+		// Queries CSH_Service by string, as another mod does. svc=n means it did not register.
 		ServiceIterator csit = ServiceIterator.Find("CSH_Service");
 		Service csvc = csit ? csit.Next() : null;
 
@@ -276,8 +216,7 @@ class CSH_Diagnostics
 					 .. out3 .. " // " .. out4 .. " // " .. out5
 					 .. " // " .. outPB .. " // " .. out6 .. " // " .. out7;
 
-		// Set, not flushed: the engine writes the config on a normal exit, the
-		// same way War Trophies persists everything it stores.
+		// The engine writes the config on a normal exit.
 		let r = CVar.FindCVar('csh_selftest_result');
 		if(r) r.SetString(all);
 
@@ -294,17 +233,8 @@ class CSH_Diagnostics
 		Console.Printf("  written to csh_selftest_result");
 	}
 
-	// ------------------------------------------------- results-grid coverage
-	// Every monster class in the loaded stack, against the portrait resolver.
-	//
-	// The grid falls back to the monster's NAME when no sprite resolves, and
-	// a name is three times the width of its cell - so coverage is a layout
-	// problem as much as an art one. This counts it instead of eyeballing a
-	// results screen and hoping the gaps show up again.
-	//
-	// Reports the narrow search (Spawn only, then + See - what the mod did
-	// before) beside the wide one, so the value of each extra chain is a
-	// number. csh_debug_tallyart 2 also lists what still fails.
+	// Results-grid portrait coverage for every countkill monster class, per search depth.
+	// csh_debug_tallyart 2 also lists failures.
 	play static void SweepArt()
 	{
 		if(csh_debug_tallyart <= 0) return;
@@ -347,11 +277,7 @@ class CSH_Diagnostics
 
 			s4++;
 
-			// The half the resolver cannot see. The grid does not draw a
-			// TextureID, it draws the NAME through a fresh lookup, and a name
-			// that TexMan.GetName produced is not guaranteed to come back
-			// through CheckForTexture. A class that fails here resolves art
-			// and still falls back to text on the results screen.
+			// The grid redraws by name; a TexMan.GetName result can fail CheckForTexture.
 			if(!TexMan.CheckForTexture(art, TexMan.Type_Any).IsValid())
 			{
 				lost++;
@@ -378,12 +304,8 @@ class CSH_Diagnostics
 			Console.Printf("  art lost at lookup: %s", broken);
 	}
 
-	// 0 = no Missile or Melee label, 1 = entry frame holds for a tic,
-	// 2 = zero-duration entry frame.
-	//
-	// Bucket 2 is the trouble. SetState eats a zero-tic frame inside one call
-	// (p_mobj.cpp:616), so polling curState never sees it. Counting these is
-	// why Cancel_Controller watches two signals instead of one.
+	// 0 = no Missile/Melee label, 1 = entry frame lasts a tic, 2 = zero-tic entry frame.
+	// SetState skips zero-tic frames in one call (p_mobj.cpp:616), so polling never sees bucket 2.
 	private clearscope static int WindowBucket(Actor mo)
 	{
 		State ms = mo.MissileState;
@@ -405,8 +327,7 @@ class CSH_Diagnostics
 		return false;
 	}
 
-	// Runtime lookup. A literal cast to a class resolves at compile time, so
-	// naming another mod's class would stop this one loading without it.
+	// Runtime lookup; a literal class cast binds at compile time and fails the load when absent.
 	private clearscope static bool Present(Name want)
 	{
 		for(int i = 0; i < AllClasses.Size(); i++)

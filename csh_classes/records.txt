@@ -1,36 +1,11 @@
-// Records and persistence.
-//
-// Separate from CSH_ScoreHandler, which is 3,581 lines and 90 methods -
-// about a third of this mod's ZScript in one class. Every method here is
-// static and works on cvar-backed string tables, so none of it touches live
-// scoring state. The two places it
-// does reach back into the handler - RankIndex, and Get() for the set figures
-// PrintRecords reports - are spelled out rather than hidden.
-//
-// The handler keeps CommitRecord(), because that one IS live state: it reads
-// mapHighScore, setKey and the dirty flag off the running score.
+// Records and persistence: static helpers over cvar-backed string tables.
+// Reaches into CSH_ScoreHandler only for RankIndex and Get(); CommitRecord stays in the handler.
 
 class CSH_Records
 {
 
-	// There is deliberately no config flush anywhere in this mod.
-	//
-	// CVar.SaveConfig() is not "write my cvars" -- it is M_SaveDefaults(), a
-	// rewrite of the WHOLE config file, which re-derives every registered key
-	// section and [Doom.Bindings] from the live binding table
-	// (gameconfigfile.cpp:861-873, keysections.cpp:79-88). The config writer is
-	// not atomic either: it opens the real file and rewrites it in place, with
-	// no temp file and no rename (configfile.cpp:790). An interrupted write
-	// therefore truncates the config, and the per-mod key sections are written
-	// last, so they are the first thing lost.
-	//
-	// War Trophies - which this mod already copies its save triggers from -
-	// contains no SaveConfig call at all. It writes its cvars and lets the
-	// engine write the config on a normal exit. We now do exactly the same.
-	//
-	// The trade: a hard crash costs this session's records instead of this
-	// map's. A normal quit, dying, quitting to the menu and changing level all
-	// still persist, because the values are in memory by then.
+	// Never call CVar.SaveConfig: it rewrites the whole config in place, non-atomically
+	// (gameconfigfile.cpp:861-873, keysections.cpp:79-88, configfile.cpp:790). The engine saves on exit.
 
 	static void AddToCVar(Name cv, int amount)
 	{
@@ -44,34 +19,27 @@ class CSH_Records
 		if(c && value > c.GetInt()) c.SetInt(value);
 	}
 
-	// The map being played, by slot alone - "MAP01".
-	//
-	// Separate from MapKey() because the KEY carries a fingerprint that makes
-	// it unique and unreadable, and a screen that wants to find the player's
-	// current map in a list of slots needs the slot. At the title screen there
-	// is no level and this is empty, which every caller already handles as
-	// "not in the list".
+	// Current map slot ("MAP01"), without the MapKey fingerprint. Empty at the title screen.
 	clearscope static String MapNameNow()
 	{
 		return level.MapName.MakeUpper();
 	}
 
-	// A map's identity, not just its slot.
-	//
-	// Every mapset ships a MAP01, so keying on the lump name alone shared one
-	// record between all of them and put a BEST on maps never played. ZScript
-	// cannot ask which file a lump came from - Wads has no container accessor
-	// (base.zs:877-888) - so identify the map by its own lump lengths, which
-	// differ between maps and hold steady for one.
 	clearscope static String MapKey()
 	{
-		String base = level.MapName.MakeUpper();
+		return KeyOf(level.MapName);
+	}
+
+	// Map slot plus a hash of its lump lengths, so each mapset's MAP01 gets its own record.
+	// Wads exposes no source-file accessor (base.zs:877-888).
+	clearscope static String KeyOf(String map)
+	{
+		String base = map.MakeUpper();
 		if(!csh_records_permapset) return base;
 
 		int h = 0;
 
-		// A map held as a nested wad inside a pk3 is one lump, and its length
-		// alone identifies it.
+		// A nested map wad is one lump; its length is the hash.
 		int nested = Wads.CheckNumForFullName("maps/" .. base .. ".wad");
 		if(nested >= 0)
 		{
@@ -79,10 +47,8 @@ class CSH_Records
 		}
 		else
 		{
-			// Otherwise it is a header lump followed by its own data lumps. Walk
-			// those and stop at the first lump that is not one, so this never
-			// reads into whatever happens to be loaded next and cannot change
-			// when the load order does.
+			// Hash the header's map data lumps; stopping at the first other lump keeps
+			// the result independent of load order.
 			int hdr = Wads.CheckNumForName(base, Wads.ns_global);
 			if(hdr < 0) return base;
 
@@ -98,22 +64,15 @@ class CSH_Records
 
 		if(h == 0) return base;
 
-		// Four hex digits: wide enough that two maps sharing a lump name are
-		// unlikely to collide, narrow enough to keep the table inside budget.
-		//
-		// Nudged off zero because a bare lump name is what this returns when the
-		// map cannot be identified - so a map that folded to zero would be
-		// filed under the unfenced key and share a record with every other
-		// mapset's copy of that slot, which is the bug the fingerprint exists
-		// to prevent.
+		// Four hex digits. Zero is reserved for the bare unidentified key, so a
+		// hash that folds to zero becomes 1.
 		h = (h ^ (h >> 16)) & 0xFFFF;
 		if(h == 0) h = 1;
 
 		return String.Format("%s#%04X", base, h);
 	}
 
-	// The loaded mapset's fingerprint, read through CSH_MapName. Scanned once
-	// a session by whoever publishes it, and 0 when nobody does.
+	// Loaded mapset fingerprint from CSH_MapName; empty when unpublished or disabled.
 	static String SetKeyNow()
 	{
 		if(!csh_set_records) return "";
@@ -129,12 +88,8 @@ class CSH_Records
 		return CSH_MapName.MapCount();
 	}
 
-	// Total of the best on every map tagged with this set, and how many have
-	// one. Untagged older entries are skipped, so a set fills in as you replay.
-	// Total, how many maps have a record, the best grade reached across the
-	// set and the sum of its grade indices - the last two being what makes a
-	// campaign grade possible from the per-map table alone, with no second
-	// table to drift.
+	// For rows tagged with this set: score total, row count, best grade index, grade index sum.
+	// Untagged rows are skipped.
 	static int, int, int, int SetTotals(String want)
 	{
 		if(want.Length() == 0) return 0, 0, 0, 0;
@@ -163,7 +118,7 @@ class CSH_Records
 		return total, n, best, sum;
 	}
 
-	// The inverse of RankIndex, for an averaged grade.
+	// Inverse of CSH_ScoreHandler.RankIndex.
 	clearscope static String RankName(int idx)
 	{
 		switch(idx)
@@ -186,45 +141,10 @@ class CSH_Records
 		return "-";
 	}
 
-	// The table is one string cvar holding "MAP01#1A2B=1234:S:Title:SET;".
-	//
-	// One cvar rather than one per map, so it survives in the ini like any
-	// other setting with no per-map declarations. The ":grade" suffix is
-	// optional when reading, so tables written before grades were stored still
-	// parse. This is the same approach War Trophies uses for its own stats.
-	// One lookup for all three readers below.
-	//
-	// Through CSH_Table - see csh_classes/store.txt - so the columns are
-	// NAMED. Split by hand it is three nested formats in one function - ";"
-	// for the table, "=" for an entry, ":" for a value - with the row's
-	// meaning carried by field position.
-	// ------------------------------------------------------- the score table
-	//
-	// ONE place that knows which cvar the records live in and what shape they
-	// are. The pair was written out at seven call sites, which meant adding a
-	// column was seven edits and six chances to miss one - and a reader opened
-	// with a short header does not fail, it just cannot see the columns it did
-	// not ask for.
-	//
-	// Columns are resolved by NAME, so order here is only what a NEW table
-	// gets; a stored table keeps its own order and gains anything it lacks,
-	// empty. That is the whole migration path - see store.txt.
-	//
-	//   KEY      "MAP01#1A2B" - the map, fenced by the set fingerprint
-	//   SCORE    the best run's score, and RANK its grade
-	//   TITLE    the level's own name, for a board a human can read
-	//   SET      the mapset fingerprint, so one set can be filtered out
-	//
-	// And the ENGINE's own figures for that run, so PROGRESS can show a map's
-	// completion rather than only its score. Read from
-	// `level` at the moment the record is banked - a play-scope writer has
-	// them directly and needs no bridge.
-	//
-	// TIME AND PAR ARE BOTH SECONDS. That is worth stating because the engine
-	// is not consistent about it: `level.partime` is seconds and `wbs.partime`
-	// is TICS (g_level.cpp:1222 multiplies by TICRATE on the way into the
-	// intermission). Anything stored here is normalised to seconds on the way
-	// IN, so no reader has to know which source it came from.
+	// Score table in cvar csh_score_table; every reader opens it here. Column order applies
+	// to new tables only; a stored table gains missing columns empty (store.txt).
+	// KEY is MapKey(), SET the mapset fingerprint; the rest describe the best run.
+	// TIME and PAR are seconds (wbs.partime is tics, g_level.cpp:1222).
 	static CSH_Table OpenScores()
 	{
 		return CSH_Table.Open('csh_score_table',
@@ -254,18 +174,8 @@ class CSH_Records
 		return r < 0 ? "" : t.Get(r, t.ColOf("RANK"));
 	}
 
-	// The map's name, cleaned for storage.
-	//
-	// "MAP01#1A2B" is a correct key and an unreadable one - it does not say
-	// which of 94 MAP01s it is. The title alongside it fixes that.
-	//
-	// Through CSH_MapName, so a name the mapset INHERITED from the IWAD is
-	// stored as nothing rather than as a wrong answer. This read level.LevelName
-	// raw and so filed Equinox MAP01 under "Entryway" - a lie in the one column
-	// that exists to tell two MAP01s apart. See mapident.txt.
-	//
-	// ; = : are the table's own delimiters and a level name is free text, so
-	// they have to go or the next read is corrupt.
+	// Level title for the TITLE column, max 24 chars. CSH_MapName.Title returns empty for
+	// names inherited from the IWAD (mapident.txt). Table delimiters ; = : | are stripped.
 	static String RecordTitle()
 	{
 		String t = CSH_MapName.Title();
@@ -285,12 +195,51 @@ class CSH_Records
 		return clean;
 	}
 
-	// `play` so the compiler keeps it there. This class carries no scope
-	// qualifier, so its statics are data scope and a ui caller would compile
-	// cleanly - and CSH_ProgressPanel (ui) already calls SetKeyNow() legally,
-	// so the door is open. Every write in this mod is play scope today; this
-	// is what keeps the next one honest. UI reads play, never writes it.
-	play static void RecordHighScore(String mapname, int score, String rank,
+	// Row of each KEY in the score table.
+	private static void IndexKeys(CSH_Table t, out Map<String, int> rowOf)
+	{
+		int cKey = t.ColOf("KEY");
+
+		for(int i = 0; i < t.Rows(); i++) rowOf.Insert(t.Get(i, cKey).MakeUpper(), i);
+	}
+
+	// Tags every record of these maps with the loaded set. A map's KEY is its own; the set fingerprint
+	// changes with the archives loaded.
+	play static void RetagSet(Array<String> maps, String setTag)
+	{
+		if(setTag.Length() == 0) return;
+
+		let t = OpenScores();
+		int cSet = t.ColOf("SET");
+
+		Map<String, int> rowOf;
+		IndexKeys(t, rowOf);
+
+		for(int i = 0; i < maps.Size(); i++)
+		{
+			int r;
+			bool known;
+			[r, known] = rowOf.CheckValue(KeyOf(maps[i]));
+
+			if(known && t.Get(r, cSet) != setTag) t.Set(r, cSet, setTag);
+		}
+
+		t.Save();
+	}
+
+	// Deletes rows of `t` whose map key, in column cMap, has no score record.
+	play static void DropUnrecorded(CSH_Table t, int cMap)
+	{
+		Map<String, int> rowOf;
+		IndexKeys(OpenScores(), rowOf);
+
+		for(int i = t.Rows() - 1; i >= 0; i--)
+			if(!rowOf.CheckKey(t.Get(i, cMap).MakeUpper())) t.DeleteRow(i);
+	}
+
+	// Banks a run as its map's record and returns true, or false when a better run holds it.
+	// `play` makes the compiler reject ui callers; the class itself is data scope.
+	play static bool RecordHighScore(CSH_ScoreHandler run, String mapname, int score, String rank,
 								String title, String setTag)
 	{
 		let t = OpenScores();
@@ -301,9 +250,7 @@ class CSH_Records
 		String key = mapname.MakeUpper();
 		int r = t.Find(cKey, key);
 
-		// A worse run does not overwrite a better one. Equal DOES overwrite,
-		// so a re-run refreshes the title and the set tag.
-		if(r >= 0 && score < t.GetInt(r, cScore)) return;
+		if(r >= 0 && score < t.GetInt(r, cScore)) return false;
 
 		if(r < 0)
 		{
@@ -316,38 +263,24 @@ class CSH_Records
 		t.Set(r, t.ColOf("TITLE"), title);
 		t.Set(r, t.ColOf("SET"), setTag);
 
-		// The engine's own figures for this run, straight off `level`.
-		//
-		// This is play scope, so they are simply THERE - no PDA_Bridge, which
-		// exists only because a MENU cannot see a StatusScreen's fields. A
-		// writer has no such problem and should not pretend to.
-		//
-		// Stamped under the same "a worse run does not overwrite" rule as the
-		// score above, so the row describes ONE run - the best one - rather
-		// than a score from one night and a secret count from another.
-		t.SetInt(r, t.ColOf("KILLS"), level.killed_monsters);
-		t.SetInt(r, t.ColOf("MAXKILLS"), level.total_monsters);
-		t.SetInt(r, t.ColOf("ITEMS"), level.found_items);
-		t.SetInt(r, t.ColOf("MAXITEMS"), level.total_items);
-		t.SetInt(r, t.ColOf("SECRETS"), level.found_secrets);
-		t.SetInt(r, t.ColOf("MAXSECRETS"), level.total_secrets);
-		t.SetInt(r, t.ColOf("TIME"), Thinker.Tics2Seconds(level.maptime));
+		// Engine stats for the same run as the score, so a row describes one run.
+		t.SetInt(r, t.ColOf("KILLS"), run.runKilled);
+		t.SetInt(r, t.ColOf("MAXKILLS"), run.runMonsters);
+		t.SetInt(r, t.ColOf("ITEMS"), run.runItems);
+		t.SetInt(r, t.ColOf("MAXITEMS"), run.runMaxItems);
+		t.SetInt(r, t.ColOf("SECRETS"), run.runSecrets);
+		t.SetInt(r, t.ColOf("MAXSECRETS"), run.runMaxSecrets);
+		t.SetInt(r, t.ColOf("TIME"), Thinker.Tics2Seconds(run.runTics));
 		t.SetInt(r, t.ColOf("PAR"), level.partime);
 
 		Evict(t, cScore, cKey, key);
 		t.Save();
+
+		return true;
 	}
 
-	// Keep the table bounded by dropping whole records, lowest score first,
-	// NEVER the one just written.
-	//
-	// Counted in ROWS, not characters. A character budget cuts at whatever
-	// lands on the boundary, which can leave a readable score under a
-	// truncated map name: a phantom record, there forever.
-	//
-	// The just-written row is protected explicitly, because sorting by score
-	// would otherwise evict a player's first run on a hard map the moment they
-	// set it.
+	// Caps the table at csh_records_max whole rows, dropping lowest scores first.
+	// The just-written row always survives.
 	private static void Evict(CSH_Table t, int cScore, int cKey, String keep)
 	{
 		int cap = clamp(csh_records_max, 1, 2000);
@@ -357,18 +290,12 @@ class CSH_Records
 
 		int at = t.Find(cKey, keep);
 
-		// Outside the kept window: move it into the last surviving slot, so
-		// the trim drops the next-lowest instead of this one.
-		//
-		// CopyRow, not a column-by-column copy. Naming the columns here
-		// means every column added later is silently dropped from exactly
-		// one row - the one the player just earned.
+		// CopyRow copies every column; a per-column copy drops columns added later.
 		if(at >= cap) t.CopyRow(at, cap - 1);
 
 		t.Trim(cap);
 	}
 
-	// Every stored map record, printed to the console.
 	static void PrintRecords()
 	{
 		let t = OpenScores();
@@ -393,10 +320,6 @@ class CSH_Records
 		{
 			int sc = t.GetInt(i, cScore);
 
-			// Keys are "MAP01#1A2B" once records are fenced per mapset. The
-			// fingerprint is internal and never shown - it is what makes the
-			// key unique, not something a player can act on. The set tag IS
-			// shown, because it groups a megawad's maps together.
 			Array<String> kt;
 			t.Get(i, cKey).Split(kt, "#");
 
@@ -416,8 +339,7 @@ class CSH_Records
 		Console.Printf("  %d map%s, %d points total", shown,
 					   shown == 1 ? "" : "s", total);
 
-		// The set in play, if one is identified, so the figure the results card
-		// shows can be checked against the table it came from.
+		// Current set totals, as shown on the results card.
 		let h = CSH_ScoreHandler.Get();
 		if(h && h.setKey.Length() > 0 && h.setScored > 0)
 		{

@@ -1,33 +1,6 @@
-"""
-Which of the player's archived cvars are stale defaults rather than choices?
-
-CVARINFO cvars are archived, so raising a default never reaches anyone who has
-already launched the game - their ini keeps the old value forever and the new
-default is invisible. This has now bitten three times: csh_windup_lightsize
-(72 against a default of 160), csh_tally_rows (6 against 16), and the whole
-slow-motion economy before it. The rule "never rename a cvar" protects the
-player's choices; nothing protected them from *our* changes.
-
-The hard part is telling a stale default from a deliberate setting, because
-both are just a number in an ini. This uses git history to decide:
-
-    value == current default                  ok      - nothing to do
-    value == some PREVIOUS default            STALE   - they never touched it
-    value matches no default this mod ever had TUNED  - their choice, leave it
-
-A player could in principle have typed a number that happens to equal an old
-default. That is rare, and the cost is low - but it is why this prints what it
-would do and only writes with --fix.
-
-A config holds one copy of every cvar PER GAME - `[Doom.LocalServerInfo.Mod]`
-and `[Heretic.LocalServerInfo.Mod]` both exist and legitimately differ, so a
-name appearing twice is normal and only the section for the game being played
-counts. Reading the wrong one misreads the value: in the player's config
-csh_backstab_enabled is true under Doom and false under Heretic.
-
-    python tools/audit_stale_cvars.py <config.ini>
-    python tools/audit_stale_cvars.py <config.ini> --game Heretic
-    python tools/audit_stale_cvars.py <config.ini> --fix
+"""Reports csh_* values in a player ini that equal a previous cvarinfo.txt default (from git history); --fix resets them.
+Run: python tools/audit_stale_cvars.py <config.ini> [--game Doom] [--fix]. Only [<game>.*] sections are read.
+Exit 0 after a scan, 1 when the ini or git history is missing.
 """
 import os
 import re
@@ -40,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 CVARINFO = os.path.join(ROOT, "cvarinfo.txt")
 
-# `server int  csh_tally_rows  = 16;`, with any run of leading flag words.
+# Matches `server int  csh_tally_rows  = 16;` with any leading flag words.
 FLAGS = r"(?:server|user|nosave|noarchive|cheat|latch|handlerclass)"
 DECL = re.compile(
     r"^\s*(?:%s\s+)*(bool|int|float|string|color)\s+(\w+)\s*=\s*(.+?)\s*;" % FLAGS,
@@ -48,7 +21,7 @@ DECL = re.compile(
 
 
 def parse_decls(text):
-    """name -> (type, default-as-written). Comments stripped first."""
+    """name -> (type, default as written)."""
     out = {}
     for line in text.splitlines():
         line = line.split("//")[0]
@@ -60,7 +33,7 @@ def parse_decls(text):
 
 
 def norm(kind, raw):
-    """A comparable value, or None if it cannot be read."""
+    """Comparable value, or None when unparseable."""
     raw = raw.strip()
     if raw.startswith('"') and raw.endswith('"'):
         raw = raw[1:-1]
@@ -146,7 +119,7 @@ def main():
     current = parse_decls(open(CVARINFO, encoding="utf-8").read())
     mine = {n for n in current if n.startswith("csh_")}
 
-    # Every default each cvar has ever shipped with, including today's.
+    # Every default each cvar has shipped with, including the current one.
     past = {n: set() for n in mine}
     for _rev, text in git_history():
         for name, (kind, raw) in parse_decls(text).items():
@@ -163,13 +136,12 @@ def main():
     for name in sorted(mine):
         kind, raw_def = current[name]
         if kind == "string":
-            continue                       # records and blobs, not settings
+            continue                       # string cvars hold records
 
         cur = norm(kind, raw_def)
         all_hits = ini.get(name, [])
 
-        # Only this game's sections decide anything. Another game's copy is a
-        # separate setting the engine will never read while playing this one.
+        # The ini holds one copy per game; only this game's sections apply.
         hits = [h for h in all_hits if h[1].startswith(prefix)]
         if len(all_hits) > len(hits):
             elsewhere.add(name)
@@ -240,9 +212,8 @@ def main():
     with open(ini_path, encoding="utf-8", errors="replace") as f:
         lines = f.readlines()
 
-    # Rewrite in place by line number, so nothing else in a 200KB config moves.
-    # The engine's own writer is not atomic (configfile.cpp:790) and every full
-    # rewrite moves all of it, which is how key sections get torn.
+    # Edit by line number so the rest of the config is untouched; the engine's
+    # writer is non-atomic (configfile.cpp:790).
     for name, _val, cur, lineno, _sec in stale:
         kind = current[name][0]
         out = ("true" if cur else "false") if kind == "bool" else str(cur)

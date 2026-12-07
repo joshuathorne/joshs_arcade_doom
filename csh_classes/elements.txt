@@ -1,32 +1,7 @@
-// ============================================================================
-//  Elemental statuses
-// ============================================================================
-//
-// A read-only layer over damage Project Brutality is already dealing. PB has
-// deep elemental machinery of its own - 174 Death.Fire states, 147 Death.Ice,
-// 235 Death.Plasma, 48 Death.Disintegrate, plus burning monster variants and
-// GZDoom poison on its acid pools - so this does NOT simulate burning or
-// freezing. Re-implementing any of that would double-dip damage and fight a
-// system that already works.
-//
-// What it does instead is watch the damage types go past, accumulate stacks per
-// element, and surface the result: an icon above the monster, a callout when a
-// status takes hold, and - the part that earns its place in this mod - scoring
-// for combining elements on one target.
-//
-// Corrosion is PB's "Disintegrate". Its acid grenades, acid drums, caustic
-// DTech rifle mode and acid pools all deal it:
-//
-//     PB_AcidGrenade          DamageType "Disintegrate"
-//     LiquidAcid              DamageType "Disintegrate" + PoisonDamage 4, 6
-//     AcidSpot                DamageType "Disintegrate"
-//     CausticGreenPlasmaBall  DamageType "Disintegrate"
-//
-// Blast is PB's explosive family, added because it was the one large damage
-// family the layer ignored. ExplosiveImpact alone is PB's most-used damage
-// type - 25 DamageType properties and 356 Death states, from rockets, thrown
-// grenades, prox mines, the BFG and barrels - and it had no element, no pip
-// and no line on the results screen.
+// Elemental statuses. Classifies damage types PB already deals into elements for
+// icons, callouts and combo scoring; it deals no damage of its own.
+// Acid = PB "Disintegrate" (PB_AcidGrenade, LiquidAcid, AcidSpot,
+// CausticGreenPlasmaBall). Blast = PB explosives; ExplosiveImpact has 356 Death states.
 
 enum CSH_ElemType
 {
@@ -51,23 +26,20 @@ enum CSH_ElemCombo
 	CSH_CB_PRISM		// three or more elements held at once
 }
 
-// Finisher kinds. All of these arrive as A_Die(<type>) with a null source and
-// a null inflictor, so they can only be caught in WorldThingDamaged.
+// Finisher kinds. Each arrives as A_Die(<type>) with null source and inflictor,
+// so only WorldThingDamaged sees it.
 enum CSH_FinisherKind
 {
 	CSH_FIN_NONE = -1,
-	CSH_FIN_EXECUTION,	// glory kill  - GloryKills add-on and PB alike
+	CSH_FIN_EXECUTION,	// glory kill, GloryKills add-on or PB
 	CSH_FIN_CRUCIBLE,	// GloryKills add-on energy sword
 	CSH_FIN_BLOODPUNCH,	// GloryKills add-on charged melee
-	CSH_FIN_FATALITY	// PB's own brutalities - by far the most common
+	CSH_FIN_FATALITY	// PB brutalities; the most common
 }
 
 class CSH_Finishers
 {
-	// Name comparison already folds case: FName hashes through tolower
-	// (superfasthash.cpp:75-76) and compares with stricmp (name.cpp:116), so
-	// 'Execution' matches a DECORATE "execution" on its own. The lowercased
-	// string pass would be dead weight here.
+	// Name compares are case-insensitive: superfasthash.cpp:75-76, name.cpp:116.
 	clearscope static int Classify(Name damageType)
 	{
 		if(damageType == 'Execution')  return CSH_FIN_EXECUTION;
@@ -95,20 +67,9 @@ class CSH_Finishers
 
 class CSH_Elements
 {
-	// Damage type -> element.
-	//
-	// Two passes. Every type Project Brutality actually deals is matched as a
-	// Name, which is an integer compare; only an unrecognised type falls
-	// through to the substring scan, which exists for mods loaded on top that
-	// invent their own names.
-	//
-	// The Name pass is not a case-sensitivity hazard, which is what the string
-	// pass would be for: FName hashes through tolower
-	// (superfasthash.cpp:75-76) and compares with stricmp (name.cpp:116), so
-	// 'Fire' already matches PB's DECORATE "fire" and its ZScript 'Fire'
-	// alike. It matters because this runs once per pellet - a shotgun blast is
-	// eight to twelve calls in one tic - and allocating a String
-	// and walked thirty-five substring searches every time.
+	// Damage type -> element, or -1. PB's own types match as Names (integer,
+	// case-insensitive compare: superfasthash.cpp:75-76, name.cpp:116); only
+	// unknown types reach the substring scan. Runs once per pellet.
 	clearscope static int Classify(Name damageType)
 	{
 		if(damageType == 'None') return -1;
@@ -129,10 +90,8 @@ class CSH_Elements
 			case 'Disintegrate': case 'Slime':
 				return CSH_EL_ACID;
 
-			// PB's explosive family. ExplosiveImpact is the common one;
-			// Explosive and Explosives are both spelled in its source
-			// (BulletDef.Explosives.zsc:8, SuperGL.zs:805), Landmine comes
-			// from ProxMine.zsc and QuadBlast from the quad-damage path.
+			// PB explosives. Both spellings occur: BulletDef.Explosives.zsc:8,
+			// SuperGL.zs:805. Landmine: ProxMine.zsc. QuadBlast: quad damage.
 			case 'ExplosiveImpact': case 'Explosive': case 'Explosives':
 			case 'Blast': case 'QuadBlast': case 'Shrapnel':
 			case 'Landmine': case 'Kamikaze':
@@ -144,9 +103,7 @@ class CSH_Elements
 
 		if(d.Length() == 0) return -1;
 
-		// Substrings for the distinctive stems, exact matches for the short
-		// ambiguous ones. "ice" is checked exactly - as a substring it would
-		// catch slice, device, juice and police.
+		// Short stems match exactly: "ice" as a substring catches slice and device.
 		if(d.IndexOf("fire") >= 0 || d.IndexOf("burn") >= 0 ||
 		   d.IndexOf("flame") >= 0 || d.IndexOf("incinerat") >= 0 ||
 		   d.IndexOf("ignit") >= 0 || d.IndexOf("scorch") >= 0 ||
@@ -173,8 +130,7 @@ class CSH_Elements
 		   d.IndexOf("slime") >= 0)
 			return CSH_EL_ACID;
 
-		// Last, so an "iceexplosion" or a "fireexplosion" from an unknown mod
-		// is caught by its element above rather than ending up as plain blast.
+		// Checked last so "iceexplosion" and "fireexplosion" keep their element.
 		if(d.IndexOf("explos") >= 0 || d.IndexOf("blast") >= 0 ||
 		   d.IndexOf("shrapnel") >= 0 || d.IndexOf("rocket") >= 0 ||
 		   d.IndexOf("grenade") >= 0 || d.IndexOf("landmine") >= 0 ||
@@ -184,13 +140,8 @@ class CSH_Elements
 		return -1;
 	}
 
-	// Does this damage type count as a heavy blow for SHATTER purposes?
-	//
-	// Explosives match here as well as returning CSH_EL_BLAST from Classify,
-	// and that overlap is deliberate: an explosion into a frozen target is a
-	// shatter, and it also leaves a blast stack behind. The two are checked in
-	// separate branches in csh_Brain.ModifyDamage, SHATTER first, so one hit
-	// cannot be scored as both combos.
+	// Heavy blow for SHATTER. Explosives also classify as BLAST; csh_Brain.ModifyDamage
+	// checks SHATTER first in a separate branch, so one hit scores one combo.
 	clearscope static bool IsConcussive(Name damageType)
 	{
 		String d = String.Format("%s", damageType);
@@ -202,8 +153,7 @@ class CSH_Elements
 				d == "shrapnel" || d == "saw" || d == "cut");
 	}
 
-	// Short label for a damage breakdown. GetName returns the status a monster
-	// is under (IGNITED, FROZEN); this is the element doing it.
+	// Element label for a damage breakdown. GetName gives the status name.
 	clearscope static String DamageLabel(int e)
 	{
 		switch(e)
@@ -274,11 +224,8 @@ class CSH_Elements
 		return Font.CR_UNTRANSLATED;
 	}
 
-	// The same colours as actual RGB, for anything drawn rather than printed -
-	// the stack bar under a pip, for one. These are the exact fill values the
-	// icons are generated from (tools/make_icons.py ICONS), so a bar is the
-	// colour of the icon above it by construction and not by a second eyeball
-	// match that drifts the next time the art is regenerated.
+	// Element RGB for drawn elements. Must equal the icon fills in
+	// tools/make_icons.py ICONS.
 	clearscope static Color GetRGB(int e)
 	{
 		switch(e)
@@ -292,7 +239,7 @@ class CSH_Elements
 		return Color(255, 255, 255, 255);
 	}
 
-	// ------------------------------------------------------------- combos
+	// Combos
 	clearscope static String ComboName(int c)
 	{
 		switch(c)
@@ -355,8 +302,7 @@ class CSH_Elements
 		{
 			case CSH_CB_PRISM:    return "csh/perfect";
 			case CSH_CB_MELTDOWN: return "csh/overkill";
-			// Every combo reuses one of the shot-state stings rather than
-			// having its own - there is no "csh/inferno" lump and never was.
+			// Combos reuse shot-state stings; no per-combo sound lumps exist.
 			case CSH_CB_FIRESTORM: return "csh/overkill";
 			case CSH_CB_OVERLOAD: return "csh/airshot";
 			case CSH_CB_SHATTER:  return "csh/backstab";

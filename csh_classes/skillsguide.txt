@@ -1,29 +1,11 @@
-// ============================================================================
-//  CSH_SkillsGuide - this mod's own entries in its own SKILLS destination
-// ============================================================================
-//
-// THE HOST CONTRIBUTES THE SAME WAY A STRANGER DOES, and that is the point.
-// `CSH_TabSkills` owns the destination but supplies nothing: it calls
-// `guide.Draw(..., "")` (tabs/skills.txt) and every entry in the stack comes
-// over `guide.*`. Arcade's own pages arrive on that channel too, so there is
-// no host path to maintain alongside the module one, and a reader cannot tell
-// - correctly - whether a page came from the mod that owns the screen.
-//
-// Same cost as the others: Service is an engine class, so with no device
-// loaded nobody calls this and the price is one allocation at startup.
-//
-// EVERY FIGURE IS READ LIVE out of cvarinfo.txt. This mod has ~50 menu rows
-// and several hundred constants; a page that restated any of them would be a
-// second copy to keep in step, and the reward tiers in particular are things
-// the player is expected to change.
+// Arcade's SKILLS guide pages, served over the `guide.*` Service protocol
+// (tabs/skills.txt). Every figure is read live from cvarinfo.txt.
 class CSH_SkillsGuide : Service
 {
-	// IF-CHAINS AND NOT A SWITCH. ZScript's `switch` takes a numeric type or a
-	// Name; handed a String it fails at the switch itself.
+	// If-chains: ZScript `switch` rejects a String operand.
 	override String GetStringUI(String request, String s, int i, double d,
 								Object o, Name n)
 	{
-		// A class name in a STRING resolves nothing and costs no dependency.
 		if (request == "guide.for")
 			return "skills";
 
@@ -36,15 +18,8 @@ class CSH_SkillsGuide : Service
 		return "";
 	}
 
-	// A system that is switched off is not explained. The player turned it
-	// off; a page about it is a page about something that will not happen.
-	// SCORING and THE CHAIN have no off switch worth testing - with the mod
-	// loaded at all, those are what it is.
-	//
-	// ONE GROUP, and the six pages hang under it. The third field on an entry
-	// is its parent's key (pda/zscript/guide.txt); collapsed this mod is one
-	// row of a stack every mod contributes to, which is the point - six rows
-	// of ours was half the list before anybody else added theirs.
+	// Pages for disabled systems are omitted. Entry third field is the parent
+	// key (pda/DEVELOPING.md "SKILLS pages").
 	private ui String Entries()
 	{
 		String doc = "ARCADE;arcade"
@@ -59,12 +34,7 @@ class CSH_SkillsGuide : Service
 
 		if (CvBool('csh_comic_enabled')) doc = doc .. "|BEATDOWNS;comic;arcade";
 
-		// CANCELS, as a group of its own rather than four more rows under
-		// ARCADE: it is a system with its own switch.
-		//
-		// A system that is switched off is not explained - the player turned
-		// it off, and a page about it is a page about something that will not
-		// happen. The same rule STYLE and ELEMENTS are gated by above.
+		// Own group: cancels have their own switch (csh_critical_enabled).
 		if (CvBool('csh_critical_enabled'))
 			doc = doc .. "|CANCEL;cancel"
 					  .. "|CANCELS;cancels;cancel"
@@ -92,11 +62,6 @@ class CSH_SkillsGuide : Service
 		return "";
 	}
 
-	// --------------------------------------------------------------- ARCADE
-	//
-	// The group's own page. A reader standing on a closed folder should learn
-	// what is in it, not look at a blank pane.
-
 	private ui String PageArcade()
 	{
 		return "HEAD;ARCADE"
@@ -107,8 +72,6 @@ class CSH_SkillsGuide : Service
 			.. "|NOTE;Switch any of them off in Options and its page goes"
 			.. " with it.";
 	}
-
-	// -------------------------------------------------------------- SCORING
 
 	private ui String PageScore()
 	{
@@ -130,8 +93,6 @@ class CSH_SkillsGuide : Service
 			.. "|TEXT;Your fire mode is named under the callout. Switching"
 			.. " mode during a chain counts as a new damage source.";
 	}
-
-	// ------------------------------------------------------------ THE CHAIN
 
 	private ui String PageChain()
 	{
@@ -156,9 +117,7 @@ class CSH_SkillsGuide : Service
 			.. "|NOTE;" .. Bank();
 	}
 
-	// The five tiers as the player has them SET, not as they ship. These are
-	// menu rows (csh_pwr_tier2..8 into cshPowerList) and changing them is the
-	// expected thing to do.
+	// Reward tiers as currently set (csh_pwr_tier2..8, menu cshPowerList).
 	private ui String Tiers()
 	{
 		return String.Format("x2 %s. x3 %s. x4 %s. x6 %s. x8 %s.",
@@ -169,7 +128,7 @@ class CSH_SkillsGuide : Service
 			PowerName(CvInt('csh_pwr_tier8')));
 	}
 
-	// The same list menudef offers (cshPowerList), by index.
+	// Indices match menudef cshPowerList.
 	private ui String PowerName(int p)
 	{
 		if (p == 1)  return "overdrive";
@@ -200,13 +159,6 @@ class CSH_SkillsGuide : Service
 			? doc .. " Auto-spend is on, so they fire themselves."
 			: doc;
 	}
-
-	// ---------------------------------------------------------------- STYLE
-
-	// ----------------------------------------------------------- THE DAMAGE HUD
-	//
-	// What a hit PUTS ON SCREEN, which no other page covers: the others
-	// explain where points come from, this one explains the marks.
 
 	private ui String PageDamage()
 	{
@@ -292,8 +244,6 @@ class CSH_SkillsGuide : Service
 			CvInt('csh_style_slowmo'));
 	}
 
-	// ------------------------------------------------------------- ELEMENTS
-
 	private ui String PageElements()
 	{
 		String doc = "HEAD;ELEMENTS"
@@ -341,8 +291,6 @@ class CSH_SkillsGuide : Service
 			 .. " which means it is close to running out.";
 	}
 
-	// ---------------------------------------------------------- GLORY KILLS
-
 	private ui String PageGlory()
 	{
 		return "HEAD;GLORY KILLS"
@@ -366,8 +314,6 @@ class CSH_SkillsGuide : Service
 			: doc;
 	}
 
-	// ------------------------------------------------------------ BEATDOWNS
-
 	private ui String PageComic()
 	{
 		return "HEAD;BEATDOWNS"
@@ -385,21 +331,16 @@ class CSH_SkillsGuide : Service
 			CvInt('csh_comic_time'), CvInt('csh_comic_guard'));
 	}
 
-	// -------------------------------------------------------- the cvar reads
-	//
-	// No fallback value. These ship in this pk3's own cvarinfo.txt beside this
-	// file, so FindCVar cannot miss; the guards exist only so a null can never
-	// abort the VM. A fallback would be the declared default written twice.
-
-	// A VIDEO block for `path`, or nothing when that clip is not in the pk3.
-	// A page whose clip has not been recorded yet asks for no media and reads
-	// full width, rather than drawing the guide's MISSING banner.
+	// A VIDEO block, or empty when the clip lump is absent; an absent clip
+	// otherwise draws the guide's MISSING banner.
 	private ui String Clip(String path)
 	{
 		return Wads.CheckNumForFullName(path) >= 0
 			 ? "|VIDEO;" .. path : "";
 	}
 
+	// Cvars ship in this pk3's cvarinfo.txt; the null guards only prevent a
+	// VM abort, and a nonzero fallback would duplicate the declared default.
 	private ui int CvInt(Name cv)
 	{
 		let c = CVar.FindCVar(cv);
@@ -412,7 +353,6 @@ class CSH_SkillsGuide : Service
 		return c ? c.GetBool() : false;
 	}
 
-	// The cancel pages state factors and bonuses, which are floats.
 	private ui double CvFloat(Name cv)
 	{
 		let c = CVar.FindCVar(cv);
@@ -429,10 +369,7 @@ class CSH_SkillsGuide : Service
 		return doc
 			.. "|TEXT;Beat a monster to its own blow and the attack never"
 			.. " happens. It staggers, and your hit lands harder."
-			// THROUGH Clip(). This lump is in parry.pk3 - the clip
-			// demonstrates a cancel and that mod still practises one in
-			// the range - so on a stack without it a raw |VIDEO; would
-			// draw the guide's MISSING banner instead of reading full width.
+			// This clip ships in parry.pk3, so it must go through Clip().
 			.. Clip("clips/cancel.ivf")
 			.. "|TEXT;CANCELS is what earns one. THE WINDOW is how long you"
 			.. " have. NO WARNING is what the game will and will not tell you"
@@ -447,11 +384,8 @@ class CSH_SkillsGuide : Service
 
 		return doc
 			.. "|TEXT;" .. Routes()
-			// ALL THREE MOVES, UNGATED BY THE PARRY SWITCHES.
-			// Cancel_Controller.CancelRoute reads only csh_cancel_on_melee,
-			// and MeleeMove then accepts kick, knife and punch alike
-			// (critcontroller.zs:94-146), so a player who turned a parry
-			// trigger off can still cancel with that move.
+			// All three moves regardless of parry switches: CancelRoute reads
+			// only csh_cancel_on_melee (critcontroller.zs:94-146).
 			.. (CvBool('csh_cancel_on_melee') && CvBool('csh_cancel_deliberate')
 				? MoveKeys(true, true, true) : "")
 			.. "|TEXT;" .. CancelPay()
@@ -481,16 +415,8 @@ class CSH_SkillsGuide : Service
 			.. Clip("clips/cancelwarning.ivf");
 	}
 
-	// The three moves that earn a cancel, as the player's own key rows.
-	//
-	// COMMANDS AND NEVER KEYS. `+user4` and `+user2` are engine buttons -
-	// BT_USER4 and BT_USER2 - and exist with or without Project Brutality,
-	// which only adds the Controls rows naming them. A punch has no button of
-	// its own: it is the attack button with a fist up.
-	//
-	// Three arguments and not five. The parry mod's version also carries AXE
-	// and THROW, because a parry has two more routes than a cancel does; a
-	// cancel is a kick, a punch or a knife and nothing else.
+	// KEYS row for the cancel moves, as commands: +user4/+user2 are engine
+	// buttons present without PB; punch is +attack with fists.
 	private ui String MoveKeys(bool kick, bool punch, bool slash)
 	{
 		String spec = "";
@@ -537,9 +463,6 @@ class CSH_SkillsGuide : Service
 			.. " while it is held is %.2fx.",
 			CvInt('csh_critical_stuntime'), CvFloat('csh_critical_factor_r'));
 	}
-	// The low blow, which is the one route with a chance on it. Said out
-	// loud and with its number, because a route that works four times in ten
-	// and says nothing reads as a bug the other six.
 	private ui String LowBlow()
 	{
 		if (!CvBool('csh_cancel_deliberate') || !CvBool('csh_cancel_on_groin'))

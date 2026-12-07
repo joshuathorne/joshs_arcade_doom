@@ -1,17 +1,6 @@
-"""Every $ID a menu names must exist in LANGUAGE, and nothing may be stranded.
-
-A menu entry naming a string that is not there renders the raw "$CSH_FOO" on
-screen, and the engine says nothing about it. A string nothing references is
-text that was written and never wired up.
-
-Nothing here is mod-specific: the LANGUAGE lump is found by name and the id
-prefix is read out of the lump itself, so this file is byte-identical in every
-tree that carries it. Run from the mod directory.
-
-Only the mod's OWN prefix - the commonest one in the lump - is checked. A
-second prefix is another mod's contract: arcade's DAMNUM_TYPECOLOR_* ids are
-read by Xaser's DamNums, and nothing in this tree references them.
-"""
+"""Fail when a menu names a $ID missing from LANGUAGE, or a LANGUAGE id is unreferenced.
+Checks the lump's commonest prefix only; other prefixes belong to other mods (DAMNUM_TYPECOLOR_* is read by DamNums).
+Run: python tools/audit_strings.py   (exit 1 on a failure, 2 on a missing or empty lump)"""
 import collections
 import io
 import os
@@ -20,10 +9,7 @@ import sys
 
 SKIP_DIRS = {'.git', 'tools', '__pycache__'}
 
-# Resolved from this file, not from the caller's directory. This used to scan
-# '.', so it only worked when run from the mod folder while every other audit
-# wanted the repo root - and the suite could not be run from one place without
-# producing failures that were invocation errors rather than findings.
+# Resolved from this file, so the audit runs from any directory.
 MOD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(MOD)
 

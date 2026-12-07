@@ -1,40 +1,19 @@
-// ============================================================================
-//  CSH_TextDraw / CSH_Layout / CSH_Rect - this mod's own drawing primitives
-// ============================================================================
-//
-// The in-game HUD draws with these: the callouts, the threat panel, the score
-// HUD and the title card. They are this mod's because that HUD is this mod's
-// only feature that runs on every frame of ordinary play, and it must draw
-// with nothing else loaded.
-//
-// The PDA framework declares its own `PDA_TextDraw`, `PDA_Layout` and
-// `PDA_Rect` with the same shape. Two archives declaring ONE class name is a
-// fatal load error, so these carry this mod's prefix and the two sets coexist.
-// A device screen keeps using the framework's; only the HUD uses these.
+// HUD drawing primitives for the callouts, threat panel, score HUD and title card.
+// Self-contained, so the mod loads without the PDA.
 
-// ---------------------------------------------------------------------------
-//  The virtual canvas
-//
-// Every HUD position in this mod is expressed against a 1920x1080 canvas and
-// scaled at draw time, so one layout is correct at any resolution.
+// HUD positions are on a 1920x1080 canvas scaled at draw time.
 class CSH_Layout
 {
 	const DESIGN_W = 1920.0;
 	const DESIGN_H = 1080.0;
 
-	// The uniform factor that fits the canvas inside the real framebuffer.
-	// Both axes take the smaller ratio, so the layout keeps its aspect.
 	ui static double Fit()
 	{
 		return min(Screen.GetHeight() / DESIGN_H, Screen.GetWidth() / DESIGN_W);
 	}
 }
 
-// ---------------------------------------------------------------------------
-//  A rectangle
-//
-// Carries the framing box for one weapon's art, from the generated crop table
-// to whatever draws it. `CSH_Armoury.CropAt` is the producer.
+// Framing box for one weapon's art; produced by CSH_Armoury.CropAt.
 class CSH_Rect ui
 {
 	double x, y, w, h;
@@ -54,13 +33,9 @@ class CSH_Rect ui
 	bool Empty() const { return w <= 0 || h <= 0; }
 }
 
-// ---------------------------------------------------------------------------
-//  Outlined text
 class CSH_TextDraw
 {
-	// Centred text at `pos` inside a virtual canvas of `canvas` units, scaled
-	// by `scl`. Scaling shrinks the canvas rather than using scale tags, which
-	// keeps centring exact at any resolution.
+	// Scales by shrinking the virtual canvas, which keeps centring exact at any resolution.
 	ui static void Centered(Font fnt, String text, vector2 pos, vector2 canvas,
 							int color, double alpha, double scl)
 	{
@@ -81,19 +56,8 @@ class CSH_TextDraw
 		);
 	}
 
-	// The same, with a heavy black ring underneath.
-	//
-	// This mod's display faces are solid white with no baked outline: baking
-	// one in would make GZDoom's colour translation tint it along with the
-	// fill, turning black into dark brown on a gold string. Drawing the ring
-	// here in CR_BLACK keeps it pure at any colour.
-	//
-	// `tint` overlays a colour on the GLYPHS only, which is why it is applied
-	// to the last draw and not to the eight under it. It exists because a
-	// colour is a `Color` while a font takes a `Font.CR_*` translation index,
-	// and the two cannot be converted; an overlay is the engine's own way
-	// across that gap (DTA_ColorOverlay, base.zs:426). `Color(0,0,0,0)` means
-	// no tint, the same sentinel the vendored SBS library uses.
+	// Draws a CR_BLACK ring under the text; a baked outline would be tinted by the font translation.
+	// `tint` overlays the glyphs only (DTA_ColorOverlay, base.zs:426); Color(0,0,0,0) is no tint.
 	ui static void Outlined(Font fnt, String text, vector2 pos, vector2 canvas,
 							int color, double alpha, double scl,
 							int thickness = 2, bool center = true,
@@ -107,9 +71,7 @@ class CSH_TextDraw
 		double x  = (pos.x / scl) - w;
 		double y  = (pos.y / scl);
 
-		// Thickness 0 is a deliberate no-ring: at 0 every offset collapses to
-		// the main position and the eight passes become eight black glyphs
-		// stacked under it, which draws as a solid black word.
+		// Thickness 0 skips the ring; the eight passes would stack into a solid black word.
 		for(int i = 0; i < (thickness > 0 ? 8 : 0); i++)
 		{
 			double ox = (i == 0 || i == 4 || i == 5) ? -thickness

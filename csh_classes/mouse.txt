@@ -1,26 +1,10 @@
-// ============================================================================
-//  CSH_Clock - a wall clock for play scope, which cannot have one of its own
-// ============================================================================
-//
-// The input mailbox is PDA_Input, in the pda mod. It is
-// never arcade's: a cursor, nav travel, a wheel and a menu's tick count are
-// what any PDA page runs on, and keeping them here meant the framework had to
-// name a class in this mod to read its own input. Read PDA_Input's header for
-// why the page is a Menu and why the mailbox has to outlive it.
-//
-// What was genuinely this mod's is the clock, and this is it.
-//
-// SystemTime.Now() is `native static ui int` (base.zs:778). The run history is
-// written at map end by CSH_ScoreHandler, which is play scope, so without a
-// bridge a run can be ordered but never dated. A static handler's UiTick is
-// the only place in this mod that can see a wall clock at all, so it
-// republishes the epoch into csh_clock and MergeRun reads it there.
+// SystemTime.Now() is ui-only (base.zs:778). UiTick republishes the epoch into csh_clock
+// so play-scope MergeRun can date a run.
 class CSH_Clock : StaticEventHandler
 {
 	ui int clockTic;
 
-	// Once a second, not every tic: this is a date stamp, not a timer, and a
-	// cvar write per frame would be sixty times the cost for no extra truth.
+	// Once a second: the value is a date stamp.
 	override void UiTick()
 	{
 		if(--clockTic > 0) return;

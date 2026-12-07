@@ -1,19 +1,9 @@
 gameInfo
 {
-	// Cancel_IntentChain is gone from this list: the intent chain belongs to the
-	// cancel system and registers itself there. Naming it here would be a
-	// dangling registration whenever that mod is absent.
-	// Cancel_Attach installs Cancel_Controller on every monster and
-	// Cancel_IntentChain is the intent chain.
+	// Cancel_Attach and Cancel_IntentChain are the cancel system's handlers.
 	addEventHandlers = "criticalShotsHandler", "csh_compatHandler", "CSH_UIEffects", "CSH_ScoreHandler", "CSH_ScoreHUD", "csh_CommitWatch", "csh_PBScale", "CSH_PSpriteGuard", "CSH_Replay", "CSH_ThreatPanel", "CSH_Clock", "CSH_TitleCard", "CSH_WeaponLog", "CSH_MapIdent", "Cancel_Attach", "Cancel_IntentChain"
 
-	// The end-of-level screen for a stack with NO DEVICE: stock Doom with this
-	// mod's own figures under it, naming no PDA class. gi.cpp:477 is the key.
-	//
-	// Every MAPINFO is parsed in LOAD ORDER and this is a plain assignment
-	// (g_mapinfo.cpp:2778, GAMEINFOKEY_STRING), so the LAST archive to name one
-	// wins with no runtime arbitration. The pda mod names CSH_StatusScreen and
-	// loads after this one, which is how the device's screen takes over when it
-	// is there and this one stands in when it is not.
+	// Results screen for a stack without the PDA (gi.cpp:477). The last archive to set it wins
+	// (g_mapinfo.cpp:2778); the pda loads later and sets CSH_StatusScreen.
 	statscreen_single = "CSH_ResultsScreen"
 }

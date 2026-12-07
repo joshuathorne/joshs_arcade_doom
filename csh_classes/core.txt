@@ -2,84 +2,43 @@ class csh_Brain : inventory
 {
 	mixin csh_Info;
 
-	// ------------------------------------------------------ elemental state
-	// Stacks per element, decaying over time. csh_Brain is already attached to
-	// every monster and already sees every damage event, so the status layer
-	// costs nothing extra to host here.
+	// Elemental status: stacks per element, decaying over time.
 	int		elemStacks[CSH_EL_COUNT];
 	int		elemDamage[CSH_EL_COUNT];	// damage each element has dealt to it
 	int		elemLast[CSH_EL_COUNT];		// maptime of the last application
-	bool	elemActive[CSH_EL_COUNT];	// has it crossed the proc threshold?
+	bool	elemActive[CSH_EL_COUNT];	// crossed the proc threshold
 	int		decayTick;
 
-	// ---------------------------------------------------------- burst state
-	// ModifyDamage runs once per pellet. A shotgun blast is eight to twelve of
-	// them landing in the same tic, and without this each one announced its own
-	// callout, awarded its own score and advanced the chain - one trigger pull
-	// reading as a dozen events. These collapse a burst to the states it
-	// actually contained.
+	// Burst state. ModifyDamage runs once per pellet; these collapse one blast
+	// (8-12 pellets in one tic) into one set of announced states.
 	int		burstFlags;		// shot states already announced this burst
 	int		burstTic;		// maptime the burst started
 
-	// -------------------------------------------------------- finisher stash
-	// WorldThingDied carries only Thing and Inflictor - it does NOT populate
-	// DamageType or DamageSource (see events.cpp: WorldThingDied sets exactly
-	// two fields). Detecting an execution there was therefore impossible, which
-	// is why none of them ever registered. The damage type is recorded here
-	// from WorldThingDamaged, which does carry it, and consumed at death.
-	// Index into CSH_ScoreHandler's per-map source list, for whatever last
-	// damaged this monster. -1 is "nothing yet"; 0 is a real source, which is
-	// why this is initialised explicitly in AttachToOwner.
+	// WorldThingDied sets only Thing and Inflictor (events.cpp), so the finisher
+	// damage type is recorded from WorldThingDamaged and read at death.
+	// srcIndex: CSH_ScoreHandler per-map source index of the last damager; -1 = none,
+	// set in AttachToOwner because 0 is a valid index.
 	int		srcIndex;
 
 	int		finisherKind;	// -1 none, else CSH_FIN_*
 	int		finisherTic;
 	Actor	finisherBy;
 
-	// ---------------------------------------------------------- who killed it
-	// The source of the last damaging blow, and the tic it landed on.
-	//
-	// This is the ONE place a monster's killer is actually knowable, and the
-	// reason is an ordering in the engine. A lethal blow fires
-	// WorldThingDamaged and then Die from the same DamageMobj call
-	// (p_interaction.cpp:1512, then :1515), and of the two events only
-	// WorldThingDamaged carries DamageSource - WorldThingDied populates Thing
-	// and Inflictor and nothing else. So the source recorded here on the tic a
-	// monster dies IS its killer, with nothing inferred from geometry, targets
-	// or class names.
-	//
-	// A null `lastHurtBy` on the death tic is a real answer rather than a
-	// missing one: crushers, slime and Massacre pass no source, so "the map
-	// killed it" is exactly what null means. lastHurtTic is what separates
-	// that from never having been hit, which is why it initialises to -1.
-	//
-	// `owner.target` is NOT a substitute, even though Die sets it to the
-	// source just before the death event (p_interaction.cpp:388-391). That
-	// assignment is skipped when there is no source, so a target pointer
-	// cannot distinguish the map killing a monster from the monster having
-	// been chasing someone - and those are different rows on the results page.
+	// Last damager and tic. A lethal blow fires WorldThingDamaged then Die in one
+	// DamageMobj call (p_interaction.cpp:1512, :1515), so on the death tic this is the killer.
+	// Null with lastHurtTic >= 0 means the map killed it. owner.target is unusable:
+	// Die leaves it unset when there is no source (p_interaction.cpp:388-391).
 	Actor	lastHurtBy;
 	int		lastHurtTic;
 
-	// Damage the PLAYER put into this monster over its whole life, for the
-	// per-species rollup on the results card.
-	//
-	// elemDamage above cannot stand in for it: that counts only damage with an
-	// element, so a monster killed with plain bullets reads zero there. This
-	// counts every damaging hit the player landed, element or not, which is
-	// what "how much did this thing cost me" means.
+	// All damage the player dealt over this monster's life, elemental or not,
+	// for the per-species results rollup.
 	int		tookFromPlayer;
 
-	// ------------------------------------------------------ results portrait
-	// The texture this monster was actually drawing while it was alive, for
-	// the results grid. Captured here because nothing else can be trusted to
-	// produce one: a state walk has to infer which branch of a dispatch chain
-	// a monster would have taken, and on this stack it is sometimes wrong.
-	// A rendered frame is not an inference. See CSH_TallyArt.
+	// Texture drawn while alive, for the results grid. Captured from a rendered frame
+	// because state walks misjudge dispatch chains on this stack. See CSH_TallyArt.
 	String	artSprite;
 
-	// Written from the event handler, so it goes through a method rather than
-	// reaching into the array from outside.
 	void AddElemDamage(int e, int amount)
 	{
 		if(e < 0 || e >= CSH_EL_COUNT || amount <= 0) return;
@@ -106,8 +65,7 @@ class csh_Brain : inventory
 		return n;
 	}
 
-	// An uninitialised int is 0, and 0 is CSH_FIN_EXECUTION - so without this
-	// every monster would spawn already marked as having been glory killed.
+	// An uninitialised 0 equals CSH_FIN_EXECUTION and maptime 0; these need sentinels.
 	override void AttachToOwner(Actor other)
 	{
 		super.AttachToOwner(other);
@@ -117,17 +75,15 @@ class csh_Brain : inventory
 		lastHurtTic = -1;
 	}
 
-	// Stacks bleed off once an element stops being applied, so a status is a
-	// window you have to keep feeding rather than a permanent brand.
+	// Stacks decay once an element stops being applied.
 	override void DoEffect()
 	{
 		super.DoEffect();
 
 		if(!owner) return;
 
-		// Once per monster, on whichever tic first finds it drawing a real
-		// frame. The first tics are usually a zero-tic TNT1 dispatch, so this
-		// keeps asking until one answers rather than giving up on tic one.
+		// Retries each tic until the owner draws a real frame; the first tics are
+		// usually a zero-tic TNT1 dispatch.
 		if(artSprite.Length() == 0 && csh_tally_page != 0)
 			artSprite = CSH_TallyArt.FromLive(owner);
 
@@ -150,11 +106,7 @@ class csh_Brain : inventory
 		}
 	}
 
-	// The strongest active element other than `skip`, or -1 for none.
-	//
-	// Strongest rather than first, so the pair a composite announces is the
-	// one actually burning hardest on the monster and not whichever element
-	// happens to come first in the enum.
+	// The active element with the most stacks, excluding `skip`, or -1.
 	int OtherActiveElem(int skip) const
 	{
 		int best = -1, bestN = 0;
@@ -173,8 +125,7 @@ class csh_Brain : inventory
 		return best;
 	}
 
-	// Start this monster's combo cooldown. Both payout paths call it, so
-	// neither can pay twice and they share one budget.
+	// Starts this monster's combo cooldown; both payout paths share it.
 	void GuardCombo(Actor monster)
 	{
 		monster.GiveInventory("csh_ComboGuard", 1);
@@ -202,9 +153,7 @@ class csh_Brain : inventory
 			CSH_Feedback.ElementPip(source, monster, e);
 		}
 
-		// --------------------------------------------------------- combos
-		// Checked on the incoming element against what is already burning,
-		// frozen or corroded on the target.
+		// Combos: the incoming element against statuses already active.
 		if(!csh_elem_combos) return CSH_CB_NONE;
 
 		if(e == CSH_EL_ELEC && elemActive[CSH_EL_ICE])
@@ -213,20 +162,15 @@ class csh_Brain : inventory
 		if(e == CSH_EL_FIRE && elemActive[CSH_EL_ACID])
 			return CSH_CB_MELTDOWN;
 
-		// An explosion into something already burning. The reverse - fire onto
-		// a blast stack - is not a combo: setting a thing you just shot on
-		// fire is the ordinary order of events, and would fire on nearly every
-		// rocket followed by a flamethrower tick.
+		// Blast onto fire only. Fire onto blast is the ordinary rocket-then-flamethrower
+		// order and would trigger constantly.
 		if(e == CSH_EL_BLAST && elemActive[CSH_EL_FIRE])
 			return CSH_CB_FIRESTORM;
 
 		if(e == CSH_EL_FIRE && was && elemStacks[e] >= thresh)
 			return CSH_CB_INFERNO;
 
-		// Still three, not four, with a fifth element in the table. PRISM is
-		// "you stacked several unrelated statuses on one monster", and three
-		// simultaneous is already the hard part; raising it with the element
-		// count would have quietly retired the combo.
+		// Threshold is 3 regardless of element count.
 		if(ActiveElemCount() >= 3)
 			return CSH_CB_PRISM;
 
@@ -237,34 +181,24 @@ class csh_Brain : inventory
 	{
 		switch(effectID)
 		{
-			// None
-			//case 0: break;
 
-			// Small Bloody Splatter
 			case 1: Actor.Spawn("csh_visual_SmallBloodSplatter", pos); break;
 
-			// Large Bloody Splatter
 			case 2: Actor.Spawn("csh_visual_LargeBloodSplatter", pos); break;
 
-			// Sharp Blue Flash
 			case 3: Actor.Spawn("csh_visual_SharpBlueFlash", pos); break;
 
-			// Small Round Red Flash
 			case 4: Actor.Spawn("csh_visual_RoundRedFlash", pos); break;
 
-			// Large Round Blue/Red Flash
 			case 5: Actor.Spawn("csh_visual_RoundBlueRedFlash", pos); break;
 
-			// Blood Splat
 			case 6: Actor.Spawn("csh_visual_BloodSplat", pos); break;
 
-			// Unknown effect
 			default: break;
 		}
 	}
 
-	// The sound indices are cvars, so a console can set anything. Indexing
-	// csh_sounds directly aborts the VM on a bad value.
+	// Sound indices are cvars; an out-of-range index into csh_sounds aborts the VM.
 	void PlaySafeSound(Actor src, int idx, int chan, double vol)
 	{
 		if(!src) return;
@@ -273,9 +207,8 @@ class csh_Brain : inventory
 		src.A_StartSound(csh_sounds[idx], chan, 0, vol);
 	}
 
-	// Pick the sound and volume that belong to the loudest state on a shot.
-	// Headshot, Critical and Backstab keep their configurable original sounds;
-	// every state added in 1.3 has its own generated sting.
+	// Plays the loudest state's sound. Headshot, Critical and Backstab use their
+	// configurable sounds; the rest use generated stings.
 	void AnnounceSound(Actor src, int topState)
 	{
 		if(!src) return;
@@ -291,8 +224,7 @@ class csh_Brain : inventory
 				return;
 
 			case CSH_BACKSTAB:
-				// Backstab has art and a sting now, but the original
-				// configurable sound still leads if the user picked one.
+				// Backstab plays its configurable sound, then falls through to its sting.
 				PlaySafeSound(src, csh_backstab_sound, 101, csh_backstab_vol);
 				break;
 		}
@@ -309,17 +241,8 @@ class csh_Brain : inventory
 		if(!inflictor || !monster || !source) return;
 		if(!(source is "PlayerPawn")) return;
 
-		// How many passive passes this monster got on this tic.
-		//
-		// Source says a PB bullet gets TWO: PB calls
-		// victim.GetModifiedDamage(..., passive: true) itself inside its
-		// locational scaling (MathNMixins.zsc:513), and the engine calls it
-		// again from DamageMobj (p_interaction.cpp:1179), guarded only by
-		// DMG_NO_PROTECT - which BulletProjectile.zsc:72 does not set. If that
-		// is right, every bonus this mod applies is applied TWICE on every PB
-		// bullet. Counted rather than argued about; a shotgun's pellets land
-		// in one tic too, so this counts those as well and the two have to be
-		// told apart by the number (2 per pellet, not 2 per tic).
+		// Pass counter for csh_debug_passes. A PB bullet gets two per pellet: PB's own
+		// GetModifiedDamage call (MathNMixins.zsc:513) and DamageMobj's (p_interaction.cpp:1179).
 		if(level.maptime != passTic)
 		{
 			passTic = level.maptime;
@@ -331,36 +254,11 @@ class csh_Brain : inventory
 			Console.Printf("\cgcsh passes\c- %s: pass %d this tic, type %s, dmg %d",
 						   monster.GetClassName(), passCount, damageType, damage);
 
-		// ----------------------------------- the engine's duplicate call
-		// A PB bullet reaches this function TWICE for one hit, and the FIRST
-		// call is load-bearing rather than a query:
-		//
-		//   1. PB_Projectile.Handle_MissileHit calls GetLimbDamage, which ends
-		//      `scaledDamage = victim.GetModifiedDamage(dmgType, scaledDamage,
-		//      true, self, inflictor)` and returns that value
-		//      (MathNMixins.zsc:511-512).
-		//   2. It hands that figure to DamageMobj, and P_DamageMobj calls
-		//      GetModifiedDamage again (p_interaction.cpp:1197), gated only on
-		//      DMG_NO_PROTECT - which BulletProjectile.zsc:72 does not set,
-		//      because it passes flags 0.
-		//
-		// So the multiplier was applied to its own output. What it cost, and
-		// the A/B that proved the fix.
-		//
-		// Both calls carry the same passive flag, inflictor, source and flags,
-		// so no argument tells them apart. What does: **PB's bullets are real
-		// actors** - `PB_Projectile : FastProjectile`, one per pellet - so the
-		// inflictor is unique per pellet, and the same inflictor twice on one
-		// tic with one damage type is the engine's second call, never the next
-		// pellet.
-		//
-		// damageType is in the key so a projectile that damages on impact AND
-		// explodes on the same tic keeps both: PB relabels the impact to the
-		// hit ZONE, and the blast arrives as its own type.
-		//
-		// Returning changes nothing: newdamage is an alias for the running
-		// value (`&damage`, p_mobj.cpp:7657), so not writing it leaves pass
-		// one's figure exactly as it stands.
+		// Duplicate call. GetLimbDamage applies GetModifiedDamage (MathNMixins.zsc:511-512), then
+		// P_DamageMobj applies it again (p_interaction.cpp:1197); BulletProjectile.zsc:72 passes flags 0.
+		// PB bullets are one actor per pellet, so a repeat of inflictor, tic and damage type
+		// is that second call. damageType keeps an impact and a blast on one tic distinct.
+		// Returning keeps pass one's value: newdamage aliases the running damage (p_mobj.cpp:7657).
 		if(inflictor == dupInflictor && level.maptime == dupTic
 		   && damageType == dupType)
 		{
@@ -378,37 +276,21 @@ class csh_Brain : inventory
 		dupTic = level.maptime;
 		dupType = damageType;
 
-		// Our own synthesised damage types must never re-enter.
+		// This mod's synthesised damage types must not re-enter.
 		if(damageType == 'critical' || damageType == 'headshot' ||
 		   damageType == 'backstab') return;
 
-		// A single shot can satisfy several states at once. The stock mod ran
-		// three independent branches that each assigned newDamage from the
-		// original damage, so whichever branch happened to run last discarded
-		// the others - a critical headshot was worth exactly a headshot.
-		// States are collected into a bitmask and the multipliers accumulate.
+		// One shot can match several states; they collect into a bitmask.
 		int shotFlags = 0;
-		// Bonuses are SUMMED, not multiplied, and composed by a curve at the
-		// bottom of this function. Multiplying them compounded: measured over the
-		// nine bonuses at their defaults, two of them reached 40x and all nine
-		// reached 911x against a 12x clamp, so the clamp was the balance and the
-		// sliders mostly were not.
-		//
-		// Each site adds `factor - 1`, so a factor of 1.0 contributes nothing and
-		// the numbers keep the meaning they are tuned with.
+		// Bonuses are summed (each adds factor - 1) and composed by the curve at the end.
+		// Multiplying instead would reach 911x on the nine defaults (clamp is 12x).
 		double bonus = 0.0;
 
 		let sc = CSH_ScoreHandler.Get();
 		int pnum = source.PlayerNumber();
 
-		// ------------------------------------------------------------ loadout
-		// What the player had SET UP: the gun, its fire mode, what they are
-		// carrying, and whether they are looking through an imager. Resolved
-		// here because the style fingerprint below wants the fire mode and the
-		// callout at the bottom wants the label, and both read one snapshot.
-		//
-		// At most one resolution per player per tic however many pellets land -
-		// see CSH_LoadoutInfo.
+		// Loadout snapshot: weapon, fire mode, held items, imager. Resolved at most once
+		// per player per tic; see CSH_LoadoutInfo.
 		let load = sc ? sc.Loadout(source) : null;
 
 		if(load) shotFlags |= load.flags;
@@ -421,9 +303,7 @@ class csh_Brain : inventory
 		{
 			if(hit.unresolved)
 			{
-				// Worth calling out loudly: a weapon on this path can never
-				// land a headshot, and that is the weapon's fault, not the
-				// aim's. Puffs must exist for at least one tic.
+				// A weapon on this path cannot headshot. Puffs must exist for at least one tic.
 				Console.Printf("\cgcsh: %s NO HIT POINT\c- (inflictor is the shooter - weapon has no puff)",
 							   monster.GetClassName());
 			}
@@ -435,46 +315,27 @@ class csh_Brain : inventory
 			}
 		}
 
-		// ------------------------------------------------- critical / cancel
-		// The cancel system owns detection, the window, PERFECT and the stun.
-		// This reads its published VERDICT and scores it. Nothing here decides
-		// what a cancel IS, which is the entire point of the split - a copy of
-		// that decision living in two mods is a copy that drifts.
-		//
-		//   args[0]  0 not cancellable, 1 cancellable, 2 cancellable + perfect
-		//   args[1]  what the attack it cancelled would have cost
-		//
-		// The damage multiplier is gone from here entirely. The cancel system
-		// applies its own; csh_cancel_amp AUGMENTS that and defaults to 1.0, so
-		// an existing config's csh_critical_factor is not multiplied twice.
-		// Carried from the cancel branch down to the callout: the attack the
-		// cancel cancelled is only readable on the tic it landed, and the
-		// callout is raised at the end of this function.
+		// Cancel scoring. The cancel system publishes args[0] (0 none, 1 cancellable, 2 perfect)
+		// and args[1] (cancelled attack cost), and applies its own multiplier; csh_cancel_amp augments it.
+		// The cancel's move, cost and route are readable only on its tic; carried to the callout.
 		String cancelMove = "";
 
-		// What the cancelled attack was going to cost, carried the same way.
 		int cancelDenied = 0;
 
-		// And how the player earned it, carried for the same reason: both are
-		// only readable on the tic the cancel landed.
 		String cancelRoute = "";
 
 		int verdict, denied;
 		[verdict, denied] = CancelVerdict(monster);
 
-		// One cancel per tic. A shotgun lands several hitscans in the same tic
-		// and the verdict does not change until the owner's next DoEffect, so
-		// without this every pellet scores the same cancel. `isStunned`
-		// flipping inside the hit would give it for free, but that state
-		// belongs to the cancel system and is not ours to read.
+		// One cancel per tic: pellets share a tic and the verdict holds until the owner's
+		// next DoEffect.
 		if(verdict > 0 && lastCancelTic != level.maptime)
 		{
 			lastCancelTic = level.maptime;
 
 			bool perfect = (verdict == 2);
 
-			// Read here, not at the callout: the name is stamped with this tic
-			// and the cancel system has already moved on by then.
+			// Names are stamped with this tic and must be read now.
 			cancelMove = CancelMoveName();
 			cancelRoute = CancelRouteName();
 			cancelDenied = denied;
@@ -488,8 +349,6 @@ class csh_Brain : inventory
 				bonus += csh_cancel_amp_perfect - 1.0;
 			}
 
-			// Here rather than at the callout: this is the branch that actually
-			// staggered the monster.
 			if(sc && pnum >= 0)
 			{
 				sc.RewardCancel(pnum, perfect);
@@ -503,83 +362,38 @@ class csh_Brain : inventory
 								 level.vec3offset(monster.pos, offs));
 			}
 
-			// Brackets on the monster itself. The callout is deliberately
-			// scattered away from the crosshair, so without this nothing on
-			// screen says which monster the cancel landed on.
+			// Brackets identify the monster; the callout scatters away from the crosshair.
 			if(csh_mark_enabled)
 				CSH_Feedback.CancelMark(source, monster, perfect);
 		}
 
-		// ------------------------------------------------------- stylish melee
-		// Project Brutality gives these their own actors, so they are
-		// identifiable - but only by damage type and class *name*. Naming the
-		// classes themselves would resolve at compile time and stop this mod
-		// loading without PB.
-		//
-		//  - Kick is its own damage type (MELEE.dec:1477), shared by the
-		//    slide, drop and air variants, which subclass KickAttack
-		//    (MELEE.dec:1551-1641), so one test covers all four.
-		//  - KnifeSwing / SuperKnifeSwing (MELEE.dec:1851-1892).
-		//  - PB_ThrownAxe (Axe.zs:443) and PB_ThrownGrenade
-		//    (ThrownGrenades.zs:56) both carry "Thrown" in the name, which is
-		//    why this is a substring test and not an equality.
-		//
-		// Lowercased first, because PB names damage types inconsistently
-		// across DECORATE and ZScript - the same reason CSH_Elements does it.
-		// Memoised on the handler: formatting and lowercasing two strings
-		// here runs on every damaging hit, twice per PB bullet, per pellet.
+		// Stylish melee, matched by damage type and class name so the mod loads without PB.
+		// Kick: MELEE.dec:1477-1641. Knife: MELEE.dec:1851-1892. Thrown: Axe.zs:443, ThrownGrenades.zs:56.
 		if(csh_style_moves && sc)
 			shotFlags |= sc.StyleMoveFlags(damageType, inflictor);
 
-		// ------------------------------------------------------------- fists
-		// Its own test rather than a fourth branch of StyleMoveFlags, because
-		// it answers a different question off a different key: that one asks
-		// the damage type "is this a kick" and the class name "does it contain
-		// knife or thrown", and neither shape can identify a punch. See
-		// CSH_ScoreHandler.PunchByName.
+		// Punches need their own inflictor test; see CSH_ScoreHandler.PunchByName.
 		if(csh_comic_enabled && sc)
 			shotFlags |= sc.PunchFlags(inflictor);
 
-		// ---------------------------------------------------------- parries
-		// The parry mod leaves a Parry_Mark item on every projectile it throws
-		// back and sets that projectile's target to the player, so a returned
-		// shot lands here as a normal player hit with the item on the
-		// inflictor - it passes the `source is PlayerPawn` gate at the top of
-		// this function like any other. The class is resolved by name in
-		// CSH_ScoreHandler, so without that mod the test is null and this
-		// never fires.
-		//
-		// Gated on csh_parry_enabled as well, so that one cvar covers both
-		// halves of the feature: the catch (ParryAct) and the landed shot.
+		// Parried shots carry Parry_Mark and target the player. Resolved by name; null
+		// without the parry mod. csh_parry_enabled gates both the catch and the hit.
 		if(csh_parry_enabled && sc && sc.IsParried(inflictor))
 			shotFlags |= CSH_PARRY;
 
-		// How many different ways this chain has dealt damage. Counted on every
-		// hit rather than only the named ones, because the whole point is that
-		// it does not need to know what the weapon was.
+		// Distinct damage sources for the style chain, counted on every hit.
 		if(sc && pnum >= 0)
 		{
 			int si = sc.RegisterStyle(pnum, damageType, inflictor, source,
 									  monster, shotFlags,
 									  load ? load.StyleKey() : "");
 
-			// Stashed so the kill can be credited to whatever actually did the
-			// damage. Same shape as the finisher stash above it: the death
-			// event has no damage type of its own to read.
+			// Kill credit: the death event carries no damage type, so the source is stashed here.
 			if(si >= 0) srcIndex = si;
 		}
 
-		// ----------------------------------------------------------- hit zone
-		// Project Brutality's own locational verdict, which arrives as the
-		// damage type on any of its bullet weapons (see CSH_Zones). Counted
-		// per zone for the results screen, and - for the head - trusted over
-		// this mod's geometric band, because PB decided it from the monster's
-		// own authored hitbox rather than from a guessed fraction of Height.
-		// Gated on sc.PBRuled, NOT on the damage type alone. Brutal Doom
-		// Platinum deals 'Head', 'Leg' and 'Dick' too - from kicks, gore actors
-		// and one rocket - with no locational multiplier behind any of them.
-		// Without PB loaded this is false on every hit and nothing below runs,
-		// which is what leaves the vanilla path untouched.
+		// PB's locational verdict arrives as the damage type (see CSH_Zones). Gated on PBRuled:
+		// Brutal Doom Platinum also deals 'Head', 'Leg' and 'Dick' with no locational multiplier.
 		bool pbRuled = csh_zone_enabled && sc &&
 					   sc.PBRuled(inflictor, damageType);
 
@@ -590,10 +404,7 @@ class csh_Brain : inventory
 
 		bool pbHead = (zone == CSH_ZONE_HEAD) && csh_zone_trusthead;
 
-		// PB ruled, and ruled something other than the head. Its verdict comes
-		// from the monster's own authored hitbox, so it outranks this mod's
-		// guess in both directions - otherwise a shot PB scored as an arm
-		// could still be announced as a headshot.
+		// PB ruled a non-head zone; its hitbox verdict overrides the geometric guess.
 		bool pbNotHead = pbRuled && zone != CSH_ZONE_HEAD && csh_zone_strict;
 
 		if(csh_debug_hitzones && pbRuled)
@@ -602,35 +413,19 @@ class csh_Brain : inventory
 						   (pbHead != hit.isHead)
 						   ? "  \cj(geometry disagreed)\c-" : "");
 
-		// ------------------------------------------------------------ headshot
+		// Headshot.
 		if(csh_headshot_enabled && (hit.isHead || pbHead) && !pbNotHead)
 		{
-			// DMG_INFLICTOR_IS_PUFF is the direct test for a hitscan hit. The
-			// stock code used DMG_PLAYERATTACK, which happens to agree here
-			// because P_LineAttack only sets it for player hitscans, but this
-			// says what it means.
+			// DMG_INFLICTOR_IS_PUFF marks a hitscan hit.
 			double factor = (flags & DMG_INFLICTOR_IS_PUFF)
 							? csh_headshot_factor_h : csh_headshot_factor_p;
 			factor *= hit.headScale;
 
-			// PB has already multiplied this hit by the monster's own
-			// dmgHeadMult - MonDMGMult defaults to 2.0 head against 1.5 torso
-			// (PBMonster.zsc:1925) - and GetLimbDamage applies it before
-			// DamageMobj is ever called (MathNMixins.zsc:486-490). Our factor
-			// on top multiplied the same headshot a second time.
-			//
-			// So where PB has ruled, PB owns the damage and this mod owns the
-			// score. csh_zone_headbonus REPLACES the factor rather than
-			// scaling it, and hit.headScale goes with it: that is a
-			// per-species guess at the per-monster number PB already applied,
-			// and keeping it would be the same mistake one layer down.
-			//
-			// The state, the callout, the chain and the points are awarded
-			// either way - only the multiply changes.
+			// PB already applied dmgHeadMult (2.0 head, 1.5 torso, PBMonster.zsc:1925) in GetLimbDamage
+			// (MathNMixins.zsc:486-490). Where PB ruled, csh_zone_headbonus replaces factor and headScale.
 			if(pbHead) factor = max(1.0, csh_zone_headbonus);
 
-			// Multi-pellet weapons land several hitscans in the same tic;
-			// without this a shotgun to the face multiplies once per pellet.
+			// Later pellets of one tic are scaled by csh_headshot_stackfactor.
 			if(monster.CountInv("csh_HeadshotDelayer"))
 				factor = max(factor * csh_headshot_stackfactor, 1.0);
 
@@ -648,13 +443,11 @@ class csh_Brain : inventory
 			}
 		}
 
-		// ------------------------------------------------------------ backstab
+		// Backstab.
 		if(csh_backstab_enabled && !inflictor.bMISSILE &&
 		   checkBackstab(monster.GetClass()))
 		{
-			// A PlayerPawn need not be player-controlled, and a pawn can be
-			// between weapons. The stock code dereferenced ReadyWeapon
-			// unconditionally, which is a VM abort waiting to happen.
+			// A PlayerPawn may have no player or no ReadyWeapon.
 			Weapon weap = source.player ? source.player.ReadyWeapon : null;
 
 			if(weap && !checkPlayerWeaponIgnore(weap.GetClass()))
@@ -667,11 +460,7 @@ class csh_Brain : inventory
 							 type.IndexOf("Melee") != -1 ||
 							 type.IndexOf("melee") != -1;
 
-				// Behind the target: facing the same way it faces, and standing
-				// on its back rather than merely aligned with it. The stock
-				// test also required the angle difference to be strictly above
-				// zero, which threw away the perfectly-aligned case - the most
-				// ideal backstab there is.
+				// Behind: facing the target's direction and standing at its back. Exact alignment counts.
 				double facing = source.AbsAngle(source.angle, monster.angle);
 				double behind = monster.AbsAngle(monster.angle,
 												 monster.AngleTo(source));
@@ -692,16 +481,15 @@ class csh_Brain : inventory
 			}
 		}
 
-		// --------------------------------------------------------- situational
+		// Situational states.
 		if(csh_airshot_enabled && hit.airborne)
 		{
 			shotFlags |= CSH_AIRSHOT;
 			bonus += csh_airshot_factor - 1.0;
 		}
 
-		// Magnified: a scope, or down the sights. Independent of range, so a
-		// scoped point-blank shot is both - scoring awards every state a shot
-		// matched even though the callout announces only the loudest.
+		// Magnification (scope or sights) is independent of range; scoring awards every
+		// matched state.
 		shotFlags |= CSH_ShotStates.MagTier(source);
 
 		if(csh_range_enabled)
@@ -721,22 +509,11 @@ class csh_Brain : inventory
 		if(sc && pnum >= 0 && sc.IsRevengeTarget(pnum, monster))
 			shotFlags |= CSH_REVENGE;
 
-		// ------------------------------------------------------------ elements
-		// Read-only: PB is already simulating the burning and the freezing.
-		// This only watches the damage types go past and scores what they add
-		// up to. SHATTER is checked before the element is applied, because it
-		// is a heavy blow landing on an existing freeze rather than a new
-		// element arriving.
+		// Elements. Scores PB's damage types read-only. SHATTER is tested before the
+		// element applies because it consumes an existing freeze.
 		if(csh_debug_elements && damage > 0)
 		{
-			// Ground truth for what the loaded mods actually deal. The element
-			// table is guesswork about naming until this says otherwise.
-			//
-			// Deliberately calls the UNCACHED classifier while the damage path
-			// below uses the memo, so the two are computed independently and
-			// any disagreement is visible. A cache that returns a different
-			// answer is worse than the scans it saves, and this is the only
-			// place both can be seen at once.
+			// Compares the uncached classifier with the memo so a cache disagreement shows.
 			int dbg = CSH_Elements.Classify(damageType);
 			int memo = sc ? sc.ElementOf(damageType) : dbg;
 
@@ -751,10 +528,7 @@ class csh_Brain : inventory
 		{
 			int combo = CSH_CB_NONE;
 
-			// One payout per monster per csh_elem_comboguard tics. Tested
-			// HERE rather than at the award, because SHATTER consumes the
-			// freeze: deciding after the fact would spend the ice stacks and
-			// then throw the combo away.
+			// One payout per csh_elem_comboguard tics, tested before SHATTER consumes the freeze.
 			bool mayCombo = csh_elem_combos &&
 							!monster.CountInv("csh_ComboGuard");
 
@@ -766,15 +540,13 @@ class csh_Brain : inventory
 				elemActive[CSH_EL_ICE] = false;
 			}
 
-			// Memoised: the uncached classifier falls through to 41 substring
-			// scans for any type not in its switch, which on a PB bullet is
-			// every hit - the damage type arrives as the ZONE.
+			// Memoised: the uncached classifier runs 41 substring scans on unswitched types,
+			// which includes every PB zone type.
 			int el = sc ? sc.ElementOf(damageType)
 					   : CSH_Elements.Classify(damageType);
 			if(el >= 0)
 			{
-				// Called whatever the guard says: it is the stacks, the pips
-				// and the status procs, and only its RETURN is a combo.
+				// Always applied for stacks, pips and procs; only the returned combo obeys the guard.
 				int c2 = ApplyElement(monster, source, el, damageType);
 				if(combo == CSH_CB_NONE && mayCombo) combo = c2;
 			}
@@ -786,23 +558,13 @@ class csh_Brain : inventory
 			}
 			else if(mayCombo && el >= 0 && sc && pnum >= 0)
 			{
-				// The composite, over the pairs no name covers. A named combo
-				// always wins the moment - this is the else - so the two
-				// cannot both pay for one hit.
+				// Composite pair, for pairs with no named combo; the else keeps one payout per hit.
 				int other = OtherActiveElem(el);
 
 				if(other >= 0)
 				{
-					// Facts true at the same time, counted the way
-					// CSH_ShotStates.CountOf counts a shot's states. The pair
-					// is the first; the rest are already known here.
-					//
-					// "Returned to sender" is deliberately NOT one of them,
-					// though it would be the best of them: this path cannot
-					// see it. Parry_Mark.origin is a field on another mod's
-					// class, so reading it means a compile-time link, and the
-					// only channel that carries it is Parry_Impact's args[3],
-					// which is scored on its own as CSH_RETURNED.
+					// Simultaneous facts, counted like CSH_ShotStates.CountOf. A returned shot is scored
+					// separately as CSH_RETURNED; reading Parry_Mark.origin would need a compile-time link.
 					int facts = 1;
 					if(shotFlags & CSH_PARRY) facts++;
 					if(verdict > 0) facts++;
@@ -814,13 +576,7 @@ class csh_Brain : inventory
 			}
 		}
 
-		// ------------------------------------------------- hitmarker and chain
-		// Both fire on any landed shot, not only one that matched a state: the
-		// chain advancing inside AwardShot means ordinary body shots never
-		// move it and the multiplier sits on x1 forever.
-		//
-		// Separate tokens, because they answer different questions - how often a
-		// marker may be drawn, and how often one monster may advance the chain.
+		// Hitmarker and chain advance on every landed shot, each with its own guard token.
 		if(damage > 0)
 		{
 			if(csh_hitmarker_enabled && !monster.CountInv("csh_Hitmarker"))
@@ -840,35 +596,15 @@ class csh_Brain : inventory
 			}
 		}
 
-		// ------------------------------------------------------------- compose
+		// Compose.
 		if(!shotFlags) return;
 
-		// The cap is an ASYMPTOTE, not a wall. mult approaches
-		// csh_damage_maxmult and never reaches it, so no stack of bonuses -
-		// present or added later - can run off the chart, and every bonus still
-		// moves the figure, so no slider is ever dead.
-		//
-		// csh_damage_curve sets how fast bonuses stop mattering; its numbers and
-		// the measurement behind the default are with the cvar.
-		//
-		// Recorded before the curve flattens it, so the readout shows what the
-		// curve is being FED rather than what it produced.
+		// Asymptotic cap: mult approaches csh_damage_maxmult, so every bonus still moves it.
+		// csh_damage_curve sets the rate. The bonus is recorded before the curve.
 		if(sc) sc.NoteBonus(bonus);
 
-		// What PB had already done to this same hit, recorded next to our own
-		// share so a readout can show both.
-		//
-		// `damage` here is PB's OUTPUT, not the weapon's base - PB's
-		// locational pass runs before this and replaces the damage type with
-		// the zone it chose, which is how csh_PBScale knows where the hit
-		// landed. Nothing here changes the damage: this is measurement of a
-		// factor that was already applied, which is the whole point of the
-		// arcade layer surfacing data that is already there rather than
-		// adding more of its own.
-		// Kept, not just counted: the multiplier the player actually
-		// experienced is PB's share times ours, and until now the figure on
-		// screen was only ever our half of it. 1.0 when PB named no zone, so
-		// composing it is safe on every path.
+		// PB's locational share of this hit (`damage` is already PB's output), for the
+		// readout only. 1.0 when PB named no zone.
 		double pbShare = 1.0;
 
 		if(sc)
@@ -887,7 +623,7 @@ class csh_Brain : inventory
 						(1.0 - exp(-max(0.0, bonus) / max(0.1, csh_damage_curve)));
 		int finalDmg = max(1, int(round(damage * capped)));
 
-		// Overkill is judged against the damage we are actually about to deal.
+		// Overkill uses the composed damage.
 		if(csh_overkill_enabled && monster.health > 0)
 		{
 			int margin = max(20, int(monster.GetSpawnHealth() * csh_overkill_threshold));
@@ -895,19 +631,8 @@ class csh_Brain : inventory
 				shotFlags |= CSH_OVERKILL;
 		}
 
-		// The stock gib clamps, applied once to the composed figure instead of
-		// separately inside each branch.
-		//
-		// Mode 1 forces the kill past the gib threshold, which routes the
-		// monster into XDeath. Under PB that throws away the better animation:
-		// a hit PB scored as 'Head' has a Death.Head state - 158 of them
-		// across its monsters - and overriding it replaces a decapitation with
-		// a generic gib. So mode 1 stands down when PB has ruled. Mode 2 caps
-		// the damage at the monster's remaining health, which makes PB's own
-		// death states MORE likely to fire, so it is left alone.
-		//
-		// Both default to 0 (off), so this changes nothing unless the clamp
-		// was turned on.
+		// Gib clamps, default off. Mode 1 forces XDeath, so it yields when PB ruled to keep
+		// PB's Death.Head states (158 monsters). Mode 2 caps at remaining health.
 		if(shotFlags & (CSH_HEADSHOT | CSH_BACKSTAB))
 		{
 			int gibMode = (shotFlags & CSH_BACKSTAB) ? csh_backstab_gibs
@@ -934,13 +659,8 @@ class csh_Brain : inventory
 
 		newDamage = finalDmg;
 
-		// ------------------------------------------------------------ feedback
-		// Only the states this burst has not already reported are worth
-		// announcing or scoring; the rest are further pellets of the same shot.
-		// Anchored to the start of the burst, not pushed along by each hit.
-		// Refreshing it made the window slide, so it never expired under fire:
-		// the chaingun shoots every 4 tics (weaponchaingun.zs:31) against a
-		// 6-tic window, so only the first headshot of a burst ever scored.
+		// Feedback. Only states this burst has not reported are announced. The window is anchored
+		// to the burst start so sustained fire expires it (chaingun: 4 tics, weaponchaingun.zs:31).
 		if(level.maptime - burstTic > max(1, csh_burst_window))
 		{
 			burstFlags = 0;
@@ -954,53 +674,30 @@ class csh_Brain : inventory
 
 		int topState = CSH_ShotStates.Loudest(freshFlags);
 
-		// A cancel is worth what it DENIED. Applied only when the cancel is
-		// the loudest state: on a cancel that also headshot the award is one
-		// pooled figure, and scaling it by the cancelled attack would weight
-		// the headshot too.
+		// A cancel scales by what it denied, only when the cancel is the loudest state.
 		double shotMult = 1.0;
 		if(topState == CSH_CRITICAL || topState == CSH_PERFECT)
 			shotMult = DeniedWeight(cancelDenied);
 
-		// The conditions scale whatever the shot earned on its own merits.
-		// Read off the FULL set rather than freshFlags: an imager is up for
-		// every pellet of a burst, and freshFlags has already had the states
-		// this burst reported stripped out of it - so the second pellet's
-		// headshot would be paid at face value.
+		// Conditions read the full flag set; freshFlags drops states this burst already reported.
 		shotMult *= CSH_ShotStates.QualifyMult(shotFlags);
 
-		// Score first, so the callout can be tagged with what the shot earned.
+		// Score first so the callout carries the points.
 		int points = (sc && pnum >= 0)
 					 ? sc.AwardShot(pnum, monster, freshFlags, shotMult) : 0;
 
 		AnnounceSound(source, topState);
 
-		// A punch gets the comic card INSTEAD of the scattered popup. The two
-		// say the same thing about the same hit, and the popup deliberately
-		// sits away from the crosshair while the card sits on the monster, so
-		// showing both puts two words on screen for one punch and points them
-		// in different directions.
-		//
-		// Only when the punch is the loudest state. A backstab or a glory kill
-		// that happens to be delivered with a fist is a rarer event than the
-		// fist, and keeps its own announcement.
-		// No csh_comic_enabled test: CSH_PUNCH is only ever set a few lines
-		// up, under that same cvar, so reaching here IS the cvar being on.
+		// A loudest-state punch shows the comic card on the monster in place of the popup.
+		// CSH_PUNCH is set only under csh_comic_enabled.
 		if(topState == CSH_PUNCH)
 		{
 			CSH_Comic.Card(source, monster, inflictor);
 			return;
 		}
 
-		// The attack name rides the callout only when the loudest state IS the
-		// cancel. On a cancel that also headshot, HEADSHOT speaks and naming
-		// the cancelled attack under it would describe the wrong half.
-		//
-		// ROUTE FIRST, then the attack: "LOW BLOW  MANCUBUS FLAME" reads as a
-		// sentence in the order the player experienced it - what they did, then
-		// what it stopped - and the route is the half that explains the event.
-		// Either may be absent: an attack the chain has never seen has no name,
-		// and with csh_cancel_deliberate off there is no route to name.
+		// Cancel label, route then attack (LOW BLOW  MANCUBUS FLAME), only when the cancel
+		// is the loudest state. Either part may be empty.
 		String label = "";
 		if(topState == CSH_CRITICAL || topState == CSH_PERFECT)
 		{
@@ -1012,21 +709,11 @@ class csh_Brain : inventory
 				label = cancelMove;
 		}
 
-		// The loadout names the moment when nothing louder has claimed the
-		// line. A cancel's own label outranks it: on a cancel, what the player
-		// wants to read is the attack that never happened, and the gun they
-		// were holding is the less interesting half.
+		// The loadout label fills the line when no cancel label claimed it.
 		if(csh_loadout_label && label.Length() == 0 && load)
 			label = load.Label();
 
-		// What the loadout layer actually contributed to this hit.
-		//
-		// The resolution half of this feature is provable without playing -
-		// the self-test reads it at map load. THIS half is not: the label, the
-		// condition bits and the multiplier only exist on a scoring hit, so
-		// without a readout here the only evidence they work at all is that
-		// the code compiles. That is exactly the case the mod's own rule says
-		// to add a readout for.
+		// Label, condition bits and multiplier exist only on a scoring hit.
 		if(csh_debug_loadout && load)
 		{
 			Console.Printf("\cdcsh loadout\c- t%d %s: weapon='%s' mode='%s' "
@@ -1041,36 +728,13 @@ class csh_Brain : inventory
 						   label, points);
 		}
 
-		// The TRUE multiplier, not arcade's share of it. PB's locational pass
-		// already ran on this hit and the player felt both factors; showing
-		// only ours understated a headshot on a monster PB had doubled by
-		// exactly half. Costs nothing when PB is absent - pbShare is 1.0.
+		// The shown multiplier includes PB's share (1.0 without PB).
 		CSH_Feedback.Announce(source, monster, topState, capped * pbShare,
 							  points, label);
 	}
 
-	// How much a cancel is worth for what it DENIED.
-	//
-	// The cancel system publishes what the cancelled attack was going to cost
-	// (args[1]); until now that produced a results-screen line and nothing
-	// else. It is the only honest difficulty weight available: cancelling a
-	// Cyberdemon rocket and cancelling a zombie's pistol are the same cancel
-	// to every other measure this mod has.
-	//
-	// SQUARE ROOT, not linear, and the distribution is why. Measured over the
-	// 1453 attack rows that carry a figure (parry/csh_attacks.txt, dmg_med -
-	// the same column the chain seeds leadDamage from):
-	//
-	//     p50 30    p75 79    p90 206    p95 336    p99 1344    max 3485
-	//
-	// Linear against a p90 cap would put the MEDIAN cancel at +7% and hand
-	// almost all the variation to the top tenth. The root spreads it across
-	// the bulk: a median cancel lands near +19% of the full weight, the cap
-	// still pays the whole of it.
-	//
-	// Clamped, because this scales a score off another mod's number - the same
-	// rule ParryAct follows - and 0 means "the chain has not learned that
-	// attack", which must read as "no weight" rather than "no points".
+	// Cancel weight from the denied attack's cost, sqrt-scaled to csh_cancel_denied_cap; 0 weighs 1.0.
+	// 1453 attacks (parry/csh_attacks.txt dmg_med): p50 30, p90 206, p99 1344, max 3485; sqrt puts the median at ~+19% (linear: +7%).
 	clearscope static double DeniedWeight(int denied)
 	{
 		double w = max(0.0, csh_cancel_denied_weight);
@@ -1082,17 +746,8 @@ class csh_Brain : inventory
 		return 1.0 + (w * frac);
 	}
 
-	// The name of the attack a cancel just cancelled, or "" for none.
-	//
-	// Two cvars on the cancel system's side, and BOTH are required: the name
-	// is only true for the tic it was stamped with. Without the tic test this
-	// labels a cancel with whatever attack was cancelled last - which, with
-	// 16-19 monsters cancellable at once, is usually a different monster's.
-	//
-	// Resolved with CVar.FindCVar, so it is simply null without that mod and
-	// costs no dependency. Not to be confused with csh_intent_move, which is
-	// published every tic and names the GLOBAL soonest attack - that one is a
-	// telegraph, not a verdict, and is read by the HUD instead.
+	// Attack this cancel cancelled, or empty. The stamped tic must match: 16-19 monsters
+	// can be cancellable at once. Null without the cancel mod (CVar.FindCVar).
 	clearscope static String CancelMoveName()
 	{
 		if(!csh_cancel_name) return "";
@@ -1106,15 +761,8 @@ class csh_Brain : inventory
 		return cv.GetString();
 	}
 
-	// HOW the player earned the cancel - "KICK", "PUNCH", "KNIFE", "LOW BLOW" -
-	// or "" when nothing is published.
-	//
-	// The other half of the same answer the attack name gives, and the half
-	// that was missing: naming what you CANCELLED says nothing about what you
-	// DID, and the player's complaint was that a cancel "just happens". Same
-	// stamped-tic contract as CancelMoveName, for the same reason - with
-	// several monsters cancelable at once, an unstamped read labels this cancel
-	// with the last one.
+	// How the cancel was earned (KICK, PUNCH, KNIFE, LOW BLOW), or empty. Same stamped-tic
+	// rule as CancelMoveName.
 	clearscope static String CancelRouteName()
 	{
 		if(!csh_cancel_name) return "";
@@ -1128,14 +776,8 @@ class csh_Brain : inventory
 		return cv.GetString();
 	}
 
-	// The cancel system's published verdict, and what the cancelled attack
-	// would have cost. (0, 0) when that mod is not loaded.
-	//
-	// Resolved by NAME, never by a cast. Naming Cancel_Controller as a type
-	// resolves it at COMPILE time and would refuse to load this mod without the
-	// cancel system - the same trap FindInventory("LiteralName") sets. args[]
-	// is a plain native int array on Actor, so the Inventory pointer
-	// FindInventory returns reaches it with no cast at all.
+	// Cancel verdict and cancelled-attack cost; (0, 0) without the cancel mod. Resolved by
+	// name: a type reference binds at compile time and fails the load without that mod.
 	private int, int CancelVerdict(Actor monster)
 	{
 		if(!monster) return 0, 0;
@@ -1150,20 +792,13 @@ class csh_Brain : inventory
 		return inv.args[0], inv.args[1];
 	}
 
-	// Last tic a cancel was scored on this monster. -1, not 0: maptime 0 is a
-	// real tic, and a field that defaults to a meaningful value is this tree's
-	// standing bug.
+	// Last tic a cancel scored here; -1 = none, since maptime 0 is a real tic.
 	int lastCancelTic;
 
-	// Diagnostic for the double-pass question above.
 	private int passTic, passCount;
 
-	// The engine's duplicate call for one hit, identified by the thing that
-	// dealt it. See the block at the top of ModifyDamage.
-	//
-	// dupTic defaulting to 0 is safe here, which is unusual in this tree: the
-	// match also requires dupInflictor, and a null inflictor never reaches the
-	// test because ModifyDamage returns on one.
+	// Identity of the last pass, for the duplicate-call test in ModifyDamage. dupTic's
+	// default 0 is safe: the match also requires a non-null dupInflictor.
 	private Actor dupInflictor;
 	private int dupTic;
 	private Name dupType;

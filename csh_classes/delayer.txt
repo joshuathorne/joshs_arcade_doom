@@ -45,11 +45,7 @@ class csh_HeadshotDelayer : csh_Delayer
 	
 class csh_JustAttacked : csh_HeadshotDelayer { }
 
-// The chain-advance guard.
-//
-// Sharing the csh_Hitmarker token with the hitmarker effect means
-// tied how often a monster may advance the chain to the lifetime of a UI
-// token. Its age is overwritten from csh_chain_guard when it is given.
+// Chain-advance throttle. Its age is set from csh_chain_guard when given.
 class csh_ChainGuard : csh_Delayer
 	{
 	default
@@ -59,13 +55,8 @@ class csh_ChainGuard : csh_Delayer
 		}
 	}
 
-// The element-combo guard.
-//
-// There was no throttle on combos at all. The combo tests are per-HIT and
-// most of them are "this element onto a target already carrying that one", so
-// INFERNO returned true on every fire tick after the first - and ModifyDamage
-// runs twice per PB bullet across 8-12 shotgun pellets. Its age is overwritten
-// from csh_elem_comboguard when it is given, like csh_ChainGuard.
+// Element-combo throttle. ModifyDamage runs twice per PB bullet across 8-12 pellets.
+// Its age is set from csh_elem_comboguard when given.
 class csh_ComboGuard : csh_Delayer
 	{
 	default
@@ -75,13 +66,8 @@ class csh_ComboGuard : csh_Delayer
 		}
 	}
 
-// The comic-card throttle.
-//
-// One punch is not one damage event. PB_Fists fires a jab as a single
-// MeleeStrike1 but a hook as three at 0, -25 and +25 degrees, and an uppercut
-// as four (MELEE.dec, the LeftHook / LeftUpperCut branches) - so without this
-// one uppercut raises four cards on the same monster. Its age is overwritten
-// from csh_comic_guard when it is given, like csh_ChainGuard.
+// Comic-card throttle. A PB_Fists hook is 3 MeleeStrikes and an uppercut 4 (MELEE.dec, LeftHook/LeftUpperCut).
+// Its age is set from csh_comic_guard when given.
 class csh_ComicGuard : csh_Delayer
 	{
 	default
@@ -91,7 +77,7 @@ class csh_ComicGuard : csh_Delayer
 		}
 	}
 
-class csh_Hitmarker : csh_Delayer // maybe for 1.9
+class csh_Hitmarker : csh_Delayer
 	{
 	default
 		{

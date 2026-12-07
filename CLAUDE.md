@@ -1,294 +1,223 @@
-# Claude Code Project Instructions — M.Doom
+# Josh's Arcade Doom: working rules
 
-Read `Addons/CUSTOM/joshs_arcade_doom/AGENTS.md` for the current mod's full
-state, hooks and open items. That file is the authoritative per-mod reference.
-This file binds Claude Code to the ways of working that keep Doom mod work in
-this tree correct, because the usual software instincts fail here in specific,
-repeatable ways.
+Architecture, hooks, state and open items: [AGENTS.md](AGENTS.md). Player-facing behaviour: [README.md](README.md).
 
-**`parry/CLAUDE.md` and `thermal/CLAUDE.md` carry the same two gates and the
-same working principles**, with their own pointer, substrate table and the
-prohibitions that apply to them. A lesson is only learned once, so a new one
-goes into all three.
+Sections Pre-implementation gate through Working principles are shared by the CLAUDE.md files of `joshs_arcade_doom`, `parry`, `pda`, `satans_recall` and `thermal`; change them in all five.
 
-This is not an application codebase. It is a mod tree layered on an engine and
-two large parent mods, where almost nothing can be verified by running a test.
+## Pre-implementation gate
 
----
+Read the source before hooking any engine API, damage type, actor field, event, cvar, menu class or another mod's class. Cite it in the comment: engine sources by file:line, mod sources by file and symbol.
 
-## The mandatory pre-implementation gate
-
-**Before hooking any engine API, damage type, actor field, event, or another
-mod's class — read its source.** The source is in this tree:
-
-| What | Where |
+| Source | Location (under `E:/M.Doom`) |
 |---|---|
-| Engine (ZScript base + C++) | `Repos/VkDoom`, `Repos/gzdoom-rt` |
+| Engine ZScript and C++ | `Repos/VkDoom`, `Repos/gzdoom-rt` |
 | Project Brutality | `Repos/Project_Brutality` |
-| GloryKills add-on | `Repos/glorykills` (and its own `AGENTS.md` damage-type table) |
-| Shipped builds, which can drift from the repos | the `.pk3` under `Addons/GAMEPLAY/` |
+| GloryKills | `Repos/glorykills` (damage-type table in its `AGENTS.md`) |
+| The player's engine: shipped ZScript, MENUDEF and strings; option rows differ from the repos | `Source Ports/UZDoom 5.0.3/uzdoom.pk3` |
+| Shipped builds, which can differ from the repos | `Addons/GAMEPLAY/*.pk3` |
+| Other mods in this tree | `Addons/CUSTOM/<mod>` |
 
-Skip only for edits entirely inside this mod's own logic that touch no engine or
-cross-mod surface.
+Both engine repos approximate UZDoom 5.0.3 and lack its own APIs, such as `AllEpisodes`/`AllSkills`.
 
-**Why this exists.** Every significant bug in this mod's history came from
-assuming an API behaved sensibly. Each was invisible at compile time, each
-produced a feature that silently never fired, and each was settled in under a
-minute by reading the source:
+Skip the gate only for edits confined to this mod's own logic that touch no engine or cross-mod surface.
 
-- `WorldThingDied` populates **only** `Thing` and `Inflictor`. Testing
-  `e.DamageType` there is always false — glory kills could never register.
-  (`events.cpp`)
-- `InStateSequence` walks only states physically adjacent in memory
-  (`while (thisstate == basestate+1)`), so it flickers on any mod whose attacks
-  use `goto`/`A_Jump`. It is not an "is attacking" test. (`p_mobj.cpp`)
-- A bullet puff spawns at `trace.HitPos`, on the hitbox **cylinder**, not inside
-  the monster — so "distance from body axis" is ≈1.0 for every hitscan.
-  (`p_map.cpp`)
-- `A_Die` passes a **null source and inflictor**. (`actor.zs`)
-- Casting a **string literal** to `class<Inventory>` resolves at compile time,
-  so naming another mod's class makes this mod fail to load without it.
-- PB's acid is damage type `Disintegrate`. There is no `Acid` type. Guessing the
-  name meant the whole corrosion layer was dead.
+Behaviour the name does not predict:
 
-Read the source. Cite it in the comment. Do not infer behaviour from the name.
+- `WorldThingDied` sets only `Thing` and `Inflictor`; `e.DamageType` is always empty there (`events.cpp:1756-1767`).
+- A bullet puff spawns at `trace.HitPos`, on the hitbox cylinder (VkDoom `p_map.cpp:4906-4927`).
+- `A_Die` passes a null source and inflictor (VkDoom `actor.zs:1061-1064`).
+- PB's acid damage type is `Disintegrate` (`Repos/Project_Brutality`).
 
----
+## Post-implementation gate
 
-## The mandatory post-implementation gate
+A clean compile proves only that the archive loads. Ship every change with one of these proofs, stated to the user:
 
-**Compiling is not working.** The `-norun` harness proves the mod *loads*. It
-proves nothing about whether a feature fires.
+1. Citation: the source line that settles the behaviour.
+2. Measurement: numbers from a script or a live run, with a control.
+3. Readout: a debug cvar that prints what the code sees. Add one whenever a feature depends on another mod's data.
 
-Every change ships with **one of these three receipts**, stated plainly to the
-user:
+With none of the three, report the feature as unverified.
 
-1. **A source citation** — "verified against `events.cpp:1756`, that event sets
-   only these two fields."
-2. **A measurement** — simulate the maths in Python and show the numbers. This
-   is how the headshot radial bug, the popup clustering and the PERFECT
-   flicker were each proven rather than asserted. A table of before/after
-   numbers is worth more than any amount of reasoning.
-3. **A readout the user can check** — a `csh_debug_*` cvar that prints what the
-   code actually sees. Add one whenever a feature depends on another mod's data.
+Verify the edit landed:
 
-If none of the three is possible, **say the feature is unverified.** This mod is
-largely unplaytested; the user needs to know which parts are claims and which
-are facts. Never describe something as working because it compiled.
+- Assert each replacement anchor exists before replacing.
+- After patching, grep for what you added and for what you removed.
+- After a structural edit, check brace balance and the file head.
+- Report success only from a script that can fail.
 
-### Verify the edit landed
+## Compile loop
 
-A string replacement that doesn't match **does nothing and reports nothing**.
-This is the single highest-cost defect class in this tree: three HUD blocks were
-silently lost this way and shipped missing for several builds, and one
-replacement landed at line 1 and clobbered the top of `core.txt`.
-
-- `assert` every anchor exists before replacing.
-- After patching, grep for the thing you added **and** the thing you removed.
-- After any structural edit, check brace balance and that the file still starts
-  where it should.
-- Never report success from a script that cannot fail.
-
-### The compile loop
+Run from `E:/M.Doom`; relative paths resolve only there.
 
 ```bash
 "Source Ports/UZDoom 5.0.3/uzdoom.exe" -iwad "Source Ports/DOOM2.WAD" \
   -file "Addons/CUSTOM/<mod>" -norun -nosound -config "E:/tmp/scratch.ini" -stdout
 ```
 
-exit **57** = clean · exit **127** = script errors with file and line.
-A directory loads directly — no repackaging between iterations.
-Then run it again with the real stack (`Repos/Project_Brutality` +
-the GloryKills pk3 + the mod). Expected baseline noise: exactly one
-`"translation" line 1` error, which is **PB's own**. Do not chase it.
+- Exit 1337 is clean (`d_main.cpp:3571`); the shell sees its low byte, 57. Exit 127 is script errors, with file and line.
+- A mod directory loads directly; iterate without packing.
+- `E:/tmp/mod_compile.ps1 -Mod <mod>` runs the same check with paths quoted. Standalone baseline: 0 errors.
+- Then compile the full stack: `E:/tmp/stack_compile.ps1` (loads the PDA and Arcade source trees) or `E:/tmp/zdl_compile.ps1 -Zdl <profile> -Log E:\tmp\<name>.log`.
+- Stack baseline: 9 script errors and 5 warnings from other archives (8 in `droplets_1.3.1.pk3:decorate.txt`, 1 PB `"translation" line 1`). Treat any other error as caused by the edit.
+- `-norun` never fires `WorldLoaded`. Anything that draws or self-tests needs a live run.
+- Never pass an array to `E:/tmp/compile.ps1 -Files`: the extra mods bind to `-Log`/`-Shot` and the second file is deleted.
 
----
+## Prohibitions
 
-## Prohibitions with enforceable predicates
+ZScript:
 
-- **Never name a variable `states`, `state`, or any ZScript reserved word.**
-  `states` produces a cascade of unrelated parse errors. **The hazard
-  reaches METHOD names too**, because keywords match
-  case-insensitively: a method `Case()` is read as `case` and the file
-  dies at its declaration with `Unexpected 'case', expecting
-  identifier`. Measured one keyword per compile, 2026-11-14 — **breaks**:
-  `Case`, `States`, `Class`, `Const`, `Replaces`; **clean**: `State`,
-  `Default`, `Row`, `Flags`, `Color`. `State` passing while `States`
-  fails is why this cannot be guessed from how keyword-ish a name looks.
-  **A THIRD SHAPE, measured 2026-11-17: a TYPE name breaks on assignment
-  and nowhere else.** `String name = x;` compiles and `return name;`
-  compiles, because both put `name` where an identifier is expected — but
-  the bare statement `name = x;` is read as the start of a declaration and
-  dies with `Unexpected '='  Expecting identifier`, pointing at a line
-  whose variable was declared happily twenty lines up. So a clean compile
-  does NOT clear a name: it clears the uses that file happens to make.
-  Every ZScript type is in this class — `name`, `color`, `sound`,
-  `state`, `vector2`, `class` — which is why `State` passed the 11-14 run
-  and would still break the moment something assigned to it.
-- **Never read a `static const` array from inside a `static` function.** ZScript
-  reports `Unknown identifier`. Use a `switch` returning each element, or
-  inheritance tests.
-- **Never leave a `static` unqualified where scope matters.** A bare `static` in
-  a non-Actor class is play/data scope and `RenderOverlay` cannot call it. Pure
-  helpers are `clearscope static`; anything spawning objects or touching
-  handlers is `play static`. UI may read play, never write it.
-- **Never push into another class's `Array<>` field.** Rejected as a readonly
-  struct. Add a `static` push helper inside the owning class.
-- **Never let an int field default to `0` when `0` is a meaningful enum value.**
-  Initialise explicitly in `AttachToOwner`. A finisher enum starting at 0
-  pre-marked every monster in the game.
-- **Never index a cvar-driven array without bounds-checking.** A console can set
-  any value; an out-of-range read aborts the VM. This was a live crash in the
-  mod as shipped.
-- **Never dereference `player.ReadyWeapon` without a null check.** Same class of
-  latent VM abort.
-- **Never encode "missing" and "legitimately zero" in the same return** on a
-  path a caller branches on. `GetHighScore` returning `0` for both "no record"
-  and "scored zero" is tolerable only because a zero record is meaningless —
-  anywhere else, return a tuple or a flag.
-- **Rename a badly named cvar, and migrate its key.** CVARINFO cvars are
-  archived, so the tuned value lives under the old key in
-  `Game_Config/project_brutality.ini` — the launcher's real config. Renaming
-  without touching that file orphans the value and leaves a dead key behind
-  forever. So: `grep -n "^oldname" Game_Config/project_brutality.ini`, rewrite
-  any hits to the new key in the same pass as the code change, and the
-  player's settings travel with the rename.
+- Never use a reserved word as a variable or method name. Keywords match case-insensitively: `Case()`, `States`, `Class`, `Const`, `Replaces`, `until` break the parse (measured).
+- Never assign to a variable named after a type (`name`, `color`, `sound`, `state`, `vector2`, `class`). `name = x;` parses as a declaration and fails with `Unexpected '='`; declaring and reading it compile clean.
+- Never give a method and a field, or a local and a `static const` array, names that differ only in case. The error points at the other declaration.
+- Never read a `static const` array inside a `static` function; it fails with `Unknown identifier` or `Numeric type expected`. Use a `switch` that returns each element.
+- Qualify every `static` in a non-Actor class: `clearscope static` for pure helpers, `play static` for anything that spawns or touches handlers. ui scope reads play state and never writes it.
+- Never pass a runtime-chosen label to `FindState`; a `StateLabel` resolves at compile time. Use `FindStateByString` (`actor.zs:823-824`).
+- Never push into another class's `Array<>` field. Add a static push helper to the owning class.
+- Register every `EventHandler` in the mod's MAPINFO `AddEventHandlers`; an unregistered one compiles clean and never runs.
+- Null-check `player.ReadyWeapon` and every other pointer before dereferencing.
+- Bounds-check every array index derived from a cvar; the console can set any value and an out-of-range read aborts the VM.
+- Return "missing" and "legitimately zero" as distinct values on any path a caller branches on.
 
-  **THE INI IS ONLY HALF OF IT, and "no hits" does not mean free.** The other
-  half is `CVar.FindCVar('oldname')` IN ANOTHER ARCHIVE - a string, which no
-  compiler sees. Both mods go on compiling and the reader silently gets null
-  forever. So grep the whole tree, pk3s included, not just this mod:
-  `csh_cancel_aim` is declared by the parry mod, `noarchive` so it appears in
-  no ini at all, and read by the arcade's threat panel
-  (`csh_classes/threat.txt`). By the ini test alone that rename is free; it
-  would blank a HUD panel. Measured 2026-11-22.
-  The `csh_` prefix survives from a mod three names ago, and 204 configured
-  keys is the size of that migration — not a reason it cannot happen.
-- **Never reference this mod's own art by a bare name.** Always the full path
-  with extension: `"Graphics/cshicon/csh_el_fireH.png"`, never `"csh_el_fireH"`.
-  48 files here shorten to a lump name another file also shortens to
-  (`csh_overkill.png` and `csh_overload.png` are both `CSH_OVER`), because the
-  engine stores an 8-char shortName per entry and names textures from it
-  (`filesystem.cpp:114-172`, `texturemanager.cpp:456`). A name containing `/`
-  is resolved through `CheckNumForFullName` instead and bypasses truncation
-  entirely — *"we intentionally only look for textures in subdirectories"*,
-  `texturemanager.cpp:244-250`. So the path form is what makes the collisions
-  inert; a bare name silently resolves to the wrong file or to nothing.
-  `tools/audit_art_names.py` enforces it. The same applies to `sounds/`, where
-  SNDINFO already quotes full paths.
-- **Never edit generated assets.** PNGs and WAVs under `graphics/` and `sounds/`
-  are build output. Edit `tools/make_*.py` and rerun. Both are deterministic.
-- **Never hand-draw what a real glyph library already draws.** Hand-plotted
-  flame and snowflake polygons were abandoned after several rounds; Font
-  Awesome's geometry, rasterised and recoloured, took one pass.
-- **Never write to `C:`.** Scratch goes to `E:\tmp`, where the harness, the
-  probes and the tooling already live; tools are at `E:/tmp/pylibs` and may
-  need reinstalling. **The reason this rule used to give was "the drive is
-  full — 0 bytes free", and that is no longer true**: measured 2026-11-10,
-  C: has 169 GB free and E: has 74 GB, so the drive the rule sends scratch
-  TO is the tighter of the two. The rule stands as a convention — it keeps
-  scratch out of the user's profile and next to the harness — but do not
-  repeat the old justification.
-- **Never modify `csh_classes/SBS/`.** That is Lewisk3's HUD projection library,
-  vendored and unmodified. Extend around it. **Including comments** — a note
-  added above `ProjectToHUD` on 2026-11-18 had to be reverted byte-for-byte,
-  because the value of a vendored file is that it diffs clean against upstream
-  and a comment breaks that as surely as code does.
-- **And do not "fix" SBS's per-call view rebuild.** It derives the camera basis
-  inside `ProjectToHUD` for every actor, where libeye's own shape caches it
-  once a frame (`Reorient`/`BeginProjection`) — an aspect ratio, a `tan` and
-  six trig calls per projection, plus a `new("ViewProjection")` per
-  `GetActorViewProj`. Measured 2026-11-18 at the live-prop cap of 30 and
-  30,000 projections: **0.0070 ms a frame as written against 0.0040 ms
-  hoisted — a 0.0030 ms saving, 0.011% of a tic.** The split would buy a
-  cache, an invalidation rule and two call sites for three microseconds.
-  (Guard against measuring a short-circuit: projecting the view origin onto
-  its own screen reports "behind" every time and skips the work. Project an
-  off-origin point and check the in-front count.)
-- **Never derive HUD line spacing from constants.** Use the font's own metrics
-  (`fnt.GetHeight() * scale`). Hardcoded advances tuned against one font
-  overlapped by 40–85 units when the font changed.
-- **`csh_classes/replay.txt` must never name a Satan's Recall class.** It reaches
-  that mod through `ServiceIterator.Find("SatansRecall")`, which matches on a
-  string (`engine/service.zs:106-126`), so arcade compiles and runs with that
-  mod absent — verified standalone. It also must not try to BE the replay
-  engine: it supplies judgement (a chain tier crossed, a damage burst) as
-  interest, and the engine decides framing, shots and timing.
-- **Arcade's chain does not advance for forced damage.** `DamageMobj(pm, pm,
-  n, 'Massacre', DMG_FORCED)` scores nothing, so `sc.combo` stays 0 and no
-  probe can exercise the chain trigger unattended. `csh_replay_debug 1` prints
-  what the handler actually reads, which is how a chain that never fired gets
-  told apart from one that never climbed.
-- **Never take git actions without being asked.** No commits, pushes, or
-  suggestions thereof.
+Cross-mod:
 
----
+- Never name another mod's class in ZScript, as a cast or as `FindInventory("Literal")`; a literal converts to `class<Inventory>` at compile time (`actor.zs:921`) and the mod then fails to load without it. Hold the name in a variable, resolve it at runtime, or go through a cvar or `ServiceIterator.Find` (`engine/service.zs:129-135`).
+- Reference art and sounds by full path with extension. A bare name resolves through the 8-character lump name and can hit another file (`filesystem.cpp:114-172`); a name containing `/` bypasses truncation (`texturemanager.cpp:244-250`). A `Patch` line in `TEXTURES` takes a bare lump name.
+- Never edit generated assets. Edit the generator in `tools/` and rerun it.
+
+Cvars and config:
+
+- Never modify `Game_Config/project_brutality.ini` without telling the user. It is the player's live config; the engine rewrites it on exit, so check `Get-Process uzdoom` first and keep a backup.
+- Rename a cvar in one pass: grep `^oldname` in `Game_Config/project_brutality.ini` and migrate the key, then grep every archive in the tree, pk3s included, for `FindCVar('oldname')`. A cross-archive `FindCVar` is a string no compiler checks; the reader gets null (`csh_cancel_aim`, declared by parry, read by `joshs_arcade_doom/csh_classes/threat.txt`).
+
+Environment:
+
+- No git actions unless asked.
+- Scratch goes to `E:/tmp`; never write to `C:`. Python tools live in `E:/tmp/pylibs`. Run Python from a cwd other than `E:/tmp`, where `inspect.py` shadows the stdlib.
 
 ## Working principles
 
-- **No backwards compatibility of any kind.** No shims, no aliases, no dead
-  re-exports, no `// removed` markers. Removing a thing removes every trace.
-  Dead code already in the tree gets deleted when touched, not preserved -
-  `core_ui_old.txt` went this way.
-- **Comments are short, succinct and human.** Explain *why* when the reason is
-  non-obvious — a source citation, a trap avoided — and nothing else. Long
-  essay comments become stale and turn the next audit into comment cleanup.
-  **The current mod violates this and needs a trimming pass.**
-- **Broken is broken — fix it regardless of who caused it.** Pre-existing bugs
-  in the forked mod are in scope.
-- **There is no MVP or temp fix.** Anything touched is finished.
-- **Tune in cvars, not in code.** Every tunable number lives in `cvarinfo.txt`,
-  so the mod can be changed from ONE file. Hardcoded balance is a defect, and
-  so is the same constant written in two places.
-- **The config file is not the menu.** This rule used to read "every number a
-  player might want different is a cvar with a menu entry", and that wording
-  built a menu of **218 sliders** before anyone noticed. Harvesting hardcoded
-  numbers was about a single source of truth for the DEVELOPER; it was never
-  about handing the player the design document.
-  A **player setting** is: whether a feature runs, where it sits on screen,
-  how loud it is, and which of a list of rewards they get. Everything else —
-  thresholds, factors, windows, decay rates, point values, grade rungs — is a
-  **design constant**, stays in `cvarinfo.txt`, and stays out of the menu.
-  Arcade's `tools/audit_dials.py` enforces the split both ways: a design
-  constant appearing in the menu fails, and a player setting missing from it
-  fails. 53 player settings, 177 constants hidden.
-- **A setting nobody can find does not exist** — which cuts the other way
-  too. A player setting added without a menu entry is invisible; a constant
-  added WITH one is noise in front of the thing somebody came for.
-- **The user plays this.** Presentation feedback is data, not preference. When
-  they say something is unreadable or too noisy, the cause is usually structural
-  — the same number stated three times, or randomness that clumps — not a value
-  to nudge.
+- Keep no shims, aliases, dead re-exports or `// removed` markers. Delete every trace of a removed thing, and delete dead code when you touch it.
+- Comments are short, present tense and instructive: state what the code is, and cite the source for a non-obvious reason.
+- Fix every pre-existing bug you find.
+- Finish whatever you touch; ship no temporary fix.
+- Tune in cvars: every tunable number lives once in `cvarinfo.txt`. A hardcoded balance number or a literal fallback beside a cvar read is a defect.
+- A player setting is whether a feature runs, where it sits on screen, how loud it is, and which reward the player picks; it gets a menu entry. Every other number is a design constant and stays out of the menu. `joshs_arcade_doom/tools/audit_dials.py` enforces the split both ways.
+- Express player-facing values in player terms: seconds (35 tics = 1 s), percent, map units with a sense of scale.
+- Treat presentation feedback ("unreadable", "too noisy") as a defect report; look for the cause in layout or effect caps before changing sizes or colours.
+- Re-measure a catalogued number before relying on it.
 
----
+## Arcade prohibitions
 
-## Quick reference — the substrate
+Engine and scope:
 
-| You are about to... | Route through | Located at |
+- Use no API newer than GZDoom 4.12.2, the oldest port that loads this mod (measured). Keep `version "4.12"` in `zscript.txt`. `WorldHitscanFired` and `CVar.SaveConfig` are 4.14+ and fail the load on 4.12.2/4.13.1 (`csh_classes/commit.txt` comment above `WorldTick`; `csh_classes/store.txt`). `tools/port_matrix.ps1` finds the minimum engine version.
+- Reach a newer API, such as `Wads.GetLumpContainer`, only through `CSH_EngineCaps` (`csh_classes/engine/caps.txt`), which selects the gated native call or its 4.12 equivalent. Gate rules: `../pda/CLAUDE.md`, Engine requirement. Run `../pda/tools/audit_enginetier.py <this mod>` after editing it, and `../pda/tools/engine_matrix.py <this mod>` before adopting a new engine.
+- Never use `InStateSequence` as an is-attacking test; it walks only states adjacent in memory and flickers on `goto`/`A_Jump` attacks (`p_mobj.cpp:469`).
+- Never call `GetMissileDamage`; a `DamageFunction` consumes playsim RNG (`p_mobj.cpp:3274-3305`; `csh_classes/commit.txt` header).
+- Roll gameplay RNG only in play-scope gameplay code (`Cancel_Controller.ModifyDamage`, `random[CshGroin]`). Self-tests call the `clearscope static` helpers (`CancelRoute`, `GroinTakes`) and roll nothing.
+- Initialise an int field in `AttachToOwner` when 0 is a valid enum value or index (`csh_Brain.AttachToOwner` sets `srcIndex = -1`).
+- Never name a class after a cvar, or a local `out`; identifiers are case-insensitive (`CSH_TitleCard` beside `csh_mapcard`, `CSH_Diagnostics` beside `csh_selftest`). `tools/audit_name_collisions.py` checks members.
+
+Dependencies:
+
+- Name no PDA class; the arcade loads without the PDA (`csh_classes/resultsscreen.txt` header; `tools/audit_dependencies.py`). The PDA reads the arcade through cvars and `CSH_RosterService`.
+- `csh_classes/replay.txt` reaches Satan's Recall only through `ServiceIterator.Find("SatansRecall")`. It supplies interest (chain tier, damage burst); framing and timing belong to that mod.
+- Forced damage (`DMG_FORCED`, `'Massacre'`) scores nothing and never advances the chain, so a probe cannot exercise a chain trigger. Use a live run with `csh_replay_debug 1`.
+
+Vendored code and assets:
+
+- Never modify `csh_classes/SBS/`, comments included; it is Lewisk3's library and diffs clean against upstream.
+- Space HUD lines with `Adv(fnt, scale)` and draw text with `Label()` (`csh_classes/score_hud.zsc`); constant advances overlap when the font changes.
+- Draw icons from Font Awesome geometry through `tools/make_icons.py`. `credits.txt` carries the attribution and ships while the icons do.
+- Preserve each file's line endings. Some files are CRLF (`visuals.txt`, `records.txt`, `threat.txt`, `SBS/*.zsc`, `compat/*.txt` among them); check with `tr -dc '\r' < f | wc -c` before patching.
+
+Numbers and cvars:
+
+- Keep every cvar in the root `cvarinfo.txt`; a CVARINFO in a subdirectory of a directory-loaded mod is not read (`tools/split_cvars.py` docstring).
+- Declare every cvar the mod writes at runtime `nosave`; a `server` cvar's whole value is resent on each change and overflowing `MAX_MSGLEN` 14000 is fatal (`csh_classes/store.txt` header).
+- Keep measured tables and chosen numbers in separate files. Measured: `csh_pbscale.txt`, `csh_attacks.txt`, `csh_projectiles.txt`. Chosen: `cvarinfo.txt`.
+- Regenerate `csh_attacks.txt` with `Addons/CUSTOM/intent_sim/make_table.py`; never edit its rows. `intent_sim` stays a separate mod because a duplicate cvar declaration across loaded CVARINFO lumps fails the load: every CVARINFO lump is parsed (VkDoom `d_main.cpp:1639`) and "cvar '%s' already exists" is a `ScriptError` (VkDoom `d_main.cpp:1741`).
+- Renaming the `csh_` prefix migrates 161 keys in `Game_Config/project_brutality.ini` (measured) and the `csh_` cvars parry declares (`tools/audit_csh_owner.py`).
+
+## Build and pack
+
+Run from `E:/M.Doom`. `A=Addons/CUSTOM/joshs_arcade_doom`.
+
+| Step | Command |
+|---|---|
+| Compile alone | `E:/tmp/mod_compile.ps1 -Mod joshs_arcade_doom` |
+| Pack the shipped build | `python $A/tools/pack.py $A Addons/GAMEPLAY/joshs_arcade_doom.pk3` |
+| Regenerate cvar defaults | `python $A/tools/make_defaults.py` |
+| Rebuild the ACS mode readers | `python $A/tools/make_acs.py` |
+| Regenerate art or sound | `PYTHONPATH=E:/tmp/pylibs python $A/tools/make_<name>.py` |
+| Check the minimum engine version | `powershell -File $A/tools/port_matrix.ps1` |
+| Check every supported engine and the compile gate | `python Addons/CUSTOM/pda/tools/engine_matrix.py $A`, with `--before` or `--after Addons/CUSTOM/pda` for the pair |
+
+- The launcher stack loads `Addons/GAMEPLAY/joshs_arcade_doom.pk3`; a source edit reaches play only after a repack.
+- `pack.py` skips `.git`, `tools`, `__pycache__`, `.gitignore`, `.gitattributes` and every `.md` except `README.md`, then prints entry counts.
+- `make_defaults.py` writes `csh_defaults.txt`, which `netevent csh_report` diffs live values against. Rerun it after any default changes.
+- `make_acs.py` compiles `tools/acs/csh_modes.acs` to `acs/CSHMODES.o` and checks all seven `CSH_RD_*` scripts.
+- Generators: `make_callouts`, `make_icons`, `make_sounds`, `make_stings`, `make_font`, `make_comic`, `make_weapon_models`, `make_weapon_crops`, `make_equipment`, `make_species`, `make_iwadnames`. `make_font` and `make_icons` also write into the PDA. Pillow, Font Awesome and miniaudio install with `pip install --target E:/tmp/pylibs`.
+
+## Audits
+
+Run each as `python $A/tools/<script>` from `E:/M.Doom`. Exit 1 is a violation unless noted.
+
+| Script | Enforces |
+|---|---|
+| `audit_dials.py` | The menu names exactly the `PLAYER` set (hand-listed in the script), each archived; no design constant, ghost cvar or `noarchive` cvar in the menu |
+| `audit_dependencies.py` | No compile-time reference to a foreign class, PDA included; no undeclared cvar |
+| `audit_name_collisions.py` | No case-insensitive member collision across a class chain; no keyword or type name as an identifier |
+| `audit_art_names.py` | No truncated or colliding graphic referenced by bare name |
+| `audit_store.py` | Every cvar the mod writes at runtime is `nosave` |
+| `audit_strings.py` | Every menu `$CSH_` id exists in `language.txt`, and none is unreferenced; exit 2 on a missing lump |
+| `audit_csh_owner.py` | Each `csh_` cvar is declared by exactly one mod (arcade or parry); exit 2 on a missing file |
+| `audit_comments.py` | Essay-comment lines per mod stay within `BUDGET`; to trim, shorten a header and lower its number |
+| `audit_damagetypes.py` | Every PB damage type is classified by `CSH_Elements.Classify` and coloured consistently in `language.txt` |
+| `audit_attack_table.py` | `csh_attacks.txt` schema, bounds, duplicates, sprite identity and coverage |
+| `audit_pbscale.py` | `csh_pbscale.txt` schema, references, ranges, duplicates and coverage |
+| `audit_loadout.py` | Every GEAR mode row is a latch PB sets and reads; prints `WeaponWord` per PB tag |
+| `audit_statscreen_bounds.py` | Results-screen and PDA elements fit at 12 resolutions, measured with real CSHARCADE glyph widths |
+| `audit_grid.py` | `PDA_Grid` layout, hit-testing, cursor and scroll |
+| `audit_headshot_balance.py` | Prints headshot damage stacked on PB's limb scaling; no exit gate |
+| `audit_pip_legibility.py` | Prints the distances where an element pip's number and bar pass their pixel thresholds; no exit gate |
+| `audit_orphan_cvars.py <ini> [--fix]` | Lists ini keys no CVARINFO in the tree declares, or declares only `noarchive`, pk3s included; `--fix` backs up to `<name>.orphanbak` and strips them; exit 2 without an ini |
+| `../../pda/tools/audit_enginetier.py $A` | UZDoom 5 code stays inside its compile gate |
+| `../../pda/tools/audit_mapname_copies.py` | `mapname.txt`'s shared block and the shared functions of `engine/caps.txt` match the PDA's copies |
+| `audit_stale_cvars.py <ini> [--fix]` | Lists `csh_` ini values equal to a previous default from git history; exits 0 after a scan and 1 when the ini or git history is missing |
+
+Run `audit_dials.py`, `audit_dependencies.py`, `audit_name_collisions.py` and `audit_store.py` after any cvar, class or menu edit.
+
+## Extension points
+
+Paths are under `csh_classes/` unless shown otherwise.
+
+| Task | Use | Location |
 |---|---|---|
-| Hook an engine API or event | Read the C++/ZScript first | `Repos/VkDoom`, `Repos/gzdoom-rt` |
-| Hook a PB behaviour | Verify the damage type in source | `Repos/Project_Brutality` |
-| Hook a GloryKills behaviour | Its damage-type table | `Repos/glorykills/AGENTS.md` |
-| React to damage on a monster | `csh_Brain.ModifyDamage` — already attached to every monster and sees every hit | `csh_classes/core.txt` |
-| Keep per-monster state | Fields on `csh_Brain`, decayed in `DoEffect` | `csh_classes/core.txt` |
-| Score anything | `CSH_ScoreHandler` | `csh_classes/score.txt` |
-| Move the chain multiplier | `AdvanceChain()` — the only place it is written | `csh_classes/score.txt` |
-| Add a shot state | The registry: name, colour, score, art, sting, scale, tint | `csh_classes/hitlocation.txt` |
-| Add a per-monster rule | The species/class profile table | `csh_classes/profiles.txt` |
-| Show anything on screen | A `CSH_TimedEffect` pushed via `CSH_UIEffects.PushEffect` | `csh_classes/feedback.txt` |
-| Place a popup | `CSH_Feedback.PopupPos()` — rejection-sampled, keeps clear of crosshair and HUD | `csh_classes/feedback.txt` |
-| Draw on the HUD | `Label()` with `Adv()` for spacing | `csh_classes/score_hud.zsc` |
-| Persist across sessions | A CVARINFO cvar + the `CommitRecord` throttle pattern | `csh_classes/score.txt`, `cvarinfo.txt` |
-| Use another mod's class optionally | `FindOptionalInv()` — runtime lookup, never a literal cast | `csh_classes/score.txt` |
-| Add art | `tools/make_callouts.py` / `make_icons.py`, then rerun | `tools/` |
-| Show a weapon's 3D model | `tools/make_weapon_models.py` - a menu cannot draw one, so it is pre-rendered to angle sheets | `tools/`, `csh_weapon_models.txt` |
-| Add a sound | `tools/make_sounds.py` (stdlib synthesis) | `tools/` |
-| Add a glyph to the arcade font | `tools/make_font.py`, regenerates `fontdefs.txt` | `tools/` |
-| Add a PLAYER setting | `cvarinfo.txt` PLAYER half, `menudef.txt`, and the `PLAYER` set in `audit_dials.py` — same pass | three places, on purpose |
-| Add a TUNING number | `cvarinfo.txt` DESIGN CONSTANTS half, `noarchive`, **no menu entry** | then `tools/make_defaults.py` |
-| Consolidate the config file ONCE | `tools/split_cvars.py` — a one-shot; it returns on seeing its own banner, so it will NOT absorb a cvar added later | `cvarinfo.txt` |
-| Ask what is actually loaded, or whether a number is in effect | `netevent csh_report` | `csh_classes/report.txt` |
-| Bind a key | `keyconf.txt` alias → netevent → `NetworkProcess` | `keyconf.txt`, `score.txt` |
-| Ship a build | Copy source minus `tools/`, zip, rename `.pk3` | `Addons/GAMEPLAY/` |
+| React to damage on a monster | `csh_Brain.ModifyDamage`; fires twice per PB pellet and the duplicate guard (`dupInflictor`/`dupTic`) keeps one pass | `core.txt` |
+| Keep per-monster state | Fields on `csh_Brain`, decayed in `DoEffect` | `core.txt` |
+| Score anything | `CSH_ScoreHandler` | `score.txt` |
+| Move the chain | `AdvanceChain(pnum, steps)`, the only code that raises `sc.combo`; `BreakChain()` and `ResetMap()` reset it | `score.txt` |
+| Add a shot state | A `CSH_ShotState` bit and its `CSH_ShotStates` entries; append to `TierAt`, or bump `SKILLS_FORMAT` for a mid-list insert | `hitlocation.txt` |
+| Price a shot state | A `csh_val_*` design constant | `cvarinfo.txt` |
+| Add a per-monster rule | Species/class profiles | `profiles.txt`, `species.txt` |
+| Change cancel windows, stagger or routes | `Cancel_Controller`, `Cancel_IntentChain` | `cancel/` |
+| Show anything on screen | A `CSH_TimedEffect` through `CSH_UIEffects.PushEffect`, where the caps apply | `feedback.txt`, `handler_HUDEffects.zsc` |
+| Place a popup | `CSH_Feedback.PopupPos` | `feedback.txt` |
+| Draw HUD text | `Label()`, spaced with `Adv()` | `score_hud.zsc` |
+| Persist across sessions | A `nosave` `CSH_Table` cvar, written through the `CommitRecord` throttle | `store.txt`, `records.txt`, `score.txt` |
+| Use another mod's class optionally | `FindOptionalInv` / `FindOptionalActor` (runtime `AllClasses` walk) | `score.txt` |
+| Reach another mod's service | `ServiceIterator.Find("<name>")` | `replay.txt`, `loadout.txt` |
+| Expose data to the PDA | `CSH_Service`, `CSH_RosterService`, or a `nosave` cvar | `service.txt`, `species.txt` |
+| Read a PB weapon field | An ACS reader in `tools/acs/csh_modes.acs`, called through `CSH_AcsModes` | `acsmodes.txt` |
+| Register a handler | `AddEventHandlers` | `mapinfo.txt` |
+| Bind a key | `keyconf.txt` alias, netevent, `CSH_ScoreHandler.NetworkProcess` | `keyconf.txt`, `score.txt` |
+| Add a player setting | `cvarinfo.txt` PLAYER half, `menudef.txt`, a `$CSH_` string in `language.txt`, and the `PLAYER` set in `audit_dials.py` | `cvarinfo.txt`, `menudef.txt`, `language.txt`, `tools/audit_dials.py` |
+| Add a tuning number | `cvarinfo.txt` DESIGN CONSTANTS half, `noarchive`, no menu entry; then `make_defaults.py` | `cvarinfo.txt` |
+| Ask what is loaded and which cvars differ from defaults | `netevent csh_report` (alias `csh_stackreport`) | `report.txt` |
+| Self-test the stack | `csh_selftest 1` (next map) or `2` (every map); result in `csh_selftest_result` | `selftest.txt` |
+| Add art, sound or a font glyph | The matching `tools/make_*.py`, rerun | `tools/` |
+| Show a weapon model | `tools/make_weapon_models.py` pre-renders angle sheets; ZScript draws no model | `csh_weapon_models.txt` |
+| Ship a build | `tools/pack.py` | `Addons/GAMEPLAY/joshs_arcade_doom.pk3` |
 
-If the row you need isn't here, read the source before inventing one.
+If the row you need is missing, read the source before inventing one.

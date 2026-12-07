@@ -1,7 +1,4 @@
-// Josh's Arcade Doom - key bindings
-//
-// A keypress cannot reach play scope directly, so each bind is an alias onto a
-// netevent, which CSH_ScoreHandler.NetworkProcess picks up.
+// Key bindings. Each alias sends a netevent handled by CSH_ScoreHandler.NetworkProcess.
 
 addkeysection "$CSH_TITLE" cshcontrols
 
@@ -13,64 +10,18 @@ alias csh_usepower  "netevent csh_power"
 alias csh_showstats "netevent csh_stats"
 alias csh_showrecords "netevent csh_records"
 
-// The in-game map overlay. ALL UNBOUND BY DEFAULT and deliberately so: the
-// first version of this read raw scancodes and ate 1-7 and 0 - the weapon
-// slots - plus the arrows, which is a screen deciding what the rest of the
-// keyboard means. These do nothing until the player binds them.
 
-
-// Developer: the stack report. No default bind - it is typed, not pressed.
+// Developer commands, typed at the console.
 alias csh_stackreport "netevent csh_report"
 alias csh_comictest "netevent csh_comic_test"
 
-// Developer: the loadout probe. Dumps the pawn's items and diffs them against
-// the last press, which is how a mode token belonging to any mod gets found -
-// press, switch mode, press again, read the two lines that changed. No default
-// bind; bind it under Options > Josh's Arcade Doom > Controls if you want one.
+// Developer: loadout probe. Prints the pawn's items and the change since the last press.
 addmenukey "$CSH_KEY_LOADOUT" csh_loadoutprobe
 alias csh_loadoutprobe "netevent csh_loadout"
 
-// Default binds, and why these keys.
-//
-// defaultbind is not wiped by the config load - KEYCONF runs at
-// d_main.cpp:3421, after GameConfig->DoKeySetup at 3300 - so it does get a
-// chance to apply. But FKeyBindings::DefaultBind refuses on two conditions
-// (c_bind.cpp:535-545): the key is already bound, or the command is already
-// bound to some other key. Keysection binds from every other loaded mod live
-// in the same global table, so "free" means free across all of them.
-//
-// B was the previous default and is taken by bullettime in
-// [Doom.BulletTimeActions.Bindings]; V, the one before that, is taken by
-// wave1 in [Doom.BrutalDoomInteractions.Bindings]. Against a loaded Project
-// Brutality + Brutal Doom + Glory Kills stack, 95 keys are already spoken
-// for and almost every letter is gone - C, T and Z are not.
-//
-// A refused defaultbind is silent, so if the key does not appear, it is
-// taken: bind it under Options > Josh's Arcade Doom > Controls.
+// KEYCONF runs after the config's key setup (d_main.cpp:3421, 3300). defaultbind is refused when the key
+// is bound or the command has a key (c_bind.cpp:535-545). On PB + Brutal Doom + Glory Kills, C, T and Z are free.
+// 95 keys are bound on that stack; B (bullettime) and V (wave1) are taken.
 defaultbind z csh_usepower
 defaultbind c csh_showrecords
 defaultbind t csh_showstats
-
-// The map overlay's controls, with defaults, because "bind seven things
-// before you can use it" is not a feature.
-//
-// Safe to propose keys at all ONLY because defaultbind refuses twice over
-// (c_bind.cpp:534-545): it will not touch a key that is already bound, and
-// it will not bind a command that already has a key. So on a loaded stack
-// most of these are simply refused and stay empty, and nothing is ever taken
-// from the player - which is the whole difference between this and the
-// scancode version that ate the weapon slots.
-//
-// A refused bind is SILENT. If a key does not appear in Options > Controls,
-// something else already had it; bind it there.
-//
-// The keypad for zoom and fit because it is the part of the keyboard a Doom
-// stack is least likely to have spent, and letters for the layers because
-// they are mnemonic - K keys, J monsters, H items.
-defaultbind k      csh_mapkeys
-defaultbind j      csh_mapmonsters
-defaultbind h      csh_mapitems
-defaultbind y      csh_mapview
-defaultbind kp+    csh_mapzoomin
-defaultbind kp-    csh_mapzoomout
-defaultbind kp5    csh_mapfit

@@ -1,80 +1,35 @@
-// ============================================================================
-//  The threat panel - what is in the air, and how long you have
-// ============================================================================
-//
-// Three rows at the top of the screen naming the damaging projectiles closing
-// on you, soonest first, with the time each has left. Under them, one bar for
-// how many monsters are currently aimed at you.
-//
-// THREE ROWS IS A MEASURED CEILING, NOT A BUDGET.
-//
-// Measured on MAP01, 100 monsters spawned from 25 classes sampled across the
-// stack's 428 countkill classes, all force-aggroed, 133 alive, 700 tics:
-//
-//     monsters aimed at you      mean 16.9   p50 16   p99 26   peak 26
-//     damaging projectiles       mean  1.2   p50  0   p99 11   peak 13
-//     DISTINCT attack names      mean  0.5   p50  0   p99  3   peak  3
-//
-// Never more than three kinds in the air at once, and none at all for 60% of
-// tics. A panel built for twenty rows would be empty most of the time and
-// never more than a sixth full.
-//
-// WHY IT LOOKS LIKE TWENTY. Counting everything flagged +MISSILE and moving
-// toward the player gives 105 distinct classes and a mean of 26.6 in flight -
-// the top entry being RocketSmokeTrail52. Smoke trails, tracer effects and
-// gore all carry +MISSILE. Gated to the classes measured to deal damage, the
-// same fight has at most three. The screen really does have twenty things
-// flying at you; three of them can hurt you.
-//
-// WHY IT TRACKS PROJECTILES AND NOT ATTACKS. Over the 1463 rows of the
-// measured attack table, the tier that does 77% of all damage gives a median
-// of THREE TICS between the attack starting and the damage landing. Nothing
-// can be warned about in 0.09 s. A projectile already in flight is trackable
-// for its whole travel instead, which is long enough to act on - so the panel
-// reports objects, not events, and the unwarnable becomes a countdown.
+// Threat panel: damaging projectiles closing on the player, soonest first,
+// with time to contact; plus cancelable and aimed-at-you counts, and the
+// cancel reticle.
+// Measured, 133 aggroed monsters on MAP01: at most 3 distinct damaging
+// projectile kinds in flight (p99 3). Ungated +MISSILE gives 105 classes.
+// Tracks projectiles: the attack tier dealing 77% of damage lands a median 3 tics after wind-up (1463-row attack table).
 
 class CSH_ThreatPanel : EventHandler
 {
 
-	// Parallel arrays rather than a struct array: this is play-written and
-	// ui-read, and plain fields are what the rest of this mod's HUD passes
-	// across that boundary.
+	// Parallel arrays: play-written, ui-read.
 	private Array<String> rowName;
 	private Array<double> rowTics;		// tics until it reaches you
 	private Array<double> rowSeen;		// maptime last refreshed, for the fade
 	private int aimed;					// monsters with you as target and LOS
 
-	// How many of those are CANCELABLE right now - winding up an attack at
-	// you that you could beat to the punch.
-	//
-	// Read from the cancel system's published count rather than swept for
-	// here: that mod already decides what a cancel window is, and deciding it
-	// twice is how two numbers on one screen start disagreeing. Null without
-	// it, and the row simply never appears.
+	// Monsters currently cancelable, from the cancel system's csh_cancel_ready.
 	private int cancelable;
 	private CVar cancelReady;
 	private bool cancelResolved;
 
 
-	// Is the thing under the crosshair cancelable? 0 no / 1 yes / 2 yes, and a
-	// hit right now scores PERFECT. Published every tic by the cancel system,
-	// which traces the player's aim and reads its own verdict off the monster -
-	// so this cannot disagree with what a hit would actually do.
+	// Crosshair target from csh_cancel_aim: 0 none, 1 cancelable, 2 PERFECT.
 	private int aimVerdict;
 	private CVar aimCvar;
 	private bool aimResolved;
 
-	// Which projectile classes actually deal damage.
-	//
-	// csh_projectiles.txt is the parry mod's generated list - 86 classes
-	// simulated and observed to hurt. Read by LUMP NAME, so this mod does not
-	// depend on that one: absent, the map stays empty and the fallback below
-	// takes over.
+	// Damaging projectile classes from the parry mod's generated
+	// csh_projectiles.txt (86 classes); empty when that lump is absent.
 	private Map<Name, int> damaging;
 	private bool tableLoaded;
 
-	// Memoised display names, because de-camel-casing a class name is string
-	// work and the same half-dozen classes arrive every tic of a firefight.
 	private Map<Name, String> nameMemo;
 
 	override void WorldLoaded(WorldEvent e)
@@ -114,18 +69,9 @@ class CSH_ThreatPanel : EventHandler
 						   damaging.CountUsed());
 	}
 
-	// Is this missile worth naming?
-	//
-	// With the parry list loaded this is exact. Without it, the fallback is
-	// "something fired it and that something was a monster" - which keeps out
-	// the trails and gore that are spawned loose, and is the most this mod can
-	// say on its own. It is deliberately NOT a name test: the class names lie.
-	// Ten classes in the attack table carry "tracer" or "bullet" without being
-	// PB bullets at all, and they are not chaff - their median damage is 144
-	// against PB's own 15.
-	// IsDamaging, not Damaging: ZScript identifiers are case-insensitive, so a
-	// method named Damaging collides with the `damaging` map above it and the
-	// compiler says "Attempt to redefine".
+	// Exact with the parry list; otherwise true when a monster fired it.
+	// Name tests misclassify: ten "tracer"/"bullet" classes deal median 144.
+	// Named IsDamaging: identifiers are case-insensitive and `damaging` exists.
 	private bool IsDamaging(Actor mo)
 	{
 		if(damaging.CountUsed() > 0)
@@ -134,11 +80,7 @@ class CSH_ThreatPanel : EventHandler
 		return mo.target && (mo.target.bIsMonster || mo.target.bCountkill);
 	}
 
-	// "PB_RifleBullet" -> "RIFLE BULLET".
-	//
-	// Derived rather than looked up. The attack table has a human `move`
-	// column, but it is 1463 lines to parse for a handful of names a session,
-	// and it lives in the other mod too.
+	// "PB_RifleBullet" -> "RIFLE BULLET", memoised.
 	private String Pretty(Name cn)
 	{
 		if(nameMemo.CheckKey(cn)) return nameMemo.Get(cn);
@@ -147,9 +89,7 @@ class CSH_ThreatPanel : EventHandler
 
 		if(s.Mid(0, 3) == "PB_") s = s.Mid(3);
 
-		// `built`, not `out`: `out` is a ZScript reserved word and naming a
-		// local that gives "Unexpected 'out'" at the NEXT statement, which
-		// reads like a syntax error anywhere but here.
+		// `out` is reserved; as a local name it errors at the next statement.
 		String built = "";
 
 		// Length() is unsigned; comparing an int against it directly warns.
@@ -159,8 +99,8 @@ class CSH_ThreatPanel : EventHandler
 		{
 			String c = s.Mid(i, 1);
 
-			// A space before a capital that follows a lower-case letter, so
-			// RifleBullet splits but SSGBall does not become S S G Ball.
+			// Space before a capital that follows a lowercase letter (SSGBall
+			// stays SSGBALL).
 			if(i > 0 && c != c.MakeLower())
 			{
 				String prev = s.Mid(i - 1, 1);
@@ -177,11 +117,8 @@ class CSH_ThreatPanel : EventHandler
 
 	override void WorldTick()
 	{
-		// BEFORE both gates, and on every tic. The reticle is the one thing
-		// here the player is looking straight at, so it cannot ride the slow
-		// clock the sweep uses - at csh_threat_rate it visibly lags the aim -
-		// and it is not part of the panel, so csh_threat_panel must not
-		// switch it off. One cvar read per tic, no sweep.
+		// Reticle verdict updates every tic, ahead of the panel gate and the
+		// csh_threat_rate clock; at that rate it visibly lags the aim.
 		if(!aimResolved)
 		{
 			aimResolved = true;
@@ -192,8 +129,7 @@ class CSH_ThreatPanel : EventHandler
 
 		if(!csh_threat_panel) return;
 
-		// Scanned on a slow clock. Every tic is wasted work for a readout
-		// nobody can read that fast, and this is a full actor sweep.
+		// Full actor sweep every csh_threat_rate tics.
 		if((level.maptime % max(1, csh_threat_rate)) != 0) return;
 
 		let pawn = players[consoleplayer].mo;
@@ -209,8 +145,7 @@ class CSH_ThreatPanel : EventHandler
 		rowSeen.Clear();
 		aimed = 0;
 
-		// Resolved once: a cvar is registered at load and never appears later,
-		// so the lookup can only ever return the same pointer.
+		// Cvars register at load, so one lookup suffices.
 		if(!cancelResolved)
 		{
 			cancelResolved = true;
@@ -244,8 +179,6 @@ class CSH_ThreatPanel : EventHandler
 			double sp = mo.vel.Length();
 			if(sp <= 0) continue;
 
-			// CLOSING, not merely present. A shot going away is not a threat,
-			// and counting it is how a panel fills up with weather.
 			vector3 nxt = (mo.pos.x + mo.vel.x, mo.pos.y + mo.vel.y,
 						   mo.pos.z + mo.vel.z);
 			double then = (nxt - pawn.pos).Length();
@@ -256,23 +189,11 @@ class CSH_ThreatPanel : EventHandler
 
 			double ttc = now / rate;
 
-			// Already too late to be worth a row.
-			//
-			// Measured in a live crowd: the soonest shot was almost always a
-			// RIFLE BULLET at 0.05-0.09 s, because bullets travel 60 units a
-			// tic and the monsters firing them are 220 units away. A row that
-			// says 0.05s has expired before it is read - it is the weather
-			// again, just with a number on it.
-			//
-			// This does not hide the shot, it declines to NAME it. A shot
-			// fired from across a room is still listed for its whole approach
-			// and counts down through this floor; one fired at point blank
-			// never gets a row, which is correct, because nothing you could
-			// read would change what happens next.
+			// Skip shots below csh_threat_minlead (tics). Measured: rifle bullets
+			// arrive in 0.05-0.09 s, too soon to read.
 			if(ttc < max(0.0, csh_threat_minlead)) continue;
 
-			// One row per KIND. Two rockets are one line with the sooner
-			// time, because the answer to both is the same move.
+			// One row per kind, keeping the soonest time.
 			String nm = Pretty(mo.GetClassName());
 			int at = rowName.Find(nm);
 
@@ -300,10 +221,7 @@ class CSH_ThreatPanel : EventHandler
 						   rowName[0], rowTics[0] / 35.0);
 	}
 
-	// Insertion sort by time-to-contact. Three items at the measured ceiling,
-	// and the order barely changes between scans because a projectile's time
-	// only ever counts down - so this is cheaper than it looks and, more
-	// importantly, stable. Rows that reshuffle cannot be read.
+	// Stable insertion sort by time to contact, so equal rows keep their order.
 	private void SortBySoonest()
 	{
 		for(int i = 1; i < rowName.Size(); i++)
@@ -316,8 +234,6 @@ class CSH_ThreatPanel : EventHandler
 			}
 		}
 	}
-
-	// ------------------------------------------------------------------ draw
 
 	ui static vector2 ToReal(vector2 v)
 	{
@@ -336,8 +252,7 @@ class CSH_ThreatPanel : EventHandler
 				   max(1, int(s.x)), max(1, int(s.y)));
 	}
 
-	// How alarming a time-to-contact is. Colour carries the urgency so the
-	// row reads before the number does.
+	// Row colour by time to contact, in tics.
 	ui static Color Urgency(double tics)
 	{
 		if(tics <= 10) return Color(255,  70,  60);
@@ -345,11 +260,8 @@ class CSH_ThreatPanel : EventHandler
 		return Color(120, 210, 255);
 	}
 
-	// Brackets closing on the crosshair while what you are aiming at can be
-	// cancelled. Four marks, no art, and nothing that moves or counts down.
-	//
-	// Drawn in HUD space and converted like every other element here, so it
-	// sits on the crosshair at any resolution or aspect without a fudge.
+	// Four brackets around the crosshair while the aimed-at monster is
+	// cancelable; drawn in design units.
 	ui void DrawReticle()
 	{
 		if(!csh_cancel_reticle || aimVerdict <= 0) return;
@@ -357,31 +269,22 @@ class CSH_ThreatPanel : EventHandler
 		double sc = clamp(csh_cancel_reticle_scale, 0.4, 3.0);
 		double cx = CSH_Layout.DESIGN_W * 0.5, cy = CSH_Layout.DESIGN_H * 0.5;
 
-		// PERFECT is gold, an ordinary cancel is the same green as the panel
-		// row, so the two readouts are visibly one feature.
+		// PERFECT gold; cancelable matches the panel's CANCELABLE green.
 		Color col = (aimVerdict >= 2) ? Color(255, 208, 96)
 									  : Color(120, 230, 150);
 
-		// Nearer the centre on PERFECT: the only thing that moves, it moves
-		// ONCE, and it is a change of state rather than a progress bar.
 		double gap = ((aimVerdict >= 2) ? 13.0 : 19.0) * sc;
 		double len = 9.0 * sc, th = 2.0 * sc;
 		double a = (aimVerdict >= 2) ? 0.95 : 0.75;
 
-		// Left and right arms, then top and bottom.
 		Bar((cx - gap - len, cy - th * 0.5), (len, th), col, a);
 		Bar((cx + gap,       cy - th * 0.5), (len, th), col, a);
 		Bar((cx - th * 0.5, cy - gap - len), (th, len), col, a);
 		Bar((cx - th * 0.5, cy + gap),       (th, len), col, a);
 	}
 
-	// --------------------------------------------------------- placement
-	//
-	// Alignment as -1 left, 0 centred, 1 right. The panel's `x` is its left
-	// edge, its centre line and its right edge in turn, so one coordinate
-	// places it whichever way the rows run.
-
-	// The left edge of a bar of this width.
+	// Alignment: -1 left, 0 centred, 1 right; `x` is the matching edge or centre.
+	// Returns the left edge of a bar of width w.
 	ui static double BarX(double x, double w, int align)
 	{
 		if(align < 0) return x;
@@ -389,9 +292,8 @@ class CSH_ThreatPanel : EventHandler
 		return x - w * 0.5;
 	}
 
-	// A label placed the same way. `Outlined` centres on request and can be
-	// left-aligned; right needs the string's own width taken off first, in
-	// real pixels, which is font units times the scale it draws at.
+	// Right alignment subtracts the string width in real pixels (font units
+	// times scl).
 	ui static void Label(Font fnt, String text, double x, double y,
 						 vector2 canvas, int color, double alpha,
 						 double scl, int align)
@@ -414,10 +316,10 @@ class CSH_ThreatPanel : EventHandler
 	{
 		if(!CSH_Art.InLevel()) return;
 		if(automapactive) return;
-		if(CSH_Art.MenuUp()) return;
+		bool previewing = CSH_Art.Previewing();
+		if(CSH_Art.MenuUp() && !previewing) return;
 
-		// Before the panel's own gate: the reticle is its own feature with its
-		// own cvar, and turning the panel off must not take it with it.
+		// Reticle has its own cvar and draws ahead of the panel gate.
 		DrawReticle();
 
 		if(!csh_threat_panel) return;
@@ -433,26 +335,17 @@ class CSH_ThreatPanel : EventHandler
 		double px = clamp(csh_threat_x, 0.0, CSH_Layout.DESIGN_W);
 		double y  = clamp(csh_threat_y, 0.0, CSH_Layout.DESIGN_H);
 
-		// The column runs away from the nearer edge; the banner is centred
-		// on its coordinate, which is where it has always drawn.
+		// Column mode aligns to the nearer screen edge; banner mode centres.
 		int align = column
 				  ? (px > CSH_Layout.DESIGN_W * 0.5 ? 1 : -1)
 				  : 0;
 
-		// THE FACE'S OWN METRICS, as a floor under the tuned advance: a face
-		// taller than the constant prints the next row through this one.
-		//
-		// CSH_TextDraw.Outlined's `scl` multiplies REAL pixels, while this
-		// layout is in design units, so the height crosses back through the
-		// same ratio ToReal uses. Comparing the two directly compares
-		// nothing.
+		// Font height floors the row spacing so tall faces do not overlap.
+		// Outlined's `scl` is in real pixels; `design` converts to design units.
 		double design = CSH_Layout.DESIGN_H / Screen.GetHeight();
 		double lineH = fnt.GetHeight() * 0.55 * sc * design;
 
-		// The footer labels - CANCELABLE and AIMED AT YOU - draw smaller, and
-		// each sits 12 under the thing it names. PHOTOGRAPHED: at scale 1.1
-		// the aimed bar printed through "4 CANCELABLE", because the step past
-		// that label was a bare 30.
+		// Footer labels sit 12 below their bar; footStep floors on label height (a fixed 30 overlaps at scale 1.1).
 		double footH = fnt.GetHeight() * 0.38 * sc * design;
 		double footStep = max(30.0 * sc, 12.0 * sc + footH + 6.0 * sc);
 
@@ -460,15 +353,6 @@ class CSH_ThreatPanel : EventHandler
 		double rowH = max((column ? 34.0 : 46.0) * sc, barY + 12.0 * sc);
 		double barW = (column ? 160.0 : 300.0) * sc;
 
-		// A SAMPLE WHILE A LAYOUT IS BEING LOOKED AT.
-		//
-		// This panel only appears when something is shooting at you, so
-		// positioning it meant waiting for a fight. The PDA's HUD map sets
-		// `pda_hudmap_preview` while its boxes are over the game, and a
-		// sample here is the REAL panel in the real font rather than an
-		// outline standing in for it.
-		//
-		// Read by NAME, so the arcade still compiles and runs with no PDA.
 		Array<String> names;
 		Array<double> tics;
 
@@ -478,9 +362,8 @@ class CSH_ThreatPanel : EventHandler
 			tics.Push(rowTics[i]);
 		}
 
-		let prev = CVar.FindCVar("pda_hudmap_preview");
-
-		if(names.Size() == 0 && prev && prev.GetBool())
+		// A quiet panel shows sample rows while it is being positioned.
+		if(names.Size() == 0 && previewing)
 		{
 			names.Push("REVENANT MISSILE"); tics.Push(14.0);
 			names.Push("IMP FIREBALL");     tics.Push(38.0);
@@ -494,10 +377,6 @@ class CSH_ThreatPanel : EventHandler
 			double tics = tics[i];
 			Color col = Urgency(tics);
 
-			// The bar fills as the shot arrives, so the eye gets the timing
-			// without reading the number. It grows from the panel's own
-			// leading edge, which is the right one for a right-aligned
-			// column - a bar growing away from its text reads as detached.
 			double frac = clamp(1.0 - (tics / 70.0), 0.0, 1.0);
 			double bx = BarX(px, barW, align);
 			double fx = (align > 0) ? bx + barW * (1.0 - frac) : bx;
@@ -512,14 +391,7 @@ class CSH_ThreatPanel : EventHandler
 				  Font.CR_UNTRANSLATED, 1.0, 0.55 * sc, align);
 		}
 
-		// The cancel row goes ABOVE the aimed bar, because it is the one the
-		// player acts on: "N aimed at you" is a danger level, "N cancelable"
-		// is an invitation, and the invitation should not be the afterthought.
-		//
-		// A number and a pip row rather than a bar. The aimed bar is a
-		// magnitude out of ~32; this is a small integer - measured 3-6 at a
-		// time - and at that size a bar is unreadable where counting four
-		// marks is instant.
+		// Cancelable row above the aimed bar, as pips (measured 3-6 at a time).
 		double ry = y + n * rowH + 10.0 * sc;
 
 		if(csh_threat_cancel && cancelable > 0)
@@ -542,9 +414,7 @@ class CSH_ThreatPanel : EventHandler
 
 		if(!csh_threat_aimed || aimed <= 0) return;
 
-		// One magnitude, not a list. Measured 17-26 monsters aimed at you in a
-		// 133-monster fight: far too many to name, and the only quantity here
-		// big enough to want a bar instead of a number.
+		// Aimed count as a bar out of 32 (measured 17-26 in a 133-monster fight).
 		double by = ry;
 		double bw2 = (column ? 140.0 : 220.0) * sc;
 		double frac2 = clamp(aimed / 32.0, 0.0, 1.0);

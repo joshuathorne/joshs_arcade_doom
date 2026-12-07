@@ -1,42 +1,6 @@
-"""Consolidate every design constant into one labelled half of cvarinfo.txt.
-
-The mod's ~230 cvars were interleaved: a player setting, then four constants,
-then another setting, in feature order. That made the file unusable as what it
-is meant to be - the one place to tune the mod - because tuning meant hunting
-through settings, and the menu had grown to expose all of it.
-
-After this the file has two halves, in this order:
-
-    PLAYER SETTINGS    the ~53 the menu exposes, plus runtime data
-    DESIGN CONSTANTS   the ~177 that define how the mod behaves,
-                       grouped by system under banners
-
-It is ONE file because the engine allows one: a second lump named CVARINFO in
-a subdirectory is not picked up from a directory-loaded mod (tried 2026-11-10,
-every moved cvar came back "unknown identifier" and the file was never
-mentioned in the log). Root is the only place a CVARINFO lump is seen, and a
-directory has one root, so a separate file is not available - the consolidation
-has to be inside this one.
-
-The constants also become `noarchive`. THE FILE IS THE SOURCE OF TRUTH: an
-archived cvar is written into whoever's config and then silently overrides the
-default edited here, which has already cost this tree two measurement runs.
-The console still works for a live experiment; it just will not persist and
-outrank the file.
-
-Comment blocks travel with their declarations. Where one block documents both
-a setting and a constant, it is copied into both halves with a marker, because
-losing the explanation is worse than repeating it.
-
-ONE SHOT, NOT A RE-SORTER. It returns the moment it sees the banner it
-writes, so running it twice changes nothing - and so does running it after
-somebody adds a cvar. 26 arrived with the cancel system on 2026-11-22 and this
-reported "already consolidated" over all of them. A cvar added after the first
-run sits where it was written; put it in the right half by hand, or delete the
-banner and let this rebuild the file from scratch.
-
-Run from E:\\M.Doom:
-    python Addons/CUSTOM/joshs_arcade_doom/tools/split_cvars.py
+"""One-shot: splits cvarinfo.txt into PLAYER SETTINGS (audit_dials.PLAYER, runtime data) and noarchive DESIGN CONSTANTS by group.
+Exits without changes when BANNER is present; cvars added later are placed by hand. CVARINFO is read only at the archive root.
+Run from E:/M.Doom: python Addons/CUSTOM/joshs_arcade_doom/tools/split_cvars.py
 """
 import io, os, re, sys
 

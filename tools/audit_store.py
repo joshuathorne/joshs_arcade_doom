@@ -1,35 +1,14 @@
-"""Every cvar this mod WRITES at runtime must be `nosave`.
-
-Not a style rule. A `server` cvar carries CVAR_SERVERINFO, and the engine
-routes every change to one through D_SendServerInfoChange
-(c_cvars.cpp:291, d_netinfo.cpp:654), which writes the WHOLE VALUE into the
-shared network and demo command stream via Net_WriteString. The packet buffer
-is MAX_MSGLEN = 14000 (i_net.h:23); overflowing it is
-
-    I_FatalError("Netbuffer overflow!")          i_net.cpp:231
-
-and the engine's own source carries a FIXME admitting the check lands after the
-overrun. This mod writes multi-hundred-byte strings on a 20 second clock, and
-csh_last_tally has no cap at all - one row per species killed on the map.
-
-There is a second failure on the same declaration: in co-op a non-host client
-hits the "Only setting controllers can change server CVAR" branch, so the write
-is silently DROPPED and the console is spammed every 20 seconds.
-
-Five cvars were `server` when this was written. The fix is one word each, and
-this audit exists so the next data table cannot be added with the wrong one.
-
-`user` is refused for the same reason - CVAR_USERINFO is also transmitted.
-
-Run from the mod root:  python tools/audit_store.py
-"""
+"""Fail when a csh_ cvar this mod writes at runtime is declared without `nosave`.
+`server` and `user` cvars are written into the net and demo stream; overflowing MAX_MSGLEN 14000 is fatal.
+Run from the mod root: python tools/audit_store.py   (exit 1 on a violation)"""
+# c_cvars.cpp:291 -> D_SendServerInfoChange (d_netinfo.cpp:654); MAX_MSGLEN at i_net.h:23, fatal at i_net.cpp:231.
+# A co-op non-host client drops the write with "Only setting controllers can change server CVAR".
 import io
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
 
 def read(p):
     for enc in ("utf-8", "latin-1"):
@@ -52,19 +31,7 @@ def declarations():
 
 
 def written():
-    """Every csh_ cvar the mod's own ZScript writes, with where.
-
-    Two shapes are looked for, because the tree uses both:
-
-        let c = CVar.FindCVar('name');  ... c.SetString(...)
-        SetCVarInt('name', value)
-
-    The first is matched by proximity rather than by following the variable:
-    a FindCVar whose name is used with a Set* within the next 25 lines. That
-    over-reports a read-only lookup sitting just above an unrelated write,
-    which is the safe direction for an audit whose failure mode is a crash in
-    somebody else's netgame.
-    """
+    """csh_ cvars written by this mod; a FindCVar counts when a Set* follows within 25 lines."""
     hits = {}
     for base, _, files in os.walk(os.path.join(ROOT, "csh_classes")):
         for f in sorted(files):

@@ -1,23 +1,6 @@
-"""
-Cross-checks this mod's damage-type handling against what Project Brutality
-actually deals.
-
-Compiling proves the mod loads; it proves nothing about coverage. This answers
-a question the compiler cannot: for every damage type PB produces, does
-CSH_Elements.Classify recognise it, and does the DamNums colour in language.txt
-agree with the element pip that will be floating over the same monster?
-
-Both tables are PARSED OUT OF THE REAL FILES - the Name switch and the
-substring stems are read from csh_classes/elements.txt and the colours from
-language.txt - so this cannot drift from the code the way a restatement would.
-
-PB's vocabulary is gathered from three places, because a damage type reaches
-the game by more than one route:
-  - DamageType properties in DECORATE and ZScript
-  - Death.<Type> / XDeath.<Type> state labels, which is how PB routes on them
-  - literal arguments to DamageMobj() and A_Die()
-
-Run:  python tools/audit_damagetypes.py [path-to-Project_Brutality]
+"""Checks every PB damage type (DamageType props, Death.* labels, DamageMobj/A_Die args) against CSH_Elements.Classify and language.txt DamNums colours.
+Run: python tools/audit_damagetypes.py [path-to-Project_Brutality]
+Exit 0 when clean, 1 on a colour mismatch or an uncoloured element.
 """
 import os
 import re
@@ -33,7 +16,7 @@ LANGUAGE = os.path.join(MOD, "language.txt")
 SRC_EXT = (".txt", ".zs", ".zsc", ".dec", ".zc")
 
 
-# --------------------------------------------------------------- PB vocabulary
+# PB vocabulary
 def pb_damage_types(root):
     """Every damage-type spelling Project Brutality produces or routes on."""
     prop = re.compile(r'damagetype\s+"?([A-Za-z_]+)"?', re.I)
@@ -60,14 +43,9 @@ def pb_damage_types(root):
     return sorted(found)
 
 
-# ------------------------------------------------------- the mod's own tables
+# The mod's tables, parsed from csh_classes/elements.txt and language.txt
 def parse_classify(path):
-    """Read the Name switch and the substring stems out of CSH_Elements.Classify.
-
-    Returns (exact, stems) where exact maps a lowercased type name to an
-    element, and stems is an ordered list of (element, [needles], [exacts])
-    mirroring the fall-through chain.
-    """
+    """Returns (exact: lowercased name -> element, stems: ordered [(element, needles, exacts)]) from CSH_Elements.Classify."""
     text = open(path, encoding="utf-8").read()
 
     body = text.split("clearscope static int Classify(Name damageType)", 1)
@@ -75,7 +53,7 @@ def parse_classify(path):
         raise SystemExit("Classify not found in %s" % path)
     body = body[1].split("// Does this damage type count", 1)[0]
 
-    # the Name switch: case labels accumulate until a return names the element
+    # Name switch: case labels accumulate until a return names the element.
     exact = {}
     pending = []
     for line in body.splitlines():
@@ -89,7 +67,7 @@ def parse_classify(path):
         if "String d = String.Format" in line:
             break
 
-    # the substring fall-through, in source order
+    # Substring fall-through, in source order.
     tail = body.split("String d = String.Format", 1)[1]
     stems = []
     needles, exacts = [], []
@@ -125,12 +103,12 @@ def parse_colours(path):
 
 
 def parse_pip_colours(path):
-    """CSH_Elements.GetColor, as the DamNums translation each Font.CR_ means."""
+    """CSH_Elements.GetColor mapped to DamNums translation names."""
     text = open(path, encoding="utf-8").read()
     parts = text.split("clearscope static int GetColor(int e)", 1)
     if len(parts) < 2:
         raise SystemExit("GetColor not found")
-    # Stop at the next member, so ComboColor's cases cannot leak in.
+    # Stop at the next member so ComboColor's cases are excluded.
     body = re.split(r"clearscope static", parts[1], maxsplit=1)[0]
 
     cr_to_dam = {
@@ -143,15 +121,14 @@ def parse_pip_colours(path):
     for m in re.finditer(r"case (CSH_EL_[A-Z]+):\s*return Font\.(CR_[A-Z]+);", body):
         out[m.group(1)] = cr_to_dam.get(m.group(2), m.group(2))
 
-    # A silent miss here would mark every element a mismatch, which is exactly
-    # the failure this script exists to catch.
+    # A failed parse would report every element as a mismatch.
     if len(out) < 2:
         raise SystemExit("GetColor parsed %d entries - the shape of it changed"
                          % len(out))
     return out
 
 
-# -------------------------------------------------------------------- report
+# Report
 def main():
     pb = sys.argv[1] if len(sys.argv) > 1 else PB_DEFAULT
     if not os.path.isdir(pb):

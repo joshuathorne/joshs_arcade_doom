@@ -1,32 +1,5 @@
-"""
-Generates the comic-card art for the fist punch effect.
-
-A fist landing puts one big onomatopoeia over the monster it hit. The words are
-rendered through make_callouts.py's face rather than a second copy of it - the
-whole mod gets its lettering from one generator pair (that file and
-make_font.py) and a private copy of Impact-sheared-with-a-black-keyline here
-would drift from it. The parameters differ: these are bigger and the keyline is
-heavier, because a comic word is the whole card rather than a label on a popup.
-
-There used to be a ray burst behind the word - a bright field with a
-transparent core, so the monster showed through it and stood against the
-colour. It was built, photographed working, and cut: a ring around every
-punched monster read as a targeting reticle more than a comic panel, and the
-word alone is what the effect is actually for.
-
-Each PNG carries a grAb chunk putting its origin at the canvas centre. The word
-is drawn as a world sprite BEHIND the monster, and a sprite with no offsets
-hangs down and to one side of its position - centring it in the engine would
-mean fighting VisualThinker.Offset and the billboard matrix. Offsets in the art
-are the Doom-native way to say "this graphic is centred on its actor", and they
-cost nothing here because this art has no other consumer.
-
-Also writes csh_classes/comic_words.txt - the ZScript word table. The table has
-to be a switch (ZScript will not read a static const array from inside a static
-function) and generating it means the word list exists in exactly one place.
-
-Run from E:\M.Doom:
-    PYTHONPATH=E:/tmp/pylibs python Addons/CUSTOM/joshs_arcade_doom/tools/make_comic.py
+"""Writes the punch comic-word PNGs (graphics/comic/, centred grAb) and csh_classes/comic_words.txt.
+Run from E:/M.Doom: PYTHONPATH=E:/tmp/pylibs python Addons/CUSTOM/joshs_arcade_doom/tools/make_comic.py
 """
 import io
 import os
@@ -35,32 +8,20 @@ import sys
 import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_callouts import render  # noqa: E402  - same face, one generator
+from make_callouts import render  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GFX = os.path.join(HERE, "..", "graphics", "comic")
 ZS = os.path.join(HERE, "..", "csh_classes", "comic_words.txt")
 
-# Word geometry. make_callouts renders into a 200px canvas with a 186px band;
-# these ride the same canvas so the two sets scale alike, but the band is twice
-# as tall and the keyline is 8px instead of 5. A short word therefore grows
-# until it hits the band height rather than the band width, which is why POW!
-# comes out fat and KER-SPLOOSH! comes out wide - the same thing the show's
-# cards do, and the reason this is not forced to one uniform size.
+# Pixels, on make_callouts' 200px canvas with its 186px-wide band. Short words
+# fill the band height, long words its width.
 WORD_BAND_H = 96
 WORD_MAX_PT = 170
 WORD_STROKE = 8
 
 
-# ---------------------------------------------------------------- the fills
-#
-# The saturated comic primaries and secondaries. Named rather than written as
-# triples at each word, because there are far more words than colours and a
-# list of 83 inline RGB tuples hides which ones are actually the same colour.
-#
-# Every one of them survives against any wall behind it because the keyline
-# underneath is heavier than the fill, which is the same weighting the callout
-# set uses and the same reason it works there.
+# Word fill colours, RGB.
 PALETTE = {
     "yellow":    (255, 222, 0),
     "butter":    (255, 240, 90),
@@ -92,21 +53,9 @@ PALETTE = {
 }
 
 
-# ---------------------------------------------------------------- the words
-#
-# The 1966 series' own fight-card vocabulary, the whole of it, spelled as the
-# cards spell it - OW-ETH and ZAP-ETH carry no exclamation mark because the
-# cards do not give them one.
-#
-# The colour follows the SOUND rather than the word's place in the list: metal
-# hits are silver and grey, wet ones blue and aqua, the electric Z words cyan
-# and violet, and a cry of pain is warm. A punch that clanks and a punch that
-# splooshes should not come up the same colour on consecutive hits, and with 83
-# words the only way to keep that true is to decide it here.
-#
-# Order is the draw order of nothing - the picker is uniform - so words may be
-# appended or removed freely. Nothing downstream indexes this by position; the
-# generated switch is rebuilt whole.
+# The 1966 Batman fight-card words, spelled as the cards spell them. Colour
+# follows the sound: metal silver/grey, wet blue/aqua, electric cyan/violet.
+# Order is free; the picker is uniform and the switch is regenerated whole.
 WORDS = [
     ("AIEEE!",       "rose"),
     ("AIIEEE!",      "pink"),
@@ -196,14 +145,7 @@ WORDS = [
 
 
 def slug(text):
-    """Filename slug for a word: lowercase, hyphens kept as underscores.
-
-    The hyphen has to survive as SOMETHING. Z-ZWAP! and ZZWAP! are two
-    different cards, and dropping the hyphen collapses both onto `zzwap` -
-    one PNG overwriting the other and two switch cases pointing at it. The
-    duplicate check in main() is what holds that; the underscore is what
-    makes it pass.
-    """
+    """Filename slug: lowercase alnum, hyphen as underscore (keeps Z-ZWAP! apart from ZZWAP!)."""
     out = ""
     for ch in text.lower():
         if ch.isalnum():
@@ -219,11 +161,7 @@ def make_word(text, fill):
 
 
 def save_centered(img, path):
-    """Save with a grAb chunk whose origin is the canvas centre.
-
-    grAb must precede IDAT, which is why this splices rather than using
-    Pillow's chunk support. Same eight bytes SLADE writes.
-    """
+    """Saves a PNG with a grAb chunk at the canvas centre, spliced in before IDAT."""
     buf = io.BytesIO()
     img.save(buf, "PNG")
     data = buf.getvalue()
@@ -238,12 +176,7 @@ def save_centered(img, path):
 
 
 def write_table():
-    """Emit the ZScript word table.
-
-    A switch, not an array: ZScript reports `Unknown identifier` for a
-    static const array read from inside a static function, and every caller
-    here is static.
-    """
+    """Writes the ZScript word table as a switch; static functions cannot read static const arrays."""
     lines = [
         "// GENERATED by tools/make_comic.py - do not edit.",
         "//",
@@ -284,8 +217,7 @@ def write_table():
 def main():
     os.makedirs(os.path.normpath(GFX), exist_ok=True)
 
-    # Two words landing on one slug would silently ship as one word, with the
-    # loser's switch case pointing at the winner's art.
+    # Duplicate slugs would make two switch cases share one PNG.
     seen = {}
     for text, _fill in WORDS:
         s = slug(text)

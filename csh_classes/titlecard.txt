@@ -1,36 +1,12 @@
-// ============================================================================
-//  CSH_TitleCard - the map's number and name when a level starts
-// ============================================================================
-//
-// The lump name is ALWAYS drawn and the title only when the map really owns
-// one, which CSH_MapIdent has already settled. See mapident.txt for why that
-// test is exact text rather than a prefix, and for the 9.4% of the library it
-// is there to catch.
-//
-// Engine fonts only. No assets, and no dependency on a mapset's own font.
-//
-// WHAT DID NOT COME ACROSS from map_titles, both measured rather than judged:
-//
-//   the author line   level.AuthorName is empty on all 2,737 maps of the
-//                     113-set library, and on both probe runs. A toggle for a
-//                     line that cannot appear is noise in front of the ones
-//                     that can.
-//   a show-again key  csh_showrecords already prints the map, its title and
-//                     its record to the console, and 95 keys are taken on
-//                     this stack.
-// NAMED CSH_TitleCard, not CSH_MapCard, because ZScript identifiers are
-// case-insensitive and the cvar csh_mapcard would then BE this class. The
-// cvar is found first and is a type rather than a field, which the compiler
-// reports as "Invalid global identifier" against the cvar
-// (codegen.cpp:6754) - a message that points at the setting and not at the
-// name it collided with.
+// Map number and name at level start; the title is drawn only when CSH_MapIdent finds the map owns one.
+// No author line: level.AuthorName is empty on all 2,737 library maps.
+// Named to avoid csh_mapcard: identifiers are case-insensitive and the cvar would shadow the class (codegen.cpp:6754).
 class CSH_TitleCard : EventHandler
 {
 	const CARD_W = 1920.0;
 	const CARD_H = 1080.0;
 
-	// Outlined text centred on cx. The outline is what survives both a black
-	// corridor and a bright marble floor; a drop shadow does not.
+	// Outlined text centred on cx; the outline reads on both dark and bright floors.
 	ui static void Centred(Font fnt, String text, double cx, double y,
 						   int color, double alpha, double scl)
 	{
@@ -64,12 +40,10 @@ class CSH_TitleCard : EventHandler
 
 		int life = max(35, csh_mapcard_time);
 
-		// level.maptime rather than a countdown, so there is no state to get
-		// stuck on and a reload starts the window again.
+		// Timed from level.maptime, so a reload restarts the window.
 		int remaining = life - level.maptime;
 		if(remaining <= 0) return;
 
-		// Fade the last second so it leaves rather than vanishes.
 		double alpha = clamp(remaining / 35.0, 0.0, 1.0);
 
 		Font big = BigFont;
@@ -83,9 +57,7 @@ class CSH_TitleCard : EventHandler
 		String title = CSH_MapName.Title();
 		bool hasTitle = title.Length() > 0;
 
-		// Line heights from the fonts themselves. A hardcoded advance tuned
-		// against one font overlaps under another, and a mapset may have
-		// replaced them.
+		// Line heights come from the fonts, which a mapset may replace.
 		double hBig = big.GetHeight() * 1.6 * scl;
 		double hSmall = small.GetHeight() * 1.5 * scl;
 

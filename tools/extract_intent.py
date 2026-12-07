@@ -1,32 +1,6 @@
-"""
-Pre-seed the monster intent chain from the packs' own state tables.
-
-The runtime chain learns by being hit, so it only ever knows the attacks that
-have already landed on you. This reads the tables directly and emits every
-attack it can resolve, so the chain starts the map knowing the roster.
-
-What it has to get right, and why:
-
-  - MONSTERS, not gore. A naive scan for damaging actions finds 2658 classes
-    in this stack, because corpses spawn gib projectiles in their Death states
-    (`death` alone carries 17949 of them). Monsterhood is resolved up the
-    inheritance chain instead.
-  - THE POST-JUMP CHAIN. 87% of A_Jump calls in these packs name a literal
-    label (tools/survey_pb_coverage.py), so most dispatch can be followed. The
-    attack the player actually faces is on the far side of that branch.
-  - OBSERVABLE frames only. A zero-tic frame is passed through inside a single
-    tic and can never be seen by anything watching state, so emitting one
-    would be emitting a key that never matches.
-  - PER ATTACK, not per class. A class's attacks differ: the measured spread
-    was 4 tics at the 25th percentile against 15 at the 75th, so one number
-    per class would be wrong for most of them.
-
-Output is `CLASS|SPRITE|FRAME|LEAD|LABEL` - the key the runtime builds from
-class name, sprite and frame, plus how many tics that frame sits before the
-damage, plus PB's own label so the table speaks its vocabulary.
-
-Usage:
-    python extract_intent.py <pk3-or-dir> [more...] -o <outfile>
+"""Pre-seeds the monster intent chain: writes CLASS|SPRITE|FRAME|LEAD|LABEL rows
+(LEAD = tics before damage) for every resolvable attack frame in the given packs.
+Usage: python extract_intent.py <pk3-or-dir> [more...] -o <outfile>
 """
 import collections
 import io
@@ -36,31 +10,21 @@ import sys
 import zipfile
 
 EXT = (".dec", ".txt", ".zc", ".zs", ".zsc")
-MAX_LEAD = 45          # longest windup measured was 40 tics
+MAX_LEAD = 45          # tics; longest measured windup is 40
 MAX_FOLLOW = 6         # how deep to chase Goto / named A_Jump
 
 CLASS = re.compile(r"^\s*(?:actor|class)\s+([A-Za-z0-9_]+)"
                    r"\s*(?::\s*([A-Za-z0-9_]+))?", re.I)
 
-# A LOCAL VARIABLE, not a declaration.
-#
-# DECORATE's keyword is `ACTOR` and ZScript's TYPE is `Actor`; case-insensitively
-# they are one string, so `Actor hitActor = traceData.HitActor;` matched CLASS
-# and everything after it was filed under "hitActor". PB_Monster declares
-# `Monster;` 1900 lines into its body with eight such lines above it, so the
-# flag landed elsewhere and PB_Monster - the base of every PB monster - parsed
-# as not a monster.
-#
-# A declaration never ends in `;` or `,` and never carries an `=`.
+# Rejects ZScript locals such as `Actor hitActor = ...;`, which CLASS matches
+# case-insensitively. A class declaration never ends in `;` or `,` or has `=`.
 VARDECL = re.compile(r"=|[;,]$")
 LABEL = re.compile(r"^\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)?)\s*:\s*(?://.*)?$")
 FRAME = re.compile(r"^\s*([A-Z0-9_#]{4})\s+([A-Z\[\]#]+)\s+(-?\d+)\s*(.*)$", re.I)
 GOTO = re.compile(r"^\s*goto\s+([A-Za-z0-9_.]+)", re.I)
 STOPPER = re.compile(r"^\s*(stop|wait|loop)\b", re.I)
-# COUNTKILL, not just ISMONSTER. The arcade mod measured the real roster at
-# 443 countkill classes on this stack (363 of them resolving to a sprite),
-# and countkill is what "a monster the map counts" actually means - the
-# MONSTER combo sets it, and a few things set it on their own.
+# COUNTKILL counts too: 443 countkill classes on this stack (363 with a sprite),
+# some setting it without the MONSTER combo.
 MONSTER = re.compile(r"^\s*(\+ISMONSTER|\+COUNTKILL|MONSTER\s*;?)\s*$", re.I)
 
 HURTS = re.compile(
@@ -69,29 +33,12 @@ HURTS = re.compile(
     r"CustomPunch|FireCustomMissile|Saw|SkullAttack|BruisAttack|TroopAttack|HeadAttack|"
     r"PosAttack|SPosAttack|CPosAttack|SargAttack|FatAttack[0-9]*|"
     r"CyberAttack|BspiAttack|VileTarget|VileAttack)\b", re.I)
+# 87% of A_Jump calls in these packs name a literal label (tools/survey_pb_coverage.py).
 JUMP_NAMED = re.compile(r'A_Jump[A-Za-z]*\s*\([^)]*?"([A-Za-z0-9_.]+)"', re.I)
 
 
 def load_derived_hurts(path="E:/tmp/hurts_derived.txt"):
-    """Replace the hand-written HURTS with the DERIVED set, if it exists.
-
-    HURTS above is a list of ~25 function names typed by hand, which is the
-    thing this project refuses to keep - a table of another mod's internals -
-    and it fails for exactly that reason: PB names its own attacks, so the
-    list resolves nothing for a third of the roster.
-
-    intent_sim/derive_hurts.py derives the set instead: it seeds with GZDoom's
-    own damaging primitives and closes over the call graph of every function
-    the packs define, so `PB_SkullAttack` is found because its body reaches a
-    primitive. Measured, 80 names against the hand list's 27.
-
-    Sinks are refused rather than propagated - `DamageMobj`, `Tick`, and the
-    gore spawners are all genuinely damaging and all reached by half the
-    codebase, so a caller of one is not thereby an attack.
-
-    Falls back to the hand list when the derived file is absent, so this tool
-    still runs standalone.
-    """
+    """Compiles the damaging-function set written by intent_sim/derive_hurts.py (80 names); None if absent."""
     names = []
     try:
         lines = io.open(path, encoding="utf-8").readlines()
@@ -105,20 +52,18 @@ def load_derived_hurts(path="E:/tmp/hurts_derived.txt"):
             names.append(re.escape(f[0]))
     if not names:
         return None
-    # Longest first so a prefix cannot shadow a longer name.
+    # Longest first so a prefix cannot shadow a longer name; \b keeps A_Punch
+    # from matching inside A_PunchSomethingElse.
     names.sort(key=len, reverse=True)
-    # Word boundaries matter: without them A_Punch matches inside
-    # A_PunchSomethingElse and the set stops meaning what it says.
     return re.compile(r"\b(" + "|".join(names) + r")\b", re.I)
 
 
-# Prefer the DERIVED set; fall back to the hand-written HURTS above so
-# this tool still runs when intent_sim/derive_hurts.py has not been run.
+# The hand-written HURTS (27 names) is the fallback when derive_hurts.py has not run.
 _DERIVED = load_derived_hurts()
 if _DERIVED is not None:
     HURTS = _DERIVED
 
-# Labels that begin an attack. PB does not confine itself to Melee and Missile.
+# Labels that begin an attack; PB uses many beyond Melee and Missile.
 ATTACKISH = re.compile(
     r"^(melee|missile|attack|shoot|fire|swipe|claw|bite|slash|punch|charge|"
     r"spit|cast|blast|stomp|grab|lunge|rush|volley|burst|special)", re.I)
@@ -202,6 +147,7 @@ def parse(paths):
     return classes
 
 
+# Monsterhood is resolved via parents; a damaging-action scan alone matches 2658 classes, mostly gore.
 def is_monster(classes, key, depth=0):
     c = classes.get(key)
     if not c or depth > 16:
@@ -212,7 +158,7 @@ def is_monster(classes, key, depth=0):
 
 
 def find_label(classes, key, label, depth=0):
-    """A subclass overrides one label; everything else comes from the parent."""
+    """Resolves a state label up the inheritance chain."""
     c = classes.get(key)
     if not c or depth > 16:
         return None, None
@@ -222,7 +168,7 @@ def find_label(classes, key, label, depth=0):
 
 
 def walk(classes, key, label, depth, seen):
-    """Yield (sprite, framechar, lead) for observable frames before damage."""
+    """Returns (sprite, framechar, lead) for observable frames before damage."""
     if depth > MAX_FOLLOW or (key, label) in seen:
         return []
     seen = seen | {(key, label)}
@@ -232,7 +178,7 @@ def walk(classes, key, label, depth, seen):
         return []
 
     out = []
-    pending = []          # (sprite, framechar, tics-so-far-after-this-frame)
+    pending = []          # (sprite, framechar, tics elapsed when this frame starts)
     total = 0
 
     for sprite, chars, tics, action in frames:
@@ -256,7 +202,7 @@ def walk(classes, key, label, depth, seen):
                 if lead + total <= MAX_LEAD:
                     out.append((s, f, lead + total))
 
-        # Only held frames can ever be observed.
+        # Zero-tic frames pass within one tic and are never observable.
         if tics > 0:
             for ch in chars:
                 pending.append((sprite, ch, total))
@@ -300,8 +246,8 @@ def main():
                 rows.append((c["name"], sprite, ch, lead, label))
                 covered.add(key)
 
-    # One entry per (class, sprite, frame): keep the tightest lead, which is
-    # the honest window when a frame is reachable by more than one route.
+    # One entry per (class, sprite, frame), keeping the smallest lead when a
+    # frame is reachable by several routes.
     best = {}
     for name, sprite, ch, lead, label in rows:
         k = (name, sprite, ch)

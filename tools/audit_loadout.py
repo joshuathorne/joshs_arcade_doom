@@ -1,26 +1,7 @@
-"""Check the GEAR table against the Project Brutality source it describes.
+"""Check the GEAR table, ACS field names and owner gates against PB source; print WeaponWord per PB tag.
 
-Two things rot silently and this catches both.
-
-1. A ROW THAT IS NOT A LATCH. PB's weapon wheel hands out `Select*` tokens
-   which the weapon consumes and then zeroes - `SelectShotgun_Slugshot` is set
-   to 0 in four places and to 1 in none, because the real mode lives in the
-   weapon's own `actmode` field. A row for a token like that compiles, loads,
-   resolves to a real class and then never matches, which is the defect class
-   this tree pays the most for: a feature that is present and inert.
-
-   The test: a latch is SET TO 1 somewhere and READ somewhere. A token that is
-   only ever cleared is a request, not a state.
-
-2. THE WEAPON NAME RULE. CSH_Loadout.WeaponWord reduces a weapon's Tag to the
-   word a callout line can carry, by taking the last word and falling back to
-   the last two when that word is a category several weapons share. The rule
-   was derived from PB's 31 weapon tags; a PB update that renames a weapon can
-   break it, and nothing in the engine would say so. This prints the rule's
-   output for every tag so the table can be read.
-
-Run from E:\\M.Doom:
-    python Addons/CUSTOM/joshs_arcade_doom/tools/audit_loadout.py
+Run: python Addons/CUSTOM/joshs_arcade_doom/tools/audit_loadout.py
+Exit 0 when every mode row is a latch PB sets to 1 and reads; 1 otherwise.
 """
 import io
 import os
@@ -29,10 +10,7 @@ import sys
 
 import os as _os
 
-# Resolved from this file, not from the caller's directory. These used to be
-# relative to E:\M.Doom while audit_strings wanted the mod directory, so
-# running the suite from either place produced failures that were invocation
-# errors rather than findings - which teaches the reader to ignore red.
+# Paths resolve from this file so the audit runs from any directory.
 _HERE = _os.path.dirname(_os.path.abspath(__file__))
 _MOD = _os.path.dirname(_HERE)
 _TREE = _os.path.dirname(_os.path.dirname(_os.path.dirname(_MOD)))
@@ -41,8 +19,7 @@ _TREE = _os.path.dirname(_os.path.dirname(_os.path.dirname(_MOD)))
 ROOT = _MOD
 PB = _os.path.join(_TREE, "Repos", "Project_Brutality")
 
-# Keep in step with CSH_Loadout.Generic. A last word that names a category
-# instead of a weapon.
+# Category words; must match CSH_Loadout.Generic.
 GENERIC = {"GUN", "RIFLE", "LAUNCHER", "CANNON", "WEAPON", "HANDS"}
 
 
@@ -56,7 +33,7 @@ def read(path):
 
 
 def rows():
-    """The GEAR table, read out of loadout.txt rather than restated here."""
+    """Parse the GEAR table from csh_classes/loadout.txt."""
     src = read(os.path.join(ROOT, "csh_classes", "loadout.txt"))
 
     tokens = dict(
@@ -73,15 +50,7 @@ def rows():
 
 
 def pb_counts(token):
-    """How PB treats one token: writes that SET it, writes that CLEAR it, reads.
-
-    A_SetInventory is not the only way a token gets set, and assuming it was
-    gave this audit a false negative worth recording: PB's weapon wheel hands
-    its mode tokens over with GiveInventory, so a wheel token showed "never
-    set to 1" when the truth is "set by a path this regex did not look at".
-    The verdict came out right by luck - those tokens really are unusable -
-    but for the wrong reason, which is how a tool starts lying.
-    """
+    """Count PB sets (A_SetInventory 1, GiveInventory, StartItem), clears and reads of a token."""
     pat_set = re.compile(r'A_Set[Ii]nventory\s*\(\s*"%s"\s*,\s*1\s*\)' % token)
     pat_give = re.compile(r'A_?Give[Ii]nventory\s*\(\s*"?%s"?' % token)
     pat_start = re.compile(r'StartItem\s+"%s"' % token)
@@ -109,18 +78,7 @@ def pb_counts(token):
 
 
 def wheel_coverage():
-    """Which weapons' fire modes are readable from outside PB, and which are not.
-
-    PB's weapon wheel is its own catalogue of "modes this weapon offers", and
-    every token in it is a REQUEST: the weapon reads it, writes the real mode
-    into a field on itself, and clears the token. Measured over all 38 of them,
-    exactly one survives being read.
-
-    So the readable modes are never the wheel's tokens - they are the
-    downstream latches some weapons happen to keep on the PLAYER. This lists
-    both sides, because "which weapons can arcade name a mode for" is the
-    question the GEAR table exists to answer and the answer changes with PB.
-    """
+    """Map PB wheel containers to tokens and weapons to containers (1 of 38 wheel tokens survives a read)."""
     wheel = read(os.path.join(PB, "zscript", "gearbox", "pb", "tokens.zs"))
 
     containers = {}
@@ -153,7 +111,7 @@ def wheel_coverage():
 
 
 def weapon_word(tag):
-    """CSH_Loadout.WeaponWord, in Python."""
+    """Port of CSH_Loadout.WeaponWord."""
     words = [w for w in tag.split(" ") if w]
     if not words:
         return ""
@@ -197,10 +155,8 @@ def main():
         for i in sorted(tokens):
             token = tokens[i]
 
-            # The carried powerups are ENGINE classes - PowerStrength and the
-            # rest - so PB neither sets nor reads them and the latch test does
-            # not apply. They are matched with subclass:true against whatever
-            # the stack derives from them.
+            # Power* rows are engine classes matched by subclass; the latch
+            # test does not apply.
             if token.lower().startswith("power"):
                 print("  %-28s %5s %5s %5s   engine class"
                       % (token, "-", "-", "-"))
@@ -209,6 +165,7 @@ def main():
             n_set, n_clr, n_rd = pb_counts(token)
             note = ""
 
+            # PB wheel Select* tokens are zeroed after use (SelectShotgun_Slugshot: 0 in 4 places, 1 in none); the mode lives in the weapon's actmode.
             if n_set == 0:
                 note = "NOT A LATCH - never set to 1"
                 fails.append("%s is never set to 1 in PB, so the row can "
@@ -220,7 +177,7 @@ def main():
             print("  %-28s %5d %5d %5d   %s"
                   % (token, n_set, n_clr, n_rd, note))
 
-    # ------------------------------------------------------------- coverage
+    # Wheel coverage
     if have_pb:
         containers, owners = wheel_coverage()
 
@@ -230,10 +187,8 @@ def main():
             print("  can be read from outside PB")
             print("  " + "-" * 62)
 
-            # A weapon is covered when some row in the table is gated to it.
-            # Both halves gate on the same shape of fragment: the GEAR table
-            # for modes PB leaves on the player, and the ACS table for the
-            # ones it keeps in a field on the weapon.
+            # Covered: a row in loadout.txt (player latches) or acsmodes.txt
+            # (weapon fields) is gated to the weapon.
             gated = set()
             for f in ("loadout.txt", "acsmodes.txt"):
                 src = read(os.path.join(ROOT, "csh_classes", f))
@@ -262,16 +217,8 @@ def main():
             print("  %d of %d wheeled weapons have a readable mode"
                   % (cov, cov + ncov))
 
-    # ------------------------------------------------- the ACS field names
-    #
-    # THE ROT RISK THIS AUDIT EXISTS FOR. The ACS library names PB's fields as
-    # plain strings, which is exactly what keeps arcade unlinked - and it means
-    # a field PB renames reads as 0 forever, silently, with the mode simply
-    # never appearing. Nothing in the engine would say so.
-    #
-    # GetUserVariable also only handles int, float, bool, String and Name
-    # (p_acs.cpp:4886-4894), so a field whose type PB changes to a struct or a
-    # class pointer goes the same way.
+    # ACS field names: a field PB renames reads 0 with no error. GetUserVariable
+    # handles only int, float, bool, String and Name (p_acs.cpp:4886-4894).
     if have_pb:
         acs = read(os.path.join(ROOT, "tools", "acs", "csh_modes.acs"))
         fields = sorted(set(re.findall(r'GetUserVariable\s*\(\s*0\s*,\s*'
@@ -316,12 +263,8 @@ def main():
                     fails.append("'%s' is a %s, which GetUserVariable cannot "
                                  "return" % (f, t))
 
-    # --------------------------------------------- the owner gate's class names
-    #
-    # The gate is an EXACT class-name match now, which is what stops
-    # `pb_autoshotgun` matching the pump shotgun's row. Exactness only helps if
-    # the names are real: a typo, or a class PB renames, silently gates the row
-    # off forever and the mode just never appears.
+    # Owner gate class names: the gate is an exact match, so a misspelled or
+    # renamed class disables the row with no error.
     if have_pb:
         owner_names = set()
         for f in ("loadout.txt", "acsmodes.txt"):
@@ -352,7 +295,7 @@ def main():
                     fails.append("the owner gate names '%s', which is not a "
                                  "class in PB - that row can never match" % nm)
 
-    # ---------------------------------------------------- the weapon-name rule
+    # Weapon-name rule
     print()
     print("  weapon tags through CSH_Loadout.WeaponWord")
     print("  " + "-" * 62)
@@ -367,14 +310,11 @@ def main():
     tags = re.findall(r'^\s*(PB_[A-Z0-9_]+_TAG)\s*=\s*"([^"]+)"',
                       lang, re.M)
 
-    # Weapon tags only. The ammo, armour and powerup tags share the naming
-    # convention and are not what WeaponWord is ever handed.
+    # Non-weapon tags that share the PB_*_TAG convention.
     skip = ("HEALTH", "STIM", "MEDIKIT", "SPHERE", "ARMOR", "INVULN",
             "RADSUIT", "BLUR", "INFRARED", "BERSERK", "ALLMAP", "QUAD_",
             "HASTE", "BACKPACK", "MAG", "SHELL_", "ROCKET_", "CELL_",
             "FUEL", "GRENADE_", "MINE", "LAUNCHER_MISSILE",
-            # pickups and ammo that share the _TAG convention and are never
-            # handed to WeaponWord
             "DTECH_TAG", "QUICKLAUNCHER", "LEECH", "REVGUN", "PROXMINE",
             "STUNGRENADE", "FRAGGRENADE", "KEY", "SKULL", "CARD")
 

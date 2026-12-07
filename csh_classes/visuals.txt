@@ -43,7 +43,6 @@ class csh_visual_SharpBlueFlash : Actor
 	{
 	default
 		{
-//		scale 0.5;
 		RenderStyle "Add";
 		+NOGRAVITY;
 		+NOBLOCKMAP;
@@ -63,7 +62,6 @@ class csh_visual_SharpBlueFlash : Actor
 	states
 		{
 		Spawn:
-			//CRTB ABCDEFGHIJK 2 Bright;
  			CRIT ABCDEFGHIJKLM 1 Bright;
 			CRIT NOPQR 1 Bright A_FadeOut(); 
 			stop;
@@ -74,8 +72,6 @@ class csh_visual_BloodSplat : Actor
 	{
 	default
 		{
-//		scale 0.5;
-//		RenderStyle "Add";
 		+NOGRAVITY;
 		+NOBLOCKMAP;
 		+NOINTERACTION;
@@ -115,7 +111,6 @@ class csh_visual_RoundRedFlash : actor
 	{
 	default
 		{
-//		scale 0.5;
 		RenderStyle "Add";
 		+NOGRAVITY;
 		+NOBLOCKMAP;
@@ -134,7 +129,6 @@ class csh_visual_RoundRedFlash : actor
 	states
 		{
 		Spawn:
-			//CRTB ABCDEFGHIJK 2 Bright;
  			HSHT ABCDEFGHIJKLM 1 Bright;
 			HSHT NOPQRS 1 Bright A_FadeOut(); 
 			stop;
@@ -144,7 +138,6 @@ class csh_visual_RoundBlueRedFlash : actor
 	{
 	default
 		{
-		//scale 0.5;
 		RenderStyle "Add";
 		+NOGRAVITY;
 		+NOBLOCKMAP;
@@ -157,8 +150,6 @@ class csh_visual_RoundBlueRedFlash : actor
 		{
 		super.PostBeginPlay();
 		
-		//translation = 
-		
 		bSPRITEFLIP = random(false, true);
 		roll = frandom(-45.0,45.0);
 		scale.x = scale.y = frandom(0.5,0.5);
@@ -166,7 +157,6 @@ class csh_visual_RoundBlueRedFlash : actor
 	states
 		{
 		Spawn:
-			//CRTB ABCDEFGHIJK 2 Bright;
  			BCKS ABCDEFGHIJKL 1 Bright;
 			stop;
 		}

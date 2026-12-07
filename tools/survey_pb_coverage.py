@@ -1,22 +1,6 @@
-"""
-Could a STATIC table cover the whole monster pack, and is per-class enough?
-
-The intent chain currently learns by being hit, which covers only what has
-actually attacked you. Pre-seeding it from the pack's own state tables would
-cover everything up front - but only if the tables can be read, and only if
-the resulting key is specific enough to tell one attack from another.
-
-This measures the three things that decide it:
-
-  1. how many classes contain a damaging action at all
-  2. how many OBSERVABLE (held, tics > 0) frames those attacks have, because a
-     zero-tic frame is passed through inside one tic and can never be seen
-  3. what fraction of A_Jump calls name a literal label, since those are the
-     branches a static pass can follow and the rest are opaque
-
-It also lists the state labels PB actually uses, which are its own attack
-abstractions - the vocabulary any table should mirror rather than invent.
-"""
+"""Measure whether PB state tables can seed the intent chain: classes with a damaging action, their held
+(tics > 0) attack frames, the share of A_Jump calls naming a literal label, and the labels carrying damage.
+Run: python tools/survey_pb_coverage.py <pk3> [<pk3> ...]"""
 import collections
 import re
 import sys

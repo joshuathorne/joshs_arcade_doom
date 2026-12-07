@@ -1,22 +1,6 @@
-"""Emit csh_defaults.txt - every cvar's shipped default, for the stack report.
-
-ZScript cannot ask a cvar what its default IS. `CVar` exposes getters and
-`ResetToDefault()` and nothing else, so a running mod has no way to know
-whether the value it is using is the one the config file declares.
-
-That matters here more than it sounds. An archived cvar is written into
-whoever's config and then silently overrides the default edited in
-cvarinfo.txt - which has already cost this tree two measurement runs, where a
-stale `csh_cancel_heavy = 250` sat in an ini after the source had moved to
-100 and two sweeps measured a threshold that no longer existed anywhere.
-
-So the defaults are shipped as data and the report diffs the live value
-against them. That is what makes the config file the source of truth rather
-than merely the place the numbers were typed.
-
-Run from E:\\M.Doom:
-    python Addons/CUSTOM/joshs_arcade_doom/tools/make_defaults.py
-"""
+"""Generate csh_defaults.txt, each cvar's shipped default, which CSH_Report diffs against the live value.
+ZScript exposes no cvar default, and an archived ini value silently overrides cvarinfo.txt.
+Run from E:\\M.Doom: python Addons/CUSTOM/joshs_arcade_doom/tools/make_defaults.py"""
 import io, os, re
 
 ROOT = os.path.join("Addons", "CUSTOM", "joshs_arcade_doom")

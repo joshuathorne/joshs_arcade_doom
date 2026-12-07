@@ -1,38 +1,6 @@
-"""Find ZScript identifiers that collide case-insensitively within a class.
-
-THE TRAP. ZScript identifiers are case-INSENSITIVE, so a field and a method
-that differ only in case are one name, and the compiler rejects the second with
-`Attempt to redefine 'x'` - pointing at whichever it saw first, which is
-usually the one you did not just write. The same rule makes a field named after
-a TYPE (`name`, `state`, `class`) or a keyword (`out`, `states`) fail at its own
-declaration with a parse error that names every line using it and never the
-declaration itself.
-
-This has now cost this tree seven separate builds:
-
-  states / state   a local named for the keyword, a cascade of parse errors
-  out              `String out` - "Unexpected 'out', expecting ';'"
-  Case()           a method read as the `case` keyword
-  gearClass        field beside `GearClass()`
-  loadout          field beside `Loadout()`
-  name             `out String name` - the TYPE Name
-  manual           field beside `Manual()`, caught in pda
-  view             field in base.txt beside `view` in armory.txt
-
-Every one was found by compiling and reading the error. Each is mechanically
-findable without compiling, which is what this does.
-
-It reads a whole mod directory, so point it at any of them:
-
-    python Addons/CUSTOM/joshs_arcade_doom/tools/audit_name_collisions.py
-    python Addons/CUSTOM/joshs_arcade_doom/tools/audit_name_collisions.py ../thermal
-
-WHAT IT DOES NOT DO. This is a regex pass, not a parser: it tracks class and
-`extend class` blocks by brace depth and collects declarations that look like
-fields and methods. It will miss exotic declarations and it may name a pair
-that the compiler accepts. A finding is a thing to LOOK at, and the compiler
-remains the authority - but a clean run means none of the seven shapes above
-is present, which is worth having before a build rather than after.
+"""Finds ZScript member names that collide case-insensitively across a class chain, and reserved-word names.
+Run: python audit_name_collisions.py [mod-dir ...] (default: this mod). Regex-based; the compiler is authoritative.
+Exit 0 = clean, 1 = findings.
 """
 import io
 import os
@@ -43,25 +11,11 @@ from collections import defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT = os.path.dirname(HERE)
 
-# Types and keywords whose names a declaration must not reuse. A field called
-# `name` is the type Name; one called `state` is the type State. Both fail.
-# Names that are MEASURED to break, not every keyword that looks risky. The
-# mod's own notes record a one-keyword-per-compile sweep (2026-11-14):
-#
-#   breaks   Case, States, Class, Const, Replaces
-#   clean    State, Default, Row, Flags, Color
-#
-# `State` passing while `States` fails is exactly why this cannot be guessed
-# from how keyword-ish a name looks, and why listing every keyword would make
-# this audit cry wolf. `out` and `name` were measured this session.
+# Declaration names measured to fail compilation. Measured clean: State,
+# Default, Row, Flags, Color, and `name` as a field (it fails only as an out parameter).
 RESERVED = {
     "case", "states", "class", "const", "replaces", "out",
 }
-
-# `name` is deliberately NOT in that set. It breaks as an `out String name`
-# PARAMETER - measured - but it is perfectly legal as a field, and five fields
-# called `name` compile in this tree today. Listing it would make this audit
-# wrong five times over to catch one case it cannot identify anyway.
 
 CLASS_RE = re.compile(
     r"^\s*(?:extend\s+)?class\s+([A-Za-z_]\w*)"
@@ -74,7 +28,7 @@ FIELD_RE = re.compile(
     r"(?:[A-Za-z_]\w*(?:\s*<[^>]*>)?)\s+"
     r"([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*(?:=[^;]*)?;")
 
-# A method: ... Name ( ... )  with a body or a brace on the next line
+# A method: qualifiers, return type(s), then `Name (`.
 METHOD_RE = re.compile(
     r"^\s*(?:(?:private|protected|virtual|override|native|static|action"
     r"|clearscope|play|ui|const|final|deprecated\([^)]*\)|version\([^)]*\))\s+)*"
@@ -127,19 +81,15 @@ def scan(roots):
                 cls = m.group(1)
                 class_depth = depth
 
-                # `extend class X` has no parent clause and must not erase the
-                # one the real declaration gave.
+                # `extend class X` has no parent clause; keep the declared one.
                 if m.group(2):
                     parent[cls] = m.group(2)
 
             opens = raw.count("{")
             closes = raw.count("}")
 
-            # A MEMBER is declared at class scope, which is one brace inside
-            # the class. Anything deeper is a local in a method body, and two
-            # locals of the same name in different methods are not a
-            # collision - the first version of this audit reported ten such
-            # pairs and every one was noise.
+            # Members sit one brace inside the class; deeper declarations are
+            # method locals and never collide across methods.
             at_class_scope = (cls is not None and class_depth is not None
                               and depth == class_depth + 1)
 
@@ -158,8 +108,7 @@ def scan(roots):
                 for kind, nm in found:
                     low = nm.lower()
 
-                    # A reserved word breaks at ANY depth: the measured cases
-                    # were locals, not members.
+                    # Reserved words fail at any depth, locals included.
                     if low in RESERVED:
                         reserved_hits.append((nm, kind, rel, n, cls))
 
@@ -196,10 +145,8 @@ def main():
 
     collisions = []
     for cls in sorted(decls):
-        # Everything this class declares, plus everything it INHERITS. A
-        # subclass field colliding with a parent's is the shape that actually
-        # bites - CSH_TabArmory's `view` against CSH_Tab's - and a
-        # within-one-class pass reports it as clean.
+        # Pool the class's own and inherited declarations; subclass fields can
+        # collide with a parent's (CSH_TabArmory `view` vs CSH_Tab).
         chain = []
         seen = set()
         c = cls
@@ -222,22 +169,15 @@ def main():
             if len(entries) < 2:
                 continue
 
-            # ACROSS the chain, a FIELD must be involved. A method matching
-            # a parent's method is an OVERRIDE, which is the most ordinary
-            # thing in the language - flagging those reported 176 findings and
-            # every one was legal. What is illegal is a field redeclaring a
-            # name a parent already uses, in either direction.
-            #
-            # Within one class, a field beside a method of the same name is
-            # the collision, and so are two fields.
+            # Across the chain a field must be involved (method-method is an
+            # override). Within one class, any differing spelling or kind collides.
             cross = len(owners) > 1
             bad = (("field" in kinds) if cross
                    else (len(spellings) > 1 or len(kinds) > 1))
 
             if bad:
-                # Only report from the class that OWNS the deepest
-                # declaration, so one inherited clash is not printed once per
-                # descendant.
+                # Report only from a class that declares one of the pair, so
+                # descendants do not repeat it.
                 if min(e[5] for e in entries) != 0:
                     continue
 

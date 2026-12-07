@@ -1,66 +1,19 @@
-// ============================================================================
-//  CSH_Species - what a monster is CALLED, and what the full roster is
-// ============================================================================
-//
-// Two things the bestiary needs that nothing else owned:
-//
-//   NameOf(class)   the display name for a monster class. Lifted out of
-//                   CSH_ScoreHandler.TallyNameFor, which now calls it, so the
-//                   roster and the tally cannot drift - a species that names
-//                   itself one way when you kill it and another way on the
-//                   shelf is two species as far as a player is concerned.
-//
-//   CSH_Roster      every monster class in the LOADED STACK, collapsed to one
-//                   entry per distinct name, with the sprite to draw it by.
-//                   That is what lets the bestiary show a locked slot for a
-//                   species you have never met.
-//
-// ---------------------------------------------------------------------------
-// WHAT THE WALK COSTS, MEASURED
-//
-// On the player's own stack - PB staging + the monster pack + GK:
-//
-//   9795 classes walked, 583 pass the monster filter, 376 distinct names,
-//   0 untagged, 52 friendly, and the whole walk takes 2 ms.
-//
-// 2 ms once, when the tab attaches, for a roster that needs no table and no
-// maintenance. That measurement is why this is a live walk and not a shipped
-// list: a shipped list would be wrong for every monster pack but the one it
-// was written against.
+// Monster display names (NameOf, shared with CSH_ScoreHandler.TallyNameFor)
+// and the roster of every monster species in the loaded stack.
+// Roster walk, measured on PB staging + monster pack + GK: 9795 classes,
+// 583 monsters, 376 names, 2 ms once per tab attach.
 class CSH_Species
 {
-	// The display name for a monster class.
-	//
-	// Identity is the class's DEFAULT TAG. Measured in game on the
-	// player's own stack, not parsed out of the pk3s.
-	//
-	// Species over-collapses. The GK packs hand whole groups of distinct
-	// monsters one shared species, so a species-keyed tally merged them into
-	// one row and most of the roster never appeared at all:
-	//   DemonGK / SpectreGK / VoidSpectreGK / MechDemonGK -> "Demon"
-	//   CyberBaronGK / CyberPaladinGK                     -> "Noble"
-	//   PlasmaZombieGK / ZombieScientistGK / ASGGuyGK     -> "Former_Human"
-	//
-	// The LIVE tag is no good either: PB names former humans individually
-	// ("Intern Bob K. Ortega"), which would give one row per zombie.
-	//
-	// The default tag is both. Where a class declares one it is a proper name
-	// - "Cyber Paladin", "Beam Revenant", "Arachnophyte" - and where it does
-	// not, GetTag falls back to the class name, which is stable per class and
-	// still distinct, so the individually-named zombies land on "ZOMBIE
-	// SCIENTIST" rather than merging into their species. No table, so it
-	// covers any monster pack without being updated.
+	// Key is the class's default tag. Species merges distinct GK monsters
+	// (DemonGK/SpectreGK -> "Demon"); the live tag names PB zombies individually.
 	clearscope static String NameOf(class<Actor> cls)
 	{
 		if(!cls) return "";
 
 		String n = "";
 
-		// RAW, WHERE EVERY DISPLAY SITE RUNS THIS THROUGH StringTable.
-		// This name is a MERGE KEY, not a label: the bestiary merges rows by
-		// it and CSH_Score packs it into a stored record as `name=count`.
-		// Resolving it would make the key depend on the language setting, so
-		// changing language would fork every record that already exists.
+		// Left unlocalized: this is a merge key stored in bestiary records, and
+		// display sites run it through StringTable.
 		let def = GetDefaultByType(cls);
 		if(def) n = def.GetTag("");
 		if(n.Length() == 0) n = String.Format("%s", cls.GetClassName());
@@ -70,8 +23,7 @@ class CSH_Species
 		int rl = int(n.Length());
 		if(rl > 2 && n.Mid(rl - 2, 2) == "GK") n = n.Mid(0, rl - 2);
 
-		// Split camel case into words so the fallback reads as a name:
-		// FreshHorrorspawn -> FRESH HORRORSPAWN.
+		// Camel case to words: FreshHorrorspawn -> FRESH HORRORSPAWN.
 		String spaced = "";
 		rl = int(n.Length());
 
@@ -85,24 +37,11 @@ class CSH_Species
 				continue;
 			}
 
-			// A character with case that equals its own upper form is an
-			// uppercase letter; digits equal both forms and so never match.
+			// Digits equal both case forms and so never count as uppercase.
 			bool upper = (ch == ch.MakeUpper() && ch != ch.MakeLower());
 
-			// TWO CLAUSES, BOTH LOAD-BEARING. A capital whose PREVIOUS
-			// character is lowercase is an ordinary word boundary; one
-			// whose NEXT character is lowercase ends an acronym, which the
-			// first clause walks past because every character inside an
-			// acronym follows another capital. Measured, class names this
-			// stack loads:
-			//
-			//                 prev only    next only    both
-			//   ASGGuy        ASGGUY       ASG GUY      ASG GUY
-			//   BFGZombie     BFGZOMBIE    BFG ZOMBIE   BFG ZOMBIE
-			//   UACPistol     UACPISTOL    UAC PISTOL   UAC PISTOL
-			//   BaronX        BARON X      BARONX       BARON X
-			// BaronX keeps the first clause: a trailing capital has no
-			// next character to be lowercase.
+			// Split before a capital that follows a lowercase letter (BaronX ->
+			// BARON X) or precedes one, ending an acronym (ASGGuy -> ASG GUY).
 			if(upper && i > 0)
 			{
 				String prev = n.Mid(i - 1, 1);
@@ -110,72 +49,237 @@ class CSH_Species
 
 				bool prevLower = (prev == prev.MakeLower()
 								  && prev != prev.MakeUpper());
+				// The acronym split applies only after a letter or digit, so
+				// "Z-Spec Ops" keeps its existing break.
+				bool prevWord = (prev != prev.MakeUpper()
+								 || prev != prev.MakeLower()
+								 || (prev >= "0" && prev <= "9"));
 				bool nextLower = (next.Length() > 0
 								  && next == next.MakeLower()
 								  && next != next.MakeUpper());
 
-				if(prevLower || nextLower) spaced = spaced .. " ";
+				if(prevLower || (nextLower && prevWord))
+					spaced = spaced .. " ";
 			}
 
 			spaced = spaced .. ch;
 		}
 
-		n = spaced.MakeUpper();
+		return Canon(spaced);
+	}
 
-		// ; and | are the packed string's delimiters and a tag is free text.
+	// Canonical species key: upper case, ';' and '|' dropped, whitespace
+	// collapsed and trimmed. Every stored key and roster name passes through it.
+	clearscope static String Canon(String s)
+	{
 		String clean = "";
-		int len = int(n.Length());
+		bool gap = false;
+		int len = int(s.Length());
 
 		for(int i = 0; i < len; i++)
 		{
-			String ch = n.Mid(i, 1);
+			String ch = s.Mid(i, 1);
 			if(ch == ";" || ch == "|") continue;
+
+			if(ch == " " || ch == "\t" || ch == "\n" || ch == "\r")
+			{
+				gap = clean.Length() > 0;
+				continue;
+			}
+
+			if(gap) clean = clean .. " ";
+			gap = false;
 
 			clean = clean .. ch;
 		}
 
-		return clean;
+		return clean.MakeUpper();
 	}
 
-	// Is this class a monster the bestiary should hold a slot for?
-	//
-	// FOUR tests, each of which removed real junk from the measured roster:
-	//
-	//   bIsMonster || bCountkill   the filter the rest of this mod uses, and
-	//                              the one [[thermal-overlay-draw-budget]]
-	//                              settled on - never a PB base class by name,
-	//                              because those names change between branches.
-	//
-	//   !bFriendly                 a bestiary is what you FIGHT. PB's summoned
-	//                              marines are monsters by every flag and 52
-	//                              of them were on the measured roster.
-	//
-	//   has art                    an engine base class like MorphedMonster
-	//                              carries a tag and no sprite, so it would be
-	//                              an empty locked slot forever. If the whole
-	//                              state walk cannot find one frame that
-	//                              draws, there is nothing to put in the cell.
-	// IS THIS A SPECIES, OR THE SAME MONSTER IN A DIFFERENT STATE?
-	//
-	// The test is `bCountkill`: does the LEVEL count this thing in its monster
-	// total. `bIsMonster || bCountkill` is the obvious test, and its second half
-	// that was doing all the damage - reported from play as "a lot of
-	// duplication in the sprite grid".
-	//
-	// Measured on the loaded stack rather than guessed (E:/tmp/roster.txt,
-	// dumped from a live run): 239 classes pass that test, and 65 of them
-	// were NOT countkill. Every single one is a state or a prop, not a
-	// species:
-	//
-	//   PB_Zombieman_Execution_1..6, _ShotgunGuy_ x6, _Imp_ x3   glory-kill props
-	//   Dying*NoArm, Dying*HitInEye, *DyingOfBloodLoss x18       death variants
-	//   Headless*, *DyingAfterFatality, *LastStand x11           the same
-	//   ScriptedMarine + Marine* x13                             MBF actors
-	//   JuggernautBase, ArmlessDemon                             a base, a variant
-	//
-	// A thing the level does not count is not a thing to collect, and it
-	// costs nothing in history: the kill table keeps rows the roster cannot
-	// explain (CSH_TabBestiary.Rows), so anything banked stays on the shelf.
+	// Stored names of this length may be truncated keys from older saves.
+	const OLD_CAP = 18;
+
+	// Moves stored bestiary rows and per-map species lists onto current NameOf
+	// keys, merging collisions (KILLS/TOOK summed); saves only on change.
+	// Key precedence: loaded CLASS, a same-CLASS row, then Canon name matched
+	// with spaces removed or as a unique OLD_CAP prefix. Returns the moves.
+	static CSH_SpeciesKeys Rekey()
+	{
+		let moves = new("CSH_SpeciesKeys");
+
+		let t = CSH_Table.Open('csh_bestiary',
+							   "SPRITE;NAME;KILLS;HP;TOOK;RESIST;CLASS");
+
+		int cSprite = t.ColOf("SPRITE");
+		int cName = t.ColOf("NAME");
+		int cKills = t.ColOf("KILLS");
+		int cHP = t.ColOf("HP");
+		int cTook = t.ColOf("TOOK");
+		int cRes = t.ColOf("RESIST");
+		int cClass = t.ColOf("CLASS");
+
+		int rows = t.Rows();
+		if(rows == 0) return moves;
+
+		Array<String> keys;
+		Array<bool> loaded;
+
+		for(int r = 0; r < rows; r++)
+		{
+			String cn = t.Get(r, cClass);
+
+			keys.Push(moves.KeyOf(t.Get(r, cName), cn));
+			loaded.Push(CSH_SpeciesKeys.ClassOf(cn) != null);
+		}
+
+		for(int r = 0; r < rows; r++)
+		{
+			if(loaded[r]) continue;
+
+			String raw = t.Get(r, cName);
+			String bare = Squeeze(keys[r]);
+			String hit = "";
+			int hits = 0;
+
+			for(int o = 0; o < rows; o++)
+			{
+				if(!loaded[o] || keys[o] == hit) continue;
+
+				String ob = Squeeze(keys[o]);
+				bool same = (ob == bare);
+				bool cut = (raw.Length() == OLD_CAP && ob.Length() > bare.Length()
+							&& ob.Left(bare.Length()) == bare);
+
+				if(same) { hit = keys[o]; hits = 1; break; }
+				if(cut) { hit = keys[o]; hits++; }
+			}
+
+			if(hits == 1) keys[r] = hit;
+		}
+
+		for(int r = 0; r < rows; r++)
+		{
+			String cn = t.Get(r, cClass);
+			if(loaded[r] || cn.Length() == 0) continue;
+
+			for(int o = 0; o < r; o++)
+			{
+				if(!(t.Get(o, cClass) ~== cn)) continue;
+
+				keys[r] = keys[o];
+				break;
+			}
+		}
+
+		bool changed = false;
+
+		for(int r = 0; r < rows; r++)
+		{
+			String old = Canon(t.Get(r, cName));
+			if(old != keys[r]) { moves.from.Push(old); moves.to.Push(keys[r]); }
+			if(t.Get(r, cName) != keys[r]) changed = true;
+		}
+
+		// Rows are stored most-kills first, so the first row of a key keeps
+		// its sprite, HP, resist and class.
+		Map<String, int> first;
+
+		for(int r = 0; r < rows; r++)
+		{
+			if(!first.CheckKey(keys[r])) { first.Insert(keys[r], r); continue; }
+			changed = true;
+		}
+
+		if(changed)
+		{
+			for(int r = 0; r < rows; r++)
+			{
+				int f = first.Get(keys[r]);
+				if(f == r) { t.Set(r, cName, keys[r]); continue; }
+
+				t.Bump(f, cKills, t.GetInt(r, cKills));
+				t.Bump(f, cTook, t.GetInt(r, cTook));
+
+				if(t.Get(f, cSprite).Length() == 0) t.Set(f, cSprite, t.Get(r, cSprite));
+				if(t.Get(f, cClass).Length() == 0) t.Set(f, cClass, t.Get(r, cClass));
+				if(t.Get(f, cRes).Length() == 0) t.Set(f, cRes, t.Get(r, cRes));
+				if(t.GetInt(f, cHP) <= 0) t.Set(f, cHP, t.Get(r, cHP));
+			}
+
+			// Back to front keeps pending indices valid.
+			for(int r = rows - 1; r >= 0; r--)
+				if(first.Get(keys[r]) != r) t.DeleteRow(r);
+
+			t.SortByInt(cKills);
+			t.Save();
+		}
+
+		RekeyMapTallies(moves);
+		return moves;
+	}
+
+	// Rekeys csh_map_tally SPECIES (`name=count:name=count`), summing counts on
+	// collision; PROGRESS joins it to the bestiary by name.
+	private static void RekeyMapTallies(CSH_SpeciesKeys moves)
+	{
+		let t = CSH_Table.Open('csh_map_tally',
+							   "MAP;SPECIES;SUMMARY;ZONES;ELEMENTS;SOURCES");
+
+		int cSpecies = t.ColOf("SPECIES");
+		bool touched = false;
+
+		for(int r = 0; r < t.Rows(); r++)
+		{
+			String was = t.Get(r, cSpecies);
+
+			Array<String> ents;
+			was.Split(ents, ":");
+
+			Array<String> names;
+			Array<int> counts;
+
+			for(int e = 0; e < ents.Size(); e++)
+			{
+				Array<String> kv;
+				ents[e].Split(kv, "=");
+				if(kv.Size() != 2) continue;
+
+				String k = moves.KeyOf(kv[0], "");
+
+				int at = names.Find(k);
+				if(at < names.Size()) { counts[at] += kv[1].ToInt(); continue; }
+
+				names.Push(k);
+				counts.Push(kv[1].ToInt());
+			}
+
+			String now = "";
+			for(int e = 0; e < names.Size(); e++)
+			{
+				if(e > 0) now = now .. ":";
+				now = now .. names[e] .. "=" .. counts[e];
+			}
+
+			if(now == was) continue;
+
+			t.Set(r, cSpecies, now);
+			touched = true;
+		}
+
+		if(touched) t.Save();
+	}
+
+	clearscope static String Squeeze(String s)
+	{
+		String bare = s;
+		bare.Replace(" ", "");
+		return bare;
+	}
+
+	// Never filter on PB base class names; they change between PB branches.
+	// Roster filter: countkill, unfriendly (52 PB summoned marines measured), unpinned, and has a drawable frame.
+	// bIsMonster admits 65 non-countkill states and props (execution props,
+	// dying variants, MBF marines); measured in E:/tmp/roster.txt.
 	clearscope static bool IsRosterMonster(class<Actor> cls)
 	{
 		if(!cls) return false;
@@ -190,15 +294,8 @@ class CSH_Species
 		return CSH_TallyArt.FromClass(cls).Length() > 0;
 	}
 
-	// A DYING MONSTER THAT KEEPS FIGHTING IS A STATE, NOT A SPECIES.
-	//
-	// Speed zero AND able to act: pinned to the floor, but with somewhere to
-	// go when it sees you. The exact complement of IsHazard - speed zero and
-	// CANNOT act - so scenery keeps its own band and only the dying go.
-	//
-	// Measured: 12 of 171 species answer true and every one is a last stand.
-	// A monster pack whose turret never moves would be dropped by this,
-	// which is the trade for not listing another mod's class names.
+	// Speed zero with a See/Missile/Melee state: a last-stand variant.
+	// Complement of IsHazard. Measured 12 of 171 species; also drops static turrets.
 	clearscope static bool IsPinned(readonly<Actor> def)
 	{
 		if(!def || def.speed > 0) return false;
@@ -208,16 +305,8 @@ class CSH_Species
 			|| def.FindStateByString("Melee");
 	}
 
-	// Something the level counts as a kill that cannot come after you.
-	//
-	// Measured from the same dump: of the 174 countkill classes, 8 can neither
-	// move nor attack - the seven CeilingCrystals and CommanderKeen. They are
-	// scenery you shoot, and listing them beside a Cyberdemon with no mark of
-	// the difference is what "we need to be more organized" was about.
-	//
-	// The test is BEHAVIOUR and not a name list: speed zero, and none of the
-	// three states that mean it can act on you. A monster pack this file has
-	// never heard of gets sorted correctly without being added to a table.
+	// Countkill scenery: speed zero and no See/Missile/Melee state.
+	// Measured 8 of 174 countkill classes (seven CeilingCrystals, CommanderKeen).
 	clearscope static bool IsHazard(class<Actor> cls)
 	{
 		let def = cls ? GetDefaultByType(cls) : null;
@@ -231,20 +320,33 @@ class CSH_Species
 	}
 }
 
-// ============================================================================
-//  CSH_Tiers - where a monster sits in the stack's own hierarchy
-// ============================================================================
-//
-// `csh_species.txt`, generated by tools/make_species.py. All four monster
-// pk3s file their actors under the same `T<n>-<Group>` scheme, so the ladder
-// is THEIRS and this only reads it. Rows are `class|gtier|group|family|vtier`:
-// gtier 1-4 from the directory, 5 for Tz-Bosses, 0 where no mod ranks it.
-//
-// BY CLASS, NEVER BY NAME. The two namings disagree - PB's menu says
-// "Former Sergeant [Riot Shield]" where the tag reads ASGGUY - and a name
-// join matched 71% of the shelf where a class join is exact.
-//
-// Read once, lazily: 1700 rows, and the answer cannot change in a session.
+// Spellings moved by Rekey. KeyOf: NameOf the class when loaded, else the
+// Canon name mapped through the moves.
+class CSH_SpeciesKeys
+{
+	Array<String> from, to;
+
+	String KeyOf(String nm, String cls)
+	{
+		class<Actor> c = ClassOf(cls);
+		if(c) return CSH_Species.NameOf(c);
+
+		String k = CSH_Species.Canon(nm);
+		int mv = from.Find(k);
+		return mv < from.Size() ? to[mv] : k;
+	}
+
+	// Through a variable: a Name literal in this cast binds at compile time.
+	clearscope static class<Actor> ClassOf(String cls)
+	{
+		return cls.Length() > 0 ? (class<Actor>)(Name(cls)) : null;
+	}
+}
+
+// Monster tier ladder from csh_species.txt (generated by tools/make_species.py
+// from the monster pk3s' `T<n>-<Group>` directories).
+// Rows: `class|gtier|group|family|vtier`; gtier 1-4, 5 for Tz-Bosses, 0 unranked.
+// Keyed by class: a join by display name matched only 71% of the shelf.
 class CSH_Tiers ui
 {
 	private Map<String, int> gtier;
@@ -259,16 +361,13 @@ class CSH_Tiers ui
 		return new("CSH_Tiers");
 	}
 
-	// Nothing in the file is trusted: it is external input, exactly like a
-	// cvar a console can set to anything.
+	// Loads once, lazily (~1700 rows); malformed rows are skipped.
 	private void Load()
 	{
 		if(loaded) return;
 		loaded = true;
 
-		// Full name, not a bare lump name: the engine stores an 8-char
-		// shortName per entry, and CheckNumForFullName is the lookup that
-		// bypasses it.
+		// CheckNumForFullName bypasses the engine's 8-char lump shortName.
 		int lump = Wads.CheckNumForFullName("csh_species.txt");
 		if(lump < 0) return;
 
@@ -297,7 +396,6 @@ class CSH_Tiers ui
 		}
 	}
 
-	// A class's rank, or zero where nothing declares one.
 	int TierOf(String cls)
 	{
 		Load();
@@ -339,34 +437,21 @@ class CSH_Tiers ui
 	}
 }
 
-// ============================================================================
-//  CSH_Roster - every species in the loaded stack, once each
-// ============================================================================
-//
-// Built once, on demand, and kept for the life of the tab that owns it. `ui`
-// because its only consumer is a menu and it holds no play state - it is a
-// list of names and texture names, read off class defaults.
+// Every monster species in the loaded stack, one entry per name, sorted.
+// Built once on demand by the owning tab.
 class CSH_Roster ui
 {
-	// Parallel arrays, the same reason CSH_SetRecords uses them: ZScript will
-	// not sort an array of structs in place, and this is sorted on the way in.
+	// Parallel arrays: ZScript cannot sort an array of structs in place.
 	private Array<String> names;
 	private Array<String> sprites;
 
-	// The class behind the name, for the live preview. One of however many
-	// share a species name - they are variants of one monster, so any of them
-	// is a fair thing to animate, which is the same call Insert makes about
-	// the sprite.
+	// One class per species, for the live preview.
 	private Array<String> classes;
 
-	// 0 a monster, 1 a hazard. The shelf is sorted on this FIRST, so the
-	// scenery lands together at the end instead of scattered through the
-	// alphabet between things that shoot back.
+	// EGroup; primary sort key, so hazards land at the end.
 	private Array<int> groups;
 
-	// Where each species sits in the stack's own ladder, from CSH_Tiers:
-	// the global tier, the band it belongs to, and the variant tier within
-	// its family. Parallel for the same reason the rest are.
+	// From CSH_Tiers: global tier, variant tier, band.
 	private Array<int> tiers;
 	private Array<int> variants;
 	private Array<String> bands;
@@ -402,8 +487,7 @@ class CSH_Roster ui
 		return (i >= 0 && i < groups.Size()) ? groups[i] == GROUP_HAZARD : false;
 	}
 
-	// The band a cell belongs to, for the heading above it. Empty means no
-	// mod ranks this species - see UNRANKED.
+	// Empty when no mod ranks the species.
 	String BandAt(int i) const
 	{
 		return (i >= 0 && i < bands.Size()) ? bands[i] : "";
@@ -414,9 +498,7 @@ class CSH_Roster ui
 		return (i >= 0 && i < tiers.Size()) ? tiers[i] : 0;
 	}
 
-	// Sorted AFTER everything ranked and BEFORE the hazards, so a monster no
-	// mod declares a tier for is visibly unplaced rather than given a guessed
-	// position among the ranked.
+	// Sort tiers: unranked species after all ranked ones, hazards last.
 	const UNRANKED = 90;
 	const HAZARD_TIER = 99;
 
@@ -426,11 +508,7 @@ class CSH_Roster ui
 		GROUP_HAZARD,
 	}
 
-	// Walk AllClasses once. See the header for what it costs.
-	//
-	// Idempotent: a roster is a fact about the LOADED STACK, which cannot
-	// change while the game is running, so there is nothing to invalidate and
-	// no reason to do it twice.
+	// Walks AllClasses once (2 ms); the loaded class set is fixed per session.
 	void Build()
 	{
 		if(built) return;
@@ -451,8 +529,8 @@ class CSH_Roster ui
 			String cn = String.Format("%s", c.GetClassName());
 			bool haz = CSH_Species.IsHazard(c);
 
-			// A species is as high as its best-ranked class: PB_BaronGK is
-			// ranked where BaronOfHell is not, and both are BARON OF HELL.
+			// A species takes its best-ranked class's tier (PB_BaronGK ranks,
+			// BaronOfHell does not; both are BARON OF HELL).
 			int gt = ladder.TierOf(cn);
 
 			Insert(n, CSH_TallyArt.FromClass(c), cn,
@@ -462,22 +540,15 @@ class CSH_Roster ui
 		}
 	}
 
-	// Insertion sort by name, deduped on the way in.
-	//
-	// Deduped because MANY CLASSES SHARE A NAME - 583 monster classes collapse
-	// to 376 names on the measured stack - and the bestiary counts a species,
-	// not a class. First art wins: the classes that share a name are variants
-	// of one monster and any of their sprites is a fair portrait of it.
+	// Ordered insert, deduped by name (583 classes share 376 names).
+	// The existing entry is kept unless the new class ranks better.
 	private void Insert(String name, String sprite, String cls, int group,
 						int tier, int variant, String band)
 	{
-		// DEDUPE FIRST, as its own scan, because the ordering walk below
-		// breaks at a tier boundary and two classes of one species can
-		// carry different tiers - BaronOfHell is unranked where PB_BaronGK
-		// is tier 4. Sharing that walk put 239 cells on a shelf of 171.
-		//
-		// A better rank has to MOVE the cell, so the lower one is removed and
-		// the ordered insert places it again.
+		// Dedupe in a separate scan: the ordering walk stops at a tier
+		// boundary, and classes of one species can carry different tiers.
+		// A better rank removes the old entry so the ordered insert re-places it.
+		// Sharing the ordering walk gave 239 cells for 171 species.
 		int have = IndexOf(name);
 
 		if(have >= 0)
@@ -495,9 +566,7 @@ class CSH_Roster ui
 
 		int at = names.Size();
 
-		// TIER, then band, then variant tier, then name: Grunts and Imps,
-		// Pinkies, the tier-3 bands, Nobles, Viles, Bosses - then UNRANKED
-		// and the hazards.
+		// Order: group, tier, band, variant tier, name.
 		for(int i = 0; i < names.Size(); i++)
 		{
 			if(groups[i] > group) { at = i; break; }
@@ -524,8 +593,7 @@ class CSH_Roster ui
 		bands.Insert(at, band);
 	}
 
-	// Where a species sits, or -1. Linear: 376 string compares happen once per
-	// roster build, not per frame.
+	// Index of a species, or -1.
 	int IndexOf(String name) const
 	{
 		for(int i = 0; i < names.Size(); i++)
@@ -535,25 +603,12 @@ class CSH_Roster ui
 	}
 }
 
-// ============================================================================
-//  CSH_RosterService - the roster, for a reader that cannot name this mod
-// ============================================================================
-//
-// The bestiary draws this shelf and lives in the PDA archive, so it may not
-// name CSH_Roster: a class literal binds at COMPILE time and would make each
-// mod mandatory for the other. `Service` is matched by STRING instead.
-//
-//   ServiceIterator.Find("CSH_RosterService") -> GetStringUI("roster")
-//
-// GetStringUI and not GetString: CSH_Roster is `ui`, and ServiceIterator
-// resolving from ui scope is measured - pda_classes/screens/module.txt.
-//
-// The answer is the table wire format, `1|HEADER|row|row`, already sorted -
-// the sort is this mod's judgement about a shelf, not the reader's. HAZARD is
-// 1 for scenery that counts as a kill; BAND is empty where nothing ranks it.
-//
-// Fresh per call, and the walk costs 2 ms, so a caller asks ONCE. Caching here
-// would put a `ui` field on an object the engine builds in play scope.
+// Roster for the PDA bestiary, found by string so neither mod depends on the
+// other: ServiceIterator.Find("CSH_RosterService") -> GetStringUI("roster").
+// Returns sorted `1|HEADER|row|row`; HAZARD 1 = countkill scenery, BAND empty
+// when unranked. Builds fresh per call (2 ms), so callers ask once.
+// No cache: a ui field on this play-scope Service object breaks scope.
+// GetStringUI: CSH_Roster is ui-scoped; ui-scope ServiceIterator measured in pda_classes/screens/module.txt.
 class CSH_RosterService : Service
 {
 	const HEADER = "SPRITE;NAME;CLASS;HAZARD;BAND";
@@ -580,9 +635,7 @@ class CSH_RosterService : Service
 		return packed;
 	}
 
-	// A delimiter inside a field shifts every later one, and the reader drops
-	// the row rather than guessing. A monster is free to call itself anything,
-	// so the cell is made safe here instead of trusting 376 authors.
+	// Strips wire delimiters from a field; the reader drops misaligned rows.
 	private static String Clean(String s)
 	{
 		s.Replace(";", " ");
