@@ -30,8 +30,6 @@ version "4.12"
 // PB's own damage scaling, folded into the displayed multiplier.
 #include "csh_classes/pbscale.txt"
 
-#include "csh_classes/commit.txt"
-
 // Cancel system: wind-up detection, window, PERFECT, stun. Names nothing from parry.
 // Before core.txt (looks the controller up by name) and score.txt (scores the verdict).
 #include "csh_classes/cancel/delayers.zs"

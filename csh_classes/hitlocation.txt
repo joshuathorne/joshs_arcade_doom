@@ -145,6 +145,14 @@ class CSH_HitLocation
 		return abs(off.x * across.x + off.y * across.y) / r;
 	}
 
+	// The actor that struck. PB's railgun names the pawn on one pass and the held weapon on the next
+	// (PB_FireRail, BaseWeapon_Functions.zsc); both are the pawn.
+	clearscope static Actor Striker(Actor inflictor)
+	{
+		let held = Inventory(inflictor);
+		return held && held.owner ? held.owner : inflictor;
+	}
+
 	clearscope static void Resolve(Actor mo, Actor inflictor, Actor source,
 								   int flags, out CSH_HitInfo hit)
 	{
@@ -179,7 +187,7 @@ class CSH_HitLocation
 		else
 			hit.radialFrac = off.Length() / r;
 
-		hit.airborne = !mo.bNOGRAVITY && !mo.bFLOAT && !mo.bFLOATBOB &&
+		hit.airborne = !mo.bNOGRAVITY && !mo.bFLOAT && !mo.bFLOATBOB && !mo.bONMOBJ &&
 					   (mo.pos.z - mo.FloorZ) > csh_airshot_minheight;
 
 		CSH_HitProfile prof;

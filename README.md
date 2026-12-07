@@ -31,7 +31,7 @@ Each hit is checked against the named shots below. One hit can earn several; the
 | AIRSHOT! | Target is off the ground | 90 |
 | POINT BLANK! | Target within 96 map units (about three player widths) | 40 |
 | LONG SHOT! | Target beyond 768 map units (about 24 player widths) | 60 |
-| OVERKILL! | Damage exceeds the monster's remaining health by half its full health (at least 20) | 150 |
+| OVERKILL! | A shot with another callout whose damage exceeds the monster's remaining health by half its full health (at least 20) | 150 |
 | REVENGE! | Hit whatever last hurt you | 80 |
 | BACKSTAB! | Melee from behind; off by default | 200 |
 | PUNCH! | Project Brutality fists | 115 |
@@ -158,7 +158,7 @@ Nothing warns you an attack is coming. You get:
 ### Payouts
 
 - A parried shot that hits its sender opens a 0.6 s cancel window on that monster. Needs Parryable Projectiles.
-- A PERFECT cancel starts Bullet Time X if it is installed and its key is bound; otherwise it starts this mod's own slow motion.
+- A PERFECT cancel starts Bullet Time X if it is installed; otherwise it starts this mod's own slow motion.
 - A PERFECT cancel pays one Crucible charge (GloryKills).
 - Cancels cut the GloryKills flame belch and ice bomb cooldowns: 1.5 s, or 4 s for a PERFECT.
 
@@ -282,7 +282,7 @@ Options -> Josh's Arcade Doom:
 |---|---|
 | How It Works | Short rules summary |
 | Quick toggles | Scoring, callout popups, score HUD |
-| Features | Whole systems on or off: scoring, style, hit zones, elements, slow motion, chain rewards, champions, glory kills, parry scoring, point blank and long shot (listed as Practice Range Support), instant replays |
+| Features | Whole systems on or off: scoring, style, hit zones, elements, slow motion, chain rewards, champions, glory kills, parry scoring, instant replays |
 | What Scores | Each named shot, loadout bonuses, fire-mode label |
 | Batman Beatdowns | Comic words and their sting |
 | Cancels | Cancels, PERFECT cancels, earned routes, glow, volume |

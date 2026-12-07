@@ -110,10 +110,10 @@ Environment:
 
 Engine and scope:
 
-- Use no API newer than GZDoom 4.12.2, the oldest port that loads this mod (measured). Keep `version "4.12"` in `zscript.txt`. `WorldHitscanFired` and `CVar.SaveConfig` are 4.14+ and fail the load on 4.12.2/4.13.1 (`csh_classes/commit.txt` comment above `WorldTick`; `csh_classes/store.txt`). `tools/port_matrix.ps1` finds the minimum engine version.
+- Use no API newer than GZDoom 4.12.2, the oldest port that loads this mod (measured). Keep `version "4.12"` in `zscript.txt`. `WorldHitscanFired` and `CVar.SaveConfig` are 4.14+ and fail the load on 4.12.2/4.13.1 (measured; `csh_classes/store.txt`). `tools/port_matrix.ps1` finds the minimum engine version.
 - Reach a newer API, such as `Wads.GetLumpContainer`, only through `CSH_EngineCaps` (`csh_classes/engine/caps.txt`), which selects the gated native call or its 4.12 equivalent. Gate rules: `../pda/CLAUDE.md`, Engine requirement. Run `../pda/tools/audit_enginetier.py <this mod>` after editing it, and `../pda/tools/engine_matrix.py <this mod>` before adopting a new engine.
 - Never use `InStateSequence` as an is-attacking test; it walks only states adjacent in memory and flickers on `goto`/`A_Jump` attacks (`p_mobj.cpp:469`).
-- Never call `GetMissileDamage`; a `DamageFunction` consumes playsim RNG (`p_mobj.cpp:3274-3305`; `csh_classes/commit.txt` header).
+- Never call `GetMissileDamage`; a `DamageFunction` consumes playsim RNG (`p_mobj.cpp:3274-3305`).
 - Roll gameplay RNG only in play-scope gameplay code (`Cancel_Controller.ModifyDamage`, `random[CshGroin]`). Self-tests call the `clearscope static` helpers (`CancelRoute`, `GroinTakes`) and roll nothing.
 - Initialise an int field in `AttachToOwner` when 0 is a valid enum value or index (`csh_Brain.AttachToOwner` sets `srcIndex = -1`).
 - Never name a class after a cvar, or a local `out`; identifiers are case-insensitive (`CSH_TitleCard` beside `csh_mapcard`, `CSH_Diagnostics` beside `csh_selftest`). `tools/audit_name_collisions.py` checks members.

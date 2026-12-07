@@ -31,7 +31,7 @@ GROUPS = [
     ("Chain rewards", ("pwr", "powers")),
     ("Presentation and the results screen",
      ("callout", "fx", "floater", "hitmarker", "sting", "results", "tally",
-      "sources", "records", "record", "commit", "set", "equip")),
+      "sources", "records", "record", "set", "equip")),
 ]
 
 

@@ -79,7 +79,8 @@ class CSH_WeaponLog : EventHandler
 		Actor src = e.Inflictor;
 		if(!src) return;
 
-		if(src != pm && src.target) src = src.target;
+		// A charging monster is its own inflictor and targets the player (AActor::Slam).
+		if(src != pm && !src.bIsMonster && !src.bCountkill && src.target) src = src.target;
 		if(src != pm) return;
 
 		if(!pm.player.ReadyWeapon) return;

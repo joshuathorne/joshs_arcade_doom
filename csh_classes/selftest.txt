@@ -5,11 +5,11 @@
 // Named CSH_Diagnostics because CSH_SelfTest would shadow the csh_selftest cvar (names are case-insensitive).
 class CSH_Diagnostics
 {
-	// Called from WorldLoaded, after monsters exist (dthinker.cpp:610).
+	// Called from WorldTick. The title map has nothing to test and leaves mode 1 armed.
 	play static void MaybeRun(CSH_ScoreHandler sc)
 	{
 		int mode = csh_selftest;
-		if(mode <= 0 || !sc) return;
+		if(mode <= 0 || !sc || gamestate == GS_TITLELEVEL) return;
 
 		// Disarm before running so a fault cannot repeat on every map load.
 		if(mode == 1)

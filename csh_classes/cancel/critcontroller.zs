@@ -20,6 +20,24 @@ class Cancel_Controller : inventory
 	// window's fields; this lets the intent teardown tell a live grant from a stale maxTime.
 	int parryUntil;
 
+	// The last cancel to land: its tic (-1 for none; maptime 0 is real), whether it was PERFECT, and the
+	// damage it denied. csh_Brain scores it; AddInventory puts this item ahead of csh_Brain, so a hit
+	// reaches here first (inventory_util.zs:31-46).
+	int landedTic;
+	bool landedPerfect;
+	int landedCost;
+
+	// Identity of the last damage pass; see csh_Brain.ModifyDamage.
+	private Actor dupInflictor;
+	private int dupTic;
+	private Name dupType;
+
+	override void AttachToOwner(Actor other)
+	{
+		super.AttachToOwner(other);
+		landedTic = -1;
+	}
+
 	// Arcade's csh_JustAttacked token, resolved by name so arcade stays optional.
 	private static bool ArcadeAlreadyScaled(Actor who)
 	{
@@ -44,6 +62,7 @@ class Cancel_Controller : inventory
 		CANCEL_PUNCH,
 		CANCEL_KNIFE,
 		CANCEL_GROIN,
+		CANCEL_ANY,			// csh_cancel_deliberate off: an unnamed hit
 	}
 
 	// Which melee move dealt this hit, or CANCEL_NONE. Allow-list copied from
@@ -90,7 +109,10 @@ class Cancel_Controller : inventory
 	clearscope static int CancelRoute(Name damageType, Actor inflictor)
 	{
 		if(!csh_cancel_deliberate)
-			return CANCEL_KICK;		// any hit cancels
+		{
+			int any = MeleeMove(damageType, inflictor);
+			return any != CANCEL_NONE ? any : CANCEL_ANY;
+		}
 
 		if(csh_cancel_on_groin && damageType == 'Dick')
 			return CANCEL_GROIN;
@@ -126,7 +148,20 @@ class Cancel_Controller : inventory
 
 	override void ModifyDamage(int damage, Name damageType, out int newdamage, bool passive, Actor inflictor, Actor source, int flags)
 	{
-		if(passive && isStunned)
+		if(!passive) return;
+
+		inflictor = CSH_HitLocation.Striker(inflictor);
+
+		// PB's second pass over one bullet; csh_Brain.ModifyDamage has the mechanism.
+		if(inflictor && inflictor == dupInflictor && level.maptime == dupTic
+		   && damageType == dupType)
+			return;
+
+		dupInflictor = inflictor;
+		dupTic = level.maptime;
+		dupType = damageType;
+
+		if(isStunned)
 		{
 			double a;
 			a = max(1, ApplyDamageFactors(GetClass(), damageType, damage, int(damage * csh_critical_factor_r)));
@@ -144,7 +179,7 @@ class Cancel_Controller : inventory
 		// (GetModifiedDamage, p_mobj.cpp:7657), so multipliers from both mods compose.
 		int route = CANCEL_NONE;
 
-		if(passive && !isStunned && canStun && damage > 0
+		if(!isStunned && canStun && damage > 0
 		   && csh_critical_enabled && source && source.player)
 			route = CancelRoute(damageType, inflictor);
 
@@ -160,7 +195,7 @@ class Cancel_Controller : inventory
 							   clamp(csh_cancel_groin_chance, 0, 100));
 		}
 
-		if(csh_debug_crits && route == CANCEL_NONE && passive && canStun
+		if(csh_debug_crits && route == CANCEL_NONE && canStun
 		   && damage > 0 && source && source.player && csh_cancel_deliberate)
 			Console.Printf("csh cancel: %s was open, hit by %s/%s - no route",
 						   owner.GetClassName(), damageType,
@@ -173,7 +208,16 @@ class Cancel_Controller : inventory
 
 			if(owner.CountInv("Cancel_CritDelay") <= 2)
 			{
-				bool perfect = csh_perfect_enabled && IsPerfectWindow();
+				bool perfect = PerfectNow();
+
+				if(csh_debug_crits)
+					Console.Printf("csh crit: cancel landed, %d tics to the hit, %d into the windup -> %s",
+								   IntentTics(), owner.GetAge() - windowOpened,
+								   perfect ? "PERFECT" : "normal");
+
+				landedTic = level.maptime;
+				landedPerfect = perfect;
+				landedCost = IntentDamage();
 
 				// Arcade's csh_cancel_amp multiplies on top of this.
 				double f = csh_critical_factor;
@@ -319,15 +363,12 @@ class Cancel_Controller : inventory
 	// See Cancel_IntentChain.IsIgnored.
 	bool IsFodder() const
 	{
-		if(!owner) return false;
+		let chain = Cancel_IntentChain(StaticEventHandler.Find("Cancel_IntentChain"));
+		if(!owner || !chain) return false;
 
 		let t = Cancel_IntentTracker(owner.FindInventory("Cancel_IntentTracker"));
-		if(!t || t.intentTics <= 0 || t.intentKey == 0) return false;
 
-		let chain = Cancel_IntentChain(StaticEventHandler.Find("Cancel_IntentChain"));
-		if(!chain) return false;
-
-		return chain.IsIgnored(owner, t.intentKey);
+		return chain.IsIgnored(owner, t && t.intentTics > 0 ? t.intentKey : 0);
 	}
 
 	// Damage the current attack would deal (learned in Teach), or 0 when unknown.
@@ -344,60 +385,21 @@ class Cancel_Controller : inventory
 		return chain.DamageFor(t.intentKey);
 	}
 
-	// IsPerfectWindow without debug output, for the per-tic PublishVerdict.
-	private bool PerfectNow(out bool viaIntent, out int measure)
+	// True when a cancel this tic is PERFECT. Intent path: the last csh_cancel_perfect tics before the
+	// hit. Fallback path: csh_perfect_window tics, opening csh_perfect_lead into the windup.
+	private bool PerfectNow() const
 	{
-		viaIntent = false;
-		measure = 0;
-
-		if(!owner || !inAction) return false;
+		if(!csh_perfect_enabled || !owner || !inAction) return false;
 
 		int itics = IntentTics();
 
-		if(itics > 0)
-		{
-			viaIntent = true;
-			measure = itics;
-			return itics <= max(1, csh_cancel_perfect);
-		}
-
-		int window, lead, band;
-		[window, lead, band] = WindupSplit();
-
-		measure = owner.GetAge() - windowOpened;
-		return (measure >= lead && measure <= lead + band);
-	}
-
-	bool IsPerfectWindow()
-	{
-		if(!owner || !inAction) return false;
-
-		// Intent path: band is csh_cancel_perfect tics before the hit. The
-		// fallback path uses csh_perfect_lead/window, measured from detection.
-		int itics = IntentTics();
-
-		if(itics > 0)
-		{
-			bool perfect = itics <= max(1, csh_cancel_perfect);
-
-			if(csh_debug_crits)
-				Console.Printf("csh crit: cancel %d tics before the hit -> %s (intent)",
-							   itics, perfect ? "PERFECT" : "normal");
-
-			return perfect;
-		}
+		if(itics > 0) return itics <= max(1, csh_cancel_perfect);
 
 		int window, lead, band;
 		[window, lead, band] = WindupSplit();
 
 		int into = owner.GetAge() - windowOpened;
-		bool perfect = (into >= lead && into <= lead + band);
-
-		if(csh_debug_crits)
-			Console.Printf("csh crit: cancel %d tics into the windup -> %s (fallback)",
-						   into, perfect ? "PERFECT" : "normal");
-
-		return perfect;
+		return into >= lead && into < lead + band;
 	}
 
 	// First frame at or under a label that holds for a tic. 89 of PB's 106 attack
@@ -447,7 +449,7 @@ class Cancel_Controller : inventory
 	{
 		isStunned = false;
 		stunTime = 0;
-		owner.tics = 1;
+		if(owner.health > 0) owner.tics = 1;	// a corpse keeps its death frame
 		owner.bNOPAIN = owner.default.bNOPAIN;
 
 		// A_RemoveLight checks existence first (a_dynlight.cpp:951-956).
@@ -488,12 +490,15 @@ class Cancel_Controller : inventory
 
 		if(!stunTime && isStunned) endStun();
 
+		if(IsFodder())
+		{
+			intentWindow = inAction = canStun = false;
+			return;
+		}
+
 		// Intent window: the countdown to the hit is the window. Takes precedence
 		// over the fallback (measured 433 intent windows to 65 fallback in one session).
 		int itics = IntentTics();
-
-		if(itics > 0 && IsFodder())
-			itics = 0;
 
 		if(itics > 0)
 		{
@@ -597,7 +602,7 @@ class Cancel_Controller : inventory
 	private void PublishVerdict()
 	{
 		// Written each tic, so a reader during a hit sees the pre-initStun value.
-		if(!owner || owner.health < 1 || isStunned || !canStun)
+		if(!csh_critical_enabled || !owner || owner.health < 1 || isStunned || !canStun)
 		{
 			args[0] = 0;
 			args[1] = 0;
@@ -605,9 +610,6 @@ class Cancel_Controller : inventory
 		}
 
 		args[1] = IntentDamage();
-
-		bool viaIntent;
-		int measure;
-		args[0] = PerfectNow(viaIntent, measure) ? 2 : 1;
+		args[0] = PerfectNow() ? 2 : 1;
 	}
 }

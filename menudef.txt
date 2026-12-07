@@ -66,8 +66,6 @@ OptionMenu "csh_Features"
 	option "$CSH_PARRY_SCORING",				"csh_parry_enabled",		"OnOff"
 	StaticText "$CSH_NEEDS_THE_PARRYABLE_PROJECTILE", "gold"
 	StaticText " "
-	option "$CSH_PRACTICE_RANGE_SUPPORT",	"csh_range_enabled",		"OnOff"
-	StaticText " "
 	option "$CSH_INSTANT_REPLAYS",			"csh_replay_enabled",		"OnOff"
 	StaticText "$CSH_PICKS_BIG_CHAINS_AND_DAMAGE_BU", "gold"
 	StaticText "$CSH_SATANS_RECALL_MOD_INERT_WITHOUT", "gold"
@@ -85,6 +83,7 @@ OptionMenu "csh_Shots"
 	option "$CSH_HEADSHOTS",					"csh_headshot_enabled",		"OnOff"
 	option "$CSH_BACKSTABS",					"csh_backstab_enabled",		"OnOff"
 	option "$CSH_AIRSHOTS",					"csh_airshot_enabled",		"OnOff"
+	option "$CSH_RANGE_SHOTS",				"csh_range_enabled",		"OnOff"
 	option "$CSH_OVERKILLS",					"csh_overkill_enabled",		"OnOff"
 	option "$CSH_REVENGE",					"csh_revenge_enabled",		"OnOff"
 	option "$CSH_MAGNIFIED_SHOTS",			"csh_scoped_enabled",		"OnOff"
@@ -212,7 +211,10 @@ OptionMenu "csh_ScoreHUD"
 	Option "$CSH_HUD_SIDE",					"csh_score_hudside",	"cshHudSide",	"csh_score_hud"
 	Slider "$CSH_HUD_X",					"csh_score_x",		0, 1920, 10, 0,		"csh_score_hud"
 	Slider "$CSH_HUD_Y",					"csh_score_y",		0, 1080, 10, 0,		"csh_score_hud"
-	StaticText "$CSH_HUD_PLACE_NOTE", "gray"
+	StaticText "$CSH_HUD_PLACE_NOTE1", "gray"
+	StaticText "$CSH_HUD_PLACE_NOTE2", "gray"
+	StaticText "$CSH_HUD_PLACE_NOTE3", "gray"
+	StaticText "$CSH_HUD_PLACE_NOTE4", "gray"
 	}
 
 // Device (PDA) settings
@@ -235,9 +237,9 @@ OptionMenu "csh_Records"
 	StaticText "$CSH_THE_ENGINE_S_OWN_FIGURES_ON_IT", "gold"
 	StaticText "$CSH_0_LEAVES_THE_LEVEL_S_OWN_INTER", "gold"
 	StaticText "$CSH_BLACK_CARD", "gold"
-	option "$CSH_SHOW_THE_SOURCE_CHART",		"csh_sources_page",			"cshTallyPage"
+	option "$CSH_SHOW_THE_SOURCE_CHART",		"csh_sources_page",			"OnOff"
 	StaticText " "
-	option "$CSH_SAVE_RECORDS",				"csh_record_autosave",		"OnOff"
+	Slider "$CSH_SAVE_RECORDS",				"csh_record_autosave",		5, 60, 5, 0
 	option "$CSH_ONE_RECORD_PER_MAPSET",		"csh_records_permapset",	"OnOff"
 	StaticText "$CSH_MAPSETS_ARE_TOLD_APART_BY_THEI", "gold"
 	StaticText "$CSH_MAP01_KEEPS_ITS_OWN_BEST_RATHE", "gold"
@@ -361,15 +363,6 @@ optionValue "cshHudSide"
 	1, "$CSH_SIDE_LEFT"
 }
 
-optionValue "cshTallyPage"
-	{
-	0, "$CSH_OFF"
-	1, "$CSH_BEFORE_THE_LEVEL_TALLY"
-	2, "$CSH_AFTER_THE_LEVEL_TALLY"
-	}
-
-// Separate from cshTallyPage: the source chart reads its cvar as a bool
-// (score.txt:3047) and has no "instead of" mode.
 optionValue "cshResultsPage"
 	{
 	0, "$CSH_OFF"

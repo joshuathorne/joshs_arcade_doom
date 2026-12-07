@@ -240,7 +240,7 @@ class CSH_ResultsScreen : DoomStatusScreen
 		Row(f, 0, y, "KILLS", Num(27) > 0
 			? String.Format("%d / %d", Num(4), Num(27))
 			: String.Format("%d", Num(4)), Font.CR_WHITE);
-		Row(f, 1, y, "CHAIN", String.Format("X%d", max(1, Num(7))),
+		Row(f, 1, y, "CHAIN", String.Format("%d", Num(7)),
 			Font.CR_ORANGE);
 		y += ROW_STEP;
 
@@ -310,8 +310,8 @@ class CSH_ResultsScreen : DoomStatusScreen
 		// Field 10 is "-" when the map belongs to no identified set.
 		if(At(10).Length() > 0 && At(10) != "-")
 		{
-			Mid(f, String.Format("CAMPAIGN  %s   %d / %d MAPS   BEST %d",
-								 At(10), Num(12), Num(13), Num(18)),
+			Mid(f, String.Format("CAMPAIGN   %d / %d MAPS   BEST %s",
+								 Num(12), Num(13), CSH_Records.RankName(Num(18))),
 				y, Font.CR_CYAN, 0.34);
 			y += 58.0;
 		}

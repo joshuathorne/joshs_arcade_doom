@@ -29,7 +29,8 @@ class csh_Delayer : inventory
 	
 	override bool HandlePickup(inventory item)
 		{
-		age = lifespan;
+		// Every held item sees every give (inventory.zs, CallHandlePickup).
+		if(item.GetClass() == GetClass()) age = lifespan;
 		
 		return super.HandlePickup(item);
 		}

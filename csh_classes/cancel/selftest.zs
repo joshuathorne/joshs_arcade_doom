@@ -212,9 +212,9 @@ class Cancel_SelfTest
 	play static void IntentKeys()
 	{
 		// Counts intent-key hash collisions across all monster attack states. KeyFor hashes
-		// class name index, sprite and frame into 32 bits (intent.txt); a collision gives
+		// class name index, sprite, frame and duration into 32 bits; a collision gives
 		// one attack the wrong countdown. FName indices vary per session by load order.
-		// hash -> first (class:sprite:frame) triple; only a different triple counts as a collision.
+		// hash -> first class:sprite:frame:tics; only a different one counts as a collision.
 		Map<int, String> keys;
 		int keyed = 0, distinct = 0, dupes = 0;
 		String dupeOf = "";
@@ -237,9 +237,9 @@ class Cancel_SelfTest
 
 					keyed++;
 
-					String triple = String.Format("%s:%d:%d",
+					String triple = String.Format("%s:%d:%d:%d",
 												  c.GetClassName(), int(st.sprite),
-												  st.Frame & 31);
+												  st.Frame & 31, st.Tics);
 
 					if(!keys.CheckKey(k))
 					{

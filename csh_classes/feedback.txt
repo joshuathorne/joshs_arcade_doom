@@ -26,6 +26,15 @@ class CSH_Art
 		return c && c.GetBool();
 	}
 
+	// The viewer's projection at the FOV being drawn. SBS takes DesiredFOV, which leaves out a weapon's
+	// zoom; the renderer takes player.FOV (p_mobj.cpp, AActor::GetFOV).
+	ui static ViewProjection View(Actor viewer)
+	{
+		let vp = CSHSBS.GetActorViewProj(viewer);
+		if(vp) vp.FOV = viewer.player.FOV;
+		return vp;
+	}
+
 	// The title screen is a map (PB's TITLEMAP) and overlays draw there (shared_sbar.cpp:1312,
 	// d_main.cpp:1000). GS_LEVEL also excludes the intermission (GS_CUTSCENE).
 	ui static bool InLevel()
@@ -82,8 +91,8 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 	{
 		SetLife(54);
 
-		tilt = frandom(-14.0, 14.0);
-		spinIn = frandom(-26.0, 26.0);
+		tilt = frandom[CSHFx](-14.0, 14.0);
+		spinIn = frandom[CSHFx](-26.0, 26.0);
 	}
 
 	override void Draw(double deltaTime)
@@ -161,8 +170,8 @@ class CSH_Effect_MultPop : CSH_TimedEffect
 	override void Init()
 	{
 		SetLife(46);
-		spin = frandom(-30.0, 30.0);
-		tilt = frandom(-10.0, 10.0);
+		spin = frandom[CSHFx](-30.0, 30.0);
+		tilt = frandom[CSHFx](-10.0, 10.0);
 	}
 
 	override void Draw(double deltaTime)
@@ -210,8 +219,8 @@ class CSH_Effect_RankPop : CSH_TimedEffect
 	override void Init()
 	{
 		SetLife(64);
-		tilt = frandom(-9.0, 9.0);
-		spinIn = frandom(-22.0, 22.0);
+		tilt = frandom[CSHFx](-9.0, 9.0);
+		spinIn = frandom[CSHFx](-22.0, 22.0);
 	}
 
 	override void Draw(double deltaTime)
@@ -260,7 +269,7 @@ class CSH_Effect_Hitmarker : CSH_TimedEffect
 		double s = baseScale * (0.72 + (0.42 * t));
 		double alpha = 1.0 - (t * t);
 
-		CSHSBS.DrawImage("HITMARKR", (0, 0), CSHSBS.SS_SCREEN_CENTER,
+		CSHSBS.DrawImage("graphics/HITMARKR.png", (0, 0), CSHSBS.SS_SCREEN_CENTER,
 						 clamp(alpha, 0.0, 1.0), (s, s),
 						 tint: killShot ? Color(255, 255, 60, 60) : Color(0, 0, 0, 0));
 	}
@@ -308,7 +317,7 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 	{
 		SetLife(38);
 		rise = 0;
-		drift = frandom(-0.9, 0.9);
+		drift = frandom[CSHFx](-0.9, 0.9);
 	}
 
 	override void PlayUpdate()
@@ -325,7 +334,7 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 		Font fnt = CSH_Art.Arcade();
 		if(!fnt) return;
 
-		let vp = CSHSBS.GetActorViewProj(viewActor);
+		let vp = CSH_Art.View(viewActor);
 		if(!vp) return;
 
 		bool infront;
@@ -342,10 +351,11 @@ class CSH_Effect_FloatText : CSH_TimedEffect
 		double pop = (t < 0.12) ? (0.6 + 3.3 * t) : 1.0;
 
 		double dist = max(64.0, viewActor.Distance3D(onActor));
-		double scl = prop.scale.x * pop * clamp(380.0 / dist, 0.30, 0.95);
+		double fit = CSH_Layout.Fit();
+		double scl = prop.scale.x * pop * clamp(380.0 / dist, 0.30, 0.95) * fit;
 
 		// Sideways drift fans a burst of numbers out.
-		spos.x += drift * rise;
+		spos.x += drift * rise * fit;
 
 		CSH_TextDraw.Outlined(fnt, text, spos,
 							  (Screen.GetWidth(), Screen.GetHeight()),
@@ -374,7 +384,7 @@ class CSH_Effect_ElemPip : UIEffect
 	override void Init()
 	{
 		prop.alpha = 1.0;
-		bob = frandom(0, 360);
+		bob = frandom[CSHFx](0, 360);
 	}
 
 	override void PlayUpdate()
@@ -411,7 +421,7 @@ class CSH_Effect_ElemPip : UIEffect
 		double far = max(256.0, double(csh_elem_pipdist));
 		if(dist > far) return;
 
-		let vp = CSHSBS.GetActorViewProj(viewActor);
+		let vp = CSH_Art.View(viewActor);
 		if(!vp) return;
 
 		bool infront;
@@ -453,7 +463,7 @@ class CSH_Effect_ElemPip : UIEffect
 
 		// Detail is gated on pixel size because icon scale floors at 0.25. Distance thirds
 		// measured 4.8px numbers at 1014 units and 1.7px bars at 512.
-		double textScl = scl * 0.6;
+		double textScl = scl * 0.6 * CSH_Layout.Fit();
 
 		if(dmg > 0)
 		{
@@ -474,7 +484,7 @@ class CSH_Effect_ElemPip : UIEffect
 			double bw = iconH * 0.75;
 			double bh = max(1.0, iconH * BAR_THICKNESS);
 			double bx = x - bw * 0.5;
-			double by = y + iconH * 1.05;
+			double by = y + iconH * 1.16;		// clear of the number
 
 			// CSHSBS.Fill rescales even in absolute mode (sbs_base.zsc:230-237); these are real pixels.
 			Screen.Dim(Color(20, 20, 24), a * 0.6,
@@ -533,7 +543,7 @@ class CSH_Effect_CancelMark : UIEffect
 		if(!viewActor || !onActor || maxLife <= 0) return;
 		if(onActor.height <= 0) return;
 
-		let vp = CSHSBS.GetActorViewProj(viewActor);
+		let vp = CSH_Art.View(viewActor);
 		if(!vp) return;
 
 		bool feetIn, topIn;
@@ -590,10 +600,11 @@ class CSH_Effect_CancelMark : UIEffect
 		if(!fnt) return;
 
 		int bit = perfect ? CSH_PERFECT : CSH_CRITICAL;
-		double scl = clamp(boxH / 320.0, 0.30, 0.85);
+		double fit = CSH_Layout.Fit();
+		double scl = clamp(boxH / 320.0, 0.30 * fit, 0.85 * fit);
 
 		CSH_TextDraw.Outlined(fnt, CSH_ShotStates.GetName(bit),
-							  (cx, y0 - fnt.GetHeight() * scl - 4.0),
+							  (cx, y0 - fnt.GetHeight() * scl - 4.0 * fit),
 							  (Screen.GetWidth(), Screen.GetHeight()),
 							  CSH_ShotStates.GetColor(bit), a, scl, 2);
 	}
@@ -661,8 +672,8 @@ class CSH_Feedback
 			int n = CSH_UIEffects.NextScatterSlot();
 
 			// R2 pair jittered by half a cell to hide the sequence's pattern.
-			double fx = ((n * 0.7548776662) % 1.0) + frandom(-0.09, 0.09);
-			double fy = ((n * 0.5698402909) % 1.0) + frandom(-0.09, 0.09);
+			double fx = ((n * 0.7548776662) % 1.0) + frandom[CSHFx](-0.09, 0.09);
+			double fy = ((n * 0.5698402909) % 1.0) + frandom[CSHFx](-0.09, 0.09);
 
 			px = cx + (clamp(fx, 0.0, 1.0) * 2.0 - 1.0) * spanX;
 			py = cy + (clamp(fy, 0.0, 1.0) * 2.0 - 1.0) * spanY;
@@ -749,7 +760,7 @@ class CSH_Feedback
 
 
 		fx.graphic = graphic;
-		fx.baseScale = scale * frandom(0.92, 1.12);
+		fx.baseScale = scale * frandom[CSHFx](0.92, 1.12);
 		Place(fx);
 
 		// Damage multiplier tag, off by default (csh_tag_mult).
@@ -801,8 +812,8 @@ class CSH_Feedback
 		// World-space scatter so burst numbers fan out.
 		fx.viewActor = viewer;
 		fx.onActor = victim;
-		fx.viewOffs = (frandom(-18.0, 18.0), frandom(-18.0, 18.0),
-					   victim.height * frandom(0.66, 1.08));
+		fx.viewOffs = (frandom[CSHFx](-18.0, 18.0), frandom[CSHFx](-18.0, 18.0),
+					   victim.height * frandom[CSHFx](0.66, 1.08));
 		fx.Init();
 
 		CSH_UIEffects.PushEffect(fx);
@@ -924,7 +935,7 @@ class CSH_Feedback
 		if(fx)
 		{
 			fx.graphic = "Graphics/csh_champion.png";
-			fx.baseScale = (elite ? 2.0 : 1.75) * frandom(0.94, 1.08);
+			fx.baseScale = (elite ? 2.0 : 1.75) * frandom[CSHFx](0.94, 1.08);
 			Place(fx);
 
 			if(label.Length() > 0)
@@ -960,7 +971,7 @@ class CSH_Feedback
 			{
 
 				fx.graphic = gfx;
-				fx.baseScale = 1.85 * frandom(0.94, 1.08);
+				fx.baseScale = 1.85 * frandom[CSHFx](0.94, 1.08);
 				Place(fx);
 
 				if(csh_tag_points && points > 0)
@@ -1017,7 +1028,7 @@ class CSH_Feedback
 		if(!fx) return;
 
 		fx.graphic = "Graphics/csh_style.png";
-		fx.baseScale = 1.55 * frandom(0.94, 1.08);
+		fx.baseScale = 1.55 * frandom[CSHFx](0.94, 1.08);
 		Place(fx);
 
 		fx.tagMult = String.Format("%d WAYS", count);
@@ -1042,7 +1053,7 @@ class CSH_Feedback
 		if(!fx) return;
 
 		fx.graphic = gfx;
-		fx.baseScale = 1.7 * frandom(0.94, 1.08);
+		fx.baseScale = 1.7 * frandom[CSHFx](0.94, 1.08);
 		Place(fx);
 
 		if(csh_tag_points && points > 0)
@@ -1114,7 +1125,7 @@ class CSH_Feedback
 			fx.graphic = gfx;
 			// Each execution in a chain lands bigger than the last.
 			fx.baseScale = (2.1 + min(0.5, 0.1 * (chain - 1)))
-						   * frandom(0.94, 1.08);
+						   * frandom[CSHFx](0.94, 1.08);
 			Place(fx);
 
 			if(chain > 1) fx.tagMult = String.Format("X%d GK", chain);

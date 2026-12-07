@@ -166,13 +166,6 @@ nosave int		csh_selftest			= 0;
 nosave string	csh_selftest_result		= "";
 // Results-grid portrait coverage: 0 off, 1 counts, 2 counts plus classes that resolve nothing.
 server noarchive int		csh_debug_tallyart		= 0;
-// Observed commit timing; csh_intent_tics holds the chain's prediction.
-nosave noarchive int csh_commit_tics = 0;
-// The incoming shot's declared damage; 0 means a DamageFunction rolls it at impact (most PB projectiles).
-// Costs come from csh_attacks.txt.
-nosave noarchive int csh_commit_dmg = 0;
-// Commit-layer debug readout.
-server noarchive bool		csh_commit_debug		= false;
 // Prints when one monster gets more than one passive ModifyDamage pass in a tic. A PB bullet may produce
 // two (MathNMixins.zsc:513, p_interaction.cpp:1179), applying every bonus twice.
 server noarchive bool		csh_debug_passes		= false;
@@ -428,8 +421,8 @@ server noarchive bool	csh_slowmo_oncancel = false;
 server noarchive bool	csh_slowmo_tint = true;
 server noarchive float	csh_slowmo_tintalpha = 0.22;
 server noarchive bool	csh_slowmo_sound = true;
-// With Bullet Time X installed and bound, a perfect cancel triggers it through its own key event and the
-// built-in slowdown stays off. Both scale the same tics, so they never run together.
+// With Bullet Time X installed, a perfect cancel triggers it through its own netevent and the built-in
+// slowdown stays off. Both scale the same tics, so they never run together.
 server noarchive bool	csh_slowmo_usebt = true;
 // Tops up Bullet Time X charge to cover the window, so a cancel adds bullet time.
 server noarchive bool	csh_slowmo_btcharge = true;
@@ -483,8 +476,6 @@ server noarchive int	csh_mapcard_time = 140;
 server noarchive bool	csh_set_records = true;
 // Results screen.
 server noarchive int	csh_results_time = 350;
-// Commit layer: reports attacks already in flight, from the projectile's own class, Speed, Damage and target.
-server noarchive bool	csh_commit_watch = true;
 
 // Replays: which moments go to Satan's Recall as highlights.
 server noarchive int	csh_replay_chain = 25;		// chain links per highlight tier
@@ -519,7 +510,7 @@ server noarchive float  csh_perfect_bonus         = 1.15;
 server noarchive int    csh_perfect_lead          = 9;
 server noarchive int    csh_perfect_window        = 4;
 server noarchive int    csh_critical_window       = 26;
-// Drives the cancel window from the intent chain (csh_classes/intent.txt): a countdown to the hit, learned
+// Drives the cancel window from the intent chain (csh_classes/cancel/intent.zs): a countdown to the hit, learned
 // for melee too (p_enemy.cpp:2647 flags none). Off uses MF_JUSTATTACKED and the state test.
 // Measured fallback, 7 monsters ~1000 tics: 65 windows (32 MF_JUSTATTACKED, 33 state test).
 server noarchive bool   csh_cancel_intent        = true;
@@ -527,7 +518,7 @@ server noarchive bool   csh_cancel_intent        = true;
 // csh_perfect_lead and csh_perfect_window govern the fallback path.
 server noarchive int    csh_cancel_perfect       = 4;
 // Cancel window granted to a monster hit by its own parried shot; 0 unlinks parry and cancel. 20 holds the
-// fallback PERFECT band (ends at tic 17) inside the 35-tic parry stagger (parry.zs:2920). Unplaytested.
+// fallback PERFECT band (ends at tic 13) inside the 35-tic parry stagger (parry.zs:2920). Unplaytested.
 // Parried shots home to the sender by default (parry.zs:1975-2001), so this fires on every ordinary parry.
 server noarchive int    csh_cancel_parry_open    = 20;
 // Cancels need a deliberate route: melee (kick, punch, quick melee) or a groin hit, which PB reports as

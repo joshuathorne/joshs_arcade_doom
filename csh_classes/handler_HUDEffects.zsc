@@ -228,7 +228,7 @@ class CSH_UIEffects : EventHandler
 	// Limit on all non-persistent effects combined.
 	play static void CapTotal(int keep)
 	{
-		if(keep < 1) return;
+		if(keep < 0) return;
 
 		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
 		if(!handler) return;
@@ -280,7 +280,7 @@ class CSH_UIEffects : EventHandler
 	
 	override void RenderOverlay(RenderEvent e)
 	{
-		if(!CSH_Art.InLevel()) return;
+		if(!CSH_Art.InLevel() || automapactive) return;
 		if(CSH_Art.MenuUp()) return;
 
 		UIEffect.DrawEffects(effects, dT);

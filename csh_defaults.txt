@@ -11,7 +11,7 @@
 # question a config file cannot: is the number I edited actually in
 # effect, or is something overriding it?
 #
-# cvars|324
+# cvars|320
 csh_ads_zoom|float|const|1.10
 csh_airshot_enabled|bool|player|true
 csh_airshot_factor|float|const|1.5
@@ -82,10 +82,6 @@ csh_comic_rise|float|const|0.95
 csh_comic_size|float|const|2.2
 csh_comic_time|int|const|38
 csh_comic_vol|float|player|1.25
-csh_commit_debug|bool|runtime|false
-csh_commit_dmg|int|runtime|0
-csh_commit_tics|int|runtime|0
-csh_commit_watch|bool|const|true
 csh_critical_anticheese|bool|const|false
 csh_critical_dontmultiply|bool|const|true
 csh_critical_effect|int|const|3

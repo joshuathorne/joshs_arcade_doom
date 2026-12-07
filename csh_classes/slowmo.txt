@@ -8,9 +8,10 @@ class csh_SlowMark : Inventory
 	int	   ticsLeft;
 	bool   applied;
 
-	// Walking pace comes from Speed via TryMove, so Speed is held down for the
-	// window. Missile vel is divided once; nothing rewrites it in flight.
-	double origSpeed;
+	// Walking pace comes from Speed via TryMove. Speed is written once and restored only while it
+	// still holds that value, since a monster can set its own (PB Hellion, A_SetSpeed). Missile vel is
+	// divided once; nothing rewrites it in flight.
+	double origSpeed, slowSpeed;
 
 	// Original tics and their state. Dividing back loses tics (x3.5: 3 -> 10 -> 2;
 	// 6 of 36 tested combinations).
@@ -24,18 +25,25 @@ class csh_SlowMark : Inventory
 		+INVENTORY.UNTOSSABLE;
 	}
 
-	// MaxAmount 1 routes a second give to HandlePickup, so an actor is slowed once.
+	// MaxAmount 1 keeps one mark per actor; a second call extends its window.
 	void Apply(double m, int tics)
 	{
-		if(applied || !owner || m <= 1.0) return;
+		if(!owner || m <= 1.0) return;
+
+		if(applied)
+		{
+			ticsLeft = max(ticsLeft, tics);
+			return;
+		}
 
 		mult = m;
 		ticsLeft = max(1, tics);
 		applied = true;
 
 		origSpeed = owner.Speed;
-		owner.Speed = origSpeed / mult;
-		owner.vel /= mult;
+		slowSpeed = origSpeed / mult;
+		owner.Speed = slowSpeed;
+		if(owner.bMISSILE) owner.vel /= mult;
 
 		SlowFrame();
 	}
@@ -56,8 +64,8 @@ class csh_SlowMark : Inventory
 	{
 		if(applied && owner)
 		{
-			owner.Speed = origSpeed;
-			owner.vel *= mult;
+			if(owner.Speed == slowSpeed) owner.Speed = origSpeed;
+			if(owner.bMISSILE) owner.vel *= mult;
 
 			if(owner.tics > 0)
 			{
@@ -86,21 +94,6 @@ class csh_SlowMark : Inventory
 		if(applied && owner.curState != origState) SlowFrame();
 
 		if(--ticsLeft <= 0) Restore();
-	}
-
-	// A second give extends the window and leaves velocity alone.
-	override bool HandlePickup(Inventory item)
-	{
-		if(item is "csh_SlowMark")
-		{
-			let m = csh_SlowMark(item);
-			if(m) ticsLeft = max(ticsLeft, m.ticsLeft);
-
-			item.bPickupGood = true;
-			return true;
-		}
-
-		return super.HandlePickup(item);
 	}
 
 	// Restores tics so the death animation plays at full speed.

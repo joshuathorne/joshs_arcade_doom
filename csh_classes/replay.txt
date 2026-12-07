@@ -24,7 +24,8 @@ class CSH_Replay : EventHandler
 		return it ? it.Next() : null;
 	}
 
-	override void OnRegister()
+	// A loaded save skips this and keeps the tier already sent (events.cpp:662).
+	override void WorldLoaded(WorldEvent e)
 	{
 		for(int i = 0; i < MAXPLAYERS; i++)
 		{

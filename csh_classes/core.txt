@@ -80,14 +80,14 @@ class csh_Brain : inventory
 	{
 		super.DoEffect();
 
-		if(!owner) return;
+		if(!owner || owner.health <= 0) return;
 
-		// Retries each tic until the owner draws a real frame; the first tics are
-		// usually a zero-tic TNT1 dispatch.
+		// Retried until the owner draws a real frame; the first tics are usually a
+		// zero-tic TNT1 dispatch.
 		if(artSprite.Length() == 0 && csh_tally_page != 0)
 			artSprite = CSH_TallyArt.FromLive(owner);
 
-		if(!csh_elem_enabled) return;
+		if(!elemHeld || !csh_elem_enabled) return;
 
 		if(++decayTick < max(1, csh_elem_decay)) return;
 		decayTick = 0;
@@ -104,7 +104,14 @@ class csh_Brain : inventory
 			if(elemStacks[i] < max(1, csh_elem_threshold))
 				elemActive[i] = false;
 		}
+
+		elemHeld = false;
+		for(int i = 0; i < CSH_EL_COUNT; i++)
+			if(elemStacks[i] > 0) elemHeld = true;
 	}
+
+	// Any element has stacks, so decay has work to do.
+	private bool elemHeld;
 
 	// The active element with the most stacks, excluding `skip`, or -1.
 	int OtherActiveElem(int skip) const
@@ -144,6 +151,7 @@ class csh_Brain : inventory
 
 		elemStacks[e] = min(elemStacks[e] + 1, max(thresh, csh_elem_maxstacks));
 		elemLast[e] = level.maptime;
+		elemHeld = true;
 
 		if(!was && elemStacks[e] >= thresh)
 		{
@@ -241,6 +249,8 @@ class csh_Brain : inventory
 		if(!inflictor || !monster || !source) return;
 		if(!(source is "PlayerPawn")) return;
 
+		inflictor = CSH_HitLocation.Striker(inflictor);
+
 		// Pass counter for csh_debug_passes. A PB bullet gets two per pellet: PB's own
 		// GetModifiedDamage call (MathNMixins.zsc:513) and DamageMobj's (p_interaction.cpp:1179).
 		if(level.maptime != passTic)
@@ -315,8 +325,8 @@ class csh_Brain : inventory
 			}
 		}
 
-		// Cancel scoring. The cancel system publishes args[0] (0 none, 1 cancellable, 2 perfect)
-		// and args[1] (cancelled attack cost), and applies its own multiplier; csh_cancel_amp augments it.
+		// Cancel scoring: a cancel that landed on this hit. The cancel system applies its own
+		// multiplier; csh_cancel_amp augments it.
 		// The cancel's move, cost and route are readable only on its tic; carried to the callout.
 		String cancelMove = "";
 
@@ -324,16 +334,16 @@ class csh_Brain : inventory
 
 		String cancelRoute = "";
 
-		int verdict, denied;
-		[verdict, denied] = CancelVerdict(monster);
+		let cancel = Cancel_Controller(monster.FindInventory("Cancel_Controller"));
+		bool cancelled = cancel && cancel.landedTic == level.maptime;
 
-		// One cancel per tic: pellets share a tic and the verdict holds until the owner's
-		// next DoEffect.
-		if(verdict > 0 && lastCancelTic != level.maptime)
+		// One cancel per tic: pellets share a tic.
+		if(cancelled && lastCancelTic != level.maptime)
 		{
 			lastCancelTic = level.maptime;
 
-			bool perfect = (verdict == 2);
+			bool perfect = cancel.landedPerfect;
+			int denied = cancel.landedCost;
 
 			// Names are stamped with this tic and must be read now.
 			cancelMove = CancelMoveName();
@@ -567,7 +577,7 @@ class csh_Brain : inventory
 					// separately as CSH_RETURNED; reading Parry_Mark.origin would need a compile-time link.
 					int facts = 1;
 					if(shotFlags & CSH_PARRY) facts++;
-					if(verdict > 0) facts++;
+					if(cancelled) facts++;
 					if(monster.bBOSS) facts++;
 
 					GuardCombo(monster);
@@ -576,15 +586,9 @@ class csh_Brain : inventory
 			}
 		}
 
-		// Hitmarker and chain advance on every landed shot, each with its own guard token.
+		// The chain advances on every landed shot, behind a guard token.
 		if(damage > 0)
 		{
-			if(csh_hitmarker_enabled && !monster.CountInv("csh_Hitmarker"))
-			{
-				monster.GiveInventory("csh_Hitmarker", 1);
-				CSH_Feedback.Hitmarker(source, damage >= monster.health);
-			}
-
 			if(sc && pnum >= 0 && !monster.CountInv("csh_ChainGuard"))
 			{
 				monster.GiveInventory("csh_ChainGuard", 1);
@@ -597,7 +601,11 @@ class csh_Brain : inventory
 		}
 
 		// Compose.
-		if(!shotFlags) return;
+		if(!shotFlags)
+		{
+			MarkHit(source, monster, damage);
+			return;
+		}
 
 		// Asymptotic cap: mult approaches csh_damage_maxmult, so every bonus still moves it.
 		// csh_damage_curve sets the rate. The bonus is recorded before the curve.
@@ -607,7 +615,7 @@ class csh_Brain : inventory
 		// readout only. 1.0 when PB named no zone.
 		double pbShare = 1.0;
 
-		if(sc)
+		if(pbRuled)
 		{
 			let pbs = csh_PBScale.Get();
 
@@ -623,8 +631,9 @@ class csh_Brain : inventory
 						(1.0 - exp(-max(0.0, bonus) / max(0.1, csh_damage_curve)));
 		int finalDmg = max(1, int(round(damage * capped)));
 
-		// Overkill uses the composed damage.
-		if(csh_overkill_enabled && monster.health > 0)
+		// Overkill uses the composed damage, and joins a named shot; a quiet condition is none.
+		if(csh_overkill_enabled && monster.health > 0 &&
+		   CSH_ShotStates.Loudest(shotFlags) != CSH_NONE)
 		{
 			int margin = max(20, int(monster.GetSpawnHealth() * csh_overkill_threshold));
 			if(finalDmg >= monster.health + margin)
@@ -658,6 +667,8 @@ class csh_Brain : inventory
 		}
 
 		newDamage = finalDmg;
+
+		if(damage > 0) MarkHit(source, monster, finalDmg);
 
 		// Feedback. Only states this burst has not reported are announced. The window is anchored
 		// to the burst start so sustained fire expires it (chaingun: 4 tics, weaponchaingun.zs:31).
@@ -733,6 +744,16 @@ class csh_Brain : inventory
 							  points, label);
 	}
 
+	// Hitmarker for a landed shot, behind a guard token. Takes the composed damage, so a kill made by
+	// the multiplier reads as one.
+	private void MarkHit(Actor source, Actor monster, int dealt)
+	{
+		if(dealt <= 0 || !csh_hitmarker_enabled || monster.CountInv("csh_Hitmarker")) return;
+
+		monster.GiveInventory("csh_Hitmarker", 1);
+		CSH_Feedback.Hitmarker(source, dealt >= monster.health);
+	}
+
 	// Cancel weight from the denied attack's cost, sqrt-scaled to csh_cancel_denied_cap; 0 weighs 1.0.
 	// 1453 attacks (parry/csh_attacks.txt dmg_med): p50 30, p90 206, p99 1344, max 3485; sqrt puts the median at ~+19% (linear: +7%).
 	clearscope static double DeniedWeight(int denied)
@@ -774,22 +795,6 @@ class csh_Brain : inventory
 		if(!cv) return "";
 
 		return cv.GetString();
-	}
-
-	// Cancel verdict and cancelled-attack cost; (0, 0) without the cancel mod. Resolved by
-	// name: a type reference binds at compile time and fails the load without that mod.
-	private int, int CancelVerdict(Actor monster)
-	{
-		if(!monster) return 0, 0;
-
-		Name n = 'Cancel_Controller';
-		let c = (class<Inventory>)(n);
-		if(!c) return 0, 0;
-
-		let inv = monster.FindInventory(c);
-		if(!inv) return 0, 0;
-
-		return inv.args[0], inv.args[1];
 	}
 
 	// Last tic a cancel scored here; -1 = none, since maptime 0 is a real tic.

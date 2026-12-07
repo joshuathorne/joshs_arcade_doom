@@ -185,7 +185,7 @@ Sounds:
 	Various 			- 		Dark Souls c. Bandai Namco & From Software.
 	Critical Hit		-		Megaman ZX c. Capcom & IntiCreates, ripped by Team Kiira - https://www.sounds-resource.com/ds_dsi/megamanzx/sound/7180/
 	COD Hitmarker SFX 	- 		Call of Duty, downloaded from: https://www.myinstants.com/instant/hitmarkermp3/
-	Various	Headshots	-		Cancel Strike: Global Offensive & Cancel Strike: Condition Zero c.Valve Software
+	Various	Headshots	-		Counter-Strike: Global Offensive & Counter-Strike: Condition Zero c.Valve Software
 	Various Crits		-		Team Fortress 2 c. Valve Software
 	Comic card stings	-		supplied by the player; three brass stabs in the
 								register of the 1966 Batman fight cards the card

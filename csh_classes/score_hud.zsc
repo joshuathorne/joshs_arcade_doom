@@ -350,7 +350,7 @@ class CSH_ScoreHUD : EventHandler
 		// Glory kill chain
 		if(showGK)
 		{
-			int gcol = (ps.gkChain >= 5) ? Font.CR_FIRE : Font.CR_ORANGE;
+			int gcol = (ps.gkChain >= csh_gk_ripandtear) ? Font.CR_FIRE : Font.CR_ORANGE;
 
 			Row(small, String.Format("%d GLORY KILL CHAIN", ps.gkChain),
 				(x, y), gcol, 1.0, szGK, right, 2, blockW);
@@ -379,10 +379,11 @@ class CSH_ScoreHUD : EventHandler
 			y += Adv(small, szPwr);
 		}
 
-		// Slow-motion fuel in seconds.
+		// Slow motion the fuel buys, in seconds.
 		if(showSlow)
 		{
-			Row(small, String.Format("SLOW-MO %.1fS", ps.slowFuel),
+			Row(small, String.Format("SLOW-MO %.1fS",
+					ps.slowFuel / max(0.01, csh_slowmo_cost) * csh_slowmo_time),
 				(x, y), Font.CR_LIGHTBLUE, 1.0, szPwr, right, 2, blockW);
 
 			y += Adv(small, szPwr);

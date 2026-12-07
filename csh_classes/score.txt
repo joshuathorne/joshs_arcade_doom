@@ -156,6 +156,10 @@ class CSH_PlayerScore
 	// Slow-motion fuel, in seconds.
 	double	slowFuel;
 
+	// Part-seconds of GK cooldown owed to this player; see PayCooldown.
+	double	flameOwed;
+	double	iceOwed;
+
 	// Tics of slowdown still running, for the screen tint.
 	int		slowActive;
 	int		slowTotal;
@@ -231,6 +235,8 @@ class CSH_PlayerScore
 		rankFlash = 0;
 		powerFlash = 0;
 		slowFuel = 0;
+		flameOwed = 0;
+		iceOwed = 0;
 		slowActive = 0;
 		slowTotal = 0;
 		styleSeen.Clear();
@@ -361,6 +367,7 @@ class CSH_ScoreHandler : EventHandler
 	// When the player last taunted or dashed, for the kill that follows.
 	int		tauntTic[MAXPLAYERS];
 	int		dashTic[MAXPLAYERS];
+	bool	dashHeld[MAXPLAYERS];
 
 	// Last comic sting played per player, one-based; 0 means none yet.
 	int		comicSting[MAXPLAYERS];
@@ -432,10 +439,10 @@ class CSH_ScoreHandler : EventHandler
 	class<Inventory>	parryMark;
 
 	// Set when the running bullet time was started here; only then does the
-	// timer press the key to end it.
+	// timer end it.
 	bool				btOurs;
-	int					btHold;		// tics until the key is pressed again
-	int					btWait;		// grace for it to come up after the press
+	int					btHold;		// tics until it is toggled off
+	int					btWait;		// grace for it to come up after the toggle
 	double				btCost;		// fuel to hand back if it never starts
 	int					btPnum;
 	int					prevFlameReady[MAXPLAYERS];
@@ -671,8 +678,8 @@ class CSH_ScoreHandler : EventHandler
 		return el;
 	}
 
-	// Stylish-melee flags: CSH_KICK from the damage type, else CSH_KNIFE or
-	// CSH_THROWN from the inflictor class name. Kick wins.
+	// Stylish-melee flags, from the damage type then the inflictor class name. PB's berserk kicks
+	// share ExtremePunches with the fists, so only the class tells them apart. Kick wins.
 	int StyleMoveFlags(Name damageType, Actor inflictor)
 	{
 		if(moveDtMemo.CheckKey(damageType))
@@ -682,8 +689,7 @@ class CSH_ScoreHandler : EventHandler
 		}
 		else
 		{
-			String s = String.Format("%s", damageType);
-			int k = (s.MakeLower() == "kick") ? CSH_KICK : 0;
+			int k = (damageType == 'Kick' || damageType == 'LowKick') ? CSH_KICK : 0;
 
 			moveDtMemo.Insert(damageType, k);
 			if(k != 0) return k;
@@ -699,7 +705,8 @@ class CSH_ScoreHandler : EventHandler
 		c = c.MakeLower();
 
 		int f = 0;
-		if(c.IndexOf("knife") >= 0)       f = CSH_KNIFE;
+		if(c.IndexOf("kick") >= 0 || c == "meleestrikesuperround") f = CSH_KICK;
+		else if(c.IndexOf("knife") >= 0)  f = CSH_KNIFE;
 		else if(c.IndexOf("thrown") >= 0) f = CSH_THROWN;
 
 		moveClsMemo.Insert(cn, f);
@@ -1184,6 +1191,10 @@ class CSH_ScoreHandler : EventHandler
 
 		// Who dealt the blow, recorded on the victim; WorldThingDied lacks the
 		// source. Ungated: kill attribution on the results page depends on it.
+		// Damage past zero health is dropped: Health is already reduced here
+		// (p_interaction.cpp, DamageMobj).
+		int dealt = max(0, e.Damage + min(0, e.Thing.Health));
+
 		if(e.Thing.bISMONSTER && e.Damage > 0)
 		{
 			let hb = csh_Brain(e.Thing.FindInventory("csh_Brain"));
@@ -1194,7 +1205,7 @@ class CSH_ScoreHandler : EventHandler
 
 				// Player damage only; the card shows what the monster cost the player.
 				if(e.DamageSource && (e.DamageSource is "PlayerPawn"))
-					hb.tookFromPlayer += e.Damage;
+					hb.tookFromPlayer += dealt;
 			}
 		}
 
@@ -1245,13 +1256,13 @@ class CSH_ScoreHandler : EventHandler
 			// Sourceless ticks count as the player's; monster sources are excluded.
 			if(!e.DamageSource || e.DamageSource is "PlayerPawn")
 			{
-				int el = CSH_Elements.Classify(e.DamageType);
+				int el = ElementOf(e.DamageType);
 				if(el >= 0 && el < CSH_EL_COUNT)
 				{
-					elemTotal[el] += e.Damage;
+					elemTotal[el] += dealt;
 
 					let b = csh_Brain(e.Thing.FindInventory("csh_Brain"));
-					if(b) b.AddElemDamage(el, e.Damage);
+					if(b) b.AddElemDamage(el, dealt);
 				}
 			}
 		}
@@ -1286,8 +1297,9 @@ class CSH_ScoreHandler : EventHandler
 		if(!victim) return null;
 
 		// 1. The lethal blow's DamageSource, recorded this tic; WorldThingDamaged
-		//    runs in the same DamageMobj call as Die.
-		if(brain && brain.lastHurtTic == level.maptime) return brain.lastHurtBy;
+		//    runs in the same DamageMobj call as Die. A_Die records a null one.
+		if(brain && brain.lastHurtBy && brain.lastHurtTic == level.maptime)
+			return brain.lastHurtBy;
 
 		// 2. The inflictor, for deaths no damage event reported. In melee the
 		//    inflictor is the attacker (lostsoul.zs:117); for missiles and puffs the
@@ -1611,11 +1623,17 @@ class CSH_ScoreHandler : EventHandler
 			return;
 		}
 
+		// The item's own Amount: a given Health item heals exactly the number passed
+		// (inventory_util.zs, GiveInventory). A refused one, a Medikit at full health, keeps its charge.
+		class<Inventory> giver = CSH_Powers.GiverClass(t);
+		if(!giver || !mo.GiveInventory(giver, GetDefaultByType(giver).Amount))
+		{
+			CSH_Feedback.PowerEmpty(mo);
+			return;
+		}
+
 		sc.powerBank[t]--;
 		sc.powerFlash = 24;
-
-		String giver = CSH_Powers.GiverClass(t);
-		if(giver.Length() > 0) mo.GiveInventory(giver, 1);
 
 		CSH_Feedback.PowerSpent(mo, t);
 	}
@@ -1662,8 +1680,22 @@ class CSH_ScoreHandler : EventHandler
 		pbMax = max(pbMax, share);
 	}
 
-	// Pays a cancel. Called from csh_Brain.ModifyDamage when the stagger applies,
-	// so a cancel refused by the anti-cheese guard pays nothing.
+	// Takes secs off a GK cooldown and returns the part-second still owed: GK counts whole seconds.
+	// Only while cooling; cooldown added while Ready is held is banked.
+	private double PayCooldown(Actor mo, class<Inventory> cool, class<Inventory> ready,
+							   double secs, double owed)
+	{
+		if(!cool || (ready && mo.CountInv(ready) > 0)) return owed;
+
+		owed += secs;
+		int whole = int(owed);
+
+		if(whole > 0) mo.GiveInventory(cool, whole);
+		return owed - whole;
+	}
+
+	// Pays a cancel that landed (Cancel_Controller.landedTic), so one refused by its
+	// route, the low-blow roll or the anti-cheese guard pays nothing.
 	void RewardCancel(int pnum, bool perfect)
 	{
 		if(pnum < 0 || pnum >= MAXPLAYERS) return;
@@ -1679,18 +1711,10 @@ class CSH_ScoreHandler : EventHandler
 						   sc.slowFuel);
 
 		// Equipment cooldown.
-		int secs = int(floor(max(0.0,
-						perfect ? csh_cancel_equip_perfect : csh_cancel_equip)));
+		double secs = max(0.0, perfect ? csh_cancel_equip_perfect : csh_cancel_equip);
 
-		if(secs > 0)
-		{
-			// Only while cooling; cooldown added while Ready is held is banked.
-			if(gkFlameCool && (!gkFlameReady || mo.CountInv(gkFlameReady) < 1))
-				mo.GiveInventory(gkFlameCool, secs);
-
-			if(gkIceCool && (!gkIceReady || mo.CountInv(gkIceReady) < 1))
-				mo.GiveInventory(gkIceCool, secs);
-		}
+		sc.flameOwed = PayCooldown(mo, gkFlameCool, gkFlameReady, secs, sc.flameOwed);
+		sc.iceOwed = PayCooldown(mo, gkIceCool, gkIceReady, secs, sc.iceOwed);
 
 		// Crucible energy, perfect cancels only.
 		if(perfect && gkCrucible && csh_cancel_crucible > 0)
@@ -1714,41 +1738,27 @@ class CSH_ScoreHandler : EventHandler
 		return csh_slowmo_enabled;
 	}
 
-	// Bullet Time X's key, or 0 if the player has it bound to nothing.
-	private static int BulletTimeKey()
+	// Toggles Bullet Time X through its own netevent (BTX BulletTime.NetworkProcess). A direct call
+	// would name BTX's class and fail the load without it. Sent by the player it is for.
+	private static void ToggleBulletTime(int pnum)
 	{
-		int k1, k2;
-		[k1, k2] = Bindings.GetKeysForCommand("BulletTime");
-
-		return k1 ? k1 : k2;
+		if(pnum == consoleplayer) EventHandler.SendNetworkEvent("bt_activate");
 	}
 
-	// Press Bullet Time X's key by sending its "BtKeyDown" netevent with the bound
-	// scancode (BulletTime.zs:62-83). SendNetworkEvent is clearscope
-	// (events.zs:220); Bindings has no ui qualifier (base.zs:197).
-	// A direct call would name BTX's class and fail the load without it.
-	private bool PressBulletTime(Actor mo, int tics)
+	private void StartBulletTime(int pnum, int tics)
 	{
-		int key = BulletTimeKey();
-		if(!key) return false;
-
-		// Fund the window so the player's own charge is untouched. Adrenaline is
-		// in tics: one unit per round(bt_adrenaline_duration / 15) tics
-		// (BulletTime.zs:205-211; MaxAmount 525, cancel.zs:1).
+		// Fund the window so the player's own charge is untouched. BTX spends 3 units every
+		// duration/5 tics (BulletTime.WorldTick; MaxAmount 525).
 		// bt_adrenaline_duration is BTX's cvar, so it is read via FindCVar.
-		if(csh_slowmo_btcharge && btAdrenaline)
-		{
-			int per = 1;
+		let d = CVar.FindCVar('bt_adrenaline_duration');
 
-			let d = CVar.FindCVar('bt_adrenaline_duration');
-			if(d) per = max(1, int(round(d.GetInt() / 15.0)));
+		// Two units of margin so the arcade timer ends the window before its
+		// out-of-charge path.
+		if(csh_slowmo_btcharge && btAdrenaline && d)
+			players[pnum].mo.GiveInventory(btAdrenaline,
+				2 + int(ceil(tics * 15.0 / clamp(d.GetInt(), 5, 120))));
 
-			// Two units of margin so the arcade timer ends the window before its
-			// out-of-charge path.
-			mo.GiveInventory(btAdrenaline, 2 + tics / per);
-		}
-
-		EventHandler.SendNetworkEvent("BtKeyDown", key);
+		ToggleBulletTime(pnum);
 
 		btOurs = true;
 		btHold = tics;
@@ -1757,15 +1767,12 @@ class CSH_ScoreHandler : EventHandler
 		btWait = 5;
 
 		if(csh_debug_slowmo)
-			Console.Printf("csh slowmo: pressed bullet time (key %d) for %.2fs",
-						   key, tics / 35.0);
-
-		return true;
+			Console.Printf("csh slowmo: started bullet time for %.2fs", tics / 35.0);
 	}
 
 	// Fire a slowdown if fuel covers csh_slowmo_cost; it runs the full
-	// csh_slowmo_time. Uses Bullet Time X when installed and bound, else
-	// CSH_SlowMo. Never both at once.
+	// csh_slowmo_time. Uses Bullet Time X when installed, else CSH_SlowMo.
+	// Never both at once.
 	void TriggerSlowMo(int pnum)
 	{
 		if(!csh_slowmo_enabled)
@@ -1794,26 +1801,21 @@ class CSH_ScoreHandler : EventHandler
 		// Bullet Time X.
 		if(btController && csh_slowmo_usebt)
 		{
-			// Already running: a press now would turn it off.
-			if(btRunning)
+			// Running or starting: the event is a toggle and would turn it off.
+			if(btRunning || btOurs)
 			{
 				if(csh_debug_slowmo)
 					Console.Printf("csh slowmo: bullet time already running");
 				return;
 			}
 
-			if(PressBulletTime(mo, tics))
-			{
-				sc.slowFuel -= cost;
+			StartBulletTime(pnum, tics);
 
-				btCost = cost;
-				btPnum = pnum;
-				return;
-			}
+			sc.slowFuel -= cost;
 
-			// Key unbound; fall through to CSH_SlowMo.
-			if(csh_debug_slowmo)
-				Console.Printf("\cgcsh slowmo: bullet time key is unbound, using ours");
+			btCost = cost;
+			btPnum = pnum;
+			return;
 		}
 		else if(btRunning)
 		{
@@ -1898,7 +1900,7 @@ class CSH_ScoreHandler : EventHandler
 					  Actor source, Actor victim, int moveBits,
 					  String gearKey = "")
 	{
-		if(!csh_style_enabled || !csh_score_enabled) return -1;
+		if(!csh_score_enabled) return -1;
 		if(pnum < 0 || pnum >= MAXPLAYERS) return -1;
 
 		let sc = GetScore(pnum);
@@ -1928,6 +1930,9 @@ class CSH_ScoreHandler : EventHandler
 
 		// The chain key includes the fire mode; the map index excludes it.
 		String varKey = key .. gearKey;
+
+		// The source chart and ARMORY credit every source; only variety pays.
+		if(!csh_style_enabled) return StyleIndex(key);
 
 		// Already counted this chain; the index still returns for attribution.
 		if(sc.HasStyle(varKey)) return StyleIndex(key);
@@ -2156,6 +2161,9 @@ class CSH_ScoreHandler : EventHandler
 	{
 		SampleLevel();
 
+		// One second in: PB's spawners have placed their monsters and par is counted.
+		if(level.maptime == TICRATE) CSH_Diagnostics.MaybeRun(self);
+
 		if(resTimer > 0) resTimer--;
 
 		// Sampled here; ui scope must not walk the thinker list.
@@ -2203,9 +2211,8 @@ class CSH_ScoreHandler : EventHandler
 			}
 			else if(--btHold <= 0)
 			{
-				// The same event toggles it off (BulletTime.zs:82).
-				int key = BulletTimeKey();
-				if(key) EventHandler.SendNetworkEvent("BtKeyDown", key);
+				// The same event toggles it off.
+				ToggleBulletTime(btPnum);
 
 				btOurs = false;
 
@@ -2265,7 +2272,10 @@ class CSH_ScoreHandler : EventHandler
 			}
 
 			// Dash: PB binds it to +User3 (KEYCONF.txt); BT_USER3 is constants.zs:848.
-			if(players[i].cmd.buttons & BT_USER3) dashTic[i] = level.maptime;
+			// The press arms it; holding the key does not.
+			bool dash = (players[i].cmd.buttons & BT_USER3) != 0;
+			if(dash && !dashHeld[i]) dashTic[i] = level.maptime;
+			dashHeld[i] = dash;
 
 			if(sc.scorePunch > 0) sc.scorePunch = max(0.0, sc.scorePunch - 0.08);
 			if(sc.multFlash > 0) sc.multFlash--;
@@ -2302,6 +2312,14 @@ class CSH_ScoreHandler : EventHandler
 
 	override void WorldLoaded(WorldEvent e)
 	{
+		// Back in a hub map: its snapshot restored this handler, and the visit that left it banked the run.
+		if(e.IsReopen)
+		{
+			Resume();
+			ClearLastRun();
+			return;
+		}
+
 		// Map time restarts at 0, so loadout stamps reset to a value no map reaches.
 		for(int i = 0; i < MAXPLAYERS; i++)
 			if(loadSnap[i]) loadSnap[i].Clear();
@@ -2356,7 +2374,6 @@ class CSH_ScoreHandler : EventHandler
 		SampleLevel();
 		ClearLastRun();
 
-		CSH_Diagnostics.MaybeRun(self);
 		CSH_Diagnostics.SweepArt();
 	}
 
@@ -3048,7 +3065,7 @@ class CSH_ScoreHandler : EventHandler
 								  sc.bestCombo, sc.gkBest, recordBeaten ? 1 : 0,
 								  setKey.Length() > 0 ? setKey : "-",
 								  setTotal, setScored, setMapCount,
-								  styleMap.Size(),
+								  csh_style_enabled ? styleMap.Size() : 0,
 								  mapFlawless ? 1 : 0, top, topKills,
 								  setBest, setScored > 0 ? setRankSum / setScored : 0,
 								  int(round(Cleared(pnum) * 100)),

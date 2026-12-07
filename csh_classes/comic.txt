@@ -227,7 +227,7 @@ class CSH_Comic
 		w.victim = victim;
 		w.viewer = source;
 		w.back = back;
-		w.zoff = zoff;
+		w.zoff = at.z - victim.pos.z;		// after the headroom clamp
 
 		// SPF_FULLBRIGHT covers the particle path; AdjustVisualThinker reads
 		// LightLevel.

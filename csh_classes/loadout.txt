@@ -338,11 +338,8 @@ class CSH_Loadout
 		if(!info || !source || !source.player) return;
 		if(info.tic == level.maptime) return;
 
+		info.Clear();
 		info.tic = level.maptime;
-		info.flags = 0;
-		info.weapon = "";
-		info.mode = "";
-		info.held = "";
 
 		if(!csh_loadout_enabled) return;
 

@@ -10,7 +10,7 @@ MOD = os.path.normpath(os.path.join(HERE, ".."))
 FEEDBACK = os.path.join(MOD, "csh_classes", "feedback.txt")
 
 BASE_H = 1080.0          # statscr_base_height, SBS/sbs_base.zsc:2
-TEXT_OF_ICON = 0.6       # textScl = scl * 0.6, in CSH_Effect_ElemPip.Draw
+TEXT_OF_ICON = 0.6       # of the icon's scale, in CSH_Effect_ElemPip.Draw
 
 
 def consts():
@@ -52,7 +52,7 @@ def main():
     def drawn(dist, pipscale, screen_h=BASE_H):
         scl = min(max(300.0 / dist, c["SCALE_FLOOR"]), c["SCALE_CEIL"]) * pipscale
         icon = icon_px * scl * (screen_h / BASE_H)
-        num = glyph_px * scl * TEXT_OF_ICON
+        num = glyph_px * scl * TEXT_OF_ICON * (screen_h / BASE_H)
         bar = icon * c["BAR_THICKNESS"]
         return icon, num, bar
 

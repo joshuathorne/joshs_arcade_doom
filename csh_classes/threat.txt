@@ -7,6 +7,7 @@
 
 class CSH_ThreatPanel : EventHandler
 {
+	const EDGE = 8.0;					// design units kept clear at the bottom
 
 	// Parallel arrays: play-written, ui-read.
 	private Array<String> rowName;
@@ -166,7 +167,8 @@ class CSH_ThreatPanel : EventHandler
 
 			if((mo.bIsMonster || mo.bCountkill) && mo.health > 0)
 			{
-				if(mo.target == pawn && mo.CheckSight(pawn)) aimed++;
+				// An invisible target rolls gameplay RNG (p_sight.cpp, P_CheckSight); this runs per client.
+				if(mo.target == pawn && mo.CheckSight(pawn, SF_IGNOREVISIBILITY)) aimed++;
 				continue;
 			}
 
@@ -292,12 +294,13 @@ class CSH_ThreatPanel : EventHandler
 		return x - w * 0.5;
 	}
 
-	// Right alignment subtracts the string width in real pixels (font units
-	// times scl).
+	// `scl` is the text size at 1080p. Right alignment subtracts the string
+	// width in real pixels.
 	ui static void Label(Font fnt, String text, double x, double y,
 						 vector2 canvas, int color, double alpha,
 						 double scl, int align)
 	{
+		scl *= CSH_Layout.Fit();
 		vector2 p = ToReal((x, y));
 
 		if(align == 0)
@@ -341,8 +344,8 @@ class CSH_ThreatPanel : EventHandler
 				  : 0;
 
 		// Font height floors the row spacing so tall faces do not overlap.
-		// Outlined's `scl` is in real pixels; `design` converts to design units.
-		double design = CSH_Layout.DESIGN_H / Screen.GetHeight();
+		// `design` is a 1080p text pixel in design units; 1 unless the screen is narrower than 16:9.
+		double design = CSH_Layout.Fit() * CSH_Layout.DESIGN_H / Screen.GetHeight();
 		double lineH = fnt.GetHeight() * 0.55 * sc * design;
 
 		// Footer labels sit 12 below their bar; footStep floors on label height (a fixed 30 overlaps at scale 1.1).
@@ -372,6 +375,16 @@ class CSH_ThreatPanel : EventHandler
 
 		int n = names.Size();
 
+		bool showCancel = csh_threat_cancel && csh_critical_enabled && cancelable > 0;
+		bool showAimed = csh_threat_aimed && aimed > 0;
+		int feet = (showCancel ? 1 : 0) + (showAimed ? 1 : 0);
+
+		// Height from y to the lowest label; the panel slides up to keep that on screen.
+		double tall = (feet > 0)
+					? n * rowH + 22.0 * sc + (feet - 1) * footStep + footH
+					: (n - 1) * rowH + barY + 5.0 * sc;
+		y = min(y, max(0.0, CSH_Layout.DESIGN_H - EDGE - tall));
+
 		for(int i = 0; i < n; i++)
 		{
 			double tics = tics[i];
@@ -394,7 +407,7 @@ class CSH_ThreatPanel : EventHandler
 		// Cancelable row above the aimed bar, as pips (measured 3-6 at a time).
 		double ry = y + n * rowH + 10.0 * sc;
 
-		if(csh_threat_cancel && cancelable > 0)
+		if(showCancel)
 		{
 			int pips = min(cancelable, 8);
 			double pw = 9.0 * sc, pg = 4.0 * sc;
@@ -412,7 +425,7 @@ class CSH_ThreatPanel : EventHandler
 			ry += footStep;
 		}
 
-		if(!csh_threat_aimed || aimed <= 0) return;
+		if(!showAimed) return;
 
 		// Aimed count as a bar out of 32 (measured 17-26 in a 133-monster fight).
 		double by = ry;

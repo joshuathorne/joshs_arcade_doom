@@ -30,7 +30,8 @@ class Cancel_Delayer : Inventory
 
 	override bool HandlePickup(Inventory item)
 	{
-		age = lifeSpan;
+		// Every held item sees every give (inventory.zs, CallHandlePickup).
+		if (item.GetClass() == GetClass()) age = lifeSpan;
 		return super.HandlePickup(item);
 	}
 }

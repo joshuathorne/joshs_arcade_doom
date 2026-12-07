@@ -1,7 +1,7 @@
 gameInfo
 {
 	// Cancel_Attach and Cancel_IntentChain are the cancel system's handlers.
-	addEventHandlers = "criticalShotsHandler", "csh_compatHandler", "CSH_UIEffects", "CSH_ScoreHandler", "CSH_ScoreHUD", "csh_CommitWatch", "csh_PBScale", "CSH_PSpriteGuard", "CSH_Replay", "CSH_ThreatPanel", "CSH_TitleCard", "CSH_WeaponLog", "CSH_MapIdent", "Cancel_Attach", "Cancel_IntentChain"
+	addEventHandlers = "criticalShotsHandler", "csh_compatHandler", "CSH_UIEffects", "CSH_ScoreHandler", "CSH_ScoreHUD", "csh_PBScale", "CSH_PSpriteGuard", "CSH_Replay", "CSH_ThreatPanel", "CSH_TitleCard", "CSH_WeaponLog", "CSH_MapIdent", "Cancel_Attach", "Cancel_IntentChain"
 
 	// Results screen for a stack without the PDA (gi.cpp:477). The last archive to set it wins
 	// (g_mapinfo.cpp:2778); the pda loads later and sets CSH_StatusScreen.
