@@ -1,10 +1,9 @@
-// Stack report: `netevent csh_report`, or Diagnostics -> Stack Report.
+// Stack report: `netevent csh_report` (alias csh_stackreport).
 // Compares the offline PB-derived tables (csh_pbscale, csh_attacks, csh_projectiles,
 // rangemon, ...) against the loaded stack, and lists cvars that differ from cvarinfo.txt.
 class CSH_Report
 {
-	// A lump's length identifies its build; Wads has no container accessor
-	// (base.zs:877-888). Full names bypass the 8-char shortName (texturemanager.cpp:244-250).
+	// A lump's length identifies its build. Full names bypass the 8-char shortName (texturemanager.cpp:244-250).
 	private static int LumpLen(String fullName)
 	{
 		int l = Wads.CheckNumForFullName(fullName);

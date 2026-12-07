@@ -11,7 +11,10 @@ class CSH_WeaponLog : EventHandler
 
 	private int lastSaveTic;
 
-	// Periodic bank interval in tics; quitting mid-map fires neither WorldUnloaded nor OnUnregister.
+	// This map keeps no records. WorldLoaded skips a loaded save, which calls MarkBanked.
+	private transient bool practice;
+
+	// Periodic bank interval in tics; a crash loses what came after the last one.
 	const SAVE_EVERY = 35 * 30;
 
 	// A weapon's index in the session arrays, created on first sight.
@@ -31,6 +34,11 @@ class CSH_WeaponLog : EventHandler
 		return wcls.Size() - 1;
 	}
 
+	override void WorldLoaded(WorldEvent e)
+	{
+		practice = CSH_Records.Practice(level.MapName);
+	}
+
 	// HELD is set when a weapon is drawn; PB gives weapons the player never selects.
 	override void WorldTick()
 	{
@@ -43,7 +51,12 @@ class CSH_WeaponLog : EventHandler
 			int i = Slot(String.Format("%s",
 						 pm.player.ReadyWeapon.GetClassName()));
 
-			if(i >= 0) wheld[i] = true;
+			// Banked at once: ARMORY unlocks the weapon.
+			if(i >= 0 && !wheld[i])
+			{
+				wheld[i] = true;
+				Bank();
+			}
 		}
 
 		// level.maptime stops while paused.
@@ -56,11 +69,7 @@ class CSH_WeaponLog : EventHandler
 
 	override void WorldThingDied(WorldEvent e)
 	{
-		if(!csh_score_enabled) return;
-		if(!e.Thing) return;
-
-		// Flag test: monsters come from PB, two monster packs and the GK pack, with no shared base class.
-		if(!e.Thing.bIsMonster && !e.Thing.bCountkill) return;
+		if(!csh_score_enabled || !CSH_Species.Counts(e.Thing)) return;
 
 		let pm = players[consoleplayer].mo;
 		if(!pm || !pm.player) return;
@@ -130,10 +139,22 @@ class CSH_WeaponLog : EventHandler
 		Console.Printf("WEAPONLOG: %d kills banked", totalKills);
 	}
 
+	// The session that saved this game banked what it holds.
+	void MarkBanked()
+	{
+		practice = CSH_Records.Practice(level.MapName);
+
+		for(int i = 0; i < wcls.Size(); i++)
+		{
+			wbanked[i] = wkills[i];
+			wheldBanked[i] = wheld[i];
+		}
+	}
+
 	// Writes the delta since the last bank; writing the running total double-counts on each pass.
 	private void Bank()
 	{
-		if(wcls.Size() == 0) return;
+		if(practice || wcls.Size() == 0) return;
 
 		let t = CSH_Table.Open('csh_weapons', "CLASS;HELD;KILLS");
 		if(!t) return;

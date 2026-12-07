@@ -240,20 +240,6 @@ class CSH_Elements
 	}
 
 	// Combos
-	clearscope static String ComboName(int c)
-	{
-		switch(c)
-		{
-			case CSH_CB_SHATTER:  return "SHATTER";
-			case CSH_CB_INFERNO:  return "INFERNO";
-			case CSH_CB_OVERLOAD: return "OVERLOAD";
-			case CSH_CB_MELTDOWN: return "MELTDOWN";
-			case CSH_CB_FIRESTORM: return "FIRESTORM";
-			case CSH_CB_PRISM:    return "PRISM";
-		}
-		return "";
-	}
-
 	clearscope static String ComboCallout(int c)
 	{
 		switch(c)

@@ -80,9 +80,8 @@ class CSH_SkillsGuide : Service
 			.. " hit can earn several, and they add together."
 			.. "|TEXT;Headshot, airshot, point blank, long shot, overkill,"
 			.. " revenge, kick, knife, thrown, scoped, sighted."
-			.. "|TEXT;Critical and perfect are this mod's own. The four"
-			.. " parry shots come from the parry mod, which detects them and"
-			.. " publishes a verdict; without it those four never fire."
+			.. "|TEXT;Cancels and perfect cancels count too, and parries do"
+			.. " with the Parry mod."
 			.. "|RULE;"
 			.. "|HEAD;THERMAL, NIGHT VISION, ALT FIRE"
 			.. "|TEXT;These three multiply what a shot already earned instead"
@@ -268,9 +267,9 @@ class CSH_SkillsGuide : Service
 	private ui String ElemStacks()
 	{
 		return String.Format("It takes %d stacks to catch, holds at most %d,"
-			.. " and decays after %d tics without a top-up.",
+			.. " and decays after %.1f seconds without a top-up.",
 			CvInt('csh_elem_threshold'), CvInt('csh_elem_maxstacks'),
-			CvInt('csh_elem_decay'));
+			CvSecs('csh_elem_decay'));
 	}
 
 	private ui String ElemPips()
@@ -326,9 +325,9 @@ class CSH_SkillsGuide : Service
 
 	private ui String ComicLife()
 	{
-		return String.Format("A card lasts %d tics, and one appears at most"
-			.. " every %d.",
-			CvInt('csh_comic_time'), CvInt('csh_comic_guard'));
+		return String.Format("A card lasts %.1f seconds, and one appears at most"
+			.. " every %.1f.",
+			CvSecs('csh_comic_time'), CvSecs('csh_comic_guard'));
 	}
 
 	// A VIDEO block, or empty when the clip lump is absent; an absent clip
@@ -345,6 +344,12 @@ class CSH_SkillsGuide : Service
 	{
 		let c = CVar.FindCVar(cv);
 		return c ? c.GetInt() : 0;
+	}
+
+	// A cvar in tics, as seconds.
+	private ui double CvSecs(Name cv)
+	{
+		return CvInt(cv) / double(TICRATE);
 	}
 
 	private ui bool CvBool(Name cv)
@@ -399,8 +404,8 @@ class CSH_SkillsGuide : Service
 			.. " counts down to that particular blow. It means the same thing"
 			.. " on a mancubus as on an imp."
 			.. "|NOTE;" .. String.Format(
-				"A parry opens a cancel window on that monster for %d tics.",
-				CvInt('csh_cancel_parry_open'))
+				"A parry opens a cancel window on that monster for %.1f seconds.",
+				CvSecs('csh_cancel_parry_open'))
 			.. Clip("clips/cancelwindow.ivf");
 	}
 	private ui String PageCancelWarning()
@@ -459,9 +464,9 @@ class CSH_SkillsGuide : Service
 			doc = doc .. String.Format(", %.2fx more in the last instants"
 				.. " before the blow", CvFloat('csh_perfect_bonus'));
 
-		return doc .. String.Format(". Held %d tics, and everything you land"
+		return doc .. String.Format(". Held %.1f seconds, and everything you land"
 			.. " while it is held is %.2fx.",
-			CvInt('csh_critical_stuntime'), CvFloat('csh_critical_factor_r'));
+			CvSecs('csh_critical_stuntime'), CvFloat('csh_critical_factor_r'));
 	}
 	private ui String LowBlow()
 	{

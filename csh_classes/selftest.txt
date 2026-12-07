@@ -24,6 +24,7 @@ class CSH_Diagnostics
 	private play static void Run(CSH_ScoreHandler sc)
 	{
 		sc.MemoSelfCheck();
+		Cancel_SelfTest.Run();
 
 		Array<class<Actor> > seen;
 

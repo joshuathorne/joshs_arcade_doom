@@ -276,48 +276,69 @@ class CSH_Species
 		return bare;
 	}
 
-	// Never filter on PB base class names; they change between PB branches.
-	// Roster filter: countkill, unfriendly (52 PB summoned marines measured), unpinned, and has a drawable frame.
-	// bIsMonster admits 65 non-countkill states and props (execution props,
-	// dying variants, MBF marines); measured in E:/tmp/roster.txt.
+	// A real enemy with a drawable frame.
 	clearscope static bool IsRosterMonster(class<Actor> cls)
 	{
-		if(!cls) return false;
-
-		let def = GetDefaultByType(cls);
-		if(!def) return false;
-
-		if(!def.bCountkill) return false;
-		if(def.bFriendly) return false;
-		if(IsPinned(def)) return false;
-
-		return CSH_TallyArt.FromClass(cls).Length() > 0;
+		return Real(cls) && CSH_TallyArt.FromClass(cls).Length() > 0;
 	}
 
-	// Speed zero with a See/Missile/Melee state: a last-stand variant.
-	// Complement of IsHazard. Measured 12 of 171 species; also drops static turrets.
-	clearscope static bool IsPinned(readonly<Actor> def)
+	// This death is a kill.
+	clearscope static bool Counts(Actor mo)
 	{
-		if(!def || def.speed > 0) return false;
-
-		return def.FindStateByString("See")
-			|| def.FindStateByString("Missile")
-			|| def.FindStateByString("Melee");
+		return mo && !mo.bFriendly && Real(mo.GetClass());
 	}
 
-	// Countkill scenery: speed zero and no See/Missile/Melee state.
-	// Measured 8 of 174 countkill classes (seven CeilingCrystals, CommanderKeen).
-	clearscope static bool IsHazard(class<Actor> cls)
+	// Shared block: pda/pda_classes/shell/monsters.txt carries the same text;
+	// pda/tools/audit_mapname_copies.py fails when they differ.
+
+	// An enemy: one that moves, or scenery, that the engine counts as a kill. A turret, or one the
+	// engine leaves uncounted, must have an obituary of its own; a last stand, a death scene and a
+	// monster part have none, or that of the enemy they come from.
+	clearscope static bool Real(class<Actor> c)
 	{
-		let def = cls ? GetDefaultByType(cls) : null;
-		if(!def) return false;
+		let d = GetDefaultByType(c);
 
-		if(def.speed > 0) return false;
+		// A morphed monster dies as the one it was (p_interaction.cpp, AActor::Die).
+		if(d.bFriendly || c is 'MorphedMonster') return false;
 
-		return !def.FindStateByString("See")
-			&& !def.FindStateByString("Missile")
-			&& !def.FindStateByString("Melee");
+		bool moves = d.Speed > 0;
+
+		if(d.bCountkill && (moves || !Fights(d))) return true;
+
+		return (d.bCountkill || (d.bIsMonster && moves)) && NamesItsKills(c);
 	}
+
+	// Scenery that counts as a kill, such as Commander Keen.
+	clearscope static bool Hazard(class<Actor> c)
+	{
+		let d = GetDefaultByType(c);
+
+		return d.Speed <= 0 && !Fights(d);
+	}
+
+	private clearscope static bool Fights(readonly<Actor> d)
+	{
+		return d.SeeState || d.MissileState || d.MeleeState;
+	}
+
+	// It has an obituary that no counted ancestor shares.
+	private clearscope static bool NamesItsKills(class<Actor> c)
+	{
+		String own = GetDefaultByType(c).Obituary;
+		if(own.Length() == 0) return false;
+
+		class<Actor> up = (class<Actor>)(c.GetParentClass());
+
+		for(; up; up = (class<Actor>)(up.GetParentClass()))
+		{
+			let d = GetDefaultByType(up);
+			if(d.bCountkill && d.Obituary == own) return false;
+		}
+
+		return true;
+	}
+
+	// End of shared block.
 }
 
 // Spellings moved by Rekey. KeyOf: NameOf the class when loaded, else the
@@ -352,7 +373,6 @@ class CSH_Tiers ui
 	private Map<String, int> gtier;
 	private Map<String, int> vtier;
 	private Map<String, String> group;
-	private Map<String, String> family;
 
 	private bool loaded;
 
@@ -391,7 +411,6 @@ class CSH_Tiers ui
 
 			gtier.Insert(key, f[1].ToInt());
 			group.Insert(key, f[2]);
-			family.Insert(key, f[3]);
 			vtier.Insert(key, f[4].ToInt());
 		}
 	}
@@ -424,16 +443,6 @@ class CSH_Tiers ui
 		k = k.MakeLower();
 
 		return group.CheckKey(k) ? group.Get(k) : "";
-	}
-
-	String FamilyOf(String cls)
-	{
-		Load();
-
-		String k = cls;
-		k = k.MakeLower();
-
-		return family.CheckKey(k) ? family.Get(k) : "";
 	}
 }
 
@@ -527,7 +536,7 @@ class CSH_Roster ui
 			if(n.Length() == 0) continue;
 
 			String cn = String.Format("%s", c.GetClassName());
-			bool haz = CSH_Species.IsHazard(c);
+			bool haz = CSH_Species.Hazard(c);
 
 			// A species takes its best-ranked class's tier (PB_BaronGK ranks,
 			// BaronOfHell does not; both are BARON OF HELL).

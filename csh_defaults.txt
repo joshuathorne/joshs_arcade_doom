@@ -11,7 +11,7 @@
 # question a config file cannot: is the number I edited actually in
 # effect, or is something overriding it?
 #
-# cvars|327
+# cvars|324
 csh_ads_zoom|float|const|1.10
 csh_airshot_enabled|bool|player|true
 csh_airshot_factor|float|const|1.5
@@ -59,7 +59,6 @@ csh_chain_guard|int|const|10
 csh_champ_elite|int|const|750
 csh_champ_enabled|bool|player|true
 csh_champ_score|int|const|300
-csh_clock|int|runtime|0
 csh_combo_breakondamage|bool|const|true
 csh_combo_enabled|bool|const|true
 csh_combo_grace|int|const|15
@@ -242,8 +241,6 @@ csh_replay_window|int|const|70
 csh_results_time|int|const|350
 csh_revenge_enabled|bool|player|true
 csh_revenge_window|int|const|350
-csh_runs|string|runtime|
-csh_runs_max|int|runtime|500
 csh_scoped_enabled|bool|player|true
 csh_scoped_zoom|float|const|2.00
 csh_score_callouts|bool|player|true

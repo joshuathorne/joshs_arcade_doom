@@ -273,21 +273,6 @@ class CSH_UIEffects : EventHandler
 		handler.effects.push(fx);
 	}
 
-	static UIEffect PlayUIEffect(String sprite, class<UIEffect> type = "UIEffect", vector2 pos = (0,0), Actor shooter = null, Actor victim = null, vector3 offs = (0,0,0), vector2 scale = (0.5,0.5), int frames = 1, int frameTicks = 1, Color col = 0)
-	{
-		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
-		let marker = UIEffect.Create(type, sprite, pos, scale, frames, frameTicks, rotation:frandom(-60,60));
-		if(marker && shooter && victim)
-		{
-			marker.viewActor = shooter;
-			marker.onActor = victim;
-			marker.viewOffs = offs;
-			marker.prop.tint = col;
-		}
-		handler.effects.push(marker);
-		return marker;
-	}
-	
 	override void WorldTick()
 	{
 		UIEffect.UpdateEffects(effects);

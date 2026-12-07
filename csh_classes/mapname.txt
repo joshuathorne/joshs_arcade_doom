@@ -320,6 +320,9 @@ class CSH_MapIdent : StaticEventHandler
 	private bool identRead, setRead;
 	private int iwadFirst, iwadLast, setMaps, setKey;
 
+	// The set's maps, upper case.
+	private Map<String, int> setNames;
+
 	// "LUMP|TITLE" pairs from csh_iwadnames.txt (tools/make_iwadnames.py).
 	private Map<String, int> iwadPairs;
 
@@ -345,8 +348,9 @@ class CSH_MapIdent : StaticEventHandler
 			Array<String> names;
 			[setMaps, setKey] = ScanMapset(names);
 
-			SetInt('csh_setkey', setKey);
-			CSH_Records.RetagSet(names, CSH_Records.SetKeyNow());
+			for(int i = 0; i < names.Size(); i++) setNames.Insert(names[i].MakeUpper(), 1);
+
+			CSH_Records.RetagSet(names, CSH_Records.SetTag(setKey));
 		}
 
 		String lump = CSH_MapName.Lump();
@@ -355,6 +359,22 @@ class CSH_MapIdent : StaticEventHandler
 		SetStr('csh_map_title', OwnTitle(lump, level.LevelName, IsIWad(c)));
 		SetInt('csh_mapcount', setMaps);
 		SetInt('csh_setkey', setKey);
+
+		// The run's own handlers get no WorldLoaded from a savegame (events.cpp:662).
+		if(!e.IsSaveGame) return;
+
+		let run = CSH_ScoreHandler.Get();
+		if(run) run.Resume();
+
+		let guns = CSH_WeaponLog(EventHandler.Find("CSH_WeaponLog"));
+		if(guns) guns.MarkBanked();
+	}
+
+	// True for a map of the loaded set.
+	clearscope static bool InSet(String map)
+	{
+		let h = CSH_MapIdent(StaticEventHandler.Find("CSH_MapIdent"));
+		return h && h.setNames.CheckKey(map.MakeUpper());
 	}
 
 	// True for a container the IWAD occupies: the selected IWAD and any Required base.

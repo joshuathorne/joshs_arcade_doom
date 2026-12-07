@@ -7,8 +7,7 @@ server bool  	csh_backstab_enabled 	= false;
 server noarchive bool		csh_debug_hitzones		= false;
 // Prints each punch the PunchByName allow-list (seven exact PB class names) admitted, and the card geometry.
 server noarchive bool		csh_debug_comic			= false;
-// Prints the aimed count, airborne threats, soonest contact, and whether the parry mod's
-// damaging-projectile list loaded.
+// Prints the aimed count, airborne threats, soonest contact, and whether csh_projectiles.txt loaded.
 server noarchive bool		csh_debug_threat		= false;
 server noarchive bool		csh_debug_elements		= false;
 // Slow motion. Each trigger costs csh_slowmo_cost fuel and runs for csh_slowmo_time.
@@ -136,13 +135,6 @@ nosave cheat string	csh_skills				= "";
 // Lifetime kills per damage source for the PDA ARMORY tab: ";NAME;count" rows joined by "|" (roster row format).
 nosave cheat string	csh_armory				= "";
 
-// Per-run history: one row per completed map. See CSH_ScoreHandler.MergeRuns.
-nosave cheat string	csh_runs				= "";
-// Rows kept; 500 rows of ~60 characters is about 30 KB of config. One cvar round-trips 1.4 MB (csh_classes/store.txt).
-server noarchive int	csh_runs_max = 500;
-// Wall-clock epoch, republished each second by CSH_Clock. SystemTime.Now() is ui-only (base.zs:778) and
-// the run history is written from play scope.
-nosave noarchive int	csh_clock = 0;
 // Map identity, set by CSH_MapIdent on WorldLoaded and cached for per-frame readers. Readable by any mod
 // through CVar.FindCVar.
 nosave noarchive string	csh_map_title = "";	// the map's own name, or ""

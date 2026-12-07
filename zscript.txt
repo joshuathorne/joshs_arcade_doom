@@ -75,7 +75,6 @@ version "4.12"
 // ARMORY play side: weapons held and kills per weapon, banked into csh_weapons.
 #include "csh_classes/weaponlog.txt"
 
-#include "csh_classes/mouse.txt"
 
 // End screen for a stack without the PDA.
 #include "csh_classes/resultsscreen.txt"

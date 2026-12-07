@@ -160,13 +160,8 @@ class Cancel_IntentChain : StaticEventHandler
 	// the chain sees a State, never the label it was reached through.
 	private Map<int, String> leadMove;
 
-	// Table-only columns.
-	//   leadMax      dmg_max, the worst roll measured
-	//   leadType     PB damage type
-	//   leadHarmless pfactor "-": the player's DamageFactor for the type is 0
-	private Map<int, int>    leadMax;
-	private Map<int, String> leadType;
-	private Map<int, int>    leadHarmless;
+	// key -> dmg_max, the worst roll measured.
+	private Map<int, int> leadMax;
 
 	// Instrumentation, printed by csh_intent_debug.
 	int transitions, lookups, learns, hits;
@@ -381,7 +376,7 @@ class Cancel_IntentChain : StaticEventHandler
 			tableFor.Insert(cn, (tableFor.CheckKey(cn) ? tableFor.Get(cn) : 0)
 								+ 1);
 
-			// Optional columns: f[5] dmg_max, f[7] damagetype, f[11] pfactor.
+			// Optional columns: f[5] dmg_max, f[11] pfactor.
 			// Older tables omit them.
 			if (key != 0)
 			{
@@ -392,15 +387,9 @@ class Cancel_IntentChain : StaticEventHandler
 						leadMax.Insert(key, mx);
 				}
 
-				if (f.Size() > 7 && f[7] != "-" && f[7] != "None")
-					leadType.Insert(key, f[7]);
-
 				// "-" means a factor of 0; the generator writes a number otherwise.
 				if (f.Size() > 11 && f[11] == "-")
-				{
-					leadHarmless.Insert(key, 1);
 					tableHarmless++;
-				}
 			}
 
 			// f[10] is the display name from intent_sim/names.py; the label is
@@ -428,7 +417,7 @@ class Cancel_IntentChain : StaticEventHandler
 		tableMS = MSTime() - t0;
 
 		// Warn once when the table was measured on a different roster.
-		if (tableMons > 0 && tableMons != liveMons)
+		if (csh_intent_debug && tableMons > 0 && tableMons != liveMons)
 			Console.Printf("\cgcsh\c-: csh_attacks.txt was measured on a stack "
 						   "with %d monster classes (%d counted); this one has "
 						   "%d (%d counted). Regenerate it with "
@@ -576,19 +565,6 @@ class Cancel_IntentChain : StaticEventHandler
 	int MaxDamageFor(int key)
 	{
 		return leadMax.CheckKey(key) ? leadMax.Get(key) : 0;
-	}
-
-	// PB damage type for this attack, or "" when unknown.
-	String TypeFor(int key)
-	{
-		return leadType.CheckKey(key) ? leadType.Get(key) : "";
-	}
-
-	// True only when the table says the player's DamageFactor is zero; unknown
-	// attacks count as harmful.
-	bool HarmlessFor(int key) const
-	{
-		return leadHarmless.CheckKey(key);
 	}
 
 	// True when the class name matches a csh_cancel_ignore substring. +BOSS

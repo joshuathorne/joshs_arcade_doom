@@ -295,8 +295,8 @@ class CSH_ScoreHandler : EventHandler
 	// Same banking for the ARMORY and SKILLS tables.
 	Array<int> bankedStyleKills;
 
-	// The map this run is on, from WorldLoaded.
-	private String runMap;
+	// The map this run is on (ReadRecord). At OnUnregister `level` already names the next one.
+	String runMap;
 
 	// The level's counters and SkillFactor, for records and grades (SampleLevel). Before OnUnregister a
 	// teardown zeroes the counters (ClearLevelData, p_setup.cpp:301, :377), a new game sets its own skill
@@ -305,10 +305,9 @@ class CSH_ScoreHandler : EventHandler
 	int		runItems, runMaxItems;
 	int		runSecrets, runMaxSecrets;
 	int		runTics;
+	int		runPar;			// seconds
 	double	runSkill;
 
-	// One run row per map: WorldUnloaded and OnUnregister can both fire for it.
-	bool runWritten;
 	int bankedTier[CSH_ShotStates.TIER_COUNT];
 
 	// Element damage factors in percent, CSH_EL_COUNT per species: species i
@@ -441,6 +440,9 @@ class CSH_ScoreHandler : EventHandler
 	int					btPnum;
 	int					prevFlameReady[MAXPLAYERS];
 	int					prevIceReady[MAXPLAYERS];
+
+	// This map keeps no records; set by ReadRecord.
+	private transient bool practice;
 
 	// Per-player loadout at the last hit, resolved at most once a tic
 	// (see CSH_LoadoutInfo).
@@ -1321,9 +1323,8 @@ class CSH_ScoreHandler : EventHandler
 		// credit comes from the lethal DamageSource (E:/tmp/account_probe).
 		Actor slayer = SlayerOf(e.Thing, e.Inflictor, brain);
 
-		// Only a class the engine counts as a kill is filed as one: death-scene props and monster
-		// parts are bISMONSTER too. Points and par take every bISMONSTER.
-		bool counted = GetDefaultByType(e.Thing.GetClass()).bCountkill;
+		// Points and par take every bISMONSTER; only a real enemy is a kill.
+		bool counted = CSH_Species.Counts(e.Thing);
 
 		Actor killer = null;
 
@@ -2026,11 +2027,6 @@ class CSH_ScoreHandler : EventHandler
 		return SourceName(styleMap[best]), styleKills[best];
 	}
 
-	clearscope int StyleCount() const
-	{
-		return styleMap.Size();
-	}
-
 	// A champion died. Paid as an explicit bonus (see champions.txt). Called on
 	// every kill path in WorldThingDied, including glory kills.
 	private void ChampionKill(int pnum, Actor victim)
@@ -2152,6 +2148,7 @@ class CSH_ScoreHandler : EventHandler
 		runSecrets = level.found_secrets;
 		runMaxSecrets = level.total_secrets;
 		runTics = level.maptime;
+		runPar = level.partime;
 		runSkill = SkillFactor();
 	}
 
@@ -2240,19 +2237,12 @@ class CSH_ScoreHandler : EventHandler
 
 			// Records commit during play, throttled by csh_record_autosave, so a
 			// death or quit keeps the run.
-			if(i == 0 && csh_score_enabled && sc.score > 0)
+			if(i == 0 && csh_score_enabled && sc.score > 0 && !practice)
 			{
 				if(!recordBeaten && mapPrevBest > 0 && sc.score > mapPrevBest)
 				{
-					// A savegame restores a stale best, so the file decides.
-					mapPrevBest = CSH_Records.GetHighScore(CSH_Records.MapKey());
-					mapPrevRank = CSH_Records.GetHighRank(CSH_Records.MapKey());
-
-					if(mapPrevBest > 0 && sc.score > mapPrevBest)
-					{
-						recordBeaten = true;
-						CSH_Feedback.NewRecord(players[i].mo);
-					}
+					recordBeaten = true;
+					CSH_Feedback.NewRecord(players[i].mo);
 				}
 
 				if(sc.score > mapHighScore)
@@ -2328,7 +2318,6 @@ class CSH_ScoreHandler : EventHandler
 		bankedTallyCount.Clear();
 		bankedTallyTook.Clear();
 		bankedStyleKills.Clear();
-		runWritten = false;
 		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++) bankedTier[i] = 0;
 		for(int i = 0; i < CSH_EL_COUNT; i++) elemTotal[i] = 0;
 		for(int i = 0; i < CSH_ZONE_COUNT; i++) zoneTotal[i] = 0;
@@ -2338,11 +2327,7 @@ class CSH_ScoreHandler : EventHandler
 		mapOther = 0;
 		parMultSum = 0;
 
-		// Parsed once per map for the HUD.
-		mapHighScore = CSH_Records.GetHighScore(CSH_Records.MapKey());
-		mapHighRank = CSH_Records.GetHighRank(CSH_Records.MapKey());
-		mapPrevBest = mapHighScore;
-		mapPrevRank = mapHighRank;
+		ReadRecord();
 
 		bankedScore = 0;
 		bankedKills = 0;
@@ -2360,11 +2345,6 @@ class CSH_ScoreHandler : EventHandler
 			dashTic[i] = 0;
 		}
 
-		setKey = CSH_Records.SetKeyNow();
-		setMapCount = CSH_Records.SetMapCountNow();
-		[setTotal, setScored, setBest, setRankSum] = CSH_Records.SetTotals(setKey);
-		recordBeaten = false;
-		recordDirty = false;
 		lastCommitTic = 0;
 		lastProgressTic = 0;
 
@@ -2373,12 +2353,46 @@ class CSH_ScoreHandler : EventHandler
 			if(scores[i]) scores[i].ResetMap();
 		}
 
-		runMap = level.MapName;
 		SampleLevel();
 		ClearLastRun();
 
 		CSH_Diagnostics.MaybeRun(self);
 		CSH_Diagnostics.SweepArt();
+	}
+
+	// The map, and its record and set totals as the file has them, with nothing beaten or owed yet.
+	private void ReadRecord()
+	{
+		runMap = level.MapName;
+		practice = CSH_Records.Practice(runMap);
+
+		mapHighScore = CSH_Records.GetHighScore(RunKey());
+		mapHighRank = CSH_Records.GetHighRank(RunKey());
+		mapPrevBest = mapHighScore;
+		mapPrevRank = mapHighRank;
+
+		recordBeaten = false;
+		recordDirty = false;
+
+		setKey = CSH_Records.SetKeyNow();
+		setMapCount = CSH_Records.SetMapCountNow();
+		[setTotal, setScored, setBest, setRankSum] = CSH_Records.SetTotals(setKey);
+	}
+
+	// The run's key in the record tables.
+	private String RunKey() const
+	{
+		return CSH_Records.KeyOf(runMap);
+	}
+
+	// A save was loaded (CSH_MapIdent). It holds the records of its day, and figures the session that
+	// wrote it has banked.
+	void Resume()
+	{
+		ReadRecord();
+
+		for(int i = 0; i < MAXPLAYERS; i++)
+			if(playeringame[i]) { MarkBanked(GetScore(i)); break; }
 	}
 
 	// Until this map banks a score, the intermission has no run to show.
@@ -2403,18 +2417,12 @@ class CSH_ScoreHandler : EventHandler
 
 		SampleLevel();
 		SaveProgress();
-		MergeRun();
 	}
 
-	// WorldUnloaded misses a quit mid-map, so progress also saves here. A level change unregisters after
-	// MapName holds the next map (g_level.cpp:1377, p_setup.cpp:377), which would bank this run under it.
+	// A quit, a load and a new game send no WorldUnloaded.
 	override void OnUnregister()
 	{
-		if(csh_score_enabled && level.MapName == runMap)
-		{
-			SaveProgress();
-			MergeRun();
-		}
+		if(csh_score_enabled) SaveProgress();
 
 		super.OnUnregister();
 	}
@@ -2749,9 +2757,6 @@ class CSH_ScoreHandler : EventHandler
 			int dCount = tallyCount[i] - bankedTallyCount[i];
 			int dTook = tallyTook[i] - bankedTallyTook[i];
 
-			bankedTallyCount[i] = tallyCount[i];
-			bankedTallyTook[i] = tallyTook[i];
-
 			if(dCount <= 0 && dTook <= 0) continue;
 
 			int r = t.FindOrAdd(cName, tallyName[i]);
@@ -2799,10 +2804,6 @@ class CSH_ScoreHandler : EventHandler
 	// integrations/arcade/progress.txt). csh_tally_page 0 leaves the species empty.
 	private void BankMapDetail()
 	{
-		// MapKey needs a level; OnUnregister may have none.
-		String key = CSH_Records.MapKey();
-		if(key.Length() == 0) return;
-
 		String packed = "";
 
 		for(int i = 0; i < tallyName.Size(); i++)
@@ -2823,7 +2824,7 @@ class CSH_ScoreHandler : EventHandler
 							   "MAP;SPECIES;SUMMARY;ZONES;ELEMENTS;SOURCES");
 
 		int cMap = t.ColOf("MAP");
-		int r = t.FindOrAdd(cMap, key.MakeUpper());
+		int r = t.FindOrAdd(cMap, RunKey());
 
 		t.Set(r, t.ColOf("SPECIES"), packed);
 
@@ -3041,7 +3042,7 @@ class CSH_ScoreHandler : EventHandler
 		// 21-22 denied/biggest, 23-24 scoped/sighted, 25 infights, 26 map deaths,
 		// 27 engine total_monsters. Append only; readers check Size().
 		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d",
-								  level.MapName, sc.score, int(EffectivePar()),
+								  runMap, sc.score, int(EffectivePar()),
 								  GradeFor(pnum),
 								  sc.kills, sc.headshots, sc.specials,
 								  sc.bestCombo, sc.gkBest, recordBeaten ? 1 : 0,
@@ -3130,6 +3131,8 @@ class CSH_ScoreHandler : EventHandler
 
 	void SaveProgress()
 	{
+		if(practice) return;
+
 		// Local player; in co-op each client writes its own config.
 		int pnum = -1;
 		for(int i = 0; i < MAXPLAYERS; i++)
@@ -3148,12 +3151,6 @@ class CSH_ScoreHandler : EventHandler
 		CSH_Records.AddToCVar('csh_stat_scoped', sc.scoped - bankedScoped);
 		CSH_Records.AddToCVar('csh_stat_sighted', sc.sighted - bankedSighted);
 		CSH_Records.MaxIntoCVar('csh_stat_bestcombo', sc.bestCombo);
-
-		bankedScore = sc.score;
-		bankedKills = sc.kills;
-		bankedHeadshots = sc.headshots;
-		bankedScoped = sc.scoped;
-		bankedSighted = sc.sighted;
 
 		// Scores only rise, so this run holds the record once it reaches the best.
 		if(sc.score >= mapHighScore)
@@ -3177,8 +3174,28 @@ class CSH_ScoreHandler : EventHandler
 		MergeBestiary();
 		MergeSkills(sc);
 		MergeArmory();
+
+		MarkBanked(sc);
 	}
 
+	// Everything this run holds so far is in the lifetime figures.
+	private void MarkBanked(CSH_PlayerScore sc)
+	{
+		if(sc)
+		{
+			bankedScore = sc.score;
+			bankedKills = sc.kills;
+			bankedHeadshots = sc.headshots;
+			bankedScoped = sc.scoped;
+			bankedSighted = sc.sighted;
+
+			for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++) bankedTier[i] = sc.tier[i];
+		}
+
+		bankedTallyCount.Copy(tallyCount);
+		bankedTallyTook.Copy(tallyTook);
+		bankedStyleKills.Copy(styleKills);
+	}
 
 	// Lifetime tables. Each banks deltas, since SaveProgress runs on a clock.
 
@@ -3211,8 +3228,6 @@ class CSH_ScoreHandler : EventHandler
 			int was = i < have.Size() ? have[i].ToInt() : 0;
 			int add = sc.tier[i] - bankedTier[i];
 
-			bankedTier[i] = sc.tier[i];
-
 			int total = max(0, was + max(0, add));
 
 			packed = packed .. ":" .. total;
@@ -3222,46 +3237,6 @@ class CSH_ScoreHandler : EventHandler
 
 		// All zeros are stored as empty.
 		c.SetString(any ? packed : "");
-	}
-
-	// One row per completed map in csh_runs, newest first so Trim keeps recent
-	// runs. Guarded by runWritten.
-	private void MergeRun()
-	{
-		if(runWritten) return;
-
-		int pnum = -1;
-		for(int i = 0; i < MAXPLAYERS; i++)
-		{
-			if(playeringame[i]) { pnum = i; break; }
-		}
-		if(pnum < 0) return;
-
-		let sc = GetScore(pnum);
-		if(!sc || sc.score <= 0) return;
-
-		runWritten = true;
-
-		let t = CSH_Table.Open('csh_runs',
-							   "MAP;TITLE;SCORE;RANK;KILLS;TIME;SET;WHEN");
-
-		int r = t.InsertRow(0);
-
-		t.Set(r, t.ColOf("MAP"), level.MapName);
-		t.Set(r, t.ColOf("TITLE"), CSH_Records.RecordTitle());
-		t.SetInt(r, t.ColOf("SCORE"), sc.score);
-		t.Set(r, t.ColOf("RANK"), GradeFor(pnum));
-		t.SetInt(r, t.ColOf("KILLS"), sc.kills);
-		t.SetInt(r, t.ColOf("TIME"), Thinker.Tics2Seconds(runTics));
-		t.Set(r, t.ColOf("SET"), setKey);
-
-		// Wall clock, bridged from ui by PDA_Input; SystemTime.Now() is ui-only
-		// (base.zs:778). 0 means undated.
-		let clk = CVar.FindCVar('csh_clock');
-		t.SetInt(r, t.ColOf("WHEN"), clk ? clk.GetInt() : 0);
-
-		t.Trim(clamp(csh_runs_max, 1, 20000));
-		t.Save();
 	}
 
 	// Lifetime kills per damage source (csh_armory), via CSH_Table. Row cap: a
@@ -3284,7 +3259,6 @@ class CSH_ScoreHandler : EventHandler
 		for(int i = 0; i < styleMap.Size(); i++)
 		{
 			int add = styleKills[i] - bankedStyleKills[i];
-			bankedStyleKills[i] = styleKills[i];
 
 			if(add <= 0) continue;
 
@@ -3305,10 +3279,7 @@ class CSH_ScoreHandler : EventHandler
 	{
 		if(!recordDirty || mapHighScore <= 0) return false;
 
-		// A savegame restores the set key of the session that wrote it.
-		setKey = CSH_Records.SetKeyNow();
-
-		bool holds = CSH_Records.RecordHighScore(self, CSH_Records.MapKey(), mapHighScore, mapHighRank,
+		bool holds = CSH_Records.RecordHighScore(self, RunKey(), mapHighScore, mapHighRank,
 												 CSH_Records.RecordTitle(), setKey);
 
 		// Re-derived after the write so the HUD and results card match the file.

@@ -19,10 +19,16 @@ class CSH_Records
 		if(c && value > c.GetInt()) c.SetInt(value);
 	}
 
-	// Current map slot ("MAP01"), without the MapKey fingerprint. Empty at the title screen.
-	clearscope static String MapNameNow()
+	// A practice map keeps no records: the PDA's training range answers for its own.
+	clearscope static bool Practice(String map)
 	{
-		return level.MapName.MakeUpper();
+		let it = ServiceIterator.Find("ParryRange_Service");
+		Service s;
+
+		while(s = it.Next())
+			if(s.GetIntData("practice.map", map) > 0) return true;
+
+		return false;
 	}
 
 	clearscope static String MapKey()
@@ -31,7 +37,7 @@ class CSH_Records
 	}
 
 	// Map slot plus a hash of its lump lengths, so each mapset's MAP01 gets its own record.
-	// Wads exposes no source-file accessor (base.zs:877-888).
+	// Every engine gives the same key: only UZDoom 5 can name a lump's archive.
 	clearscope static String KeyOf(String map)
 	{
 		String base = map.MakeUpper();
@@ -72,15 +78,17 @@ class CSH_Records
 		return String.Format("%s#%04X", base, h);
 	}
 
-	// Loaded mapset fingerprint from CSH_MapName; empty when unpublished or disabled.
+	// Loaded mapset's fingerprint; empty when unpublished, disabled, or this map is outside the set.
 	static String SetKeyNow()
 	{
-		if(!csh_set_records) return "";
+		if(!csh_set_records || !CSH_MapIdent.InSet(level.MapName)) return "";
 
-		int key = CSH_MapName.SetKey();
-		if(key == 0) return "";
+		return SetTag(CSH_MapName.SetKey());
+	}
 
-		return String.Format("%04X", key);
+	static String SetTag(int key)
+	{
+		return key == 0 ? "" : String.Format("%04X", key);
 	}
 
 	static int SetMapCountNow()
@@ -195,16 +203,8 @@ class CSH_Records
 		return clean;
 	}
 
-	// Row of each KEY in the score table.
-	private static void IndexKeys(CSH_Table t, out Map<String, int> rowOf)
-	{
-		int cKey = t.ColOf("KEY");
-
-		for(int i = 0; i < t.Rows(); i++) rowOf.Insert(t.Get(i, cKey).MakeUpper(), i);
-	}
-
-	// Tags every record of these maps with the loaded set. A map's KEY is its own; the set fingerprint
-	// changes with the archives loaded.
+	// Tags the records of these maps, and no others, with the loaded set. A map's KEY is its own; the
+	// set fingerprint changes with the archives loaded.
 	play static void RetagSet(Array<String> maps, String setTag)
 	{
 		if(setTag.Length() == 0) return;
@@ -212,16 +212,15 @@ class CSH_Records
 		let t = OpenScores();
 		int cSet = t.ColOf("SET");
 
-		Map<String, int> rowOf;
-		IndexKeys(t, rowOf);
+		int cKey = t.ColOf("KEY");
 
-		for(int i = 0; i < maps.Size(); i++)
+		Map<String, int> mine;
+		for(int i = 0; i < maps.Size(); i++) mine.Insert(KeyOf(maps[i]), 1);
+
+		for(int r = 0; r < t.Rows(); r++)
 		{
-			int r;
-			bool known;
-			[r, known] = rowOf.CheckValue(KeyOf(maps[i]));
-
-			if(known && t.Get(r, cSet) != setTag) t.Set(r, cSet, setTag);
+			if(mine.CheckKey(t.Get(r, cKey).MakeUpper())) t.Set(r, cSet, setTag);
+			else if(t.Get(r, cSet) ~== setTag) t.Set(r, cSet, "");
 		}
 
 		t.Save();
@@ -230,11 +229,10 @@ class CSH_Records
 	// Deletes rows of `t` whose map key, in column cMap, has no score record.
 	play static void DropUnrecorded(CSH_Table t, int cMap)
 	{
-		Map<String, int> rowOf;
-		IndexKeys(OpenScores(), rowOf);
+		let scores = OpenScores();
 
 		for(int i = t.Rows() - 1; i >= 0; i--)
-			if(!rowOf.CheckKey(t.Get(i, cMap).MakeUpper())) t.DeleteRow(i);
+			if(Lookup(scores, t.Get(i, cMap)) < 0) t.DeleteRow(i);
 	}
 
 	// Banks a run as its map's record and returns true, or false when a better run holds it.
@@ -271,7 +269,7 @@ class CSH_Records
 		t.SetInt(r, t.ColOf("SECRETS"), run.runSecrets);
 		t.SetInt(r, t.ColOf("MAXSECRETS"), run.runMaxSecrets);
 		t.SetInt(r, t.ColOf("TIME"), Thinker.Tics2Seconds(run.runTics));
-		t.SetInt(r, t.ColOf("PAR"), level.partime);
+		t.SetInt(r, t.ColOf("PAR"), run.runPar);
 
 		Evict(t, cScore, cKey, key);
 		t.Save();

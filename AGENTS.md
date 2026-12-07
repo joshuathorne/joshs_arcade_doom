@@ -31,9 +31,9 @@ Every cross-mod part resolves the other mod by name at runtime and goes inert wh
 
 ## Load order and handlers
 
-`zscript.txt` sets include order: `draw`, `mapname`, `engine/*`, `store`, `profiles`, `hitlocation`, `loadout`, `acsmodes`, `service`, `skillsguide`, `powerups`, `elements`, `champions`, `pbscale`, `commit`, `cancel/*`, `core`, `delayer`, `handler`, `visuals`, `slowmo`, `selftest`, `feedback`, `comic_*`, `threat`, `titlecard`, `records`, `report`, `score`, `species`, `replay`, `pspguard`, `score_hud.zsc`, `weaponlog`, `mouse`, `resultsscreen`, `compat/*`, `SBS/*`, `handler_HUDEffects.zsc`.
+`zscript.txt` sets include order: `draw`, `mapname`, `engine/*`, `store`, `profiles`, `hitlocation`, `loadout`, `acsmodes`, `service`, `skillsguide`, `powerups`, `elements`, `champions`, `pbscale`, `commit`, `cancel/*`, `core`, `delayer`, `handler`, `visuals`, `slowmo`, `selftest`, `feedback`, `comic_*`, `threat`, `titlecard`, `records`, `report`, `score`, `species`, `replay`, `pspguard`, `score_hud.zsc`, `weaponlog`, `resultsscreen`, `compat/*`, `SBS/*`, `handler_HUDEffects.zsc`.
 
-`mapinfo.txt` registers 16 handlers: `criticalShotsHandler`, `csh_compatHandler`, `CSH_UIEffects`, `CSH_ScoreHandler`, `CSH_ScoreHUD`, `csh_CommitWatch`, `csh_PBScale`, `CSH_PSpriteGuard`, `CSH_Replay`, `CSH_ThreatPanel`, `CSH_Clock`, `CSH_TitleCard`, `CSH_WeaponLog`, `CSH_MapIdent`, `Cancel_Attach`, `Cancel_IntentChain`. It also sets `statscreen_single = "CSH_ResultsScreen"`.
+`mapinfo.txt` registers 15 handlers: `criticalShotsHandler`, `csh_compatHandler`, `CSH_UIEffects`, `CSH_ScoreHandler`, `CSH_ScoreHUD`, `csh_CommitWatch`, `csh_PBScale`, `CSH_PSpriteGuard`, `CSH_Replay`, `CSH_ThreatPanel`, `CSH_TitleCard`, `CSH_WeaponLog`, `CSH_MapIdent`, `Cancel_Attach`, `Cancel_IntentChain`. It also sets `statscreen_single = "CSH_ResultsScreen"`.
 
 Load arcade before the PDA. Both set `statscreen_single` and the last MAPINFO wins; with the PDA last its `CSH_StatusScreen` draws the results. In the wrong order `CSH_ResultsScreen` detects the device (`deviceHere`) and warns on screen and once in the console.
 
@@ -71,7 +71,6 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 | Services | `service.txt`, `skillsguide.txt` | `CSH_Service`, `CSH_SkillsGuide` |
 | Replay highlights | `replay.txt` | `CSH_Replay` |
 | PSprite and Speed guard | `pspguard.txt` | `CSH_PSpriteGuard` |
-| Wall clock for run dates | `mouse.txt` | `CSH_Clock` |
 | End-of-level card without the PDA | `resultsscreen.txt` | `CSH_ResultsScreen` (DoomStatusScreen) |
 | Self-test, stack report | `selftest.txt`, `report.txt` | `CSH_Diagnostics`, `CSH_Report` |
 | Hit delayers and guards | `delayer.txt`, `visuals.txt` | `csh_Delayer` subclasses, `csh_visual_*` |
@@ -89,7 +88,7 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 | Effects | `CSH_UIEffects.PushEffect` | Every effect passes the caps here |
 | Death | `CSH_ScoreHandler.WorldThingDied` | `SlayerOf` files each death as player kill, infight or environment; kill value, style kill, tally, finisher credit |
 | Map end | `CaptureResults`, `CaptureTally`, `CaptureSources` | Write `csh_last_summary`, `csh_last_tally`, `csh_last_sources`, `csh_last_zones`, `csh_last_elements` |
-| Persist | `SaveProgress`, `CommitRecord` | Records, lifetime stats, bestiary, run history into `nosave cheat` table cvars |
+| Persist | `SaveProgress`, `CommitRecord` | Records, lifetime stats, bestiary into `nosave cheat` table cvars |
 | Display | `CSH_ScoreHUD`, PDA tabs or `CSH_ResultsScreen` | Read handler state during play; read only the `csh_last_*` cvars at the intermission (the score handler is destroyed before it) |
 
 ## Shot states
@@ -146,7 +145,7 @@ Lives in `csh_classes/cancel/` and names nothing from parry. `Cancel_Attach` giv
 | Addressing | `class\|label\|index`; a row with a sprite (`f[9] != '-'`) is found by art (`FindByArt` via `Cancel_Art.FromState`). `KeyForClass` hashes the per-run FName index, and FState exposes no label at runtime, so rows are generated offline |
 | Load time | `WorldLoaded`, with lazy calls in `Lead()` and `RowsFor()`; sprite data is unset at `OnRegister`. A debug print at `OnRegister` cannot fire: `+cvar` values are not yet applied |
 | Refusals (counted in `csh_intent_debug`) | `TABLE_MAXINDEX` 200 walk bound; lead outside 1-`MAX_LEAD` 45 (`tableInert`); class absent (`tableForeign`); label moved (`tableMissed`); sprite not in chain (`tableDrift`); harmless (`tableHarmless`) |
-| Roster drift | `LoadTable` warns once when the table's `# roster` count differs from the live stack |
+| Roster drift | With `csh_intent_debug`, `LoadTable` warns once when the table's `# roster` count differs from the live stack |
 | Measurement limit | Damage measured at skill 3, point blank, full-health non-player dummy; low-health branches are unexercised |
 | Arena | `intent_sim/maps/SIMARENA.wad` from `make_arena.py`: one UDMF sector 8192x8192, ceiling 1024; linedefs wind clockwise |
 | Label source | `tools/extract_intent.py` matches a hand list of damaging calls and misses PB's own (`PB_SkullAttack`) |
@@ -254,7 +253,7 @@ Lives in `csh_classes/cancel/` and names nothing from parry. `Cancel_Attach` giv
 | `csh_results_time` | How long the key C card (`ShowLiveResults`) stays up |
 | Summary | `csh_last_summary`: 28 pipe-joined fields (0-27), append-only, field 9 dead. Cleared with every `csh_last_*` at map start; readers require field 0 to name the map that ended. 15 FLAWLESS, 18-19 set best/mean, 25 infights, 26 environment, 27 total monsters |
 | Kill filing | `SlayerOf`: lethal source stashed this tic in `csh_Brain`, else inflictor if player/monster, else `inflictor.target`, else finisher stash within `csh_gk_stale`. KILLS + INFIGHTING + ENVIRONMENT = monsters dead. Melee infight branch is derived from source, unobserved |
-| Tally | Player kills of a class with `bCountkill` (`AddTally`; the same test gates KILLS, INFIGHTING and ENVIRONMENT); `CSH_Table` columns `SPRITE;NAME;KILLS;HP;TOOK;RESIST;CLASS`, sorted, `TALLY_ROWS` 200 |
+| Tally | Player kills of a real enemy (`AddTally`; `CSH_Species.Counts` gates KILLS, INFIGHTING, ENVIRONMENT and ARMORY kills); `CSH_Table` columns `SPRITE;NAME;KILLS;HP;TOOK;RESIST;CLASS`, sorted, `TALLY_ROWS` 200 |
 | Species key | `CSH_Species.NameOf`: default Tag or class name, strip `PB_` and a GK suffix, split CamelCase, uppercase. `CSH_Species.Rekey` migrates old 18-char keys (`OLD_CAP`) |
 | Bestiary | `csh_bestiary`, `BESTIARY_ROWS` 400 (312 species loaded); `MergeBestiary` on `SaveProgress` |
 | Tally art | `CSH_TallyArt.FromLive` (first frame a brain saw), else `FromClass` walking Spawn/See/Missile/Melee/Pain/Raise/Death (24 states each); rejects `TNT1A0` and frames failing `ValidateSpriteFrame`. Measured on 443 countkill classes: Spawn frame 307, Spawn chain 362, +See 363. `csh_debug_tallyart` 1/2 |
@@ -263,10 +262,11 @@ Lives in `csh_classes/cancel/` and names nothing from parry. `Cancel_Attach` giv
 | Record row | `csh_score_table`: `1\|KEY;SCORE;RANK;TITLE;SET;KILLS;MAXKILLS;ITEMS;MAXITEMS;SECRETS;MAXSECRETS;TIME;PAR\|rows`; title 24 chars; `csh_records_max` 200 (1-2000), lowest evicted, current map kept |
 | Missing vs zero | `CSH_Records.GetHighScore` returns 0 for both |
 | HUD BEST | `mapPrevBest`/`mapPrevRank` read at map load; re-read from the table when the run passes them. NEW RECORD needs a stored best to beat |
-| Set totals | `SetTotals(setKey)` over rows tagged with the set fingerprint; `csh_set_records` |
-| Saving | `SaveProgress` at `WorldUnloaded`, `OnUnregister` and every `csh_record_autosave` s (min 5), banking deltas via `bankedScore` |
+| Set totals | `SetTotals(setKey)` over rows tagged with the set fingerprint; `csh_set_records`. `CSH_MapIdent.InSet` leaves a map outside the set untagged, and `RetagSet` corrects stored rows once a session |
+| Real enemy | `CSH_Species.Real`, shared with the PDA's `PDA_Monsters.Real`: an unfriendly class that the engine counts and that moves or is scenery; an immobile attacker, or a mobile uncounted monster, only with an `Obituary` no counted ancestor shares |
+| Saving | `SaveProgress` at `WorldUnloaded`, `OnUnregister` and every `csh_record_autosave` s (min 5), banking deltas (`MarkBanked`) under `runMap`. `CSH_MapIdent` calls `Resume` on a loaded save, which re-reads the record and marks the save's figures banked |
 | Table format | `CSH_Table` (`store.txt`): `version\|header\|rows`, FORMAT 1, columns by name at `Open`; `PackRows` hands headerless rows to the PDA |
-| Table cvars | `nosave cheat string`: `csh_score_table`, `csh_bestiary`, `csh_weapons`, `csh_skills`, `csh_armory`, `csh_runs`. A `server` cvar resends its whole value per change; over `MAX_MSGLEN` 14000 is fatal. `tools/audit_store.py` |
+| Table cvars | `nosave cheat string`: `csh_score_table`, `csh_bestiary`, `csh_weapons`, `csh_skills`, `csh_armory`. A `server` cvar resends its whole value per change; over `MAX_MSGLEN` 14000 is fatal. `tools/audit_store.py` |
 
 ## Map identity
 
@@ -346,9 +346,9 @@ It also watches every player's Speed (`ReportSpeed`): an exact 0 is restored to 
 
 | Half | Contents | Count (`audit_dials.py`) |
 |---|---|---|
-| PLAYER SETTINGS (top) | Feature toggles, positions, volumes, reward picks, runtime data cvars | 72 settings in the menu |
-| DESIGN CONSTANTS (below the banner) | Thresholds, factors, windows, decay, point values, grade rungs; all `noarchive` so an ini value cannot override the file | 256 hidden |
-| Total | 328 declared, 92 archived | |
+| PLAYER SETTINGS (top) | Feature toggles, positions, volumes, reward picks, runtime data cvars | 71 settings in the menu |
+| DESIGN CONSTANTS (below the banner) | Thresholds, factors, windows, decay, point values, grade rungs; all `noarchive` so an ini value cannot override the file | 253 hidden |
+| Total | 324 declared, 90 archived | |
 
 Measured tables are separate files: `csh_pbscale.txt`, `csh_attacks.txt`, `csh_projectiles.txt`; `pda/rangemon.txt`.
 
@@ -387,7 +387,7 @@ Options -> Josh's Arcade Doom (`csh_Menu`): How It Works, quick toggles, Feature
 
 | Tool | Detail |
 |---|---|
-| `csh_selftest` 0/1/2 | Off / next map / every map. `CSH_Diagnostics` prints and stores in `csh_selftest_result`: pbscale head stats, stack presence (pb, gk, flame, ice), grade thresholds, zones, champions, Target Spy, DamNums, loadout and Service lines, tally-art sweep |
+| `csh_selftest` 0/1/2 | Off / next map / every map. `CSH_Diagnostics` prints and stores in `csh_selftest_result`: pbscale head stats, stack presence (pb, gk, flame, ice), grade thresholds, zones, champions, Target Spy, DamNums, loadout and Service lines, cancel checks (`Cancel_SelfTest`), tally-art sweep |
 | Stack report | `CSH_Report`: lump-length fingerprints, table coverage both ways (`monsterKeyed=false` for projectiles), PB archive name, cvars differing from `csh_defaults.txt` |
 | Readouts | `csh_debug_hitzones`, `_crits`, `_elements`, `_finishers`, `_style`, `_slowmo`, `_threat`, `_results`, `_comic`, `_loadout`, `_tallyart`, `_passes`, `_psprites`; `csh_intent_debug`, `csh_commit_debug`, `csh_replay_debug` |
 | Colour codes | Use single-letter escapes (`\cj`); `\c[Gold]` printed literally |
@@ -458,13 +458,5 @@ Unconfirmed: elemental stacking, decay, pips and combos; glory-kill presentation
 |---|---|
 | Kick detection takes only damage type exactly `Kick`; LowKick, Trample/HeavyTrample and ExtremePunches kicks are missed. Fix: identify melee by inflictor class | `score.txt` `StyleMoveFlags` |
 | `CapTotal` returns on `keep < 1`, so `csh_fx_max` 1 caps nothing (`CapEffects` uses `keep < 0`) | `handler_HUDEffects.zsc` `CapTotal` |
-| `PlayUIEffect` pushes past the caps; it has no callers | `handler_HUDEffects.zsc` |
 | A second `csh_SlowMark` give does not extend the window: `HandlePickup` copies the new item's `ticsLeft`, still 0 before `Apply` | `slowmo.txt` `csh_SlowMark.HandlePickup` |
-| Seven dangling defaultbinds (K, J, H, Y, kp+, kp-, kp5) to nonexistent `csh_map*` commands; the map commands are the PDA's `pda_map*` | `keyconf.txt` |
-| `audit_attack_table.py` reads limits from nonexistent `csh_classes/intent.txt` and silently uses fallbacks 45/200; point `INTENT` at `cancel/intent.zs` | `tools/audit_attack_table.py` `INTENT` |
-| Stale comments: "Wads has no container accessor" (`report.txt` header), "Wads exposes no source-file accessor" (`records.txt` `MapKey`) | `report.txt`, `records.txt` |
-| Stale comment: "Diagnostics -> Stack Report" menu row | `report.txt` header |
-| Stale comment: `csh_debug_threat` describes the projectile list as the parry mod's | `cvarinfo.txt` |
-| `cshSelfTest` OptionValue is unused | `menudef.txt` |
-| Loading a mid-map save re-adds the overlap of banked score | `score.txt` `SaveProgress` |
 | `csh_Brain.DoEffect` has no early return: retries tally art every tic until resolved (when `csh_tally_page` != 0) and walks element arrays every 24 tics | `core.txt` |

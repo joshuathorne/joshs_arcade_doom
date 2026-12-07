@@ -1,6 +1,14 @@
-// Cancel-system self-checks, printed to the console on every map load.
+// Cancel-system self-checks, printed with the rest of csh_selftest (CSH_Diagnostics.Run).
 class Cancel_SelfTest
 {
+	play static void Run()
+	{
+		IntentKeys();
+		BossCoverage();
+		AttackMastery();
+		CancelRoutes();
+	}
+
 	// Spawnable +BOSS countkill classes with at least one attack the intent chain knows.
 	// Measured: PB_CyberdemonGK CyberBall speed 20 (parry_maxspeed 56), six attacks with
 	// 5-24 tic leads; PB_MastermindGK is hitscan on a 1-tic lead.

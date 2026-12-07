@@ -183,7 +183,7 @@ Run each as `python $A/tools/<script>` from `E:/M.Doom`. Exit 1 is a violation u
 | `audit_pip_legibility.py` | Prints the distances where an element pip's number and bar pass their pixel thresholds; no exit gate |
 | `audit_orphan_cvars.py <ini> [--fix]` | Lists ini keys no CVARINFO in the tree declares, or declares only `noarchive`, pk3s included; `--fix` backs up to `<name>.orphanbak` and strips them; exit 2 without an ini |
 | `../../pda/tools/audit_enginetier.py $A` | UZDoom 5 code stays inside its compile gate |
-| `../../pda/tools/audit_mapname_copies.py` | `mapname.txt`'s shared block and the shared functions of `engine/caps.txt` match the PDA's copies |
+| `../../pda/tools/audit_mapname_copies.py` | The shared blocks of `mapname.txt` and `species.txt`, and the shared functions of `engine/caps.txt` match the PDA's copies |
 | `audit_stale_cvars.py <ini> [--fix]` | Lists `csh_` ini values equal to a previous default from git history; exits 0 after a scan and 1 when the ini or git history is missing |
 
 Run `audit_dials.py`, `audit_dependencies.py`, `audit_name_collisions.py` and `audit_store.py` after any cvar, class or menu edit.

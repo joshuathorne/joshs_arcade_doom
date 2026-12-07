@@ -378,20 +378,6 @@ optionValue "cshResultsPage"
 	3, "$CSH_BEFORE_THE_LEVEL_TALLY"
 	}
 
-optionValue "cshSelfTest"
-	{
-	0, "$CSH_OFF"
-	1, "$CSH_ONCE_ON_THE_NEXT_MAP"
-	2, "$CSH_EVERY_MAP"
-	}
-
-optionValue "cshTallyArt"
-	{
-	0, "$CSH_OFF"
-	1, "$CSH_COUNTS_ONLY"
-	2, "$CSH_COUNTS_AND_THE_CLASSES_WITH_NO"
-	}
-
 // Reward per chain tier
 OptionMenu "csh_PowerTiers"
 	{
