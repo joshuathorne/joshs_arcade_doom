@@ -210,7 +210,7 @@ Incoming menu: panel on/off, both counts, size, banner or column layout, X/Y pos
 
 ## Instant replays
 
-With Satan's Recall loaded, big chains and damage bursts are handed to it as replay highlights. Toggle: Features -> Instant Replays.
+With Satan's Recall loaded, big chains and damage bursts are handed to it as replay highlights. Toggle: Features -> Replays For Combos And Big Damage. The chain's clock waits while a replay plays.
 
 ## On screen
 

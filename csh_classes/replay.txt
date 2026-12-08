@@ -24,6 +24,16 @@ class CSH_Replay : EventHandler
 		return it ? it.Next() : null;
 	}
 
+	// A replay freezes the level for as long as it plays.
+	static bool Playing()
+	{
+		if(!level.isFrozen()) return false;
+
+		let h = CSH_Replay(EventHandler.Find('CSH_Replay'));
+		let s = h ? h.SatansRecall() : null;
+		return s && s.GetInt("mode") == 2;
+	}
+
 	// A loaded save skips this and keeps the tier already sent (events.cpp:662).
 	override void WorldLoaded(WorldEvent e)
 	{

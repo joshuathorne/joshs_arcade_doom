@@ -2230,7 +2230,7 @@ class CSH_ScoreHandler : EventHandler
 
 			CheckEquipment(i, players[i].mo);
 
-			if(sc.comboTimer > 0)
+			if(sc.comboTimer > 0 && !CSH_Replay.Playing())
 			{
 				sc.comboTimer--;
 				if(sc.comboTimer <= 0)
