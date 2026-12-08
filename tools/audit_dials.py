@@ -58,7 +58,7 @@ PDA = {
     "pda_palette", "pda_chrome_on", "pda_dim", "pda_mainmenu", "pda_reveal",
     "pda_cc_bridge", "pda_title_quiet",
     # automap overlay
-    "pda_map_overlay", "pda_map_overlay_view", "pda_map_markscale",
+    "pda_map_overlay", "pda_map_overlay_view", "pda_map_style", "pda_map_markscale",
     # training range drills and pens
     "parryrange_cancel", "parryrange_solo", "parryrange_drill",
     "parryrange_speed", "parryrange_distance", "parryrange_interval",
