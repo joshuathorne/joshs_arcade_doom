@@ -19,7 +19,7 @@ class CSH_SkillsGuide : Service
 	}
 
 	// Pages for disabled systems are omitted. Entry third field is the parent
-	// key (pda/DEVELOPING.md "SKILLS pages").
+	// key (pda_themes/docs/skills.md).
 	private ui String Entries()
 	{
 		String doc = "ARCADE;arcade"
