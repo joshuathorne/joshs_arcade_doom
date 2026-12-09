@@ -404,7 +404,7 @@ Edit the generator and rerun; Python libs at `E:/tmp/pylibs` (`pip install --tar
 | `parry/tools/make_sounds.py` | `sounds/cancel/cancel_clang.wav`, `cancel_perfect.wav` |
 | `make_stings.py` | 6 sting WAVs + `comic_stings.txt`; RMS 0.65, tanh limit, peak 0.95; sources in `tools/stings-src` |
 | `make_comic.py` | 84 words (`WORDS`, 27-colour `PALETTE`) in `graphics/comic` + `comic_words.txt`; `save_centered` writes a grAb origin |
-| `make_weapon_models.py` | `graphics/cshmodel` angle sheets + `csh_weapon_models.txt` for the PDA ARMORY |
+| `make_weapon_models.py` | `csh_weapon_models.txt`: PB's `GRAPHICS/voxel-sprite-renders` angle sheets per class, for the PDA ARMORY |
 | `make_weapon_crops.py`, `make_equipment.py`, `make_species.py`, `make_iwadnames.py`, `make_defaults.py`, `make_acs.py` | `csh_weapon_crops.txt`, `csh_equipment.txt`, `csh_species.txt`, `csh_iwadnames.txt`, `csh_defaults.txt`, `acs/CSHMODES.o` |
 | `intent_sim/make_table.py`, `build_corpus.py` | `csh_attacks.txt`, `csh_projectiles.txt`, `csh_pbscale.txt` |
 

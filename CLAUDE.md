@@ -217,7 +217,7 @@ Paths are under `csh_classes/` unless shown otherwise.
 | Ask what is loaded and which cvars differ from defaults | `netevent csh_report` (alias `csh_stackreport`) | `report.txt` |
 | Self-test the stack | `csh_selftest 1` (next map) or `2` (every map); result in `csh_selftest_result` | `selftest.txt` |
 | Add art, sound or a font glyph | The matching `tools/make_*.py`, rerun | `tools/` |
-| Show a weapon model | `tools/make_weapon_models.py` pre-renders angle sheets; ZScript draws no model | `csh_weapon_models.txt` |
+| Show a weapon model | `tools/make_weapon_models.py` lists PB's `GRAPHICS/voxel-sprite-renders` angle sheets; ZScript draws no model | `csh_weapon_models.txt` |
 | Ship a build | `tools/pack.py` | `Addons/GAMEPLAY/joshs_arcade_doom.pk3` |
 
 If the row you need is missing, read the source before inventing one.

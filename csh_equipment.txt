@@ -8,11 +8,11 @@
 # Source: project_brutality-PB_Staging-11-1-26.pk3
 #
 # CLASS;TAG;TOKEN;OWNED;AMMO;ICON
-FragGrenCard;$PB_FRAGGRENADE_TAG;WW_FragGrenadeSelected;PB_GrenadeToken;PB_GrenadeAmmo;graphics/pywheel/Equip_Frag.png
-LeechCard;$PB_LEECH_TAG;WW_LeechSelected;PB_LeechToken;PB_DTech;graphics/pywheel/Equip_Leech.png
-ProxMinCard;$PB_PROXMINE_TAG;WW_ProximityMineSelected;PB_ProxMineToken;PB_ProxMineAmmo;graphics/pywheel/Equip_Mine.png
-ShouldCanCard;$PB_QUICKLAUNCHER_TAG;WW_RevGunSelected;PB_QuickLauncherToken;PB_QuickLauncherAmmo;graphics/pywheel/Equip_RevGun.png
-StunGrenCard;$PB_STUNGRENADE_TAG;WW_StunGrenadeSelected;PB_StunGrenadeToken;PB_StunGrenadeAmmo;graphics/pywheel/Equip_Stun.png
+FragGrenCard;$PB_FRAGGRENADE_TAG;PB_FragGrenadeToken;;PB_GrenadeAmmo;graphics/pywheel/Equip_Frag.png
+LeechCard;$PB_LEECH_TAG;PB_LeechToken;;PB_DTech;graphics/pywheel/Equip_Leech.png
+ProxMinCard;$PB_PROXMINE_TAG;PB_ProxMineToken;;PB_ProxMineAmmo;graphics/pywheel/Equip_Mine.png
+ShouldCanCard;$PB_QUICKLAUNCHER_TAG;PB_QuickLauncherToken;;PB_QuickLauncherAmmo;graphics/pywheel/Equip_RevGun.png
+StunGrenCard;$PB_STUNGRENADE_TAG;PB_StunGrenadeToken;;PB_StunGrenadeAmmo;graphics/pywheel/Equip_Stun.png
 
 # The ammo pools' own floor art, which PB assigns at RUNTIME
 # from PB_SetAmmoSprite rather than in a Spawn state - so a
