@@ -1,0 +1,746 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|377|305
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_bloom.log
+# Measured at skill 3, point blank, against a non-player
+# dummy held at full health.
+AberrationMoron|melee|1|1|240|240|-|Melee|28|MOR2K1|Melee|1.000|240
+AberrationMoron|melee|5|1|240|240|-|Melee|28|MOR2L1|Melee|1.000|240
+AberrationMoron|melee|9|1|240|240|-|Melee|28|MOR2M1|Melee|1.000|240
+AberrationMoron|melee|13|1|240|240|-|Melee|24|MOR2N1|Melee|1.000|240
+AberrationMoron2|melee|1|1|146|146|-|Melee|36|MOR3G1|Melee|1.000|146
+AberrationMoron2|melee|5|1|146|146|-|Melee|36|MOR3H1|Melee|1.000|146
+AberrationMoron2|melee|9|1|146|146|-|Melee|33|MOR3I1|Melee|1.000|146
+AberrationMoron2|melee|13|1|146|146|-|Melee|32|MOR3J1|Melee|1.000|146
+AberrationMoron3|melee|1|1|270|270|-|Melee|28|MOR4K1|Melee|1.000|270
+AberrationMoron3|melee|5|1|270|270|-|Melee|28|MOR4L1|Melee|1.000|270
+AberrationMoron3|melee|9|1|270|270|-|Melee|25|MOR4M1|Melee|1.000|270
+AberrationMoron3|melee|13|1|270|270|-|Melee|22|MOR4N1|Melee|1.000|270
+AberrationMoron4|melee|1|1|268|268|-|Melee|48|MOR5L1|Melee|1.000|268
+AberrationMoron4|melee|5|1|268|268|-|Melee|48|MOR5M1|Melee|1.000|268
+AberrationMoron4|melee|9|1|268|268|-|Melee|42|MOR5N1|Melee|1.000|268
+AberrationMoron4|melee|13|1|268|268|-|Melee|40|MOR5O1|Melee|1.000|268
+AberrationMoron5|melee|1|12|10|14|-|Melee|24|MOR6R1|Melee|1.000|10
+AberrationMoron5|melee|5|8|10|14|-|Melee|24|MOR6S1|Melee|1.000|10
+AberrationMoron5|melee|9|4|10|14|-|Melee|24|MOR6T1|Melee|1.000|10
+AberrationMoron5|melee|13|1|10|14|-|Melee|24|MOR6U1|Melee|1.000|10
+AberrationMoron5|melee|17|1|10|14|-|Melee|18|MOR6V1|Melee|1.000|10
+AberrationMoron5|melee|21|28|10|14|-|Melee|16|MOR6W1|Melee|1.000|10
+AberrationMoron5|melee|25|24|10|14|-|Melee|16|MOR6X1|Melee|1.000|10
+AberrationMoron5|melee|29|20|10|14|-|Melee|16|MOR6Y1|Melee|1.000|10
+AberrationMoron5|melee|33|16|10|14|-|Melee|16|MOR6Z1|Melee|1.000|10
+Apocalyptic_NeoCvltist|missile.setup|0|9|24|24|-|ZBloodBullet|2|WPWSD1|Z Blood Bullet|1.000|24
+Arachnoid|melee|0|2|1|1|-|Turner|6|ARNDF1|Turner|1.000|1
+Arachnoid|melee|1|8|1|1|-|Turner|4|ARNDG1|Turner|1.000|1
+Arachnotron_|missile|0|19|22|40|ArachnotronPlasma|None|2|BSPIA1D1|Arachnotron Plasma|1.000|22
+Arachnotron_|missile|1|8|22|40|ArachnotronPlasma|None|14|BSPIG1|Arachnotron Plasma|1.000|22
+Arachnotron_|missile|2|4|22|40|ArachnotronPlasma|None|26|BSPIH1|Arachnotron Plasma|1.000|22
+Archvile_|missile|4|39|86|86|-|None|2|VILEJ1|Missile|1.000|86
+Archvile_|missile|5|31|86|86|-|None|2|VILEK1|Missile|1.000|86
+Archvile_|missile|6|23|86|86|-|None|2|VILEL1|Missile|1.000|86
+Archvile_|missile|7|15|86|86|-|None|2|VILEM1|Missile|1.000|86
+Archvile_|missile|8|7|86|86|-|None|2|VILEN1|Missile|1.000|86
+AxeZombaronOfHell|melee|0|11|28|28|-|axe|2|ZBASA1|Axe|1.000|28
+AxeZombaronOfHell|melee|3|7|28|28|-|axe|2|ZBASB1|Axe|1.000|28
+AxeZombaronOfHell|melee|4|3|28|28|-|axe|2|ZBASC1|Axe|1.000|28
+AxeZombaronOfHell|missile1|0|7|24|30|-|Melee|2|YBLLA1|Missile 1|1.000|24
+AxeZombaronOfHell|missile1|1|3|24|30|-|Melee|2|YBLLB1|Missile 1|1.000|24
+AxeZombaronOfHell|missile1|2|15|24|30|-|Melee|2|YBLLC1|Missile 1|1.000|24
+BaronOfHell_|melee|0|15|50|80|-|Melee|6|BOSSE1|Melee|1.000|50
+BaronOfHell_|melee|1|7|50|80|-|Melee|6|BOSSF1|Melee|1.000|50
+BaronOfHell_|melee|2|23|50|80|-|Melee|4|BOSSG1|Melee|1.000|50
+BatFamiliar|melee|0|2|4|8|-|Melee|16|BFAMA1|Melee|1.000|4
+BatFamiliar|melee|2|5|4|8|-|Melee|28|-|Melee|1.000|4
+BatFamiliar|melee|3|8|4|8|-|Melee|14|-|Melee|1.000|4
+BlackSpider|melee|0|1|6|6|-|Fragility|6|SHIAA1|Fragility|1.000|6
+BlackSpider|melee|1|8|6|6|-|Fragility|4|SHIAG1|Fragility|1.000|6
+BloatedButcher|melee|0|5|56|56|Cleaver|Spiritual|2|BBUTG1|Cleaver|1.000|56
+BloatedButcher|melee|2|9|48|60|-|Melee|6|BBUTH1|Melee|1.000|48
+BloatedButcher|melee|3|4|48|60|-|Melee|6|BBUTI1|Melee|1.000|48
+BloatedButcher|melee|4|19|48|60|-|Melee|4|BBUTJ1|Melee|1.000|48
+BloodBeast|melee|0|3|50|64|-|Melee|4|BESCA1|Melee|1.000|50
+BloodBeast|melee|1|6|30|70|-|Melee|6|BESCB1|Melee|1.000|30
+BloodBeast|melee|2|2|30|70|-|Melee|6|BESCC1|Melee|1.000|30
+BloodBeast|melee|3|9|30|70|-|Melee|6|BESCD1|Melee|1.000|30
+BloodBeast|melee|4|7|30|70|-|Melee|6|BESCE1|Melee|1.000|30
+BloodBeast|melee|5|5|30|70|-|Melee|6|BESCF1|Melee|1.000|30
+BloodBeast|melee|6|2|30|70|-|Melee|6|BESCG1|Melee|1.000|30
+BloodBeast|melee|7|20|30|70|-|Melee|4|BESCH1|Melee|1.000|30
+BloodBeast|melee|8|16|30|70|-|Melee|4|BESCI1|Melee|1.000|30
+BloodBeast|melee|9|13|30|70|-|Melee|4|BESCJ1|Melee|1.000|30
+BloodBeast|stomp|0|44|50|64|-|Melee|2|BESSA1|s To mp|1.000|50
+BloodBeast|stomp|1|34|50|64|-|Melee|2|BESSB1|s To mp|1.000|50
+BloodBeast|stomp|2|24|50|64|-|Melee|2|BESSC1|s To mp|1.000|50
+BloodBeast|stomp|4|14|50|64|-|Melee|2|BESSD1|s To mp|1.000|50
+BloodBeast|stomp|5|9|50|64|-|Melee|2|BESSE1|s To mp|1.000|50
+BloodGargoyle|melee|1|6|29|38|-|Stun|6|BGARE1|Stun|1.000|29
+BloodGargoyle|melee|4|31|29|38|-|Stun|4|BGARF1|Stun|1.000|29
+BloodGargoyle|melee|5|24|29|38|-|Stun|4|BGARG1|Stun|1.000|29
+BloodGargoyle|melee|6|18|29|38|-|Stun|4|BGARH1|Stun|1.000|29
+BloodGargoyle|melee|7|12|29|38|-|Stun|4|BGARI1|Stun|1.000|29
+BloodRat|melee|0|4|6|8|-|Melee|30|RATWA1|Melee|1.000|6
+BloodRat|melee|2|11|6|8|-|Melee|24|RATWB1|Melee|1.000|6
+BloodRat|melee|3|5|6|8|-|Melee|28|RATWC1|Melee|1.000|6
+BloodRatBlack|melee|0|4|5|8|-|Melee|30|RABWA1|Melee|1.000|5
+BloodRatBlack|melee|2|11|5|8|-|Melee|24|RABWB1|Melee|1.000|5
+BloodRatBlack|melee|3|5|5|8|-|Melee|28|RABWC1|Melee|1.000|5
+BloodRatGrey|melee|0|4|7|7|-|Melee|30|RAGWA1|Melee|1.000|7
+BloodRatGrey|melee|2|11|7|7|-|Melee|24|RAGWB1|Melee|1.000|7
+BloodRatGrey|melee|3|5|7|7|-|Melee|28|RAGWC1|Melee|1.000|7
+BloodRatWhite|melee|0|4|6|6|-|Melee|30|RAWWA1|Melee|1.000|6
+BloodRatWhite|melee|2|11|6|6|-|Melee|24|RAWWB1|Melee|1.000|6
+BloodRatWhite|melee|3|5|6|6|-|Melee|28|RAWWC1|Melee|1.000|6
+BloodZombie|melee|0|11|33|33|-|axe|2|BZOMJ1|Axe|1.000|33
+BloodZombie|melee|3|7|33|33|-|axe|2|BZOMK1|Axe|1.000|33
+BloodZombie|melee|4|3|33|33|-|axe|2|BZOML1|Axe|1.000|33
+BlueCultist|missile|1|10|14|21|CultistTesla|Shock|6|BCULA1|Cultist Tesla|1.000|14
+BlueCultist|missile|3|9|14|21|CultistTesla|Shock|3|BCULE1|Cultist Tesla|1.000|14
+BlueCultist|missile|5|2|14|21|CultistTesla|Shock|4|BCULF1|Cultist Tesla|1.000|14
+BlueSpider|melee|0|2|3|4|-|PoisonCloud|10|SHIAA1|Poison Cloud|1.000|3
+BlueSpider|melee|1|13|4|4|-|PoisonCloud|4|SHIAG1|Poison Cloud|1.000|4
+BrownCultist|See|4|34|36|36|-|Cultist|6|YCULB1|Cultist|1.000|36
+BrownCultist|See|10|30|36|36|-|Cultist|4|YCULC1|Cultist|1.000|36
+BrownCultist|See|14|26|36|36|-|Cultist|4|YCULD1|Cultist|1.000|36
+BrownCultist|See|22|18|36|36|-|Cultist|4|YCULF1|Cultist|1.000|36
+BrownCultist|missile|0|22|36|36|-|Cultist|4|YCULE1|Cultist|1.000|36
+BrownCultist|missile|1|7|36|36|-|Cultist|2|YCUFA1|Cultist|1.000|36
+BrownCultist|missile|4|40|36|36|-|Cultist|4|YCULA1|Cultist|1.000|36
+BuriedAxeZombaronOfHell|melee|0|11|17|17|-|axe|2|ZBASA1|Axe|1.000|17
+BuriedAxeZombaronOfHell|melee|3|7|17|17|-|axe|2|ZBASB1|Axe|1.000|17
+BuriedAxeZombaronOfHell|melee|4|3|17|17|-|axe|2|ZBASC1|Axe|1.000|17
+BuriedAxeZombaronOfHell|missile1|0|7|22|24|-|Melee|2|YBLLA1|Missile 1|1.000|22
+BuriedAxeZombaronOfHell|missile1|1|3|22|24|-|Melee|2|YBLLB1|Missile 1|1.000|22
+BuriedAxeZombaronOfHell|missile1|2|15|22|24|-|Melee|2|YBLLC1|Missile 1|1.000|22
+BuriedGhoul1|melee|0|11|19|19|-|axe|2|GH1MJ1|Axe|1.000|19
+BuriedGhoul1|melee|3|7|19|19|-|axe|2|GH1MK1|Axe|1.000|19
+BuriedGhoul1|melee|4|3|19|19|-|axe|2|GH1ML1|Axe|1.000|19
+BuriedGhoul2|melee|0|11|33|33|-|axe|2|GH2MJ1|Axe|1.000|33
+BuriedGhoul2|melee|3|7|33|33|-|axe|2|GH2MK1|Axe|1.000|33
+BuriedGhoul2|melee|4|3|33|33|-|axe|2|GH2ML1|Axe|1.000|33
+BuriedGhoul3|melee|0|11|19|19|-|axe|2|GH3MJ1|Axe|1.000|19
+BuriedGhoul3|melee|3|7|19|19|-|axe|2|GH3MK1|Axe|1.000|19
+BuriedGhoul3|melee|4|3|19|19|-|axe|2|GH3ML1|Axe|1.000|19
+BuriedGhoul4|melee|0|11|21|21|-|axe|2|GH4MJ1|Axe|1.000|21
+BuriedGhoul4|melee|3|7|21|21|-|axe|2|GH4MK1|Axe|1.000|21
+BuriedGhoul4|melee|4|3|21|21|-|axe|2|GH4ML1|Axe|1.000|21
+BuriedGhoul5|melee|0|11|16|16|-|axe|2|GH5MJ1|Axe|1.000|16
+BuriedGhoul5|melee|3|7|16|16|-|axe|2|GH5MK1|Axe|1.000|16
+BuriedGhoul5|melee|4|3|16|16|-|axe|2|GH5ML1|Axe|1.000|16
+BuriedGhoul6|melee|0|11|20|20|-|axe|2|GH6MJ1|Axe|1.000|20
+BuriedGhoul6|melee|3|7|20|20|-|axe|2|GH6MK1|Axe|1.000|20
+BuriedGhoul6|melee|4|3|20|20|-|axe|2|GH6ML1|Axe|1.000|20
+BuriedZombImp1|melee|0|23|15|24|-|Melee|6|ZI01U1|Melee|1.000|15
+BuriedZombImp1|melee|1|15|15|24|-|Melee|6|ZI01V1|Melee|1.000|15
+BuriedZombImp1|melee|2|7|15|24|-|Melee|6|ZI01W1|Melee|1.000|15
+BuriedZombImp1|melee|3|29|15|24|-|Melee|4|ZI01H1|Melee|1.000|15
+BuriedZombImp2|melee|0|23|6|12|-|Melee|6|ZI02U1|Melee|1.000|6
+BuriedZombImp2|melee|1|15|6|12|-|Melee|6|ZI02V1|Melee|1.000|6
+BuriedZombImp2|melee|2|7|6|12|-|Melee|6|ZI02W1|Melee|1.000|6
+BuriedZombImp2|melee|3|29|6|12|-|Melee|4|ZI02H1|Melee|1.000|6
+BuriedZombImp3|melee|0|23|21|24|-|Melee|6|ZI03U1|Melee|1.000|21
+BuriedZombImp3|melee|1|15|21|24|-|Melee|6|ZI03V1|Melee|1.000|21
+BuriedZombImp3|melee|2|7|21|24|-|Melee|6|ZI03W1|Melee|1.000|21
+BuriedZombImp3|melee|3|29|21|24|-|Melee|4|ZI03H1|Melee|1.000|21
+BuriedZombImp4|melee|0|23|9|9|-|Melee|6|ZI04W1|Melee|1.000|9
+BuriedZombImp4|melee|1|15|9|9|-|Melee|6|ZI04X1|Melee|1.000|9
+BuriedZombImp4|melee|2|7|9|9|-|Melee|6|ZI04Y1|Melee|1.000|9
+BuriedZombImp4|melee|3|29|9|9|-|Melee|4|ZI04H1|Melee|1.000|9
+BuriedZombaronOfHell|missile1|0|7|50|50|-|Melee|2|XBLLA1|Missile 1|1.000|50
+BuriedZombaronOfHell|missile1|1|3|50|50|-|Melee|2|XBLLB1|Missile 1|1.000|50
+BuriedZombaronOfHell|missile1|2|8|40|70|-|Melee|9|XBLLC1|Missile 1|1.000|40
+BuriedZombaronOfHell|missile2|0|7|50|50|-|Melee|4|XBL2A1|Missile 2|1.000|50
+BuriedZombaronOfHell|missile2|1|3|50|50|-|Melee|4|XBL2B1|Missile 2|1.000|50
+BuriedZombaronOfHell|missile2|2|8|50|50|-|Melee|6|XBL2C1|Missile 2|1.000|50
+BuriedZombaronOfHell|missile3|0|33|40|70|NapalmEnemy|Melee|1|XBASA1|Napalm Enemy|1.000|40
+BuriedZombaronOfHell|missile3|1|25|40|70|NapalmEnemy|Melee|1|XBASB1|Napalm Enemy|1.000|40
+BuriedZombaronOfHell|missile3|2|17|40|70|NapalmEnemy|Melee|1|XBASC1|Napalm Enemy|1.000|40
+BuriedZombaronOfHell|missile3|3|9|40|70|NapalmEnemy|Melee|1|XBASD1|Napalm Enemy|1.000|40
+BuriedZombaronOfHell|missile3|4|1|40|70|NapalmEnemy|Melee|1|XBASE1|Napalm Enemy|1.000|40
+BuriedZombie|melee|0|11|29|29|-|axe|2|BZOMJ1|Axe|1.000|29
+BuriedZombie|melee|3|7|29|29|-|axe|2|BZOMK1|Axe|1.000|29
+BuriedZombie|melee|4|3|29|29|-|axe|2|BZOML1|Axe|1.000|29
+Cacodemon_|missile|0|9|10|10|-|Melee|2|HEADB1|Missile|1.000|10
+Cacodemon_|missile|1|4|10|10|-|Melee|2|HEADC1|Missile|1.000|10
+Cacoyle|missile|0|9|13|20|CacoyleBall6|Melee|4|CYADD1|Cacoyle Ball|1.000|13
+Cacoyle|missile|1|4|13|20|CacoyleBall6|Melee|4|CYADE1|Cacoyle Ball|1.000|13
+Cacoyle|missile|3|17|14|18|CacoyleBall6|None|3|CYADF1|Cacoyle Ball|1.000|14
+Cacoyle|missile|7|12|20|21|CacoyleBall|Melee|6|CYADA1|Cacoyle Ball|1.000|20
+Cacoyle|missile|8|12|24|30|CacoyleBall|Melee|5|CYADB1|Cacoyle Ball|1.000|24
+Cacoyle|missile|9|12|13|20|CacoyleBall6|Melee|7|CYADC1|Cacoyle Ball|1.000|13
+Cacoyle_Variant|missile|0|9|40|40|-|Melee|2|CYA2B1|Missile|1.000|40
+Cacoyle_Variant|missile|1|4|40|40|-|Melee|2|CYA2C1|Missile|1.000|40
+Cacoyle_Variant|missile|3|35|10|10|CacoyleBall2|Melee|1|CYA2D1|Cacoyle Ball|1.000|10
+Cacoyle_Variant|missile|5|12|10|10|CacoyleBall2|Melee|4|CYA2A1|Cacoyle Ball|1.000|10
+Cerbcubus|missile|0|4|64|80|CerberusShot2|blast|3|CERCG1|Cerberus Shot|1.000|64
+Cerbcubus|missile|3|19|64|80|CerberusShot2|blast|1|CERCH1|Cerberus Shot|1.000|64
+Cerbcubus|missile|4|9|64|80|CerberusShot2|blast|1|CERCI1|Cerberus Shot|1.000|64
+Cerbcubus|missile2|1|6|64|80|CerberusShot2|blast|1|CERCK1|Cerberus Shot|1.000|64
+Cerbcubus|missile2|2|2|64|80|CerberusShot2|blast|1|CERCL1|Cerberus Shot|1.000|64
+Cerberus|missile|4|12|594|594|CerberusShot1|blast|5|CERBG1|Cerberus Shot|1.000|594
+Cerberus|missile|5|5|594|594|CerberusShot1|blast|5|CERBH1|Cerberus Shot|1.000|594
+Cerberus|missile|8|3|594|594|CerberusShot1|blast|3|CERBI1|Cerberus Shot|1.000|594
+Cerberus|missile|9|17|594|594|CerberusShot1|blast|3|CERBJ1|Cerberus Shot|1.000|594
+Cerberus|missile|13|13|594|594|CerberusShot1|blast|9|CERBB1|Cerberus Shot|1.000|594
+Cerberus|missile|17|21|594|594|CerberusShot1|blast|8|CERBC1|Cerberus Shot|1.000|594
+Cerberus|missile|21|17|594|594|CerberusShot1|blast|8|CERBD1|Cerberus Shot|1.000|594
+Cerberus|missile|25|13|594|594|CerberusShot1|blast|8|CERBE1|Cerberus Shot|1.000|594
+Cerberus|missile|29|13|594|594|CerberusShot1|blast|1|CERBF1|Cerberus Shot|1.000|594
+ChaingunGuy_|missile|0|4|117|117|-|ZBloodBullet|9|CPOSE1|Z Blood Bullet|1.000|117
+ChaingunGuy_|missile|1|3|117|117|-|ZBloodBullet|16|CPOSF1|Z Blood Bullet|1.000|117
+Cheogh|melee|0|10|68|75|-|GOUPBOY|4|GARGF1|Melee|1.000|68
+Cheogh|melee|1|4|68|75|-|GOUPBOY|4|GARGG1|Melee|1.000|68
+Cheogh|melee|2|2|68|75|-|GOUPBOY|6|GARGH1|Melee|1.000|68
+Cheogh|melee|4|22|68|75|-|GOUPBOY|2|GARGI1|Melee|1.000|68
+Cheogh|melee|5|16|68|75|-|GOUPBOY|2|GARGJ1|Melee|1.000|68
+Cheogh|melee|6|19|73|79|-|GOUPBOY|2|GARGA1|Melee|1.000|73
+ChrysalidPod|missile|2|20|32|34|ChrysalidBarf|Disintegrate|2|GPODB0|Chrysalid Barf|1.000|32
+ChrysalidPod|missile|5|14|32|34|ChrysalidBarf|Disintegrate|2|GPODC0|Chrysalid Barf|1.000|32
+ChrysalidPod|missile|11|2|32|34|ChrysalidBarf|Disintegrate|3|GPODD0|Chrysalid Barf|1.000|32
+ChrysalidPod|missile|13|2|32|34|ChrysalidBarf|Disintegrate|3|GPODE0|Chrysalid Barf|1.000|32
+ChtonBloom|missile|0|41|120|120|Lavaball|Napalm|2|-|Lavaball|1.000|120
+ChtonBloom|missile|1|35|120|120|Lavaball|Napalm|2|-|Lavaball|1.000|120
+ChtonBloom|missile|2|29|120|120|Lavaball|Napalm|2|-|Lavaball|1.000|120
+ChtonBloom|missile|3|23|120|120|Lavaball|Napalm|2|-|Lavaball|1.000|120
+ChtonBloom|missile|4|17|120|120|Lavaball|Napalm|2|-|Lavaball|1.000|120
+ChtonBloom|missile|5|11|120|120|Lavaball|Napalm|2|-|Lavaball|1.000|120
+ChtonBloom|missile|6|5|120|120|Lavaball|Napalm|2|-|Lavaball|1.000|120
+Cvltimp|missile2|0|15|9|9|HellHoundFire|SpecialFire|2|CIO1A1|Hell Hound Fire|1.000|9
+Cvltimp|missile2|1|11|9|9|HellHoundFire|SpecialFire|2|CIO1B1|Hell Hound Fire|1.000|9
+Cvltimp|missile2|2|7|9|9|HellHoundFire|SpecialFire|2|CIO1C1|Hell Hound Fire|1.000|9
+Cvltimp|missile2|3|3|9|9|HellHoundFire|SpecialFire|2|CIO1D1|Hell Hound Fire|1.000|9
+Cvltimp|missile2|6|5|9|9|HellHoundFire|SpecialFire|4|CIO1E1|Hell Hound Fire|1.000|9
+CvltimpAlt|melee|0|15|21|24|-|Melee|6|CI2OE1|Melee|1.000|21
+CvltimpAlt|melee|1|7|21|24|-|Melee|6|CI2OF1|Melee|1.000|21
+CvltimpAlt|melee|2|21|21|24|-|Melee|4|CI2OG1|Melee|1.000|21
+CvltimpAlt|missile|0|15|10|24|PhantasmProjectile|Melee|2|CI21A1|Phantasm|1.000|10
+CvltimpAlt|missile|1|11|10|24|PhantasmProjectile|Melee|2|CI21B1|Phantasm|1.000|10
+CvltimpAlt|missile|2|7|10|24|PhantasmProjectile|Melee|2|CI21C1|Phantasm|1.000|10
+CvltimpAlt|missile|3|3|10|24|PhantasmProjectile|Melee|2|CI21D1|Phantasm|1.000|10
+CyanSpider|melee|0|1|4|4|-|Numbness|6|SHIAA1|Numbness|1.000|4
+CyanSpider|melee|1|8|4|4|-|Numbness|4|SHIAG1|Numbness|1.000|4
+CyberCheogh|melee|0|10|58|61|-|GOUPBOY|4|CYCHF1|Melee|1.000|58
+CyberCheogh|melee|1|4|58|61|-|GOUPBOY|4|CYCHG1|Melee|1.000|58
+CyberCheogh|melee|2|2|58|61|-|GOUPBOY|6|CYCHH1|Melee|1.000|58
+CyberCheogh|melee|4|22|58|61|-|GOUPBOY|2|CYCHI1|Melee|1.000|58
+CyberCheogh|melee|5|16|58|61|-|GOUPBOY|2|CYCHJ1|Melee|1.000|58
+CyberCheogh|missile|2|2|5|8|IceGuyFX2|Ice|8|CYCJA1|Ice Guy FX|1.000|5
+CyberCheogh|missile2|2|2|5|8|IceGuyFX2|Ice|8|CYKIA1|Ice Guy FX|1.000|5
+CyberCheogh|missile2|3|5|5|8|IceGuyFX2|Ice|6|CYKIB1|Ice Guy FX|1.000|5
+Cyberbog|missile|3|2|120|120|LavaBarf|BeastStomp|6|BOGCE1|Lava Barf|1.000|120
+Cyberbog|missile|4|11|120|120|LavaBarf|BeastStomp|4|BOGCF1|Lava Barf|1.000|120
+Cyberbog|missile|9|1|799|799|TchernobogMissile2|blast|2|BOGCA1|Tchernobog Missile|1.000|799
+Cyberbog|missile|11|33|112|122|-|BeastStomp|4|BOGCB1|Beast Stomp|1.000|112
+Cyberbog|missile|13|27|112|122|-|BeastStomp|4|BOGCC1|Beast Stomp|1.000|112
+Cyberbog|missile|15|21|112|122|-|BeastStomp|4|BOGCD1|Beast Stomp|1.000|112
+Cyberbog|missile5|0|8|102|102|LavaBarf|BeastStomp|1|BOGCP1|Lava Barf|1.000|102
+Cyberbog|missile5|1|2|102|102|LavaBarf|BeastStomp|1|BOGCQ1|Lava Barf|1.000|102
+Cyberbog|missile5|2|2|799|799|TchernobogMissile2|blast|2|BOGCR1|Tchernobog Missile|1.000|799
+Cyberbog|stomp|1|18|112|122|-|BeastStomp|4|BOGSA1|Beast Stomp|1.000|112
+Cyberbog|stomp|2|16|112|122|-|BeastStomp|4|BOGSB1|Beast Stomp|1.000|112
+Cyberbog|stomp|3|14|112|122|-|BeastStomp|4|BOGSC1|Beast Stomp|1.000|112
+Cyberbog|stomp|4|12|112|122|-|BeastStomp|4|BOGSD1|Beast Stomp|1.000|112
+Cyberbog|stomp|5|10|112|122|-|BeastStomp|4|BOGSE1|Beast Stomp|1.000|112
+Cyberbog|stomp|6|6|112|122|-|BeastStomp|4|BOGSF1|Beast Stomp|1.000|112
+Cyberbog|stomp|7|2|112|122|-|BeastStomp|4|BOGSG1|Beast Stomp|1.000|112
+Cyberbog|stomp|8|6|86|124|LavaBarf|BeastStomp|1|BOGSH1|Lava Barf|1.000|86
+Cyberdemon_|missile|0|5|158|276|RocketX|None|4|CYBRE1|Rocket X|1.000|158
+Cyberdemon_|missile|1|23|158|276|RocketX|None|2|CYBRF1|Rocket X|1.000|158
+DaisyBat|melee|0|2|7|8|-|Melee|16|DAYSA1|Melee|1.000|7
+DaisyBat|melee|2|5|7|8|-|Melee|28|-|Melee|1.000|7
+DaisyBat|melee|3|8|7|8|-|Melee|14|-|Melee|1.000|7
+DeepOneChain|missile.setup|0|4|96|96|-|ZBloodBullet|3|FWGUE1|Z Blood Bullet|1.000|96
+DeepOneChain|missile.setup|1|3|96|96|-|ZBloodBullet|4|FWGUF1|Z Blood Bullet|1.000|96
+DeepOneShot|missile.setup|0|9|24|24|-|ZBloodBullet|2|FIWWE1|Z Blood Bullet|1.000|24
+DeepOneTri|missile.setup|0|11|10|10|IceGuyFX2|Ice|2|TRSWH1|Ice Guy FX|1.000|10
+DeepOneTri|missile.setup|1|5|10|10|IceGuyFX2|Ice|2|TRSWI1|Ice Guy FX|1.000|10
+DeepOneTri|missile.setup|2|3|10|10|IceGuyFX2|Ice|2|TRSWJ1|Ice Guy FX|1.000|10
+DemonHound|melee|0|7|38|56|-|Melee|8|DHRGE1|Melee|1.000|38
+DemonHound|melee|1|3|38|56|-|Melee|8|DHRGF1|Melee|1.000|38
+DemonHound|melee|2|3|38|56|-|Melee|7|DHRGG1|Melee|1.000|38
+DemonHound|melee|3|11|38|56|-|Melee|6|DHRGO1|Melee|1.000|38
+DemonHound|missile|0|3|50|56|HellHoundFire|SpecialFire|20|DHRGP1|Hell Hound Fire|1.000|50
+DemonHoundAlt|melee|0|7|25|35|-|Melee|6|HOU2H1|Melee|1.000|25
+DemonHoundAlt|melee|1|4|25|35|-|Melee|4|HOU2I1|Melee|1.000|25
+DemonHoundAlt|meleefurious|17|31|16|17|-|Melee|2|HOU2C1|Melee furious|1.000|16
+DemonHoundAlt|meleefurious|21|26|16|17|-|Melee|8|HOU2D1|Melee furious|1.000|16
+DemonHoundAlt|meleefurious|26|22|16|17|-|Melee|8|HOU2E1|Melee furious|1.000|16
+DemonHoundAlt|meleefurious|30|14|16|17|-|Melee|13|HOU2F1|Melee furious|1.000|16
+DemonHoundAlt|missile|0|3|30|30|HellHoundFire|SpecialFire|30|HOU3I1|Hell Hound Fire|1.000|30
+Demon_|melee|0|15|32|32|-|Melee|6|SARGE1|Melee|1.000|32
+Demon_|melee|1|7|32|32|-|Melee|6|SARGF1|Melee|1.000|32
+Demon_|melee|2|23|32|32|-|Melee|4|SARGG1|Melee|1.000|32
+DoomImp_|melee|0|15|15|24|-|Melee|6|TROOE1|Melee|1.000|15
+DoomImp_|melee|1|7|15|24|-|Melee|6|TROOF1|Melee|1.000|15
+DoomImp_|melee|2|21|15|24|-|Melee|4|TROOG1|Melee|1.000|15
+Eelcubus|missile.setup|0|4|92|104|FatFish|None|4|FW2WF1|Fat Fish|1.000|92
+Eelcubus|missile.setup|1|14|92|104|FatFish|None|2|FW2WG1|Fat Fish|1.000|92
+Eeldercubus|missile.setup|1|41|188|188|MiniFatFish|None|1|ANSWE1|Mini Fat Fish|1.000|188
+Eeldercubus|missile.setup|3|21|188|188|MiniFatFish|None|1|ANSWF1|Mini Fat Fish|1.000|188
+Eeldercubus|missile.setup|4|1|188|188|MiniFatFish|None|1|ANSWG1|Mini Fat Fish|1.000|188
+Eeldercubus|missile.setup|6|1|188|188|MiniFatFish|None|1|ANSWH1|Mini Fat Fish|1.000|188
+Eeldercubus|missile.setup|8|1|188|188|MiniFatFish|None|1|ANSWI1|Mini Fat Fish|1.000|188
+Eeldercubus|missile.setup|10|1|188|188|MiniFatFish|None|1|ANSWJ1|Mini Fat Fish|1.000|188
+Eeldercubus|missile.setup|12|1|188|188|MiniFatFish|None|1|ANSWK1|Mini Fat Fish|1.000|188
+Fanatic_Chaingunner|missile|0|4|159|159|-|ZBloodBullet|18|FCOSE1|Z Blood Bullet|1.000|159
+Fanatic_Chaingunner|missile|1|3|159|159|-|ZBloodBullet|34|FCOSF1|Z Blood Bullet|1.000|159
+Fanatic_ChaingunnerAlt|melee|0|9|54|66|-|Melee|4|BUOKA1|Melee|1.000|54
+Fanatic_ChaingunnerAlt|melee|1|3|54|66|-|Melee|4|BUOKB1|Melee|1.000|54
+Fanatic_ChaingunnerAlt|melee|2|13|54|66|-|Melee|2|BUOKC1|Melee|1.000|54
+Fanatic_ChaingunnerAlt|missile|1|9|42|60|Cleaver|Spiritual|2|BUOSE1|Cleaver|1.000|42
+Fanatic_ChaingunnerAlt|missile|2|3|42|60|Cleaver|Spiritual|2|BUOSF1|Cleaver|1.000|42
+FastBuriedGhoul1|melee|0|11|16|16|-|axe|2|GH1MJ1|Axe|1.000|16
+FastBuriedGhoul1|melee|3|7|16|16|-|axe|2|GH1MK1|Axe|1.000|16
+FastBuriedGhoul1|melee|4|3|16|16|-|axe|2|GH1ML1|Axe|1.000|16
+FastBuriedGhoul2|melee|0|11|20|20|-|axe|2|GH2MJ1|Axe|1.000|20
+FastBuriedGhoul2|melee|3|7|20|20|-|axe|2|GH2MK1|Axe|1.000|20
+FastBuriedGhoul2|melee|4|3|20|20|-|axe|2|GH2ML1|Axe|1.000|20
+FastBuriedGhoul3|melee|0|11|31|31|-|axe|2|GH3MJ1|Axe|1.000|31
+FastBuriedGhoul3|melee|3|7|31|31|-|axe|2|GH3MK1|Axe|1.000|31
+FastBuriedGhoul3|melee|4|3|31|31|-|axe|2|GH3ML1|Axe|1.000|31
+FastBuriedGhoul4|melee|0|11|29|29|-|axe|2|GH4MJ1|Axe|1.000|29
+FastBuriedGhoul4|melee|3|7|29|29|-|axe|2|GH4MK1|Axe|1.000|29
+FastBuriedGhoul4|melee|4|3|29|29|-|axe|2|GH4ML1|Axe|1.000|29
+FastBuriedGhoul5|melee|0|11|29|29|-|axe|2|GH5MJ1|Axe|1.000|29
+FastBuriedGhoul5|melee|3|7|29|29|-|axe|2|GH5MK1|Axe|1.000|29
+FastBuriedGhoul5|melee|4|3|29|29|-|axe|2|GH5ML1|Axe|1.000|29
+FastBuriedGhoul6|melee|0|11|22|22|-|axe|2|GH6MJ1|Axe|1.000|22
+FastBuriedGhoul6|melee|3|7|22|22|-|axe|2|GH6MK1|Axe|1.000|22
+FastBuriedGhoul6|melee|4|3|22|22|-|axe|2|GH6ML1|Axe|1.000|22
+Fatso_|missile|0|4|56|64|FatShot|None|4|FATTG1|Fat Shot|1.000|56
+Fatso_|missile|1|19|56|64|FatShot|None|2|FATTH1|Fat Shot|1.000|56
+Fatso_|missile|2|9|56|64|FatShot|None|2|FATTI1|Fat Shot|1.000|56
+FlyingGargovile|melee|3|6|0|0|-|Stun|2|ARCFG1|Stun|1.000|0
+FlyingGargovile|melee|4|19|0|0|-|Stun|2|ARCFH1|Stun|1.000|0
+FlyingGargovile|melee|5|12|0|0|-|Stun|2|ARCFI1|Stun|1.000|0
+FlyingGargovile|melee|6|8|0|0|-|Stun|5|ARCFA1|Stun|1.000|0
+FlyingGargovile|melee|8|14|0|0|-|Stun|4|ARCFB1|Stun|1.000|0
+FlyingGargovile|melee|10|10|0|0|-|Stun|4|ARCFC1|Stun|1.000|0
+GargoDemon|melee|0|15|24|28|-|Melee|4|GARDE1|Melee|1.000|24
+GargoDemon|melee|1|7|24|28|-|Melee|4|GARDF1|Melee|1.000|24
+GargoDemon|melee|2|7|24|28|-|Melee|2|GARDG1|Melee|1.000|24
+GargoDemon|melee|3|23|24|28|-|Melee|2|GARDH1|Melee|1.000|24
+GargoDemon|missile|0|7|36|36|ButcherVomit|Melee|2|GARDI1|Butcher Vomit|1.000|36
+Gargovile|melee|0|6|23|27|-|Stun|10|ARCMA1|Stun|1.000|23
+Gargovile|melee|3|18|23|27|-|Stun|8|ARCMB1|Stun|1.000|23
+Gargovile|melee|4|24|23|27|-|Stun|4|ARCMC1|Stun|1.000|23
+Gargovile|missile|4|39|86|86|-|None|2|ARCHJ1|Missile|1.000|86
+Gargovile|missile|5|31|86|86|-|None|2|ARCHK1|Missile|1.000|86
+Gargovile|missile|6|23|86|86|-|None|2|ARCHL1|Missile|1.000|86
+Gargovile|missile|7|15|86|86|-|None|2|ARCHM1|Missile|1.000|86
+Gargovile|missile|8|7|86|86|-|None|2|ARCHN1|Missile|1.000|86
+GargoylSoul|Spawn|0|15|12|12|-|Melee|4|GKULA1|Spawn|1.000|12
+GargoylSoul|Spawn|1|22|12|12|-|Melee|2|GKULB1|Spawn|1.000|12
+GargoylSoul|missile|0|10|12|12|-|Melee|4|GKULC1|Missile|1.000|12
+GargoylSoul|missile|1|16|12|12|-|Melee|1|GKULD1|Missile|1.000|12
+GhostRevenantTerrain|melee|0|11|60|60|-|Melee|6|SKT1G1|Melee|1.000|60
+GhostRevenantTerrain|melee|2|5|60|60|-|Melee|6|SKT1H1|Melee|1.000|60
+GhostRevenantTerrain|melee|3|17|60|60|-|Melee|4|SKT1I1|Melee|1.000|60
+GhostRevenantTerrain|missile|0|9|36|70|RevenantTracer|Melee|2|SKT1J1|Revenant Tracer|1.000|36
+GhostRevenantTerrainAlt|melee|0|11|30|54|-|Melee|6|SKT2G1|Melee|1.000|30
+GhostRevenantTerrainAlt|melee|2|5|30|54|-|Melee|6|SKT2H1|Melee|1.000|30
+GhostRevenantTerrainAlt|melee|3|17|30|54|-|Melee|4|SKT2I1|Melee|1.000|30
+GhostRevenantTerrainAlt|missile|0|9|54|80|RevenantTracer|Melee|2|SKT2J1|Revenant Tracer|1.000|54
+Ghost_Revenant|chargee|0|19|15|15|-|Spiritual|2|SKWSA1|Spiritual|1.000|15
+Ghost_Revenant|chargee|71|16|15|15|-|Spiritual|1|SKWSK1|Spiritual|1.000|15
+Ghost_Revenant|melee|5|12|74|74|-|InsaneBleed|3|SKWSF1|Insane Bleed|1.000|74
+Ghost_Revenant|melee|6|8|74|74|-|InsaneBleed|3|SKWSG1|Insane Bleed|1.000|74
+Ghost_Revenant|melee|7|4|74|74|-|InsaneBleed|3|SKWSH1|Insane Bleed|1.000|74
+Ghost_Revenant|melee|8|3|15|15|-|Spiritual|3|SKWSI1|Spiritual|1.000|15
+Ghost_Revenant|melee|11|18|74|74|-|InsaneBleed|1|SKWSJ1|Insane Bleed|1.000|74
+Ghost_Revenant_Alt|chargee|0|13|76|76|-|InsaneBleed|12|SKW2A1|Insane Bleed|1.000|76
+Ghost_Revenant_Alt|chargee|16|15|76|76|-|InsaneBleed|7|SKW2B1|Insane Bleed|1.000|76
+Ghost_Revenant_Alt|chargee|28|20|76|76|-|InsaneBleed|6|SKW2C1|Insane Bleed|1.000|76
+Ghost_Revenant_Alt|chargee|43|19|76|76|-|InsaneBleed|6|SKW2D1|Insane Bleed|1.000|76
+Ghost_Revenant_Alt|chargee|57|18|76|76|-|InsaneBleed|6|SKW2E1|Insane Bleed|1.000|76
+Ghost_Revenant_Alt|melee|5|12|76|76|-|InsaneBleed|3|SKW2F1|Insane Bleed|1.000|76
+Ghost_Revenant_Alt|melee|6|8|76|76|-|InsaneBleed|3|SKW2G1|Insane Bleed|1.000|76
+Ghost_Revenant_Alt|melee|7|4|76|76|-|InsaneBleed|3|SKW2H1|Insane Bleed|1.000|76
+Ghost_Revenant_Alt|melee|8|3|10|10|PhantasmProjectile|Spiritual|2|SKW2I1|Phantasm|1.000|10
+Ghost_Revenant_Alt|melee|11|18|61|66|-|InsaneBleed|3|SKW2J1|Insane Bleed|1.000|61
+Ghoul1|melee|0|11|27|27|-|axe|2|GH1MJ1|Axe|1.000|27
+Ghoul1|melee|3|7|27|27|-|axe|2|GH1MK1|Axe|1.000|27
+Ghoul1|melee|4|3|27|27|-|axe|2|GH1ML1|Axe|1.000|27
+Ghoul2|melee|0|11|18|18|-|axe|2|GH2MJ1|Axe|1.000|18
+Ghoul2|melee|3|7|18|18|-|axe|2|GH2MK1|Axe|1.000|18
+Ghoul2|melee|4|3|18|18|-|axe|2|GH2ML1|Axe|1.000|18
+Ghoul3|melee|0|11|28|28|-|axe|2|GH3MJ1|Axe|1.000|28
+Ghoul3|melee|3|7|28|28|-|axe|2|GH3MK1|Axe|1.000|28
+Ghoul3|melee|4|3|28|28|-|axe|2|GH3ML1|Axe|1.000|28
+Ghoul4|melee|0|11|26|26|-|axe|2|GH4MJ1|Axe|1.000|26
+Ghoul4|melee|3|7|26|26|-|axe|2|GH4MK1|Axe|1.000|26
+Ghoul4|melee|4|3|26|26|-|axe|2|GH4ML1|Axe|1.000|26
+Ghoul5|melee|0|11|21|21|-|axe|2|GH5MJ1|Axe|1.000|21
+Ghoul5|melee|3|7|21|21|-|axe|2|GH5MK1|Axe|1.000|21
+Ghoul5|melee|4|3|21|21|-|axe|2|GH5ML1|Axe|1.000|21
+Ghoul6|melee|0|11|23|23|-|axe|2|GH6MJ1|Axe|1.000|23
+Ghoul6|melee|3|7|23|23|-|axe|2|GH6MK1|Axe|1.000|23
+Ghoul6|melee|4|3|23|23|-|axe|2|GH6ML1|Axe|1.000|23
+GillBeast|melee|0|6|21|35|-|Melee|4|GILBD1|Melee|1.000|21
+Gillcubus|missile.setup|0|4|100|120|FatFish|None|4|FS3WE1|Fat Fish|1.000|100
+Gillcubus|missile.setup|1|14|100|120|FatFish|None|2|FS3WF1|Fat Fish|1.000|100
+GreenCultist|See|0|10|0|0|GreenCultistTNT|CultistTNT|21|BCULA1|Green Cultist TNT|1.000|0
+GreenCultist|See|10|10|17|28|GreenCultistTNT|CultistTNT|9|BCULB1|Green Cultist TNT|1.000|17
+GreenCultist|See|20|13|0|0|GreenCultistTNT|CultistTNT|9|BCULC1|Green Cultist TNT|1.000|0
+GreenCultist|See|30|10|0|0|GreenCultistTNT|CultistTNT|3|BCULD1|Green Cultist TNT|1.000|0
+GreenCultist|missile|0|9|0|0|GreenCultistTNT|CultistTNT|5|BCULX1|Green Cultist TNT|1.000|0
+GreenCultist|missile|1|5|0|0|GreenCultistTNT|CultistTNT|5|BCULY1|Green Cultist TNT|1.000|0
+GreenCultist|missile|2|2|0|0|GreenCultistTNT|CultistTNT|5|BCULZ1|Green Cultist TNT|1.000|0
+GreenCultist|missile|5|17|17|28|GreenCultistTNT|CultistTNT|6|BCUL[1|Green Cultist TNT|1.000|17
+GreenCultist|missile|6|14|17|28|GreenCultistTNT|CultistTNT|6|BCUL]1|Green Cultist TNT|1.000|17
+GreenCultist|missile|7|11|17|28|GreenCultistTNT|CultistTNT|6|BCL2A1|Green Cultist TNT|1.000|17
+GreenSpider|melee|0|2|4|4|-|BlindingPoison|10|SHIAA1|Blinding Poison|1.000|4
+GreenSpider|melee|1|13|3|4|-|BlindingPoison|4|SHIAG1|Blinding Poison|1.000|3
+Green_Arachnopod|missile|2|8|0|0|ButcherVomit|None|1|APODA1|Butcher Vomit|1.000|0
+Green_Arachnopod|missile|3|3|0|0|ButcherVomit|None|1|APODG1|Butcher Vomit|1.000|0
+GreyCultist|See|9|5|86|171|-|Cultist|9|BCULB1|Cultist|1.000|86
+GreyCultist|See|18|2|86|171|-|Cultist|3|BCULC1|Cultist|1.000|86
+GreyCultist|missile|0|1|86|171|-|Cultist|44|BCULE1|Cultist|1.000|86
+GreyCultist|missile|2|4|86|171|-|Cultist|29|BCULF1|Cultist|1.000|86
+GreyCultist|missile|22|14|86|171|-|Cultist|9|BCULA1|Cultist|1.000|86
+HandMastermind|missile|2|19|51|51|-|ZBloodBullet|2|HMMAA1|Z Blood Bullet|1.000|51
+HandMastermind|missile|3|3|51|51|-|ZBloodBullet|2|HMMAB1|Z Blood Bullet|1.000|51
+HandMastermind|missile2|0|11|100|100|BFGBallX|None|2|HMMSA1|BFG Ball X|1.000|100
+HandMastermind|missile2|1|7|100|100|BFGBallX|None|2|HMMSB1|BFG Ball X|1.000|100
+HandMastermind|missile2|2|3|100|100|BFGBallX|None|2|HMMSC1|BFG Ball X|1.000|100
+HandSlavedmind|melee|0|7|27|27|-|BeastStomp|2|HMD2A1|Beast Stomp|1.000|27
+HandSlavedmind|melee|1|6|27|27|-|BeastStomp|2|HMD2B1|Beast Stomp|1.000|27
+HandSlavedmind|melee|2|5|27|27|-|BeastStomp|2|HMD2C1|Beast Stomp|1.000|27
+HandSlavedmind|melee|3|4|27|27|-|BeastStomp|2|HMD2D1|Beast Stomp|1.000|27
+HandSlavedmind|melee|4|3|27|27|-|BeastStomp|2|HMD2E1|Beast Stomp|1.000|27
+HandSlavedmind|melee|5|2|27|27|-|BeastStomp|2|HMD2F1|Beast Stomp|1.000|27
+HandSlavedmind|melee|6|1|27|27|-|BeastStomp|2|HMD2G1|Beast Stomp|1.000|27
+HandSlavedmind|melee|10|5|40|43|NapalmEnemy|Napalm|7|HMDWA1|Napalm Enemy|1.000|40
+HandSlavedmind|melee|12|15|40|43|NapalmEnemy|Napalm|2|HMDWB1|Napalm Enemy|1.000|40
+HandSlavedmind|melee|14|11|40|43|NapalmEnemy|Napalm|2|HMDWC1|Napalm Enemy|1.000|40
+HandSlavedmind|melee|16|7|40|43|NapalmEnemy|Napalm|2|HMDWD1|Napalm Enemy|1.000|40
+HandSlavedmind|missile|0|3|40|43|NapalmEnemy|Napalm|5|HMDAA1|Napalm Enemy|1.000|40
+HandSlavedmind|missile|1|15|40|43|NapalmEnemy|Napalm|3|HMDAB1|Napalm Enemy|1.000|40
+HandSlavedmind|missile|2|11|40|43|NapalmEnemy|Napalm|3|HMDAC1|Napalm Enemy|1.000|40
+HellButcher|missile2|0|3|64|80|-|Melee|4|FAUAA1|Missile 2|1.000|64
+HellButcher|missile2|1|7|40|40|-|Melee|6|FAUAB1|Missile 2|1.000|40
+HellButcher|missile2|2|23|40|40|-|Melee|4|FAUAC1|Missile 2|1.000|40
+HellButcher|stomp|0|44|64|80|-|Melee|2|BO13A1|s To mp|1.000|64
+HellButcher|stomp|1|34|64|80|-|Melee|2|BO13B1|s To mp|1.000|64
+HellButcher|stomp|2|24|64|80|-|Melee|2|BO13C1|s To mp|1.000|64
+HellButcher|stomp|4|14|64|80|-|Melee|2|BO13D1|s To mp|1.000|64
+HellButcher|stomp|5|9|64|80|-|Melee|2|BO13E1|s To mp|1.000|64
+HellButcherAlt|missile2|0|3|20|64|-|Melee|4|F2ANA1|Missile 2|1.000|20
+HellButcherAlt|missile2|1|7|30|60|-|Melee|6|F2ANB1|Missile 2|1.000|30
+HellButcherAlt|missile2|2|23|30|60|-|Melee|4|F2ANC1|Missile 2|1.000|30
+HellButcherAlt|stomp|0|44|20|64|-|Melee|2|BO13A1|s To mp|1.000|20
+HellButcherAlt|stomp|1|34|20|64|-|Melee|2|BO13B1|s To mp|1.000|20
+HellButcherAlt|stomp|2|24|20|64|-|Melee|2|BO13C1|s To mp|1.000|20
+HellButcherAlt|stomp|4|14|20|64|-|Melee|2|BO13D1|s To mp|1.000|20
+HellButcherAlt|stomp|5|9|20|64|-|Melee|2|BO13E1|s To mp|1.000|20
+HellFish|melee|0|3|4|5|-|Melee|8|HFSSB1|Melee|1.000|4
+HellFish|melee|1|7|4|5|-|Melee|5|HFSSD1|Melee|1.000|4
+HellFish|melee|9|9|4|5|-|Melee|10|HFSSA1|Melee|1.000|4
+HellFish|melee|13|5|4|5|-|Melee|11|HFSSC1|Melee|1.000|4
+HellHound|melee|0|3|60|60|HellHoundFire|SpecialFire|40|HOUNH1|Hell Hound Fire|1.000|60
+HellHound|melee|1|4|28|40|-|Melee|4|HOUNI1|Melee|1.000|28
+HellKnight_|melee|0|15|50|70|-|Melee|6|BOS2E1|Melee|1.000|50
+HellKnight_|melee|1|7|50|70|-|Melee|6|BOS2F1|Melee|1.000|50
+HellKnight_|melee|2|23|50|70|-|Melee|4|BOS2G1|Melee|1.000|50
+HellroseBramble|Pain|0|3|7|8|-|Melee|1|GVINL0|Pain|1.000|7
+HellroseBramble|attack|1|12|7|8|-|Melee|5|GVIND0|Attack|1.000|7
+HellroseBramble|attack|3|9|7|8|-|Melee|4|GVINE0|Attack|1.000|7
+HellroseBramble|attack|4|4|7|8|-|Melee|4|GVINF0|Attack|1.000|7
+HellroseBramble|attack|6|10|7|8|-|Melee|4|GVING0|Attack|1.000|7
+HellroseBramble|melee|2|7|7|8|-|Melee|2|GVINA0|Melee|1.000|7
+HellroseBramble|melee|3|3|7|8|-|Melee|2|GVINB0|Melee|1.000|7
+HellroseBramble|melee|10|31|7|8|-|Melee|2|GVINC0|Melee|1.000|7
+HellroseBramble|melee|15|2|7|8|-|Melee|3|GVINH0|Melee|1.000|7
+HellroseBramble|melee|16|7|7|8|-|Melee|2|GVINI0|Melee|1.000|7
+HellroseBramble|melee|17|3|7|8|-|Melee|3|GVINJ0|Melee|1.000|7
+HellroseBrambleRed|attack|1|12|16|28|-|Melee|2|LVIND0|Attack|1.000|16
+HellroseBrambleRed|attack|3|9|16|28|-|Melee|2|LVINE0|Attack|1.000|16
+HellroseBrambleRed|attack|4|4|16|28|-|Melee|2|LVINF0|Attack|1.000|16
+HellroseBrambleRed|attack|6|2|16|28|-|Melee|2|LVING0|Attack|1.000|16
+HellroseBrambleRed|melee|2|7|6|16|-|Melee|4|LVINA0|Melee|1.000|6
+HellroseBrambleRed|melee|3|3|6|16|-|Melee|4|LVINB0|Melee|1.000|6
+HellroseBrambleRed|melee|10|31|6|16|-|Melee|2|LVINC0|Melee|1.000|6
+HellroseBrambleRed|melee|15|11|6|16|-|Melee|2|LVINH0|Melee|1.000|6
+HellroseBrambleRed|melee|16|7|6|16|-|Melee|2|LVINI0|Melee|1.000|6
+HellroseBrambleRed|melee|17|3|6|16|-|Melee|2|LVINJ0|Melee|1.000|6
+HoundBaronOfHell|missile1|0|7|25|80|-|Melee|7|HKHAA1|Missile 1|1.000|25
+HoundBaronOfHell|missile1|1|3|25|80|-|Melee|7|HKHAB1|Missile 1|1.000|25
+HoundBaronOfHell|missile1|2|8|25|80|-|Melee|11|HKHAC1|Missile 1|1.000|25
+HoundBaronOfHell|missile2|0|7|25|80|-|Melee|9|HKH2A1|Missile 2|1.000|25
+HoundBaronOfHell|missile2|1|3|25|80|-|Melee|9|HKH2B1|Missile 2|1.000|25
+HoundBaronOfHell|missile2|2|8|25|80|-|Melee|9|HKH2C1|Missile 2|1.000|25
+HoundBaronOfHell|missile3|2|16|131|192|NapalmGreen|Melee|1|HKH3A1|Napalm Green|1.000|131
+HoundBaronOfHell|missile3|3|8|131|192|NapalmGreen|Melee|1|HKH3B1|Napalm Green|1.000|131
+HoundBaronOfHell|missile3|4|1|131|192|NapalmGreen|Melee|4|HKH3C1|Napalm Green|1.000|131
+HoundBaronOfHell|missile4|0|15|80|1280|SonicBeam|None|2|HKH4A1|Sonic Beam|1.000|80
+HoundBaronOfHell|missile4|1|7|80|1280|SonicBeam|None|2|HKH4B1|Sonic Beam|1.000|80
+HoundBaronOfHell|missile4|4|3|80|1280|SonicBeam|None|12|HKH4C1|Sonic Beam|1.000|80
+HoundKnightOfHell|missile1|0|7|30|36|HellHoundFire|SpecialFire|3|HOMAA1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|missile1|1|3|30|36|HellHoundFire|SpecialFire|3|HOMAB1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|missile1|2|8|30|36|HellHoundFire|SpecialFire|4|HOMAC1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|missile2|0|15|30|36|HellHoundFire|SpecialFire|1|HOM2A1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|missile2|1|7|30|36|HellHoundFire|SpecialFire|1|HOM2B1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|missile2|2|19|30|36|HellHoundFire|SpecialFire|1|HOM2C1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|missile3|0|7|30|36|HellHoundFire|SpecialFire|2|HOM3A1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|missile3|1|3|30|36|HellHoundFire|SpecialFire|2|HOM3B1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|missile3|2|10|30|36|HellHoundFire|SpecialFire|2|HOM3C1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|stomp|2|36|30|65|HellHoundFire|SpecialFire|2|BO13C1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|stomp|4|26|30|65|HellHoundFire|SpecialFire|2|BO13D1|Hell Hound Fire|1.000|30
+HoundKnightOfHell|stomp|5|21|30|65|HellHoundFire|SpecialFire|2|BO13E1|Hell Hound Fire|1.000|30
+Ice_Arachnopod|missile|2|8|61|61|IceGuyFX2|Ice|5|IPODA1|Ice Guy FX|1.000|61
+Ice_Arachnopod|missile|3|3|61|61|IceGuyFX2|Ice|2|IPODG1|Ice Guy FX|1.000|61
+Ice_Arachnopod|missile|4|3|61|61|IceGuyFX2|Ice|2|IPODH1|Ice Guy FX|1.000|61
+Ice_Arachnopod|missile|5|3|61|61|IceGuyFX2|Ice|3|IPODI1|Ice Guy FX|1.000|61
+Ice_Arachnopod|missile|6|2|61|61|IceGuyFX2|Ice|3|IPODJ1|Ice Guy FX|1.000|61
+Ice_Arachnopod|missile|7|3|61|61|IceGuyFX2|Ice|1|IPODK1|Ice Guy FX|1.000|61
+Ice_Arachnopod|missile|15|11|61|61|IceGuyFX2|Ice|2|IPODB1|Ice Guy FX|1.000|61
+KingCacoyle|missile|9|7|5|8|IceGuyFX2|Ice|1|CHEOA1|Ice Guy FX|1.000|5
+KingCacoyle|missile|10|4|5|8|IceGuyFX2|Ice|1|CHEOB1|Ice Guy FX|1.000|5
+KingCacoyle|missile|11|1|5|8|IceGuyFX2|Ice|1|CHEOC1|Ice Guy FX|1.000|5
+KingCacoyle|missile2|0|2|5|8|IceGuyFX2|Ice|8|CHEEA1|Ice Guy FX|1.000|5
+KingCacoyle|missile2|2|2|5|8|IceGuyFX2|Ice|8|CHEEB1|Ice Guy FX|1.000|5
+KingCacoyle|missile2|3|1|5|8|IceGuyFX2|Ice|7|CHEEC1|Ice Guy FX|1.000|5
+LavaPod|missile|2|14|157|157|LavaBarf|Fire|13|LPODB0|Lava Barf|1.000|157
+LavaPod|missile|4|8|157|157|LavaBarf|Fire|13|LPODC0|Lava Barf|1.000|157
+LavaPod|missile|10|2|157|157|LavaBarf|Fire|10|LPODD0|Lava Barf|1.000|157
+LavaPod|missile|12|3|157|157|LavaBarf|Fire|3|LPODE0|Lava Barf|1.000|157
+LostSoul_|Spawn|0|16|12|12|-|Melee|3|SKULA1|Spawn|1.000|12
+LostSoul_|Spawn|1|22|12|12|-|Melee|2|SKULB1|Spawn|1.000|12
+LostSoul_|missile|0|10|12|12|-|Melee|3|SKULC1|Missile|1.000|12
+Magma_Arachnopod|missile|2|16|9|9|LavaBarf|Fire|2|MPODA1|Lava Barf|1.000|9
+Magma_Arachnopod|missile|3|11|9|9|LavaBarf|Fire|2|MPODG1|Lava Barf|1.000|9
+Magma_Arachnopod|missile|16|7|9|9|LavaBarf|Fire|2|MPODH1|Lava Barf|1.000|9
+Magma_Arachnopod|missile|17|3|9|9|LavaBarf|Fire|2|MPODI1|Lava Barf|1.000|9
+Magma_Arachnopod|missile|31|3|9|9|LavaBarf|Fire|2|MPODJ1|Lava Barf|1.000|9
+NeoCvltist|missile.setup|0|9|12|12|-|ZBloodBullet|2|YPSWD1|Z Blood Bullet|1.000|12
+NewRedSpider|melee|0|2|1|1|-|Turner|9|SHIAA1|Turner|1.000|1
+NewRedSpider|melee|4|13|1|1|-|Turner|2|SHIAG1|Turner|1.000|1
+NewRedSpider|melee|10|7|1|1|-|Turner|7|SHIAC1|Turner|1.000|1
+NewRedSpider|melee|17|3|1|1|-|Turner|4|SHIAD1|Turner|1.000|1
+NewSpiderRed|melee|0|2|1|1|-|Turner|10|SHIAA1|Turner|1.000|1
+NewSpiderRed|melee|4|13|1|1|-|Turner|2|SHIAG1|Turner|1.000|1
+NewSpiderRed|melee|10|3|1|1|-|Turner|5|SHIAC1|Turner|1.000|1
+Phantasm|chargee|0|13|58|58|PhantasmProjectile|InsaneBleed|13|PHANA1|Phantasm|1.000|58
+Phantasm|chargee|16|14|58|58|PhantasmProjectile|InsaneBleed|6|PHANB1|Phantasm|1.000|58
+Phantasm|chargee|28|18|58|58|PhantasmProjectile|InsaneBleed|4|PHANC1|Phantasm|1.000|58
+Phantasm|chargee|43|17|58|58|PhantasmProjectile|InsaneBleed|4|PHAND1|Phantasm|1.000|58
+Phantasm|chargee|57|16|58|58|PhantasmProjectile|InsaneBleed|4|PHANE1|Phantasm|1.000|58
+Phantasm|chargee|71|16|62|66|PhantasmProjectile|InsaneBleed|2|PHANK1|Phantasm|1.000|62
+Phantasm|melee|5|12|58|58|PhantasmProjectile|InsaneBleed|2|PHANF1|Phantasm|1.000|58
+Phantasm|melee|6|8|58|58|PhantasmProjectile|InsaneBleed|2|PHANG1|Phantasm|1.000|58
+Phantasm|melee|7|4|58|58|PhantasmProjectile|InsaneBleed|2|PHANH1|Phantasm|1.000|58
+Phantasm|melee|8|3|58|58|PhantasmProjectile|InsaneBleed|1|PHANI1|Phantasm|1.000|58
+Phantasm|melee|11|22|62|66|PhantasmProjectile|InsaneBleed|3|PHANJ1|Phantasm|1.000|62
+PinkGargoyle|missile|0|15|49|49|BloodPuke|None|4|SARFD1|Blood Puke|1.000|49
+PinkGargoyle|missile|1|7|49|49|BloodPuke|None|4|SARFE1|Blood Puke|1.000|49
+PinkGargoyle|missile|4|40|49|49|BloodPuke|None|1|SARFG1|Blood Puke|1.000|49
+PinkGargoyle|missile|5|18|49|49|BloodPuke|None|6|SARFA1|Blood Puke|1.000|49
+PinkGargoyle|missile|7|18|49|49|BloodPuke|None|7|SARFB1|Blood Puke|1.000|49
+PinkGargoyle|missile|9|18|42|42|BloodPuke|None|8|SARFC1|Blood Puke|1.000|42
+Pinkberus|missile|4|12|3484|3484|CerberusShot1|blast|10|PNKSA1|Cerberus Shot|1.000|3484
+Pinkberus|missile|5|1|3484|3484|CerberusShot1|blast|12|PNKSB1|Cerberus Shot|1.000|3484
+Pinkberus|missile|13|15|3484|3484|CerberusShot1|blast|16|PNKBA1|Cerberus Shot|1.000|3484
+Pinkberus|missile|17|13|3484|3484|CerberusShot1|blast|14|PNKBB1|Cerberus Shot|1.000|3484
+Pinkberus|missile|21|13|3484|3484|CerberusShot1|blast|5|PNKBC1|Cerberus Shot|1.000|3484
+PossessedApocalypticNeoCultist|missile.setup|0|9|24|24|-|ZBloodBullet|2|HDS2D1|Z Blood Bullet|1.000|24
+PossessedNeoCultist|missile.setup|0|9|30|30|-|ZBloodBullet|2|HBS2D1|Z Blood Bullet|1.000|30
+PossessedShotgunGuy|missile.setup|0|9|36|36|-|ZBloodBullet|2|HAS2D1|Z Blood Bullet|1.000|36
+PossessedZombieMan|missile.setup|0|9|10|15|-|ZBloodBullet|4|HCS2D1|Z Blood Bullet|1.000|10
+PossessedZombieMan|missile.setup|1|29|10|15|-|ZBloodBullet|2|HCS2E1|Z Blood Bullet|1.000|10
+PurpleSpider|melee|0|1|90|90|-|Melee|58|SHIAA1|Melee|1.000|90
+PurpleSpider|melee|1|4|90|90|-|Melee|56|SHIAG1|Melee|1.000|90
+RatDemon_Black|melee|0|15|20|32|-|Melee|5|RATBE1|Melee|1.000|20
+RatDemon_Black|melee|1|7|20|32|-|Melee|5|RATBF1|Melee|1.000|20
+RatDemon_Black|melee|2|23|20|32|-|Melee|2|RATBG1|Melee|1.000|20
+RatDemon_Brown|melee|0|15|12|24|-|Melee|6|RATAE1|Melee|1.000|12
+RatDemon_Brown|melee|1|7|12|24|-|Melee|6|RATAF1|Melee|1.000|12
+RatDemon_Brown|melee|2|23|12|24|-|Melee|4|RATAG1|Melee|1.000|12
+RatDemon_Grey|melee|0|15|24|36|-|Melee|4|RATGE1|Melee|1.000|24
+RatDemon_Grey|melee|1|7|24|36|-|Melee|4|RATGF1|Melee|1.000|24
+RatDemon_Grey|melee|2|23|24|36|-|Melee|1|RATGG1|Melee|1.000|24
+RatDemon_White|melee|0|15|8|12|-|Melee|5|R2TWE1|Melee|1.000|8
+RatDemon_White|melee|1|7|8|12|-|Melee|5|R2TWF1|Melee|1.000|8
+RatDemon_White|melee|2|23|8|12|-|Melee|2|R2TWG1|Melee|1.000|8
+RedCultist|missile|1|5|4|8|-|Cultist|8|BCULE1|Cultist|1.000|4
+RedCultist|missile|2|9|4|8|-|Cultist|4|BCULF1|Cultist|1.000|4
+RevenantMime|melee|0|11|24|42|-|Melee|6|RM1FA1|Melee|1.000|24
+RevenantMime|melee|2|5|24|42|-|Melee|6|RM1FB1|Melee|1.000|24
+RevenantMime|melee|3|17|24|42|-|Melee|4|RM1FC1|Melee|1.000|24
+RevenantMime|missile|2|9|48|54|RevenantTracer|Melee|2|RM1AA1|Revenant Tracer|1.000|48
+RevenantMime|missile2|0|9|54|60|SuperMimeMissile|Melee|2|RM1SA1|Super Mime Missile|1.000|54
+RevenantMimeAlt|melee|0|11|30|42|-|Melee|6|RM2FA1|Melee|1.000|30
+RevenantMimeAlt|melee|2|5|30|42|-|Melee|6|RM2FB1|Melee|1.000|30
+RevenantMimeAlt|melee|3|17|30|42|-|Melee|4|RM2FC1|Melee|1.000|30
+RevenantMimeAlt|missile2|0|9|10|36|SuperMimeMissile|Melee|2|RM2SA1|Super Mime Missile|1.000|10
+RevenantMimeAlt2|melee|0|11|12|42|-|Melee|6|RM3FA1|Melee|1.000|12
+RevenantMimeAlt2|melee|2|5|12|42|-|Melee|6|RM3FB1|Melee|1.000|12
+RevenantMimeAlt2|melee|3|17|12|42|-|Melee|4|RM3FC1|Melee|1.000|12
+RevenantMimeAlt2|missile2|0|9|30|42|SuperMimeMissile|Melee|1|RM3SA1|Super Mime Missile|1.000|30
+RevenantMoron|melee|0|11|12|24|-|Melee|6|REFMA1|Melee|1.000|12
+RevenantMoron|melee|2|5|12|24|-|Melee|6|REFMB1|Melee|1.000|12
+RevenantMoron|melee|3|17|12|24|-|Melee|4|REFMC1|Melee|1.000|12
+RevenantMoronAlt|melee|0|11|36|48|-|Melee|6|RE2MA1|Melee|1.000|36
+RevenantMoronAlt|melee|2|5|36|48|-|Melee|6|RE2MB1|Melee|1.000|36
+RevenantMoronAlt|melee|3|17|36|48|-|Melee|4|RE2MC1|Melee|1.000|36
+RevenantMoronAlt2|melee|0|11|12|48|-|Melee|6|RE3MA1|Melee|1.000|12
+RevenantMoronAlt2|melee|2|5|12|48|-|Melee|6|RE3MB1|Melee|1.000|12
+RevenantMoronAlt2|melee|3|17|12|48|-|Melee|4|RE3MC1|Melee|1.000|12
+RevenantMoronAlt2|missile|2|9|36|70|RevenantTracer|Melee|1|RE3AA1|Revenant Tracer|1.000|36
+Revenant_|melee|0|11|12|42|-|Melee|6|SKELG1|Melee|1.000|12
+Revenant_|melee|2|5|12|42|-|Melee|6|SKELH1|Melee|1.000|12
+Revenant_|melee|3|17|12|42|-|Melee|4|SKELI1|Melee|1.000|12
+Revenant_|missile|0|9|42|60|RevenantTracer|Melee|2|SKELJ1|Revenant Tracer|1.000|42
+RomeroTron|missile|1|3|55|56|TeslaProjectile|Shock|4|RSPIG1|Tesla|1.000|55
+RomeroTron|missile|6|10|55|56|TeslaProjectile|Shock|2|RSPIH1|Tesla|1.000|55
+RomeroTron|missile2|0|3|55|56|TeslaProjectile|Shock|7|RSPIQ1|Tesla|1.000|55
+RomeroTron|missile2|2|3|55|56|TeslaProjectile|Shock|17|RSPIR1|Tesla|1.000|55
+ShialMastermind|melee|0|2|1|1|-|Turner|6|SHIMR1|Turner|1.000|1
+ShialMastermind|melee|1|8|1|1|-|Turner|4|SHIMS1|Turner|1.000|1
+Shielded_Ghost_Revenant|melee|3|9|50|50|RevenantTracer|None|2|SKGHO1|Revenant Tracer|1.000|50
+Shielded_Ghost_Revenant|melee|4|8|0|0|-|InsaneBleed|2|SKGHQ1|Insane Bleed|1.000|0
+Shielded_Ghost_Revenant|melee|5|4|0|0|-|InsaneBleed|4|SKGHR1|Insane Bleed|1.000|0
+Shielded_Ghost_Revenant|melee|6|22|0|0|-|InsaneBleed|4|SKGHS1|Insane Bleed|1.000|0
+Shielded_Ghost_Revenant|melee|16|14|0|0|-|InsaneBleed|3|SKGHA1|Insane Bleed|1.000|0
+Shielded_Ghost_Revenant|melee|18|28|0|0|-|InsaneBleed|2|SKGHB1|Insane Bleed|1.000|0
+Shielded_Ghost_Revenant|melee|20|24|0|0|-|InsaneBleed|2|SKGHC1|Insane Bleed|1.000|0
+Shielded_Ghost_Revenant|melee|22|20|0|0|-|InsaneBleed|2|SKGHD1|Insane Bleed|1.000|0
+Shielded_Ghost_Revenant|melee|24|16|0|0|-|InsaneBleed|2|SKGHE1|Insane Bleed|1.000|0
+Shielded_Ghost_Revenant_Alt|melee|3|12|29|45|-|InsaneBleed|5|SKG2O1|Insane Bleed|1.000|29
+Shielded_Ghost_Revenant_Alt|melee|4|8|29|45|-|InsaneBleed|5|SKG2Q1|Insane Bleed|1.000|29
+Shielded_Ghost_Revenant_Alt|melee|5|4|29|45|-|InsaneBleed|10|SKG2R1|Insane Bleed|1.000|29
+Shielded_Ghost_Revenant_Alt|melee|6|3|24|27|PhantasmProjectile|Spiritual|2|SKG2S1|Phantasm|1.000|24
+Shielded_Ghost_Revenant_Alt|melee|16|28|29|45|-|InsaneBleed|2|SKG2A1|Insane Bleed|1.000|29
+Shielded_Ghost_Revenant_Alt|melee|18|24|29|45|-|InsaneBleed|2|SKG2B1|Insane Bleed|1.000|29
+Shielded_Ghost_Revenant_Alt|melee|20|20|29|45|-|InsaneBleed|2|SKG2C1|Insane Bleed|1.000|29
+Shielded_Ghost_Revenant_Alt|melee|22|16|29|45|-|InsaneBleed|2|SKG2D1|Insane Bleed|1.000|29
+Shielded_Ghost_Revenant_Alt|melee|24|14|29|45|-|InsaneBleed|1|SKG2E1|Insane Bleed|1.000|29
+ShotgunGuy_|missile|0|9|24|24|-|ZBloodBullet|2|SPOSE1|Z Blood Bullet|1.000|24
+ShotgunMonk|missile|0|9|27|27|-|ZBloodBullet|2|MONKG1|Z Blood Bullet|1.000|27
+Sloth|missile|0|8|36|42|NapalmEnemy|Napalm|2|SLTAA1|Napalm Enemy|1.000|36
+Sloth|missile|1|5|36|42|NapalmEnemy|Napalm|2|SLTAB1|Napalm Enemy|1.000|36
+Sloth|missile|2|11|36|42|NapalmEnemy|Napalm|2|SLTAC1|Napalm Enemy|1.000|36
+Sloth|missile|3|5|36|42|NapalmEnemy|Napalm|2|SLTAD1|Napalm Enemy|1.000|36
+SpectreHound|melee|0|7|50|68|-|Melee|5|DHRGE1|Melee|1.000|50
+SpectreHound|melee|1|3|50|68|-|Melee|5|DHRGF1|Melee|1.000|50
+SpectreHound|melee|2|3|50|68|-|Melee|5|DHRGG1|Melee|1.000|50
+SpectreHound|melee|3|11|50|68|-|Melee|3|DHRGO1|Melee|1.000|50
+SpectreHoundAlt|melee|0|7|26|37|-|Melee|6|HOU2H1|Melee|1.000|26
+SpectreHoundAlt|melee|1|4|26|37|-|Melee|4|HOU2I1|Melee|1.000|26
+SpectreHoundAlt|meleefurious|17|37|19|21|-|Melee|2|HOU2C1|Melee furious|1.000|19
+SpectreHoundAlt|meleefurious|21|32|19|21|-|Melee|8|HOU2D1|Melee furious|1.000|19
+SpectreHoundAlt|meleefurious|26|28|19|21|-|Melee|8|HOU2E1|Melee furious|1.000|19
+SpectreHoundAlt|meleefurious|30|14|19|21|-|Melee|16|HOU2F1|Melee furious|1.000|19
+Spectre_|melee|0|15|24|32|-|Melee|6|SARGE1|Melee|1.000|24
+Spectre_|melee|1|7|24|32|-|Melee|6|SARGF1|Melee|1.000|24
+Spectre_|melee|2|23|24|32|-|Melee|4|SARGG1|Melee|1.000|24
+SpiderBlack|melee|0|1|6|6|-|Fragility|6|SHIAA1|Fragility|1.000|6
+SpiderBlack|melee|1|8|6|6|-|Fragility|4|SHIAG1|Fragility|1.000|6
+SpiderBlue|melee|0|2|4|4|-|PoisonCloud|10|SHIAA1|Poison Cloud|1.000|4
+SpiderBlue|melee|1|13|3|4|-|PoisonCloud|4|SHIAG1|Poison Cloud|1.000|3
+SpiderClimber|melee|0|2|1|1|-|Turner|9|SHIAA1|Turner|1.000|1
+SpiderClimber|melee|4|13|1|1|-|Turner|3|SHIAG1|Turner|1.000|1
+SpiderCyan|melee|0|1|4|4|-|Numbness|6|SHIAA1|Numbness|1.000|4
+SpiderCyan|melee|1|8|4|4|-|Numbness|4|SHIAG1|Numbness|1.000|4
+SpiderGreen|melee|0|2|4|4|-|BlindingPoison|10|SHIAA1|Blinding Poison|1.000|4
+SpiderGreen|melee|1|13|3|4|-|BlindingPoison|4|SHIAG1|Blinding Poison|1.000|3
+SpiderMother|melee|0|19|48|48|SpiderSpit|PoisonCloud|5|SPDFA1|Spider Spit|1.000|48
+SpiderMother|melee|2|27|0|0|SpiderSpit|PoisonCloud|3|SPDWA1|Spider Spit|1.000|0
+SpiderMother|melee|4|26|0|0|SpiderSpit|PoisonCloud|4|SPDWB1|Spider Spit|1.000|0
+SpiderMother|melee|6|22|0|0|SpiderSpit|PoisonCloud|4|SPDWC1|Spider Spit|1.000|0
+SpiderMother|melee|8|18|0|0|SpiderSpit|PoisonCloud|4|SPDWD1|Spider Spit|1.000|0
+SpiderMother|melee|55|3|48|48|SpiderSpit|PoisonCloud|5|SPDWE1|Spider Spit|1.000|48
+SpiderPurple|melee|0|1|90|90|-|Melee|58|SHIAA1|Melee|1.000|90
+SpiderPurple|melee|1|4|90|90|-|Melee|56|SHIAG1|Melee|1.000|90
+SpiderRed|melee|0|2|1|1|-|Turner|8|YKULG1|Turner|1.000|1
+SpiderRed|melee|1|7|1|1|-|Turner|12|YKULI1|Turner|1.000|1
+SpiderRed|melee|3|3|1|1|-|Turner|4|YKULA1|Turner|1.000|1
+SpiderWhite|melee|0|2|1|1|-|Turner|6|YKULG1|Turner|1.000|1
+SpiderWhite|melee|1|3|9|9|SpiderSpit2|PoisonCloud|4|YKULI1|Spider Spit|1.000|9
+SpiderWhite|melee|3|3|1|1|-|Turner|9|YKULA1|Turner|1.000|1
+SpiderWhite|melee|7|4|1|1|-|Turner|4|YKULB1F1|Turner|1.000|1
+SpiderWhite|melee|11|3|1|1|-|Turner|1|YKULC1E1|Turner|1.000|1
+SpiderYellow|melee|0|2|11|11|-|Melee|10|SHIAA1|Melee|1.000|11
+SpiderYellow|melee|1|14|11|11|-|Melee|4|SHIAG1|Melee|1.000|11
+TchernoDemon|missile|3|2|10576|10576|Blower|blast|4|TCDAA1|Blower|1.000|10576
+TchernoDemon|missile|5|5|10576|10576|Blower|blast|3|TCD3A1|Blower|1.000|10576
+TchernoDemon|missile|7|1|10576|10576|Blower|blast|9|TCD3B1|Blower|1.000|10576
+TchernoDemon|missile|16|1|4783|4783|Blower|blast|15|TCDWA1|Blower|1.000|4783
+TchernoDemon|missile|21|1|10576|10576|Blower|blast|12|TCDWB1|Blower|1.000|10576
+TchernoDemon|missile|26|3|10576|10576|Blower|blast|4|TCDWC1|Blower|1.000|10576
+TchernoDemon|missile2|1|3|72|72|NapalmEnemy|Napalm|2|TCDAB1|Napalm Enemy|1.000|72
+TchernoDemon|missile2|6|1|4783|4783|Blower|blast|6|TCD2A1|Blower|1.000|4783
+TchernoDemon|missile2|7|2|4783|4783|Blower|blast|4|TCD2B1|Blower|1.000|4783
+Tchernobog|Pain|1|2|9337|9337|Blower|blast|3|TCHRL1|Blower|1.000|9337
+Tchernobog|missile|0|1|9337|9337|Blower|blast|8|TCHRG1|Blower|1.000|9337
+Tchernobog|missile|2|7|9337|9337|Blower|blast|4|TCHRH1|Blower|1.000|9337
+Tchernobog|missile|4|3|9337|9337|Blower|blast|4|TCHRI1|Blower|1.000|9337
+Tchernobog|missile|12|1|9337|9337|Blower|blast|4|TCHRJ1|Blower|1.000|9337
+Tchernobog|missile|15|1|9337|9337|Blower|blast|10|TCHRA1|Blower|1.000|9337
+Tchernobog|missile|20|7|9337|9337|Blower|blast|10|TCHRB1|Blower|1.000|9337
+Tchernobog|missile|25|2|9337|9337|Blower|blast|7|TCHRC1|Blower|1.000|9337
+Tchernobog|missile|32|1|9337|9337|Blower|blast|3|TCHRD1|Blower|1.000|9337
+WereWolfOfHell|melee|0|3|92|120|-|Melee|2|BOS4E1|Melee|1.000|92
+WereWolfOfHell|melee|1|7|70|70|-|Melee|2|BOS4F1|Melee|1.000|70
+WereWolfOfHell|melee|2|3|70|70|-|Melee|2|BOS4G1|Melee|1.000|70
+WereWolfOfHell|melee|3|19|70|70|-|Melee|2|BOS4H1|Melee|1.000|70
+WereWolfOfHell|melee|4|15|70|70|-|Melee|2|BOS4I1|Melee|1.000|70
+WereWolfOfHell|melee|5|7|70|70|-|Melee|2|BOS4J1|Melee|1.000|70
+WereWolfOfHell|melee|6|3|70|70|-|Melee|2|BOS4K1|Melee|1.000|70
+WereWolfOfHell|stomp|0|44|92|120|-|Melee|2|BO14G1|s To mp|1.000|92
+WereWolfOfHell|stomp|1|34|92|120|-|Melee|2|BO14H1|s To mp|1.000|92
+WereWolfOfHell|stomp|2|24|92|120|-|Melee|2|BO14I1|s To mp|1.000|92
+WereWolfOfHell|stomp|4|14|92|120|-|Melee|2|BO14J1|s To mp|1.000|92
+WereWolfOfHell|stomp|5|9|92|120|-|Melee|2|BO14K1|s To mp|1.000|92
+WereWolfOfHellAlt|melee|0|3|64|80|-|Melee|4|BOS3E1|Melee|1.000|64
+WereWolfOfHellAlt|melee|1|7|20|20|-|Melee|6|BOS3F1|Melee|1.000|20
+WereWolfOfHellAlt|melee|2|23|20|20|-|Melee|4|BOS3G1|Melee|1.000|20
+WereWolfOfHellAlt|stomp|0|44|64|80|-|Melee|2|BO13A1|s To mp|1.000|64
+WereWolfOfHellAlt|stomp|1|34|64|80|-|Melee|2|BO13B1|s To mp|1.000|64
+WereWolfOfHellAlt|stomp|2|24|64|80|-|Melee|2|BO13C1|s To mp|1.000|64
+WereWolfOfHellAlt|stomp|4|14|64|80|-|Melee|2|BO13D1|s To mp|1.000|64
+WereWolfOfHellAlt|stomp|5|9|64|80|-|Melee|2|BO13E1|s To mp|1.000|64
+WhiteSpider|melee|0|2|1|1|-|Turner|6|YKULG1|Turner|1.000|1
+WhiteSpider|melee|1|3|15|15|SpiderSpit2|PoisonCloud|4|YKULI1|Spider Spit|1.000|15
+WhiteSpider|melee|3|3|1|1|-|Turner|14|YKULA1|Turner|1.000|1
+WhiteSpider|melee|7|3|1|1|-|Turner|5|YKULB1F1|Turner|1.000|1
+WhiteSpider|melee|11|3|1|1|-|Turner|1|YKULC1E1|Turner|1.000|1
+YellowSpider|melee|0|2|11|25|-|Melee|10|SHIAA1|Melee|1.000|11
+YellowSpider|melee|1|14|11|25|-|Melee|4|SHIAG1|Melee|1.000|11
+ZombImp1|melee|0|23|18|21|-|Melee|6|ZI01U1|Melee|1.000|18
+ZombImp1|melee|1|15|18|21|-|Melee|6|ZI01V1|Melee|1.000|18
+ZombImp1|melee|2|7|18|21|-|Melee|6|ZI01W1|Melee|1.000|18
+ZombImp1|melee|3|29|18|21|-|Melee|4|ZI01H1|Melee|1.000|18
+ZombImp2|melee|0|23|6|21|-|Melee|6|ZI02U1|Melee|1.000|6
+ZombImp2|melee|1|15|6|21|-|Melee|6|ZI02V1|Melee|1.000|6
+ZombImp2|melee|2|7|6|21|-|Melee|6|ZI02W1|Melee|1.000|6
+ZombImp2|melee|3|29|6|21|-|Melee|4|ZI02H1|Melee|1.000|6
+ZombImp3|melee|0|23|18|18|-|Melee|6|ZI03U1|Melee|1.000|18
+ZombImp3|melee|1|15|18|18|-|Melee|6|ZI03V1|Melee|1.000|18
+ZombImp3|melee|2|7|18|18|-|Melee|6|ZI03W1|Melee|1.000|18
+ZombImp3|melee|3|29|18|18|-|Melee|4|ZI03H1|Melee|1.000|18
+ZombImp4|melee|0|23|9|15|-|Melee|2|ZI04W1|Melee|1.000|9
+ZombImp4|melee|1|15|9|15|-|Melee|2|ZI04X1|Melee|1.000|9
+ZombImp4|melee|2|7|9|15|-|Melee|2|ZI04Y1|Melee|1.000|9
+ZombImp4|melee|3|29|9|15|-|Melee|1|ZI04H1|Melee|1.000|9
+ZombaronOfHell|missile1|0|7|30|70|-|Melee|5|XBLLA1|Missile 1|1.000|30
+ZombaronOfHell|missile1|1|3|30|70|-|Melee|5|XBLLB1|Missile 1|1.000|30
+ZombaronOfHell|missile1|2|8|30|70|-|Melee|6|XBLLC1|Missile 1|1.000|30
+ZombaronOfHell|missile2|0|7|30|70|-|Melee|3|XBL2A1|Missile 2|1.000|30
+ZombaronOfHell|missile2|1|3|30|70|-|Melee|3|XBL2B1|Missile 2|1.000|30
+ZombaronOfHell|missile2|2|8|0|0|-|Melee|2|XBL2C1|Missile 2|1.000|0
+ZombaronOfHell|missile3|0|33|70|70|NapalmEnemy|Melee|1|XBASA1|Napalm Enemy|1.000|70
+ZombaronOfHell|missile3|1|25|70|70|NapalmEnemy|Melee|1|XBASB1|Napalm Enemy|1.000|70
+ZombaronOfHell|missile3|2|17|70|70|NapalmEnemy|Melee|1|XBASC1|Napalm Enemy|1.000|70
+ZombaronOfHell|missile3|3|9|70|70|NapalmEnemy|Melee|1|XBASD1|Napalm Enemy|1.000|70
+ZombaronOfHell|missile3|4|1|70|70|NapalmEnemy|Melee|1|XBASE1|Napalm Enemy|1.000|70
+ZombaronOfHell|missile3|5|39|57|57|NapalmEnemy|Napalm|1|XBASF1|Napalm Enemy|1.000|57
+ZombaronOfHell|missile3|6|35|57|57|NapalmEnemy|Napalm|1|XBASG1|Napalm Enemy|1.000|57
+ZombieMan_|missile|0|9|7|12|-|ZBloodBullet|4|POSSE1|Z Blood Bullet|1.000|7
+ZombieMan_|missile|9|13|7|12|-|ZBloodBullet|6|POSSA1|Z Blood Bullet|1.000|7
+ZombieMan_|missile|11|37|7|12|-|ZBloodBullet|4|POSSB1|Z Blood Bullet|1.000|7
+ZombieMan_|missile|13|29|7|12|-|ZBloodBullet|4|POSSC1|Z Blood Bullet|1.000|7
+ZombieMan_|missile|15|21|7|12|-|ZBloodBullet|4|POSSD1|Z Blood Bullet|1.000|7

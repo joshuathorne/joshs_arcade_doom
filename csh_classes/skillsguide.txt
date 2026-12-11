@@ -30,7 +30,7 @@ class CSH_SkillsGuide : Service
 		if (CvBool('csh_style_enabled')) doc = doc .. "|STYLE;style;arcade";
 		if (CvBool('csh_elem_enabled'))  doc = doc .. "|ELEMENTS;elem;arcade";
 
-		doc = doc .. "|GLORY KILLS;gk;arcade";
+		if (CSH_Game.PB()) doc = doc .. "|GLORY KILLS;gk;arcade";
 
 		if (CvBool('csh_comic_enabled')) doc = doc .. "|BEATDOWNS;comic;arcade";
 
@@ -79,7 +79,7 @@ class CSH_SkillsGuide : Service
 			.. "|TEXT;Every hit is checked against a list of named shots. One"
 			.. " hit can earn several, and they add together."
 			.. "|TEXT;Headshot, airshot, point blank, long shot, overkill,"
-			.. " revenge, kick, knife, thrown, scoped, sighted."
+			.. " revenge, " .. MoveNames() .. ", scoped, sighted."
 			.. "|TEXT;Cancels and perfect cancels count too, and parries do"
 			.. " with the Parry mod."
 			.. "|RULE;"
@@ -127,26 +127,11 @@ class CSH_SkillsGuide : Service
 			PowerName(CvInt('csh_pwr_tier8')));
 	}
 
-	// Indices match menudef cshPowerList.
+	// The running game's name for reward p, as the HUD shows it.
 	private ui String PowerName(int p)
 	{
-		if (p == 1)  return "overdrive";
-		if (p == 2)  return "adrenaline";
-		if (p == 3)  return "regeneration";
-		if (p == 4)  return "invulnerability";
-		if (p == 5)  return "time stop";
-		if (p == 6)  return "soul sphere";
-		if (p == 7)  return "megasphere";
-		if (p == 8)  return "berserk";
-		if (p == 9)  return "invisibility";
-		if (p == 10) return "a backpack";
-		if (p == 11) return "light amp";
-		if (p == 12) return "a rad suit";
-		if (p == 13) return "a medikit";
-		if (p == 14) return "green armor";
-		if (p == 15) return "blue armor";
-
-		return "nothing";
+		String n = (p > CSH_PWR_NONE && p < CSH_PWR_COUNT) ? CSH_Powers.GetName(p) : "";
+		return n.Length() > 0 ? n.MakeLower() : "nothing";
 	}
 
 	private ui String Bank()
@@ -214,11 +199,9 @@ class CSH_SkillsGuide : Service
 	{
 		return "HEAD;STYLE"
 			.. "|TEXT;The first time a chain uses a damage source, that scores"
-			.. " at the chain multiplier. A kick, the knife, a thrown axe and"
-			.. " each weapon are separate sources."
+			.. " at the chain multiplier. " .. MoveSources()
 			.. "|TEXT;" .. StyleValue()
-			.. "|NOTE;Kicks count once however you throw them, as do the knife"
-			.. " and thrown weapons."
+			.. "|NOTE;Each move counts once, whatever weapon makes it."
 			.. "|RULE;"
 			.. "|HEAD;TAUNT, DASH, SLOW MOTION"
 			.. "|TEXT;" .. StyleMoves();
@@ -313,11 +296,76 @@ class CSH_SkillsGuide : Service
 			: doc;
 	}
 
+	// The named moves of this game (CSH_Game.CleaveHit, ThrowHit; PB's kick, knife, thrown).
+	private ui String MoveNames()
+	{
+		switch (CSH_Game.Id())
+		{
+			case CSH_GAME_HEXEN: return "cleave, hurled";
+			case CSH_GAME_HERETIC: return "gauntlet";
+			case CSH_GAME_BWOLF:   return "kick, blade, thrown";
+			case CSH_GAME_ASHES:   return "knife, pipe bomb";
+			case CSH_GAME_CHAOS:   return "slash, thrown";
+			case CSH_GAME_SIREN:   return "kick, knife, grenade";
+			case CSH_GAME_D64UE:   return "none";
+			case CSH_GAME_BLOOM: return "skewered, TNT";
+		}
+		return "kick, knife, thrown";
+	}
+
+	private ui String MoveSources()
+	{
+		switch (CSH_Game.Id())
+		{
+			case CSH_GAME_HEXEN:
+				return "A swing of the axe, hammer or mace, a hurled hammer or grenade, and each weapon are separate sources.";
+			case CSH_GAME_HERETIC:
+				return "The Gauntlets and each weapon are separate sources.";
+			case CSH_GAME_BWOLF:
+				return "A kick, a blade, a thrown axe or grenade and each weapon are separate sources.";
+			case CSH_GAME_ASHES:
+				return "The boot knife, a thrown pipe bomb and each weapon are separate sources.";
+			case CSH_GAME_CHAOS:
+				return "A slash, a throw and each weapon are separate sources.";
+			case CSH_GAME_SIREN:
+				return "A kick, the knife, a grenade and each weapon are separate sources.";
+			case CSH_GAME_D64UE:
+				return "Each weapon is a separate source.";
+			case CSH_GAME_BLOOM:
+				return "The pitchfork, TNT and each weapon are separate sources.";
+		}
+		return "A kick, the knife, a thrown axe and each weapon are separate sources.";
+	}
+
+	// The fists this game punches with (CSH_Game.FistHit).
+	private ui String Fists()
+	{
+		switch (CSH_Game.Id())
+		{
+			case CSH_GAME_HEXEN:
+				return "The Fighter's Spiked Gauntlets. The third punch in a row is heavy.";
+			case CSH_GAME_HERETIC:
+				return "The Staff. Heavy under the Tome of Power.";
+			case CSH_GAME_BWOLF:
+				return "The punch. The alt-fire hook is heavy.";
+			case CSH_GAME_ASHES:
+				return "The Crow-bar. Its alt-fire swing is heavy.";
+			case CSH_GAME_CHAOS:
+				return "Blunt tools and a shotgun butt. Heavy when charged.";
+			case CSH_GAME_SIREN:
+				return "Siren has no fists.";
+			case CSH_GAME_BLOOM:
+				return "The marine's Brass Knuckles, heavy with berserk, and the Werewolf's claws, always heavy.";
+		}
+		return CSH_Game.PB() ? "Project Brutality's fists." : "Brass Knuckles. Heavy with berserk.";
+	}
+
 	private ui String PageComic()
 	{
 		return "HEAD;BEATDOWNS"
 			.. "|TEXT;A landed fist hangs a 1966 fight-card word in the world"
 			.. " behind the monster. Punches score."
+			.. "|TEXT;" .. Fists()
 			.. "|TEXT;" .. ComicLife()
 			.. "|NOTE;The words and stings come from the ones the television"
 			.. " series used.";
@@ -390,9 +438,8 @@ class CSH_SkillsGuide : Service
 		return doc
 			.. "|TEXT;" .. Routes()
 			// All three moves regardless of parry switches: CancelRoute reads
-			// only csh_cancel_on_melee (critcontroller.zs:94-146).
-			.. (CvBool('csh_cancel_on_melee') && CvBool('csh_cancel_deliberate')
-				? MoveKeys(true, true, true) : "")
+			// only csh_cancel_on_melee (critcontroller.zs, CancelRoute).
+			.. CancelKeys()
 			.. "|TEXT;" .. CancelPay()
 			.. LowBlow()
 			.. Clip("clips/cancels.ivf");
@@ -402,7 +449,10 @@ class CSH_SkillsGuide : Service
 		return "HEAD;THE WINDOW"
 			.. "|TEXT;The mod learns how long each attack takes, so the window"
 			.. " counts down to that particular blow. It means the same thing"
-			.. " on a mancubus as on an imp."
+			.. (CSH_Game.Hexen() ? " on an ettin as on an afrit."
+				: CSH_Game.Heretic() ? " on an iron lich as on a gargoyle."
+				: CSH_Game.BlooM() ? " on a cultist as on a gargoyle."
+				: " on a mancubus as on an imp.")
 			.. "|NOTE;" .. String.Format(
 				"A parry opens a cancel window on that monster for %.1f seconds.",
 				CvSecs('csh_cancel_parry_open'))
@@ -438,6 +488,13 @@ class CSH_SkillsGuide : Service
 		return spec.Length() > 0 ? "|KEYS;" .. spec : "";
 	}
 
+	// Without PB the melee route is the weapon in hand.
+	private ui String CancelKeys()
+	{
+		if (!CvBool('csh_cancel_on_melee') || !CvBool('csh_cancel_deliberate')) return "";
+		return CSH_Game.PB() ? MoveKeys(true, true, true) : "|KEYS;MELEE=+attack";
+	}
+
 	private ui String Routes()
 	{
 		if (!CvBool('csh_cancel_deliberate'))
@@ -445,13 +502,17 @@ class CSH_SkillsGuide : Service
 				 .. " gate off.";
 
 		bool melee = CvBool('csh_cancel_on_melee');
-		bool groin = CvBool('csh_cancel_on_groin');
 
-		if (melee && groin)
-			return "Two routes: melee, or a shot to the groin.";
+		// Without PB there is no groin zone; a point-blank hit is the other route.
+		bool pb = CSH_Game.PB();
+		bool other = pb ? CvBool('csh_cancel_on_groin') : CvBool('csh_cancel_on_close');
+		String what = pb ? "a shot to the groin" : "a hit from point blank";
+
+		if (melee && other)
+			return "Two routes: melee, or " .. what .. ".";
 
 		if (melee) return "One route: melee.";
-		if (groin) return "One route: a shot to the groin.";
+		if (other) return "One route: " .. what .. ".";
 
 		return "Both routes are switched off.";
 	}
@@ -470,7 +531,7 @@ class CSH_SkillsGuide : Service
 	}
 	private ui String LowBlow()
 	{
-		if (!CvBool('csh_cancel_deliberate') || !CvBool('csh_cancel_on_groin'))
+		if (!CvBool('csh_cancel_deliberate') || !CvBool('csh_cancel_on_groin') || !CSH_Game.PB())
 			return "";
 
 		int pc = CvInt('csh_cancel_groin_chance');

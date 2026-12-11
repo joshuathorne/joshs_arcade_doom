@@ -6,6 +6,15 @@ class CSH_TitleCard : EventHandler
 	const CARD_W = 1920.0;
 	const CARD_H = 1080.0;
 
+	// The tic the player arrived. A Hexen hub map keeps its maptime across visits,
+	// and WorldLoaded fires on each return (events.cpp:658-664).
+	int arrived;
+
+	override void WorldLoaded(WorldEvent e)
+	{
+		arrived = level.maptime;
+	}
+
 	// Outlined text centred on cx; the outline reads on both dark and bright floors.
 	ui static void Centred(Font fnt, String text, double cx, double y,
 						   int color, double alpha, double scl)
@@ -27,7 +36,9 @@ class CSH_TitleCard : EventHandler
 				DTA_KeepRatio, true, DTA_Alpha, alpha);
 		}
 
-		Screen.DrawText(fnt, color, x, yy, text,
+		CSH_Theme.Leak(fnt, text, color, x, yy, vw, vh, alpha);
+
+		Screen.DrawText(fnt, CSH_Theme.Ink(color), x, yy, text,
 			DTA_VirtualWidthF, vw, DTA_VirtualHeightF, vh,
 			DTA_KeepRatio, true, DTA_Alpha, alpha);
 	}
@@ -35,18 +46,18 @@ class CSH_TitleCard : EventHandler
 	override void RenderOverlay(RenderEvent e)
 	{
 		int pos = clamp(csh_mapcard, 0, 2);
-		if(pos == 0 || !CSH_Art.InLevel() || automapactive || CSH_Art.MenuUp())
+		if(pos == 0 || !CSH_Art.InLevel() || automapactive || CSH_Art.MenuUp() || CSH_Game.Transit())
 			return;
 
 		int life = max(35, csh_mapcard_time);
 
-		// Timed from level.maptime, so a reload restarts the window.
-		int remaining = life - level.maptime;
+		int remaining = life - (level.maptime - arrived);
 		if(remaining <= 0) return;
 
 		double alpha = clamp(remaining / 35.0, 0.0, 1.0);
 
-		Font big = BigFont;
+		// The theme's face for the title (title=hud), else the game's BIGFONT.
+		Font big = CSH_Theme.Title();
 		Font small = NewSmallFont ? NewSmallFont : SmallFont;
 		if(!big || !small) return;
 
@@ -58,7 +69,10 @@ class CSH_TitleCard : EventHandler
 		bool hasTitle = title.Length() > 0;
 
 		// Line heights come from the fonts, which a mapset may replace.
-		double hBig = big.GetHeight() * 1.6 * scl;
+		// The theme's face is drawn at one and a half BIGFONT heights.
+		bool own = (big != BigFont);
+		double bigScl = (own && BigFont) ? scl * BigFont.GetHeight() * 1.5 / big.GetHeight() : scl;
+		double hBig = big.GetHeight() * 1.6 * bigScl;
 		double hSmall = small.GetHeight() * 1.5 * scl;
 
 		double blockH = hSmall + (hasTitle ? hBig : 0);
@@ -69,10 +83,12 @@ class CSH_TitleCard : EventHandler
 		if(level.levelnum > 0)
 			numLine = String.Format("%s  -  LEVEL %d", lump, level.levelnum);
 
-		Centred(small, numLine, cx, y, Font.CR_GOLD, alpha, scl);
+		// In GHOST the card decodes in from figures; in PHOSPHOR it types in.
+		int age = level.maptime - arrived;
+		Centred(small, CSH_Theme.Decode(numLine, age), cx, y, Font.CR_GOLD, alpha, scl);
 		y += hSmall;
 
 		if(hasTitle)
-			Centred(big, title, cx, y, Font.CR_UNTRANSLATED, alpha, scl);
+			Centred(big, CSH_Theme.Decode(title, age - 8), cx, y, own ? Font.CR_WHITE : Font.CR_UNTRANSLATED, alpha, bigScl);
 	}
 }

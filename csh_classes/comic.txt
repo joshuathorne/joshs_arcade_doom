@@ -63,25 +63,27 @@ class CSH_ComicWord : VisualThinker
 
 class CSH_Comic
 {
-	// True for a berserk or charged punch, by inflictor class. The damage type
+	// True for a berserk or charged punch. PB by inflictor class: the damage type
 	// `ExtremePunches` is shared with four kick classes (see
 	// CSH_ScoreHandler.PunchByName). PB_Fists throws MeleeStrike2Smash or
 	// MeleeStrikeSuperHook under PB_PowerStrength (MELEE.dec:403-405).
-	// A null inflictor (test netevent) is light.
-	clearscope static bool HeavyPunch(Actor inflictor)
+	// Every other game's fists: CSH_Game.HeavyFist.
+	clearscope static bool HeavyPunch(Actor source, Actor inflictor)
 	{
-		if(!inflictor) return false;
-
-		switch(inflictor.GetClassName())
+		if(inflictor)
 		{
-			case 'MeleeStrike1Smash':
-			case 'MeleeStrike2Smash':
-			case 'MeleeStrikeSuperHook':
-			case 'BloodPunchPuff':
-			case 'BPImpactPuff':
-				return true;
+			switch(inflictor.GetClassName())
+			{
+				case 'MeleeStrike1Smash':
+				case 'MeleeStrike2Smash':
+				case 'MeleeStrikeSuperHook':
+				case 'BloodPunchPuff':
+				case 'BPImpactPuff':
+					return true;
+			}
 		}
-		return false;
+
+		return CSH_Game.HeavyFist(source, inflictor);
 	}
 
 	// Sting volume, 0..2. Above 1.0 it plays as two copies.
@@ -115,8 +117,8 @@ class CSH_Comic
 		// Uniform pick on the CSHComic stream, which leaves the sim RNG untouched.
 		let sc = CSH_ScoreHandler(EventHandler.Find("CSH_ScoreHandler"));
 
-		String art = CSH_ComicWords.Art(
-			random[CSHComic](0, CSH_ComicWords.COUNT - 1));
+		String art = CSH_Theme.Art(CSH_ComicWords.Art(
+			random[CSHComic](0, CSH_ComicWords.COUNT - 1)));
 
 		if(art.Length() == 0) return;
 
@@ -197,7 +199,7 @@ class CSH_Comic
 		// Sting: ATTN_NONE, channels 114/115 (shot stings use 102), no
 		// CHANF_OVERLAP so a repeat restarts. Weight comes from HeavyPunch;
 		// CSH_ScoreHandler.NextSting avoids repeating the same stab.
-		int weight = HeavyPunch(inflictor) ? 1 : 0;
+		int weight = HeavyPunch(source, inflictor) ? 1 : 0;
 
 		Sound sting = sc ? sc.NextSting(source.PlayerNumber(), weight)
 						 : CSH_ComicStings.At(weight, 0);

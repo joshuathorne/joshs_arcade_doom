@@ -2,7 +2,7 @@
 // CONSTANTS stay out of it (tools/audit_dials.py). Re-sort with tools/split_cvars.py.
 
 //  PLAYER SETTINGS - everything the menu exposes, plus runtime data.
-server bool  	csh_headshot_enabled 	= true;
+server bool  	csh_headshots_enabled 	= true;
 server bool  	csh_backstab_enabled 	= false;
 server noarchive bool		csh_debug_hitzones		= false;
 // Prints each punch the PunchByName allow-list (seven exact PB class names) admitted, and the card geometry.
@@ -84,6 +84,14 @@ nosave int		csh_score_x				= 1876;
 nosave int		csh_score_y				= 44;
 server float	csh_score_hudscale		= 1.0;
 server bool		csh_score_hudpanel		= true;
+// The arcade theme by name: "" Auto (the theme that follows the PDA skin, else the one made for the game),
+// "Doom", or any theme a Service offers (themeservice.txt). Written by the menu row and the PDA.
+nosave string	csh_theme_choice			= "";
+// The worn theme's roles, published by CSH_ThemeHandler for every scope to read (CSH_Theme.Role).
+nosave noarchive string	csh_theme_active	= "";
+// The running game's weapons as "Class:slot:WORD|..." where its scripts hand them out in no slot (Total Chaos), for
+// the PDA's ARMORY; published by CSH_ThemeHandler (CSH_GameNames.WeaponList).
+nosave noarchive string	csh_game_weapons	= "";
 server bool		csh_score_callouts		= true;
 // Presentation.
 server float	csh_sting_vol			= 0.75;
@@ -155,6 +163,8 @@ server bool		csh_unlock_all			= false;
 server bool		csh_replay_enabled		= true;
 // The last run, packed into one string; the score handler is destroyed at level end.
 nosave string	csh_last_summary		= "";
+// The results card of a map left with no intermission, "TITLE|BODY", shown as the next map opens.
+nosave string	csh_arrival_card		= "";
 // Diagnostics.
 server noarchive bool		csh_debug_finishers		= false;
 // Prints what a perfect cancel did with its slowdown, and why.
@@ -527,6 +537,10 @@ server noarchive int    csh_cancel_parry_open    = 20;
 server bool  csh_cancel_deliberate  = true;
 server bool  csh_cancel_on_melee    = true;
 server bool  csh_cancel_on_groin    = true;
+// Without PB: a hit from within csh_cancel_close map units opens a cancel, in place of the groin zone.
+server bool  csh_cancel_on_close    = true;
+// Point-blank reach for csh_cancel_on_close: 128 map units, Hexen's fist reach (fighterfist.zs:78), four player widths.
+server noarchive float  csh_cancel_close    = 128.0;
 // Volume of the sound played when a cancel lands; 0 silences it.
 server float csh_cancel_vol         = 0.75;
 // Stagger length in tics, and the light marking the cancelled monster while it lasts.

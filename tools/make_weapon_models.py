@@ -82,7 +82,7 @@ BLOCK = re.compile(r"^[ \t]*Model[ \t]+([A-Za-z0-9_]+)[ \t]*\r?\n[ \t]*\{"
                    r"(.*?)^[ \t]*\}", re.M | re.S | re.I)
 
 
-# Class -> (path, md3, skin). Two classes with the same triple look the same and share a sheet.
+# Class -> (path, md3, skin). Two classes with the same triple theme the same and share a sheet.
 def models(z):
     out = {}
 

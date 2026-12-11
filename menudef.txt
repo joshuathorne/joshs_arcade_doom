@@ -62,7 +62,10 @@ OptionMenu "csh_Features"
 	option "$CSH_CHAIN_REWARDS",				"csh_powers_enabled",		"OnOff"
 	option "$CSH_CHAMPIONS",					"csh_champ_enabled",		"OnOff"
 	StaticText " "
-	option "$CSH_GLORY_KILL_SCORING",		"csh_gk_enabled",			"OnOff"
+	IfGame(Doom)
+	{
+		option "$CSH_GLORY_KILL_SCORING",	"csh_gk_enabled",			"OnOff"
+	}
 	option "$CSH_PARRY_SCORING",				"csh_parry_enabled",		"OnOff"
 	StaticText "$CSH_NEEDS_THE_PARRYABLE_PROJECTILE", "gold"
 	StaticText " "
@@ -80,7 +83,7 @@ OptionMenu "csh_Shots"
 	StaticText "$CSH_SCORING_CALLING_OUT_AND_COUNTI", "gold"
 	StaticText " "
 
-	option "$CSH_HEADSHOTS",					"csh_headshot_enabled",		"OnOff"
+	option "$CSH_HEADSHOTS",					"csh_headshots_enabled",		"OnOff"
 	option "$CSH_BACKSTABS",					"csh_backstab_enabled",		"OnOff"
 	option "$CSH_AIRSHOTS",					"csh_airshot_enabled",		"OnOff"
 	option "$CSH_RANGE_SHOTS",				"csh_range_enabled",		"OnOff"
@@ -102,7 +105,7 @@ OptionMenu "csh_Batman"
 	Title "$CSH_BATMAN_BEATDOWNS"
 
 	StaticText "$CSH_HIT_SOMETHING_WITH_YOUR_FISTS", "gold"
-	StaticText "$CSH_HANGS_IN_THE_AIR_BEHIND_IT_NEE", "gold"
+	StaticText "$CSH_HANGS_IN_THE_AIR_BEHIND_IT", "gold"
 	StaticText " "
 
 	option "$CSH_COMIC_WORD_ON_PUNCHES",		"csh_comic_enabled",		"OnOff"
@@ -123,6 +126,9 @@ OptionMenu "csh_Screen"
 	{
 	Title "$CSH_SCREEN_SOUND"
 
+	CshTheme "$CSH_ARCADE_THEME",				"csh_theme_choice"
+	StaticText "$CSH_ARCADE_THEME_HELP", "gray"
+	StaticText " "
 	option "$CSH_CALLOUT_POPUPS",			"csh_score_callouts",		"OnOff"
 	option "$CSH_STYLE_CALLOUTS",			"csh_style_callouts",		"OnOff"
 	option "$CSH_EQUIPMENT_CALLOUTS",		"csh_equip_callouts",		"OnOff"
@@ -166,6 +172,7 @@ OptionMenu "csh_Cancels"
 	Option	"$CSH_EARNED_CANCELS_ONLY",	"csh_cancel_deliberate",	"OnOff",	"csh_critical_enabled"
 	Option	"$CSH_CANCEL_BY_MELEE",		"csh_cancel_on_melee",		"OnOff",	"csh_cancel_deliberate"
 	Option	"$CSH_CANCEL_BY_LOW_BLOW",	"csh_cancel_on_groin",		"OnOff",	"csh_cancel_deliberate"
+	Option	"$CSH_CANCEL_BY_POINT_BLANK",	"csh_cancel_on_close",		"OnOff",	"csh_cancel_deliberate"
 	StaticText "$CSH_CANCEL_EARNED1", "gray"
 	StaticText "$CSH_CANCEL_EARNED2", "gray"
 	StaticText "$CSH_CANCEL_EARNED3", "gray"
@@ -343,6 +350,47 @@ optionValue "cshPowerList"
 	15, "$CSH_BLUE_ARMOR"
 }
 
+// cshPowerList's slots as Hexen and Heretic fill them (CSH_Powers.OwnItem).
+optionValue "cshPowerListHexen"
+{
+	0,  "$CSH_NOTHING"
+	1,  "$CSH_OVERDRIVE_QUAD_DAMAGE"
+	2,  "$CSH_ADRENALINE_SPEED"
+	3,  "$CSH_REGENERATION"
+	4,  "$CSH_INVULNERABILITY"
+	5,  "$CSH_TIME_STOP"
+	6,  "$CSH_HX_MYSTIC_URN"
+	7,  "$CSH_HX_MYSTIC_AMBIT"
+	8,  "$CSH_HX_KRATER"
+	9,  "$CSH_HX_DISC"
+	10, "$CSH_HX_DARK_SERVANT"
+	11, "$CSH_HX_TORCH"
+	12, "$CSH_HX_WINGS"
+	13, "$CSH_HX_QUARTZ_FLASK"
+	14, "$CSH_HX_BRACERS"
+	15, "$CSH_HX_SPEED_BOOTS"
+}
+
+optionValue "cshPowerListHeretic"
+{
+	0,  "$CSH_NOTHING"
+	1,  "$CSH_OVERDRIVE_QUAD_DAMAGE"
+	2,  "$CSH_ADRENALINE_SPEED"
+	3,  "$CSH_REGENERATION"
+	4,  "$CSH_INVULNERABILITY"
+	5,  "$CSH_TIME_STOP"
+	6,  "$CSH_HX_MYSTIC_URN"
+	7,  "$CSH_HT_MORPH_OVUM"
+	8,  "$CSH_HT_TOME"
+	9,  "$CSH_HT_SHADOWSPHERE"
+	10, "$CSH_HT_BAG"
+	11, "$CSH_HX_TORCH"
+	12, "$CSH_HX_WINGS"
+	13, "$CSH_HX_QUARTZ_FLASK"
+	14, "$CSH_HT_SILVER_SHIELD"
+	15, "$CSH_HT_ENCHANTED_SHIELD"
+}
+
 optionValue "cshCardPos"
 {
 	0, "$CSH_OFF"
@@ -378,9 +426,32 @@ OptionMenu "csh_PowerTiers"
 
 	StaticText "$CSH_TIERS_NOTE", "gold"
 	StaticText " "
-	option "$CSH_X2_TIER",					"csh_pwr_tier2",			"cshPowerList",	"csh_powers_enabled"
-	option "$CSH_X3_TIER",					"csh_pwr_tier3",			"cshPowerList",	"csh_powers_enabled"
-	option "$CSH_X4_TIER",					"csh_pwr_tier4",			"cshPowerList",	"csh_powers_enabled"
-	option "$CSH_X6_TIER",					"csh_pwr_tier6",			"cshPowerList",	"csh_powers_enabled"
-	option "$CSH_X8_TIER",					"csh_pwr_tier8",			"cshPowerList",	"csh_powers_enabled"
+	// Hexen's and Heretic's slots give their own items (CSH_Powers.OwnItem).
+	IfGame(Hexen)
+	{
+		option "$CSH_X2_TIER",				"csh_pwr_tier2",			"cshPowerListHexen",	"csh_powers_enabled"
+		option "$CSH_X3_TIER",				"csh_pwr_tier3",			"cshPowerListHexen",	"csh_powers_enabled"
+		option "$CSH_X4_TIER",				"csh_pwr_tier4",			"cshPowerListHexen",	"csh_powers_enabled"
+		option "$CSH_X6_TIER",				"csh_pwr_tier6",			"cshPowerListHexen",	"csh_powers_enabled"
+		option "$CSH_X8_TIER",				"csh_pwr_tier8",			"cshPowerListHexen",	"csh_powers_enabled"
+	}
+	else
+	{
+		IfGame(Heretic)
+		{
+			option "$CSH_X2_TIER",			"csh_pwr_tier2",			"cshPowerListHeretic",	"csh_powers_enabled"
+			option "$CSH_X3_TIER",			"csh_pwr_tier3",			"cshPowerListHeretic",	"csh_powers_enabled"
+			option "$CSH_X4_TIER",			"csh_pwr_tier4",			"cshPowerListHeretic",	"csh_powers_enabled"
+			option "$CSH_X6_TIER",			"csh_pwr_tier6",			"cshPowerListHeretic",	"csh_powers_enabled"
+			option "$CSH_X8_TIER",			"csh_pwr_tier8",			"cshPowerListHeretic",	"csh_powers_enabled"
+		}
+		else
+		{
+			option "$CSH_X2_TIER",			"csh_pwr_tier2",			"cshPowerList",	"csh_powers_enabled"
+			option "$CSH_X3_TIER",			"csh_pwr_tier3",			"cshPowerList",	"csh_powers_enabled"
+			option "$CSH_X4_TIER",			"csh_pwr_tier4",			"cshPowerList",	"csh_powers_enabled"
+			option "$CSH_X6_TIER",			"csh_pwr_tier6",			"cshPowerList",	"csh_powers_enabled"
+			option "$CSH_X8_TIER",			"csh_pwr_tier8",			"cshPowerList",	"csh_powers_enabled"
+		}
+	}
 	}

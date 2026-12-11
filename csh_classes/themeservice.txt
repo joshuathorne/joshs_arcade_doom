@@ -1,0 +1,200 @@
+// Arcade themes as Services. Any Service, the arcade's own included, offers a theme by answering
+// GetStringUI("theme.name"); "theme.for" lists the games it dresses on Auto (CSH_Game.Label values,
+// comma-separated), "theme.skin" the PDA skins it follows on Auto, and "theme.roles" its roles as
+// "role=value|...". The roles and their values: CSH_Theme. Services answer in ui scope only
+// (engine/service.zs), so CSH_ThemeHandler resolves the theme the player wears and publishes its roles
+// to the cvar csh_theme_active, which every CSH_Theme reader parses in any scope.
+
+class CSH_ThemeRegistry ui
+{
+	// Longest theme name the menu row and the PDA's list fit.
+	const NAME_MAX = 20;
+
+	// Offered themes, sorted by name, and the Service behind each, index-aligned.
+	static void Collect(out Array<String> names, out Array<Service> mods)
+	{
+		names.Clear();
+		mods.Clear();
+
+		ServiceIterator it = ServiceIterator.Find("");
+		if(!it) return;
+
+		Service s;
+		while(s = it.Next())
+		{
+			String n = s.GetStringUI("theme.name");
+			if(n.Length() == 0 || n.Length() > NAME_MAX || n ~== "Doom" || n ~== "Auto") continue;
+
+			int at = 0;
+			while(at < names.Size() && names[at] < n) at++;
+			names.Insert(at, n);
+			mods.Insert(at, s);
+		}
+	}
+
+	// Every choice in menu order: "Auto", "Doom", then the offered themes.
+	static void Choices(out Array<String> names)
+	{
+		Array<Service> mods;
+		Collect(names, mods);
+		names.Insert(0, "Doom");
+		names.Insert(0, "Auto");
+	}
+
+	// The roles of the theme the player wears: csh_theme_choice by name, or on Auto the theme that follows the
+	// PDA skin, then the one made for this game; "" for Doom's.
+	static String Active()
+	{
+		Array<String> names;
+		Array<Service> mods;
+		Collect(names, mods);
+
+		String want = csh_theme_choice;
+		if(want ~== "Doom") return "";
+
+		if(want.Length() > 0 && !(want ~== "Auto"))
+		{
+			for(int i = 0; i < names.Size(); i++)
+				if(names[i] ~== want) return Roles(mods[i], names[i]);
+			return "";
+		}
+
+		let skin = CVar.FindCVar('pda_skin');
+		String worn = skin ? skin.GetString() : "";
+		if(worn.Length() > 0)
+			for(int i = 0; i < names.Size(); i++)
+				if(Listed(mods[i].GetStringUI("theme.skin"), worn)) return Roles(mods[i], names[i]);
+
+		String game = CSH_Game.Label();
+		for(int i = 0; i < names.Size(); i++)
+			if(Listed(mods[i].GetStringUI("theme.for"), game)) return Roles(mods[i], names[i]);
+
+		return "";
+	}
+
+	private static String Roles(Service s, String name)
+	{
+		return "name=" .. name .. "|" .. s.GetStringUI("theme.roles");
+	}
+
+	// `item` is one of the comma-separated entries of `list`, ignoring case and spaces.
+	private static bool Listed(String list, String item)
+	{
+		Array<String> parts;
+		list.Split(parts, ",", TOK_SKIPEMPTY);
+		for(int i = 0; i < parts.Size(); i++)
+		{
+			String p = parts[i];
+			p.StripLeftRight();
+			if(p ~== item) return true;
+		}
+		return false;
+	}
+}
+
+// Publishes the worn theme's roles, and the game's script-given weapons, when the choice, the PDA skin or the game
+// changes.
+class CSH_ThemeHandler : StaticEventHandler
+{
+	ui String lastKey;
+
+	override void UiTick()
+	{
+		let skin = CVar.FindCVar('pda_skin');
+		String key = csh_theme_choice .. "|" .. (skin ? skin.GetString() : "") .. "|" .. CSH_Game.Label();
+		if(key == lastKey) return;
+
+		lastKey = key;
+		String roles = CSH_ThemeRegistry.Active();
+		if(roles != csh_theme_active) CVar.FindCVar('csh_theme_active').SetString(roles);
+
+		// The game's script-given weapons for the PDA's lists, which read cvars in any scope.
+		String guns = CSH_GameNames.WeaponList();
+		if(guns != csh_game_weapons) CVar.FindCVar('csh_game_weapons').SetString(guns);
+	}
+}
+
+// The arcade's own themes, offered through the same door as any module's (Ghost and Phosphor live in
+// Addons/CUSTOM/arcade_themes). Ink ranges: textcolo.txt; faces: fontdefs.txt; art: tools/make_callouts.py,
+// make_comic.py, make_font.py, make_themeart.py.
+class CSH_ThemeGrimoire : Service
+{
+	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
+		Object objectArg, Name nameArg)
+	{
+		if(request == "theme.name") return "Hexen (Grimoire)";
+		if(request == "theme.for")  return "Hexen,Heretic";
+		if(request == "theme.skin") return "GRIMOIRE";
+		if(request == "theme.roles")
+			return "set=hexen|hud=CSHHEXEN|title=hud|ink.white=CshHxBone|ink.gold=CshHxGilt"
+				.. "|ink.gray=CshHxAsh|ink.red=CshHxBlood|ring=C82814,E8A840,F2E4C4|wash=601008"
+				.. "|bracket=F8D27A,D2C4AA|panels=1";
+		return "";
+	}
+}
+
+class CSH_ThemeCharnel : Service
+{
+	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
+		Object objectArg, Name nameArg)
+	{
+		if(request == "theme.name") return "BlooM (Charnel)";
+		if(request == "theme.for")  return "BlooM";
+		if(request == "theme.skin") return "CHARNEL";
+		if(request == "theme.roles")
+			return "set=bloom|hud=CSHBLOOM|title=hud|ink.white=CshBlChalk|ink.gold=CshBlBile"
+				.. "|ink.gray=CshBlSlate|ink.red=CshBlGore|ring=DC1810,D2BE46,ECE8E0|wash=3A4A10"
+				.. "|bracket=E8D060,C43C2C|panels=1";
+		return "";
+	}
+}
+
+// The Arcade Theme row: cycles Auto, Doom and every offered theme, and stores the name in csh_theme_choice.
+class OptionMenuItemCshTheme : OptionMenuItem
+{
+	private CVar mCvar;
+
+	OptionMenuItemCshTheme Init(String label, Name cv)
+	{
+		Super.Init(label, String.Format("%s", cv));
+		mCvar = CVar.FindCVar(cv);
+		return self;
+	}
+
+	private int Current(Array<String> names)
+	{
+		String now = mCvar ? mCvar.GetString() : "";
+		if(now.Length() == 0) return 0;
+		for(int i = 0; i < names.Size(); i++)
+			if(names[i] ~== now) return i;
+		return 0;
+	}
+
+	override int Draw(OptionMenuDescriptor desc, int y, int indent, bool selected)
+	{
+		Array<String> names;
+		CSH_ThemeRegistry.Choices(names);
+
+		drawLabel(indent, y, selected ? OptionMenuSettings.mFontColorSelection : OptionMenuSettings.mFontColor);
+		drawValue(indent, y, OptionMenuSettings.mFontColorValue, names[Current(names)], false, false);
+		return indent;
+	}
+
+	override bool MenuEvent(int mkey, bool fromcontroller)
+	{
+		if(mkey != Menu.MKEY_Left && mkey != Menu.MKEY_Right && mkey != Menu.MKEY_Enter)
+			return Super.MenuEvent(mkey, fromcontroller);
+
+		Array<String> names;
+		CSH_ThemeRegistry.Choices(names);
+
+		int n = names.Size();
+		int i = (Current(names) + (mkey == Menu.MKEY_Left ? n - 1 : 1)) % n;
+		if(mCvar) mCvar.SetString(i == 0 ? "" : names[i]);
+
+		Menu.MenuSound("menu/change");
+		return true;
+	}
+
+	override bool Selectable() { return true; }
+}

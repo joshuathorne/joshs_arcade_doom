@@ -63,14 +63,29 @@ class Cancel_Controller : inventory
 		CANCEL_KNIFE,
 		CANCEL_GROIN,
 		CANCEL_ANY,			// csh_cancel_deliberate off: an unnamed hit
+		CANCEL_MELEE,		// without PB: any other melee weapon's hit
+		CANCEL_CLOSE,		// without PB: a hit from within csh_cancel_close
 	}
 
 	// Which melee move dealt this hit, or CANCEL_NONE. Allow-list copied from
 	// arcade (score.txt:826-882).
 	// 'ExtremePunches' (MELEE.dec:1570) covers four kicks and 646 monster states,
 	// so it identifies nothing. MeleeStrikeSuperRound (MELEE.dec:1822) is a kick.
-	clearscope static int MeleeMove(Name damageType, Actor inflictor)
+	// Without PB, the game's own fists and swings (CSH_Game), then any other melee
+	// weapon's hit that is not a missile.
+	clearscope static int MeleeMove(Name damageType, Actor inflictor, Actor source = null)
 	{
+		if(source && !CSH_Game.PB())
+		{
+			if(CSH_Game.FistHit(source, damageType))              return CANCEL_PUNCH;
+			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CANCEL_KNIFE;
+			if(CSH_Game.KickHit(damageType, inflictor))           return CANCEL_KICK;
+
+			let w = CSH_Game.Held(source);
+			if(w && w.bMeleeWeapon && !(inflictor && inflictor.bMissile))
+				return CANCEL_MELEE;
+		}
+
 		String dt = String.Format("%s", damageType);
 		dt = dt.MakeLower();
 
@@ -106,11 +121,13 @@ class Cancel_Controller : inventory
 	}
 
 	// Which route earns this hit a cancel; CANCEL_NONE means no cancel.
-	clearscope static int CancelRoute(Name damageType, Actor inflictor)
+	// Without PB, whose groin zone is the ranged route, a point-blank hit takes its place.
+	clearscope static int CancelRoute(Name damageType, Actor inflictor,
+									  Actor source = null, Actor victim = null)
 	{
 		if(!csh_cancel_deliberate)
 		{
-			int any = MeleeMove(damageType, inflictor);
+			int any = MeleeMove(damageType, inflictor, source);
 			return any != CANCEL_NONE ? any : CANCEL_ANY;
 		}
 
@@ -119,10 +136,14 @@ class Cancel_Controller : inventory
 
 		if(csh_cancel_on_melee)
 		{
-			int m = MeleeMove(damageType, inflictor);
+			int m = MeleeMove(damageType, inflictor, source);
 			if(m != CANCEL_NONE)
 				return m;
 		}
+
+		if(csh_cancel_on_close && source && victim && !CSH_Game.PB()
+		   && source.Distance3D(victim) <= max(0.0, csh_cancel_close))
+			return CANCEL_CLOSE;
 
 		return CANCEL_NONE;
 	}
@@ -140,8 +161,10 @@ class Cancel_Controller : inventory
 		{
 			case CANCEL_KICK:  return "KICK";
 			case CANCEL_PUNCH: return "PUNCH";
-			case CANCEL_KNIFE: return "KNIFE";
+			case CANCEL_KNIFE: return CSH_Game.CleaveWord();
 			case CANCEL_GROIN: return "LOW BLOW";
+			case CANCEL_MELEE: return "MELEE";
+			case CANCEL_CLOSE: return "POINT BLANK";
 		}
 		return "";
 	}
@@ -181,7 +204,7 @@ class Cancel_Controller : inventory
 
 		if(!isStunned && canStun && damage > 0
 		   && csh_critical_enabled && source && source.player)
-			route = CancelRoute(damageType, inflictor);
+			route = CancelRoute(damageType, inflictor, source, owner);
 
 		// Low blow roll lives here, in play scope: CancelRoute is clearscope and
 		// gameplay RNG there would desync a netgame.

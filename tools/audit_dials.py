@@ -11,7 +11,7 @@ ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 
 ARCADE = {
     # cancel system toggles and presentation
     "csh_critical_enabled", "csh_perfect_enabled", "csh_cancel_deliberate",
-    "csh_cancel_on_melee", "csh_cancel_on_groin", "csh_mark_glow",
+    "csh_cancel_on_melee", "csh_cancel_on_groin", "csh_cancel_on_close", "csh_theme_choice", "csh_mark_glow",
     "csh_cancel_vol",
     # features
     "csh_score_enabled", "csh_style_enabled", "csh_zone_enabled",
@@ -20,7 +20,7 @@ ARCADE = {
     "csh_parry_enabled", "csh_range_enabled",
     "csh_replay_enabled",
     # which shots are recognised
-    "csh_headshot_enabled", "csh_backstab_enabled", "csh_airshot_enabled",
+    "csh_headshots_enabled", "csh_backstab_enabled", "csh_airshot_enabled",
     "csh_overkill_enabled", "csh_revenge_enabled", "csh_scoped_enabled",
     # loadout
     "csh_loadout_enabled", "csh_vision_enabled", "csh_altfire_enabled",

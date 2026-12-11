@@ -29,11 +29,24 @@ class CSH_Profiles
 	{
 		if(!c) return false;
 
+		// BlooM's Gill Beast, a fish-man with a head, inherits Cacodemon (Blood_Monsters.txt:2437).
+		if(c.GetClassName() == 'GillBeast') return true;
+
 		// Doom
 		if(c is "Spectre" || c is "LostSoul" || c is "Cacodemon" ||
 		   c is "PainElemental" || c is "Arachnotron" ||
 		   c is "SpiderMastermind")
 			return false;
+
+		// Doom 64's fresh copies of those (D64UE_* : D64UE_MonsterBase), and Ashes' gas bags,
+		// by name: the classes are foreign.
+		switch(c.GetClassName())
+		{
+			case 'D64UE_LostSoul': case 'D64UE_Cacodemon': case 'D64UE_PainElemental':
+			case 'D64UE_Arachnotron': case 'D64UE_SpiderMastermind': case 'D64UE_Spectre':
+			case 'D64UE_NightmareSpectre': case 'Gasbag': case 'GasBagNursery':
+				return false;
+		}
 
 		// Heretic
 		if(c is "IronLich" || c is "HereticImp" || c is "HereticImpLeader" ||

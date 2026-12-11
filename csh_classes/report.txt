@@ -19,8 +19,12 @@ class CSH_Report
 			"zscript/Weapons/Projectiles/BulletProjectile.zsc",
 			"csh_pbscale.txt",
 			"csh_attacks.txt",
+			"csh_attacks_hexen.txt",
+			"csh_attacks_bloom.txt",
 			"rangemon.txt",
 			"csh_projectiles.txt",
+			"csh_projectiles_hexen.txt",
+			"csh_projectiles_bloom.txt",
 			"csh_species.txt",
 			"csh_weapon_crops.txt",
 			"csh_weapon_models.txt"
@@ -147,10 +151,11 @@ class CSH_Report
 	private play static void Tables()
 	{
 		Console.Printf("\cj--- do the tables still describe it ---\c-");
-		Coverage("csh_attacks.txt",     "attacks",     0);
+		Coverage(CSH_Game.AttackTable(), "attacks",     0);
 		Coverage("rangemon.txt",        "parry roster", 0);
 		// Keyed on projectile class; monster coverage does not apply.
-		Coverage("csh_projectiles.txt", "projectiles", 0, false);
+		if(CSH_Game.ProjectileTable().Length() > 0)
+			Coverage(CSH_Game.ProjectileTable(), "projectiles", 0, false);
 		Coverage("csh_species.txt",      "species",      0);
 		Coverage("csh_weapon_crops.txt", "weapon crops", 0, false);
 		Coverage("csh_weapon_models.txt", "weapon models", 0, false);

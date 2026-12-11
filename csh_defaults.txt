@@ -11,7 +11,7 @@
 # question a config file cannot: is the number I edited actually in
 # effect, or is something overriding it?
 #
-# cvars|320
+# cvars|325
 csh_ads_zoom|float|const|1.10
 csh_airshot_enabled|bool|player|true
 csh_airshot_factor|float|const|1.5
@@ -19,6 +19,7 @@ csh_airshot_minheight|float|const|16.0
 csh_altfire_enabled|bool|player|true
 csh_altfire_mult|float|const|1.25
 csh_armory|string|runtime|
+csh_arrival_card|string|runtime|
 csh_backstab_effect|int|const|5
 csh_backstab_enabled|bool|player|false
 csh_backstab_factor|float|const|3.0
@@ -32,6 +33,7 @@ csh_callout_max|int|player|3
 csh_callout_scale|float|const|1.0
 csh_cancel_amp|float|const|1.0
 csh_cancel_amp_perfect|float|const|1.0
+csh_cancel_close|float|const|128.0
 csh_cancel_crucible|int|const|1
 csh_cancel_deliberate|bool|const|true
 csh_cancel_denied_cap|int|const|200
@@ -45,6 +47,7 @@ csh_cancel_hitmove_tic|int|const|-1
 csh_cancel_ignore|string|const|horrorspawn,hunger,hungry
 csh_cancel_intent|bool|const|true
 csh_cancel_name|bool|const|true
+csh_cancel_on_close|bool|const|true
 csh_cancel_on_groin|bool|const|true
 csh_cancel_on_melee|bool|const|true
 csh_cancel_parry_open|int|const|20
@@ -133,7 +136,6 @@ csh_gk_score|int|const|300
 csh_gk_stale|int|const|35
 csh_gk_window|int|const|245
 csh_headshot_effect|int|const|5
-csh_headshot_enabled|bool|player|true
 csh_headshot_factor_h|float|const|4.0
 csh_headshot_factor_p|float|const|2.0
 csh_headshot_gibs|int|const|0
@@ -143,6 +145,7 @@ csh_headshot_sound|int|const|1
 csh_headshot_stackfactor|float|const|0.5
 csh_headshot_vol|float|const|1.0
 csh_headshot_zbias|float|const|0.0
+csh_headshots_enabled|bool|player|true
 csh_hitmarker_enabled|bool|player|true
 csh_hitmarker_max|int|const|3
 csh_hitmarker_sound|bool|const|true
@@ -290,6 +293,8 @@ csh_style_window|int|const|70
 csh_tag_mult|bool|const|false
 csh_tag_points|bool|const|true
 csh_tally_page|int|player|1
+csh_theme_active|string|runtime|
+csh_theme_choice|string|runtime|
 csh_threat_aimed|bool|player|true
 csh_threat_cancel|bool|player|true
 csh_threat_minlead|float|const|7.0

@@ -1,13 +1,51 @@
 """Writes the punch comic-word PNGs (graphics/comic/, centred grAb) and csh_classes/comic_words.txt.
-Run from E:/M.Doom: PYTHONPATH=E:/tmp/pylibs python Addons/CUSTOM/joshs_arcade_doom/tools/make_comic.py
+
+Run (cwd anywhere but E:/tmp; Pillow, plus numpy for the game sets):
+  python tools/make_comic.py                     default set and comic_words.txt
+  python tools/make_comic.py --set hexen         default set, and graphics/comic/hexen/
+  python tools/make_comic.py --set bloom         default set, and graphics/comic/bloom/
+  python tools/make_comic.py --set ghost         default set, and graphics/comic/ghost/
+  python tools/make_comic.py --set phosphor      default set, and graphics/comic/phosphor/
+  python tools/make_comic.py --set all           default set and the four other sets
+  python tools/make_comic.py --set all --sheet E:/tmp
+                                                 also writes comic_sheet_<set>.png there: each word's band
+                                                 at 1x over mid-grey and over a dark noisy ground, and at
+                                                 0.65x over the ground
+
+Every PNG is a 200x200 RGBA canvas with the word centred on (100, 100) and a grAb chunk naming that
+centre, which is where the runtime places the word. Every set writes the same filenames, one per entry of
+WORDS, and comic_words.txt names the default folder; the runtime swaps the folder for a game set.
+
+| Set     | Lettering                                                                                  |
+| default | make_callouts.render: Impact capitals, sheared, black outline, flat fill                   |
+| hexen   | make_callouts' Hexen set: Manufacturing Consent carved as Grimoire's stone, small letters, |
+|         | one "!", the word's PALETTE colour as the stone's tint                                     |
+| bloom   | make_callouts' BlooM set: Charnel's pen-drawn capitals in gore paint, runs off straight    |
+|         | feet, "!!", the word's PALETTE colour as the paint                                         |
+| ghost   | make_callouts' GHOST set: GHOHEAD pixel capitals as a neon HUD on PB's hatched plate,      |
+|         | "!!", the word's PALETTE colour as the letters; the plate is skewed, the letters bigger,   |
+|         | the keyline and the red and cyan ghosts two pixels wide                                    |
+| phosphor| tools/phosphor.py's IBM-style green-screen letters on a patch of glass, "!!"; about one    |
+|         | word in PHOSPHOR_HIGH (by a hash of its name) burns at high intensity                       |
+
+Hexen and BlooM draw make_callouts.render_game on the comic band (WORD_BAND_H) with a heavier outline and
+shadow (SET_RING, SET_SHADOW), so a word keeps the card's weight; a long word is narrowed by up to
+CONDENSE so it keeps its height. BlooM's letters, "-" included, are make_callouts.charnel. GHOST draws
+make_callouts.render_ghost with make_callouts.GHOST_COMIC: the letters' grid pixels run from square to 1.4
+times as tall as wide, and a hyphenated word breaks after its hyphen when two lines give taller letters.
+A game word's grain, and GHOST's slipped slice, are seeded by the set and filename, so a rerun writes the
+same pixels. The game sets read pda_themes/tools and pda/tools through make_callouts and write nothing there.
 """
+import argparse
 import io
 import os
 import struct
 import sys
 import zlib
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_callouts as mc  # noqa: E402
 from make_callouts import render  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -175,6 +213,97 @@ def save_centered(img, path):
         f.write(data[:ihdr_end] + chunk + data[ihdr_end:])
 
 
+# Game sets
+
+SETS = mc.SETS
+SET_RING = {"hexen": 3.6, "bloom": 3.4}   # outline, final pixels
+SET_SHADOW = 2.5                          # shadow offset, final pixels
+# A word too long for the band's shape is narrowed to this much of its width, so it keeps more height.
+CONDENSE = 0.85
+def condensed(maskf):
+    """A game set's mask function whose word is narrowed, at most to CONDENSE, towards the band's shape."""
+    def mask(T, text, rng):
+        im, lines = maskf(T, text, rng)
+        sx = max(CONDENSE, min(1.0, mc.BAND_W / WORD_BAND_H * im.height / im.width))
+        return im.resize((max(1, round(im.width * sx)), im.height), Image.LANCZOS), lines
+    return mask
+
+
+# One word in this many, picked by a hash of its name, burns at high intensity.
+PHOSPHOR_HIGH = 5
+
+
+def render_set(T, game, text, fill, name):
+    """make_callouts.render_game on the comic band, with the set's comic outline and shadow; GHOST is
+    make_callouts.render_ghost with its GHOST_COMIC build."""
+    if game == "ghost":
+        return mc.render_ghost(T, "comic/" + name, mc.set_text(game, name, text), fill,
+                               band_h=WORD_BAND_H, spec=mc.GHOST_COMIC)
+    if game == "phosphor":
+        tone = "high" if zlib.crc32(name.encode()) % PHOSPHOR_HIGH == 0 else "normal"
+        return T.render_word("comic/" + name, mc.set_text(game, name, text), WORD_BAND_H, T.COMIC, tone)
+    saved = mc.BAND_H, mc.GAMES[game]
+    mask, paint, _ring, ring_col, _sh = saved[1]
+    mc.BAND_H = WORD_BAND_H
+    mc.GAMES[game] = (condensed(mask), paint, SET_RING[game], ring_col, SET_SHADOW)
+    try:
+        return mc.render_game(T, game, "comic/" + name, mc.set_text(game, name, text), fill)
+    finally:
+        mc.BAND_H, mc.GAMES[game] = saved
+
+
+def write_set(game):
+    P = mc.TP.load(mc.ROOT, game)
+    T = None if P else mc._ghost() if game == "ghost" else mc._phosphor() if game == "phosphor" else mc._themes()
+    out = os.path.join(os.path.normpath(GFX), game)
+    os.makedirs(out, exist_ok=True)
+    clipped, over = [], []
+    for text, fillname in WORDS:
+        name = "csh_comic_%s" % slug(text)
+        img = P.comic(sys.modules[__name__], text, PALETTE[fillname], name) if P else render_set(T, game, text, PALETTE[fillname], name)
+        save_centered(img, os.path.join(out, name + ".png"))
+        bb = img.getbbox()
+        if not bb or bb[0] < 2 or bb[1] < 2 or bb[2] > mc.CANVAS - 2 or bb[3] > mc.CANVAS - 2:
+            clipped.append(text)
+        elif bb[2] - bb[0] > mc.BAND_W + 2 or bb[3] - bb[1] > WORD_BAND_H + 2:
+            over.append(text)
+    print("%d %s words written to %s%s%s" % (len(WORDS), game, out,
+          "; CLIPPED: " + ", ".join(clipped) if clipped else "",
+          "; OVER BAND: " + ", ".join(over) if over else ""))
+    return out
+
+
+def sheet(folder, path):
+    """Each word's band at 1x over mid-grey and over a dark noisy ground, and at 0.65x over the ground,
+    three words to a row."""
+    import numpy as np
+    cw, ch, cols = mc.CANVAS, WORD_BAND_H + 16, 3
+    cellw = cw * 2 + 136
+    rows = (len(WORDS) + cols - 1) // cols
+    W, H = cellw * cols, rows * ch
+    rng = np.random.default_rng(7)
+    lo = np.asarray(Image.fromarray((rng.random((H // 6 + 2, W // 6 + 2)) * 255).astype(np.uint8))
+                    .resize((W, H), Image.BICUBIC)).astype(float)
+    fine = rng.random((H, W)) * 40
+    dark = Image.fromarray(np.clip(np.dstack([lo * 0.16 + fine, lo * 0.10 + fine * 0.8,
+                                              lo * 0.08 + fine * 0.7]) + 4, 0, 255).astype(np.uint8), "RGB")
+    sh = Image.new("RGB", (W, H), (128, 128, 128))
+    d = ImageDraw.Draw(sh)
+    for i, (text, _fill) in enumerate(WORDS):
+        x0, y0 = (i % cols) * cellw, (i // cols) * ch
+        im = Image.open(os.path.join(folder, "csh_comic_%s.png" % slug(text))).convert("RGBA")
+        band = im.crop((0, 100 - ch // 2, cw, 100 + ch // 2))
+        sh.paste(dark.crop((x0 + cw, y0, x0 + cellw, y0 + ch)), (x0 + cw, y0))
+        sh.paste(band, (x0, y0), band)
+        sh.paste(band, (x0 + cw, y0), band)
+        small = band.resize((int(band.width * 0.65), int(band.height * 0.65)), Image.LANCZOS)
+        sh.paste(small, (x0 + cw * 2 + 3, y0 + (ch - small.height) // 2), small)
+        d.line([(x0 + cellw - 1, y0), (x0 + cellw - 1, y0 + ch)], fill=(70, 70, 70))
+        d.line([(x0, y0 + ch - 1), (x0 + cellw, y0 + ch - 1)], fill=(70, 70, 70))
+    sh.save(path)
+    print("sheet", path)
+
+
 def write_table():
     """Writes the ZScript word table as a switch; static functions cannot read static const arrays."""
     lines = [
@@ -215,6 +344,22 @@ def write_table():
 
 
 def main():
+    global GFX
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--set", help="also write graphics/comic/<set>/: hexen, bloom, ghost, phosphor, a renderer "
+                    "under --root's tools/themes/, or all")
+    ap.add_argument("--sheet", metavar="DIR", help="write comic_sheet_<set>.png into DIR")
+    ap.add_argument("--root", metavar="DIR", help="mod tree to write into (default: the arcade); a theme module such as ../arcade_themes")
+    args = ap.parse_args()
+    mc.ROOT = args.root
+    if args.root:
+        GFX = os.path.join(args.root, "graphics", "comic")
+        folders = {g: write_set(g) for g in mc.TP.sets(args.root, args.set)}
+        if args.sheet:
+            for s, folder in folders.items():
+                sheet(folder, os.path.join(args.sheet, "comic_sheet_%s.png" % s))
+        return
+
     os.makedirs(os.path.normpath(GFX), exist_ok=True)
 
     # Duplicate slugs would make two switch cases share one PNG.
@@ -246,6 +391,15 @@ def main():
              os.path.normpath(GFX)))
     print("widest word %dpx of a %dpx band" % (widest, 186))
     print("%d lines written to %s" % (n, os.path.normpath(ZS)))
+
+    games = mc.TP.sets(None, args.set)
+    folders = {"default": os.path.normpath(GFX)}
+    for g in games:
+        folders[g] = write_set(g)
+
+    if args.sheet:
+        for s, folder in folders.items():
+            sheet(folder, os.path.join(args.sheet, "comic_sheet_%s.png" % s))
 
 
 if __name__ == "__main__":

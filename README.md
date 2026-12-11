@@ -19,6 +19,24 @@ uzdoom.exe -iwad DOOM2.WAD -file Project_Brutality.pk3 joshs_arcade_doom.pk3 pda
 
 Requires GZDoom 4.12.2 or newer, UZDoom or VKDoom. Do not load AxeL Arcade DooM 1.2 alongside it; this mod is a fork of it and the two conflict.
 
+## Games
+
+Runs on Doom, Hexen and BlooM. Each game gets its own callout lettering, moves, rewards and names.
+
+| | Doom | Hexen | BlooM |
+|---|---|---|---|
+| Theme | Impact callouts, the arcade font | carved blackletter and a carved serif on stone plates (the PDA's Grimoire) | dripping capitals and worn lettering on pipe-and-meat plates (the PDA's Charnel) |
+| Beatdown fists | Brass Knuckles, PB's fists | Spiked Gauntlets | Brass Knuckles, the Werewolf's claws |
+| KNIFE move | knife (PB) | CLEAVE: Timon's Axe, Hammer of Retribution, Mace of Contrition | SKEWERED: pitchfork |
+| THROWN move | thrown axe or grenade (PB) | HURLED: thrown hammer, grenade flechette | TNT: dynamite, hand grenade |
+| Chain rewards | Doom items | Hexen artifacts | BlooM's own items |
+| Results | at the intermission | as the next map opens | at the intermission, or as the next map opens |
+| Monster names | Tags | Tags | BlooM name table |
+
+Screen & Sound -> Arcade Theme, or the PDA's REPLACE UI tab, picks Doom, Hexen, BlooM, Ghost, Phosphor, or a theme another mod adds. Auto wears the game's own theme, or the PDA theme's when you have chosen Grimoire, Charnel or GHOST. Ghost suits any game: Project Brutality's blue HUD on an early computer display, neon dot-matrix callouts, glass panels, and titles and results that decode in from figures. Phosphor suits any game: an old IBM green-screen, one green at four intensities, soft glowing text behind a honeycomb mesh, text that types in behind a cursor, and callouts that switch on and off like a CRT. The theme covers every callout, the beatdown words, the score card, the threat panel, the results card, the map title, element icons, the hitmarker and the cancel marks.
+
+In a Hexen hub, banked rewards travel with you between maps. A hub map keeps its own score across visits.
+
 ## Scoring
 
 Each hit is checked against the named shots below. One hit can earn several; their bonuses add together. The highest-priority one is shown as the callout.
@@ -37,7 +55,7 @@ Each hit is checked against the named shots below. One hit can earn several; the
 | PUNCH! | Project Brutality fists | 115 |
 | KICK! | Project Brutality kick | 110 |
 | KNIFE! | Quick melee with the knife | 130 |
-| THROWN! | A thrown axe or grenade | 140 |
+| THROWN! | A thrown axe or grenade; Hexen HURLED!, BlooM TNT! | 140 |
 | SCOPED! | Fired through a scope | 50 |
 | SIGHTED! | Fired down the sights | 30 |
 | PARRY! | A parried shot lands | 220 |
@@ -100,6 +118,8 @@ Crossing a multiplier tier banks a powerup. Press Z to spend the best one held. 
 
 Chain Rewards -> Which tiers pay out sets each tier to one of 15 rewards or Nothing. Chain Rewards -> Use Them Automatically spends each reward as it is banked.
 
+In Hexen the slots give artifacts, used when spent: Mystic Urn (x4 default), Mystic Ambit Incant (x8 default), Krater of Might, Disc of Repulsion, Dark Servant, Torch, Wings of Wrath, Quartz Flask, Dragonskin Bracers, Boots of Speed. One that cannot be used yet stays in your artifact bar. In BlooM, Berserk turns Caleb into the Werewolf.
+
 ## Grades
 
 Each map is graded on your score against par.
@@ -140,8 +160,9 @@ The window is a countdown to each attack's blow, timed per attack from a measure
 
 With Cancels -> Earned Cancels Only on (default), a cancel needs one of:
 
-- Melee: a kick, punch or knife. Toggle: Cancels -> By Melee.
+- Melee: a kick, punch or knife; without PB, any melee weapon's hit. Toggle: Cancels -> By Melee.
 - A low blow: a shot to the groin, which requires Project Brutality's hit zones. A groin hit cancels 40% of the time; the damage lands either way. Toggle: Cancels -> By A Low Blow.
+- Without PB: a hit from within 128 map units (four player widths). Toggle: Cancels -> By A Point-Blank Hit.
 
 With Earned Cancels Only off, any hit in the window cancels.
 
@@ -198,13 +219,13 @@ With the Champions mod loaded, killing a champion pays 300; a Gold, Silver or Br
 
 ## Batman beatdowns
 
-When a punch is the hit's callout, a comic word (POW!, BAM!) appears behind the monster with a brass sting, in place of the callout popup. Needs Project Brutality's fists.
+When a punch is the hit's callout, a comic word (POW!, BAM!) appears behind the monster with a brass sting, in place of the callout popup. Fists: Doom's Brass Knuckles, Project Brutality's fists, Hexen's Spiked Gauntlets, BlooM's Brass Knuckles and the Werewolf's claws. A berserk punch, Hexen's third punch in a row and every claw play the heavy sting. A punch that kills outright shows OVERKILL! instead.
 
 Batman Beatdowns menu: Comic Word On Punches, Sting Volume, Try One Now (puts a word on the monster you are looking at).
 
 ## Incoming panel
 
-Names up to three damaging projectiles closing on you, soonest first, within 1400 map units (about 44 player widths). Shots arriving in under 0.2 s are left off. It can also count monsters aiming at you and monsters you can cancel.
+Names up to three damaging projectiles closing on you, soonest first, within 1400 map units (about 44 player widths). With PB a row names the shot; elsewhere it names the monster that fired it. Shots arriving in under 0.2 s are left off. It can also count monsters aiming at you and monsters you can cancel.
 
 Incoming menu: panel on/off, both counts, size, banner or column layout, X/Y position, crosshair cancel mark and its size.
 
@@ -236,6 +257,8 @@ At the end of a map: score, grade, kills, headshots, best chain, style count, th
 MONSTERS (shown in "Instead of the level tally" mode) counts every monster that died, infighting and the environment included; KILLS counts yours.
 
 With the PDA loaded, the PDA draws this screen. Without it, this mod draws a simpler card.
+
+A map left with no intermission (every Hexen map, BlooM's last maps and interludes) shows its card for 10 seconds as the next map opens.
 
 Results & Records menu:
 

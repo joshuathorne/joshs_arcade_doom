@@ -1,0 +1,334 @@
+// Which game is running, and that game's own fists, melee swings, kicks and throws.
+// Hexen and Heretic come from the IWAD's game type. Every conversion is a Doom II mod, found by a
+// class only it declares; every such class, and every PB class, is held in a Name variable: a literal
+// binds at compile time (actor.zs:921). The conversions' research, with citations into their pk3s:
+// E:/tmp/gamesprop/<game>/facts.md.
+
+enum CSH_GameId
+{
+	CSH_GAME_DOOM,
+	CSH_GAME_HERETIC,
+	CSH_GAME_HEXEN,
+	CSH_GAME_BLOOM,
+	CSH_GAME_D64UE,		// Doom 64: Unseen Evil
+	CSH_GAME_BWOLF,		// Brutal Wolfenstein 7
+	CSH_GAME_ASHES,		// Ashes 2063 and Afterglow
+	CSH_GAME_CHAOS,		// Total Chaos
+	CSH_GAME_SIREN,		// Siren, Episode One
+}
+
+class CSH_Game
+{
+	// BlooMClass: Bloom.pk3 Actors/Players.txt:24. D64UE_Player: zscript/d64ue/player.zsc:4.
+	// DefaultBWgun, the base of 28 of Brutal Wolfenstein's 32 weapons: actors/weaps/DefaultWeapon.txt:58.
+	// Ashesmap, the Allmap of both Ashes episodes: E1 POWER.txt:14, E2 :36. tc_player, Total Chaos's
+	// only player class: ACTORS/player/actions.txt:1. Siren_BasePlayer: Siren's player base.
+	clearscope static int Id()
+	{
+		if(gameinfo.gametype & GAME_Hexen)   return CSH_GAME_HEXEN;
+		if(gameinfo.gametype & GAME_Heretic) return CSH_GAME_HERETIC;
+		if(Loaded('BlooMClass'))             return CSH_GAME_BLOOM;
+		if(Loaded('D64UE_Player'))           return CSH_GAME_D64UE;
+		if(Loaded('DefaultBWgun'))           return CSH_GAME_BWOLF;
+		if(Loaded('Ashesmap'))               return CSH_GAME_ASHES;
+		if(Loaded('tc_player'))              return CSH_GAME_CHAOS;
+		if(Loaded('Siren_BasePlayer'))       return CSH_GAME_SIREN;
+		return CSH_GAME_DOOM;
+	}
+
+	clearscope static bool Hexen() { return Id() == CSH_GAME_HEXEN; }
+	clearscope static bool Heretic() { return Id() == CSH_GAME_HERETIC; }
+	clearscope static bool BlooM() { return Id() == CSH_GAME_BLOOM; }
+
+	// Ashes: Afterglow, the second episode, by its blue keycard (E2 DECORATE.TXT:146). The episodes
+	// share class names with different definitions, so each has its own measured tables.
+	clearscope static bool AshesTwo() { return Id() == CSH_GAME_ASHES && Loaded('AshesBlueCard'); }
+
+	// Project Brutality, by its projectile base class.
+	clearscope static bool PB() { return Loaded('PB_Projectile'); }
+
+	clearscope static bool Loaded(Name cls)
+	{
+		class<Actor> c = cls;
+		return c != null;
+	}
+
+	// The game's name as the PDA's themes write it after a theme (skin.for).
+	clearscope static String Label()
+	{
+		switch(Id())
+		{
+			case CSH_GAME_HEXEN:   return "Hexen";
+			case CSH_GAME_HERETIC: return "Heretic";
+			case CSH_GAME_BLOOM:   return "BlooM";
+			case CSH_GAME_D64UE:   return "Doom 64";
+			case CSH_GAME_BWOLF:   return "Wolfenstein";
+			case CSH_GAME_ASHES:   return "Ashes";
+			case CSH_GAME_CHAOS:   return "Total Chaos";
+			case CSH_GAME_SIREN:   return "Siren";
+		}
+		return "Doom";
+	}
+
+	// The measured attack table for this game's roster (Addons/CUSTOM/intent_sim). Doom without PB
+	// reads the vanilla and ID24 table, which Plutonia, TNT and Legacy of Rust share.
+	clearscope static String AttackTable()
+	{
+		switch(Id())
+		{
+			case CSH_GAME_HEXEN:   return "csh_attacks_hexen.txt";
+			case CSH_GAME_HERETIC: return "csh_attacks_heretic.txt";
+			case CSH_GAME_BLOOM:   return "csh_attacks_bloom.txt";
+			case CSH_GAME_D64UE:   return "csh_attacks_d64ue.txt";
+			case CSH_GAME_BWOLF:   return "csh_attacks_bwolf.txt";
+			case CSH_GAME_ASHES:   return AshesTwo() ? "csh_attacks_ashes2.txt" : "csh_attacks_ashes1.txt";
+			case CSH_GAME_CHAOS:   return "csh_attacks_chaos.txt";
+			case CSH_GAME_SIREN:   return "csh_attacks_siren.txt";
+		}
+		return PB() ? "csh_attacks.txt" : "csh_attacks_doom.txt";
+	}
+
+	// The projectiles measured to deal damage, for the threat panel.
+	clearscope static String ProjectileTable()
+	{
+		switch(Id())
+		{
+			case CSH_GAME_HEXEN:   return "csh_projectiles_hexen.txt";
+			case CSH_GAME_HERETIC: return "csh_projectiles_heretic.txt";
+			case CSH_GAME_BLOOM:   return "csh_projectiles_bloom.txt";
+			case CSH_GAME_D64UE:   return "csh_projectiles_d64ue.txt";
+			case CSH_GAME_BWOLF:   return "csh_projectiles_bwolf.txt";
+			case CSH_GAME_ASHES:   return AshesTwo() ? "csh_projectiles_ashes2.txt" : "csh_projectiles_ashes1.txt";
+			case CSH_GAME_CHAOS:   return "csh_projectiles_chaos.txt";
+			case CSH_GAME_SIREN:   return "csh_projectiles_siren.txt";
+		}
+		return PB() ? "csh_projectiles.txt" : "csh_projectiles_doom.txt";
+	}
+
+	// A map the game passes through without play: Doom 64's cluster and finale transits 64UEMID and
+	// 64UEMID1-10, one or two tics titled "?", and its credits (events.zsc:365-391, MAPINFO.txt:100-153).
+	clearscope static bool Transit()
+	{
+		if(Id() != CSH_GAME_D64UE) return false;
+
+		String m = level.MapName.MakeUpper();
+		return m.IndexOf("64UEMID") == 0 || m == "64UECREDITS";
+	}
+
+	// The game's own night-vision power, 'None' where it has none besides PowerLightAmp:
+	// Doom 64's PowerInfrared64 : Powerup (powerups.zsc:134), Afterglow's PowerNightVision : Powerup.
+	clearscope static Name NightPower()
+	{
+		switch(Id())
+		{
+			case CSH_GAME_D64UE: return 'PowerInfrared64';
+			case CSH_GAME_ASHES: return 'PowerNightVision';
+		}
+		return 'None';
+	}
+
+	clearscope static Weapon Held(Actor source)
+	{
+		return (source && source.player) ? source.player.ReadyWeapon : null;
+	}
+
+	// A fist landed this hit; where fists share a type with a tool, the weapon in hand decides.
+	// Doom 'Melee': Fist (weaponfist.zs:72; the chainsaw too, weaponchainsaw.zs:86). Hexen FWeapFist
+	// (fighterfist.zs:81-91). Heretic Staff (weaponstaff.zs:78; Gauntlets too, weapongauntlets.zs:113).
+	// BlooM Fist_ (Doom_Weapons.txt:57), BeastHands as ZBloodBullet (Shared.txt:549-554). D64UE
+	// D64UE_Weapon_Fists (core.zsc:162). BW PunchInTheFace (Knife.txt:430-468). Ashes crowdamage with
+	// the crowbar or lantern (Effects.txt:424-431). Chaos ChaosDamage with a blunt tool. Siren: none.
+	clearscope static bool FistHit(Actor source, Name damageType)
+	{
+		let w = Held(source);
+		if(!w) return false;
+
+		Name held = w.GetClassName();
+
+		switch(Id())
+		{
+			case CSH_GAME_D64UE: return damageType == 'Melee' && held == 'D64UE_Weapon_Fists';
+			case CSH_GAME_BWOLF: return damageType == 'PunchInTheFace';
+			case CSH_GAME_ASHES:
+				return damageType == 'crowdamage'
+					&& (held == 'Crowbar' || held == 'Crowbar2' || held == 'Lantern');
+			case CSH_GAME_CHAOS: return damageType == 'ChaosDamage' && ChaosBlunt(held);
+			case CSH_GAME_SIREN: return false;
+		}
+
+		if(damageType == 'Melee')
+			return w is 'Fist' || w is 'FWeapFist' || w is 'Staff' || held == 'Fist_';
+
+		return damageType == 'ZBloodBullet' && held == 'BeastHands';
+	}
+
+	// A heavy fist: Doom's, BlooM's and Doom 64's under PowerStrength (weaponfist.zs:65-66,
+	// Doom_Weapons.txt:52, D64 items.zsc:20), Hexen's third punch in a row, thrown with HammerPuff
+	// (fighterfist.zs:81-85), Heretic's Staff under the Tome of Power (StaffPowered,
+	// weaponstaff.zs:88,114), every Werewolf claw, Brutal Wolfenstein's alt-fire hook (PunchAttack2,
+	// Knife.txt:378), and the charged alt-fire swing of Ashes' crowbar and Total Chaos's tools.
+	clearscope static bool HeavyFist(Actor source, Actor inflictor)
+	{
+		let w = Held(source);
+		if(!w) return false;
+
+		switch(Id())
+		{
+			case CSH_GAME_BWOLF: return inflictor && inflictor.GetClassName() == 'PunchAttack2';
+			case CSH_GAME_ASHES:
+			case CSH_GAME_CHAOS: return w.bAltFire;
+		}
+
+		if(w is 'FWeapFist')
+			return inflictor && inflictor.GetClassName() == 'HammerPuff';
+
+		if(w is 'StaffPowered' || w.GetClassName() == 'BeastHands') return true;
+
+		return (w is 'Fist' || w.GetClassName() == 'Fist_' || w.GetClassName() == 'D64UE_Weapon_Fists')
+			&& source.FindInventory('PowerStrength') != null;
+	}
+
+	// A swing of a melee weapon that is not a fist: CSH_KNIFE's move in this game.
+	// Hexen: Timon's Axe, the Hammer of Retribution's swing, the Mace of Contrition, all
+	// 'Melee' (fighteraxe.zs:246-270, fighterhammer.zs:88-97, clericmace.zs:82-91).
+	// The Wraithverge's spirits also hit as 'Melee' (clericholy.zs:392), with that weapon in hand.
+	// Heretic: the Gauntlets of the Necromancer, 'Melee' (weapongauntlets.zs:113).
+	// BlooM: the pitchfork, type PitchFork through PitchforkPuff (Shared.txt:623).
+	// Brutal Wolfenstein: the quick knife NewKnife and KnifePuff (DefaultWeapon.txt:189-198), the axes'
+	// AxeAttack and AxeAttack2 (AXE2.txt:99), the spear's SpearMelee pair; by class, since CutLess
+	// and Coltello are also gun types.
+	// Total Chaos: every edged tool, ChaosDamage (facts.md section 3).
+	// Siren: the knife's stabs and combo, KnifeAttack (DEC/weapons/PlayerProjectiles.txt:179).
+	clearscope static bool CleaveHit(Actor source, Name damageType, Actor inflictor)
+	{
+		let w = Held(source);
+		if(!w) return false;
+
+		Name by = inflictor ? inflictor.GetClassName() : 'None';
+
+		switch(Id())
+		{
+			case CSH_GAME_HEXEN:
+				return damageType == 'Melee'
+					&& (w is 'FWeapAxe' || w is 'FWeapHammer' || w is 'CWeapMace');
+
+			case CSH_GAME_HERETIC:
+				return damageType == 'Melee' && w is 'Gauntlets';
+
+			case CSH_GAME_BLOOM:
+				return damageType == 'PitchFork';
+
+			case CSH_GAME_BWOLF:
+				return by == 'NewKnife' || by == 'KnifePuff' || by == 'AxeAttack'
+					|| by == 'AxeAttack2' || by == 'SpearMelee' || by == 'SpearMelee2';
+
+			case CSH_GAME_CHAOS:
+				return damageType == 'ChaosDamage' && ChaosEdge(w.GetClassName());
+
+			case CSH_GAME_SIREN:
+				return by == 'KnifeAttack';
+		}
+		return false;
+	}
+
+	// A kick: CSH_KICK's move, where the damage type does not say so.
+	// Siren: KickAttack and FlyingKickAttack, type Knife (PlayerProjectiles.txt:232-235).
+	clearscope static bool KickHit(Name damageType, Actor inflictor)
+	{
+		if(!inflictor || Id() != CSH_GAME_SIREN) return false;
+
+		Name by = inflictor.GetClassName();
+		return by == 'KickAttack' || by == 'FlyingKickAttack';
+	}
+
+	// A thrown weapon: CSH_THROWN's move in this game.
+	// Hexen: the Hammer of Retribution's thrown hammer (fighterhammer.zs:147) and the
+	// Fighter's grenade flechette (flechette.zs:102). BlooM: every dynamite, type
+	// Dynamite (ThrownStuff.txt:51,229,269), and the marine's hand grenade (Bloom_Weapons.txt:150).
+	// Brutal Wolfenstein: the thrown axe and the hand grenade (DefaultWeapon.txt:208-221).
+	// Ashes: the pipe bombs PipeBomb1 to Pipebomb11, by name: the M163's Bloopbomb inherits them.
+	// Total Chaos: the player's six throws; the monsters' copies end in Ai (throw/actions.txt:18-50).
+	// Siren: the grenade's FragGrenadeExplosion (Explosions.zs:243-273), the player's own; mines,
+	// barrels and monster blasts inherit it or credit someone else.
+	clearscope static bool ThrowHit(Name damageType, Actor inflictor, Actor source)
+	{
+		if(!inflictor) return Id() == CSH_GAME_BLOOM && damageType == 'Dynamite';
+
+		Name by = inflictor.GetClassName();
+
+		switch(Id())
+		{
+			case CSH_GAME_HEXEN:
+				return by == 'HammerMissile' || by == 'ThrowingBomb';
+
+			case CSH_GAME_BLOOM:
+				return damageType == 'Dynamite' || by == 'HandGrenade';
+
+			case CSH_GAME_BWOLF:
+				return by == 'ThrownAxe' || by == 'HandGrenade2';
+
+			case CSH_GAME_ASHES:
+				return String.Format("%s", by).MakeLower().IndexOf("pipebomb") == 0;
+
+			case CSH_GAME_CHAOS:
+				return by == 'moltov_thrown' || by == 'brick_thrown' || by == 'rock_thrown'
+					|| by == 'BottleThrown' || by == 'ExplosiveThrown' || by == 'NailbombThrown';
+
+			case CSH_GAME_SIREN:
+				return by == 'FragGrenadeExplosion' && source && source.player;
+		}
+		return false;
+	}
+
+	// True when CSH_Game names every move of this game, so the name rules in
+	// CSH_ScoreHandler.StyleMoveFlags stay out: Siren's flamethrower fires Flamesthrown, and Total
+	// Chaos's monsters throw BottleThrownAi.
+	clearscope static bool OwnsMoves()
+	{
+		int g = Id();
+		return g == CSH_GAME_SIREN || g == CSH_GAME_CHAOS;
+	}
+
+	// The word for CSH_KNIFE's move, in callout labels and cancel routes.
+	clearscope static String CleaveWord()
+	{
+		switch(Id())
+		{
+			case CSH_GAME_HEXEN:   return "CLEAVE";
+			case CSH_GAME_HERETIC: return "GAUNTLET";
+			case CSH_GAME_BLOOM:   return "SKEWER";
+			case CSH_GAME_BWOLF:   return "BLADE";
+			case CSH_GAME_CHAOS:   return "SLASH";
+		}
+		return "KNIFE";
+	}
+
+	// Total Chaos's blunt tools and shotgun butts, its fists (facts.md section 3).
+	private clearscope static bool ChaosBlunt(Name w)
+	{
+		switch(w)
+		{
+			case 'bat_hud': case 'nailbat_hud': case 'pole_hud': case 'pole_hud_razor':
+			case 'polenailed_hud': case 'hammer_hud': case 'wrench_hud': case 'tireiron_hud':
+			case 'tireiron_hud_razor': case 'nailclub_hud': case 'sledgehammer_hud':
+			case 'sledgehammer_hud_razor': case 'smallsledgehammer_hud':
+			case 'remmington_hud': case 'ssg_hud':
+				return true;
+		}
+		return false;
+	}
+
+	// Total Chaos's edged tools, its swing.
+	private clearscope static bool ChaosEdge(Name w)
+	{
+		switch(w)
+		{
+			case 'axe_hud': case 'axe_hud_razor': case 'smallaxe_hud': case 'knife_hud':
+			case 'butcherknife_hud': case 'shivmetal_hud': case 'shivglass_hud': case 'scissors_hud':
+			case 'meathook_hud': case 'pickaxe_hud': case 'pickaxe_hud_razor': case 'weapon_pickaxe_hud':
+			case 'weapon_pickaxe_hudending': case 'spade_hud': case 'spade_hud_razor': case 'smallspade_hud':
+				return true;
+		}
+		return false;
+	}
+}

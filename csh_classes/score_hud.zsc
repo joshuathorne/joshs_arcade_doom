@@ -47,7 +47,9 @@ class CSH_ScoreHUD : EventHandler
 				DTA_KeepRatio, true, DTA_Alpha, alpha);
 		}
 
-		Screen.DrawText(fnt, color, x, y, text,
+		CSH_Theme.Leak(fnt, text, color, x, y, vw, vh, alpha);
+
+		Screen.DrawText(fnt, CSH_Theme.Ink(color), x, y, text,
 			DTA_VirtualWidthF, vw, DTA_VirtualHeightF, vh,
 			DTA_KeepRatio, true, DTA_Alpha, alpha);
 	}
@@ -125,7 +127,7 @@ class CSH_ScoreHUD : EventHandler
 
 		if(a <= 0.001) return;
 
-		Screen.Dim(0xFF2060FF, a, 0, 0, Screen.GetWidth(), Screen.GetHeight());
+		Screen.Dim(CSH_Theme.SlowWash(), a, 0, 0, Screen.GetWidth(), Screen.GetHeight());
 	}
 
 	// Results card, shown at the next map's start and on the records key.
@@ -166,14 +168,29 @@ class CSH_ScoreHUD : EventHandler
 		alpha = clamp(alpha, 0.0, 1.0);
 		if(alpha <= 0.0) return;
 
-		double pad = 20.0;
-		Bar((x - pad, y - pad), (panelW + pad * 2, panelH + pad * 2),
-			0xFF000000, 0.74 * alpha);
-		Bar((x - pad, y - pad), (panelW + pad * 2, 4.0), 0xFFFFC000, 0.9 * alpha);
-		Bar((x - pad, y + panelH + pad - 4.0), (panelW + pad * 2, 4.0),
-			0xFFFFC000, 0.9 * alpha);
+		// The theme's plate; its border is 40 image pixels, so the text sits 44 in.
+		String plate = CSH_Theme.Panel(CSH_PANEL_CARD);
+		if(plate.Length() > 0)
+		{
+			double pp = CSH_Theme.Inset(CSH_PANEL_CARD) + 4.0;
+			vector2 p0 = ToReal((x - pp, y - pp));
+			vector2 s0 = ToReal((panelW + pp * 2, panelH + pp * 2));
+			CSH_Theme.Plate(plate, CSH_Theme.Inset(CSH_PANEL_CARD), p0.x, p0.y, s0.x, s0.y,
+						   alpha, CSH_Theme.PlateScale());
+		}
+		else
+		{
+			double pad = 20.0;
+			Bar((x - pad, y - pad), (panelW + pad * 2, panelH + pad * 2),
+				0xFF000000, 0.74 * alpha);
+			Bar((x - pad, y - pad), (panelW + pad * 2, 4.0), 0xFFFFC000, 0.9 * alpha);
+			Bar((x - pad, y + panelH + pad - 4.0), (panelW + pad * 2, 4.0),
+				0xFFFFC000, 0.9 * alpha);
+		}
 
-		Centre(fnt, sc.resTitle, cx, y, Font.CR_GOLD, alpha, szTitle, 3);
+		// In GHOST the card decodes in, in PHOSPHOR it types in: title first, then each row a
+		// little later.
+		Centre(fnt, CSH_Theme.Decode(sc.resTitle, age), cx, y, Font.CR_GOLD, alpha, szTitle, 3);
 		double ry = y + Adv(fnt, szTitle);
 
 		for(int i = 0; i < rows.Size(); i++)
@@ -184,8 +201,9 @@ class CSH_ScoreHUD : EventHandler
 			rows[i].Split(cell, "	");
 			if(cell.Size() < 2) continue;
 
-			Label(fnt, cell[0], (x, ry), Font.CR_GRAY, alpha, szRow, false, 2);
-			Label(fnt, cell[1], (x + panelW, ry), Font.CR_WHITE, alpha, szRow,
+			int rowAge = age - 6 - i * 2;
+			Label(fnt, CSH_Theme.Decode(cell[0], rowAge), (x, ry), Font.CR_GRAY, alpha, szRow, false, 2);
+			Label(fnt, CSH_Theme.Decode(cell[1], rowAge), (x + panelW, ry), Font.CR_WHITE, alpha, szRow,
 				  true, 2);
 
 			ry += rowH;
@@ -262,15 +280,27 @@ class CSH_ScoreHUD : EventHandler
 
 		if(csh_score_hudpanel)
 		{
-			double pad = 14.0 * scl;
 			double px = right ? (x - blockW) : x;
+			String plate = CSH_Theme.Panel(CSH_PANEL_STRIP);
 
-			Bar((px - pad, y - pad), (blockW + pad * 2, blockH + pad * 2),
-				0xFF000000, 0.42);
+			if(plate.Length() > 0)
+			{
+				double pp = (CSH_Theme.Inset(CSH_PANEL_STRIP) + 4.0) * scl;
+				vector2 p0 = ToReal((px - pp, y - pp));
+				vector2 s0 = ToReal((blockW + pp * 2, blockH + pp * 2));
+				CSH_Theme.Plate(plate, CSH_Theme.Inset(CSH_PANEL_STRIP), p0.x, p0.y, s0.x, s0.y,
+							   0.92, CSH_Theme.PlateScale() * scl);
+			}
+			else
+			{
+				double pad = 14.0 * scl;
+				Bar((px - pad, y - pad), (blockW + pad * 2, blockH + pad * 2),
+					0xFF000000, 0.42);
 
-			// Yellow edge on the aligned side.
-			double ex = right ? (px - pad) : (px + blockW + pad - 3.0 * scl);
-			Bar((ex, y - pad), (3.0 * scl, blockH + pad * 2), 0xFFFFC000, 0.55);
+				// Yellow edge on the aligned side.
+				double ex = right ? (px - pad) : (px + blockW + pad - 3.0 * scl);
+				Bar((ex, y - pad), (3.0 * scl, blockH + pad * 2), 0xFFFFC000, 0.55);
+			}
 		}
 
 		// Score
@@ -401,7 +431,9 @@ class CSH_ScoreHUD : EventHandler
 			Color ringc = (rfrac < 0.3) ? Color(255, 255, 60, 40)
 						: (rfrac < 0.6) ? Color(255, 255, 190, 0)
 										: Color(255, 255, 255, 255);
+			ringc = CSH_Theme.RingColor(rfrac, ringc);
 
+			// Chain-tier heat keeps its meaning in every theme.
 			if(rfrac >= 0.6)
 			{
 				if(rm >= 50)      ringc = Color(255, 200, 80, 255);
@@ -470,6 +502,7 @@ class CSH_ScoreHUD : EventHandler
 			{
 				Color fillc = (frac < 0.3) ? 0xFFFF3020
 							: (frac < 0.6) ? 0xFFFFC000 : 0xFFFFFFFF;
+				fillc = CSH_Theme.RingColor(frac, fillc);
 
 				Bar((bx, y), (barW * frac, barH), fillc, 1.0);
 			}

@@ -103,7 +103,7 @@ Environment:
 - Tune in cvars: every tunable number lives once in `cvarinfo.txt`. A hardcoded balance number or a literal fallback beside a cvar read is a defect.
 - A player setting is whether a feature runs, where it sits on screen, how loud it is, and which reward the player picks; it gets a menu entry. Every other number is a design constant and stays out of the menu. `joshs_arcade_doom/tools/audit_dials.py` enforces the split both ways.
 - Express player-facing values in player terms: seconds (35 tics = 1 s), percent, map units with a sense of scale.
-- Treat presentation feedback ("unreadable", "too noisy") as a defect report; look for the cause in layout or effect caps before changing sizes or colours.
+- Treat presentation feedback ("unreadable", "too noisy") as a defect report; theme for the cause in layout or effect caps before changing sizes or colours.
 - Re-measure a catalogued number before relying on it.
 
 ## Arcade prohibitions
@@ -157,7 +157,7 @@ Run from `E:/M.Doom`. `A=Addons/CUSTOM/joshs_arcade_doom`.
 - `pack.py` skips `.git`, `tools`, `__pycache__`, `.gitignore`, `.gitattributes` and every `.md` except `README.md`, then prints entry counts.
 - `make_defaults.py` writes `csh_defaults.txt`, which `netevent csh_report` diffs live values against. Rerun it after any default changes.
 - `make_acs.py` compiles `tools/acs/csh_modes.acs` to `acs/CSHMODES.o` and checks all seven `CSH_RD_*` scripts.
-- Generators: `make_callouts`, `make_icons`, `make_sounds`, `make_stings`, `make_font`, `make_comic`, `make_weapon_models`, `make_weapon_crops`, `make_equipment`, `make_species`, `make_iwadnames`. `make_font` and `make_icons` also write into the PDA. Pillow, Font Awesome and miniaudio install with `pip install --target E:/tmp/pylibs`.
+- Generators: `make_callouts`, `make_comic`, `make_font` and `make_themeart` (each `--set hexen` or `--set bloom` for the arcade's themes, and `--set ghost` or `--set phosphor` with `--root ../arcade_themes` for the module's, which `--set all` without `--root` would write back here; Phosphor's face, palette and renderer are `tools/phosphor.py`), `make_bloom_names`, `make_game_names`, `make_icons`, `make_sounds`, `make_stings`, `make_weapon_models`, `make_weapon_crops`, `make_equipment`, `make_species`, `make_iwadnames`. `make_font` and `make_icons` render through the PDA's tools and write only here. The theme sets need numpy and scipy: `C:/Users/e-bla/miniconda3/envs/computer/python.exe`. Pillow, Font Awesome and miniaudio install with `pip install --target E:/tmp/pylibs`.
 
 ## Audits
 
@@ -194,6 +194,9 @@ Paths are under `csh_classes/` unless shown otherwise.
 
 | Task | Use | Location |
 |---|---|---|
+| Behave differently in another game | `CSH_Game` (`Id`, `PB`, the fist, swing, kick and throw tests, the attack and projectile tables); keep Doom and PB paths unchanged | `game.txt` |
+| Draw anything that should follow the theme | `CSH_Theme`: `Art` for a graphic, `Hud` for the font, `Ink` for a text colour, `Panel`/`Plate` for a backing | `theme.txt` |
+| Add a theme or a game | The checklists in AGENTS.md, "Adding a theme" and "Adding a game" | `AGENTS.md` |
 | React to damage on a monster | `csh_Brain.ModifyDamage`; fires twice per PB pellet and the duplicate guard (`dupInflictor`/`dupTic`) keeps one pass | `core.txt` |
 | Keep per-monster state | Fields on `csh_Brain`, decayed in `DoEffect` | `core.txt` |
 | Score anything | `CSH_ScoreHandler` | `score.txt` |

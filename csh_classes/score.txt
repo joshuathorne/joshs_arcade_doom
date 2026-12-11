@@ -17,9 +17,13 @@ class CSH_TallyArt
 		TextureID tex = s.GetSpriteTexture(0);
 		if(!tex.IsValid()) return "";
 
-		// A missing sprite resolves to TNT1A0, which draws an empty cell.
+		// A missing sprite resolves to TNT1A0, which draws an empty cell. A frame under 2x2
+		// (Total Chaos's 1x1 "0000") stretches into a solid box.
 		String n = TexMan.GetName(tex);
 		if(n.Length() == 0 || n.MakeUpper() == "TNT1A0") return "";
+
+		vector2 sz = TexMan.GetScaledSize(tex);
+		if(sz.x < 2 || sz.y < 2) return "";
 
 		return n;
 	}
@@ -48,7 +52,8 @@ class CSH_TallyArt
 	// First frame in a chain that draws something; bounded because chains loop.
 	// A_Jump is not followed; PB jump frames are zero-tic TNT1, so the walk
 	// continues into the next physical state.
-	clearscope static String FromChain(State s, int limit, bool ownBlock = false)
+	// onScreen skips 0-tic states: the engine leaves them in the tic it enters them, so they never draw.
+	clearscope static String FromChain(State s, int limit, bool ownBlock = false, bool onScreen = false)
 	{
 		State base = s;
 
@@ -57,6 +62,7 @@ class CSH_TallyArt
 			// ownBlock stops at the end of the label's contiguous block
 			// (InStateSequence, p_mobj.cpp:458-471); a `goto` into a base class returns "".
 			if(ownBlock && !s.InStateSequence(base)) return "";
+			if(onScreen && s.Tics == 0) continue;
 
 			String n = FromState(s);
 			if(n.Length() > 0) return n;
@@ -65,10 +71,11 @@ class CSH_TallyArt
 		return "";
 	}
 
-	// Current frame of a living actor; a corpse returns "" (it would draw a gib).
+	// Current frame of a living actor; a corpse returns "" (it would draw a gib), and so does an
+	// actor the engine does not draw.
 	clearscope static String FromLive(Actor mo)
 	{
-		if(!mo || mo.health <= 0 || mo.bCORPSE) return "";
+		if(!mo || mo.health <= 0 || mo.bCORPSE || mo.GetRenderStyle() == STYLE_None) return "";
 
 		return FromState(mo.CurState);
 	}
@@ -76,32 +83,53 @@ class CSH_TallyArt
 	// Resolve from the class alone. `stage` limits the search so CSH_Diagnostics
 	// can compare coverage: 0 first Spawn frame, 1 Spawn chain, 2 +See,
 	// 3 +Missile/Melee/Pain, 4 +Raise/Death. Each label is walked separately.
-	clearscope static String FromClass(class<Actor> cls, int stage = 4)
+	clearscope static String FromClass(class<Actor> cls, int stage = 4, bool onScreen = false)
 	{
 		let def = GetDefaultByType(cls);
 		if(!def) return "";
 
-		if(stage < 1) return FromState(def.FindState('Spawn'));
+		if(stage < 1)
+		{
+			State sp = def.FindState('Spawn');
+			return onScreen && sp && sp.Tics == 0 ? "" : FromState(sp);
+		}
 
-		String n = FromChain(def.FindState('Spawn'), 24);
+		String n = FromChain(def.FindState('Spawn'), 24, false, onScreen);
 		if(n.Length() > 0 || stage < 2) return n;
 
-		n = FromChain(def.FindState('See'), 24);
+		n = FromChain(def.FindState('See'), 24, false, onScreen);
 		if(n.Length() > 0 || stage < 3) return n;
 
-		n = FromChain(def.FindState('Missile'), 24);
+		n = FromChain(def.FindState('Missile'), 24, false, onScreen);
 		if(n.Length() > 0) return n;
 
-		n = FromChain(def.FindState('Melee'), 24);
+		n = FromChain(def.FindState('Melee'), 24, false, onScreen);
 		if(n.Length() > 0) return n;
 
-		n = FromChain(def.FindState('Pain'), 24);
+		n = FromChain(def.FindState('Pain'), 24, false, onScreen);
 		if(n.Length() > 0 || stage < 4) return n;
 
-		n = FromChain(def.FindState('Raise'), 24);
+		n = FromChain(def.FindState('Raise'), 24, false, onScreen);
 		if(n.Length() > 0) return n;
 
-		return FromChain(def.FindState('Death'), 24);
+		return FromChain(def.FindState('Death'), 24, false, onScreen);
+	}
+
+	// A class whose sprite frames the player never sees: RenderStyle None, where another actor draws
+	// the body (Total Chaos's AITE monsters), or a class MODELDEF draws as a model (CSH_ModelIndex).
+	clearscope static bool Unseen(class<Actor> cls)
+	{
+		if(!cls) return true;
+
+		let def = GetDefaultByType(cls);
+		return !def || def.GetRenderStyle() == STYLE_None || CSH_ModelIndex.Drawn(cls);
+	}
+
+	// The picture of a class, among the frames the engine draws, or "". FromClass answers whether a
+	// class has frames at all; Portrait is what to show.
+	clearscope static String Portrait(class<Actor> cls, int stage = 4)
+	{
+		return Unseen(cls) ? "" : FromClass(cls, stage, true);
 	}
 }
 
@@ -680,8 +708,17 @@ class CSH_ScoreHandler : EventHandler
 
 	// Stylish-melee flags, from the damage type then the inflictor class name. PB's berserk kicks
 	// share ExtremePunches with the fists, so only the class tells them apart. Kick wins.
-	int StyleMoveFlags(Name damageType, Actor inflictor)
+	// Every other game's swings, kicks and throws come first, from CSH_Game.
+	int StyleMoveFlags(Name damageType, Actor inflictor, Actor source = null)
 	{
+		if(CSH_Game.Id() != CSH_GAME_DOOM)
+		{
+			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CSH_KNIFE;
+			if(CSH_Game.ThrowHit(damageType, inflictor, source)) return CSH_THROWN;
+			if(CSH_Game.KickHit(damageType, inflictor)) return CSH_KICK;
+			if(CSH_Game.OwnsMoves()) return 0;
+		}
+
 		if(moveDtMemo.CheckKey(damageType))
 		{
 			int k = moveDtMemo.Get(damageType);
@@ -720,8 +757,10 @@ class CSH_ScoreHandler : EventHandler
 	// and a name substring fails (MeleeStrikeSuperRound, MELEE.dec:1822, is a kick).
 	// PB_Fists fires MeleeStrike1, MeleeStrike2Smash, MeleeStrikeSuperHook; MeleeStrike2 and
 	// MeleeStrike1Smash are declared but unfired. BloodPunchPuff/BPImpactPuff: GloryKills (BloodPunch.txt:5, :31).
-	int PunchFlags(Actor inflictor)
+	// Every other game's fists: CSH_Game.FistHit.
+	int PunchFlags(Actor inflictor, Actor source, Name damageType)
 	{
+		if(CSH_Game.FistHit(source, damageType)) return CSH_PUNCH;
 		return inflictor ? PunchByName(inflictor.GetClassName()) : 0;
 	}
 
@@ -786,12 +825,14 @@ class CSH_ScoreHandler : EventHandler
 			}
 		}
 
-		// Kick from the damage type, knife/thrown from the class name; kick wins.
+		// Kick from the damage type, knife/thrown from the class name; kick wins. A game whose moves
+		// CSH_Game names (OwnsMoves) reads no move from the damage type.
 		int kick = StyleMoveFlags('Kick', null);
 		int kick2 = StyleMoveFlags('Kick', null);
 		int none = StyleMoveFlags('Normal', null);
+		int wantKick = CSH_Game.OwnsMoves() ? 0 : CSH_KICK;
 
-		if(kick != CSH_KICK || kick2 != CSH_KICK) bad++;
+		if(kick != wantKick || kick2 != wantKick) bad++;
 		if(none != 0) bad++;
 
 		// Punch allow-list, plus kicks it must refuse (see PunchFlags).
@@ -804,7 +845,7 @@ class CSH_ScoreHandler : EventHandler
 		static const Name NOTFISTS[] =
 		{
 			'MeleeStrikeSuperRound', 'SuperKickAttack', 'KickAttack',
-			'KnifeSwing', 'Normal'
+			'KnifeSwing', 'Normal', 'BulletPuff'
 		};
 
 		int punchBad = 0;
@@ -923,8 +964,9 @@ class CSH_ScoreHandler : EventHandler
 		// 0.25 on PB's easiest, 1.5 on its hardest.
 		double dmg = clamp(G_SkillPropertyFloat(SKILLP_DamageFactor), 0.05, 8.0);
 
-		// 0 on PB's lower skills, 0.5 on Nightmare.
-		double aggr = clamp(G_SkillPropertyFloat(SKILLP_Aggressiveness), 0.0, 1.0);
+		// The engine stores 1 - the MAPINFO value, and 1 when a skill declares none
+		// (g_skill.cpp:77,179). 0 on PB's lower skills, 0.25 on UV, 0.5 on Nightmare.
+		double aggr = 1.0 - clamp(G_SkillPropertyFloat(SKILLP_Aggressiveness), 0.0, 1.0);
 
 		bool fast = G_SkillPropertyInt(SKILLP_FastMonsters) != 0;
 
@@ -1256,7 +1298,7 @@ class CSH_ScoreHandler : EventHandler
 			// Sourceless ticks count as the player's; monster sources are excluded.
 			if(!e.DamageSource || e.DamageSource is "PlayerPawn")
 			{
-				int el = ElementOf(e.DamageType);
+				int el = CSH_Elements.ByInflictor(ElementOf(e.DamageType), e.Inflictor);
 				if(el >= 0 && el < CSH_EL_COUNT)
 				{
 					elemTotal[el] += dealt;
@@ -1605,6 +1647,9 @@ class CSH_ScoreHandler : EventHandler
 		else CSH_Feedback.PowerBanked(players[pnum].mo, t);
 	}
 
+	// How far in front of the player a dropped reward lands, map units.
+	const DROP_AHEAD = 40.0;
+
 	// Spend the best charge on hand.
 	void SpendPower(int pnum)
 	{
@@ -1623,13 +1668,37 @@ class CSH_ScoreHandler : EventHandler
 			return;
 		}
 
+		// A world prop (Total Chaos) lands a step in front of the player, to be picked up and used.
+		class<Actor> drop = CSH_Powers.DropClass(t);
+		if(drop)
+		{
+			if(!Actor.Spawn(drop, mo.Vec3Angle(DROP_AHEAD, mo.angle)))
+			{
+				CSH_Feedback.PowerEmpty(mo);
+				return;
+			}
+
+			sc.powerBank[t]--;
+			sc.powerFlash = 24;
+			CSH_Feedback.PowerSpent(mo, t);
+			return;
+		}
+
 		// The item's own Amount: a given Health item heals exactly the number passed
 		// (inventory_util.zs, GiveInventory). A refused one, a Medikit at full health, keeps its charge.
-		class<Inventory> giver = CSH_Powers.GiverClass(t);
+		class<Inventory> giver = CSH_Powers.Giver(t);
 		if(!giver || !mo.GiveInventory(giver, GetDefaultByType(giver).Amount))
 		{
 			CSH_Feedback.PowerEmpty(mo);
 			return;
+		}
+
+		// A Hexen artifact lands in the artifact bar; spending the charge uses it. One that
+		// cannot be used yet (an Urn at full health) stays there.
+		if(GetDefaultByType(giver).bInvBar)
+		{
+			let art = mo.FindInventory(giver);
+			if(art) mo.UseInventory(art);
 		}
 
 		sc.powerBank[t]--;
@@ -2317,6 +2386,8 @@ class CSH_ScoreHandler : EventHandler
 		{
 			Resume();
 			ClearLastRun();
+			ShowArrivalCard();
+			TakeBank();
 			return;
 		}
 
@@ -2373,6 +2444,8 @@ class CSH_ScoreHandler : EventHandler
 
 		SampleLevel();
 		ClearLastRun();
+		ShowArrivalCard();
+		TakeBank();
 
 		CSH_Diagnostics.SweepArt();
 	}
@@ -2434,6 +2507,8 @@ class CSH_ScoreHandler : EventHandler
 
 		SampleLevel();
 		SaveProgress();
+		KeepArrivalCard(e);
+		CarryBank(e);
 	}
 
 	// A quit, a load and a new game send no WorldUnloaded.
@@ -2626,7 +2701,7 @@ class CSH_ScoreHandler : EventHandler
 
 		if(brain && brain.artSprite.Length() > 0) return brain.artSprite;
 
-		return CSH_TallyArt.FromClass(mo.GetClass());
+		return CSH_TallyArt.Portrait(mo.GetClass());
 	}
 
 	// Element resistance in percent, via ApplyDamageFactor (actor.zs:761), which
@@ -3085,10 +3160,18 @@ class CSH_ScoreHandler : EventHandler
 	// CSH_StatusScreen.
 	void ShowLiveResults(int pnum)
 	{
-		let sc = GetScore(pnum);
-		if(!sc) return;
+		if(!GetScore(pnum)) return;
 
 		resTitle = level.MapName .. " SO FAR";
+		resBody = ResultsBody(pnum);
+		resTimer = max(35, csh_results_time);
+	}
+
+	// The card's rows: "LABEL<tab>VALUE" lines.
+	private String ResultsBody(int pnum)
+	{
+		let sc = GetScore(pnum);
+		if(!sc) return "";
 
 		String b = "";
 		b = b .. ResultLine("SCORE", String.Format("%d", sc.score));
@@ -3142,7 +3225,113 @@ class CSH_ScoreHandler : EventHandler
 								 : String.Format("%d", setScored));
 		}
 
-		resBody = b;
+		return b;
+	}
+
+	// Mirrors FLevelLocals::ShouldDoIntermission (g_level.cpp:690-708). Hexen marks every map
+	// nointermission (g_mapinfo.cpp:2223-2238), and a hub's own maps never show one.
+	private bool ShowsTally(WorldEvent e) const
+	{
+		let tally = CVar.FindCVar('sv_alwaystally');
+		int always = tally ? tally.GetInt() : 0;
+
+		if(always == 2 || deathmatch) return true;
+
+		let here = LevelInfo.FindLevelInfo(level.MapName);
+		if(always == 0 && here && (here.flags & LEVEL_NOINTERMISSION)) return false;
+
+		return !(SameHub(e) && !(level.clusterflags & CLUSTER_ALLOWINTERMISSION));
+	}
+
+	// The exit stays inside this hub (g_level.cpp:701-702).
+	private bool SameHub(WorldEvent e) const
+	{
+		let next = LevelInfo.FindLevelInfo(e.NextMap);
+		return next && next.cluster == level.cluster
+			&& (level.clusterflags & LevelLocals.CLUSTER_HUB);
+	}
+
+	// Inside a hub the banked powers travel with the player, as Hexen's inventory does;
+	// a hub map's snapshot would otherwise hand back the bank it held when left.
+	private void CarryBank(WorldEvent e)
+	{
+		if(!SameHub(e)) return;
+
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			let sc = GetScore(i);
+			let mo = players[i].mo;
+			if(!playeringame[i] || !sc || !mo) continue;
+
+			let carry = CSH_BankCarry(mo.FindInventory("CSH_BankCarry"));
+			if(!carry)
+			{
+				mo.GiveInventory("CSH_BankCarry", 1);
+				carry = CSH_BankCarry(mo.FindInventory("CSH_BankCarry"));
+			}
+			if(!carry) continue;
+
+			for(int t = 0; t < CSH_PWR_COUNT; t++) carry.bank[t] = sc.powerBank[t];
+			carry.held = true;
+		}
+	}
+
+	// Hands a carried bank to the map just entered.
+	private void TakeBank()
+	{
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			let sc = GetScore(i);
+			let mo = players[i].mo;
+			if(!playeringame[i] || !sc || !mo) continue;
+
+			let carry = CSH_BankCarry(mo.FindInventory("CSH_BankCarry"));
+			if(!carry || !carry.held) continue;
+
+			for(int t = 0; t < CSH_PWR_COUNT; t++) sc.powerBank[t] = carry.bank[t];
+			carry.held = false;
+		}
+	}
+
+	// cluster_info_t's flag (g_mapinfo.h:491); ZScript exports only CLUSTER_HUB.
+	const CLUSTER_ALLOWINTERMISSION = 0x100;
+
+	// A map left with no intermission hands its card to the next one.
+	private void KeepArrivalCard(WorldEvent e)
+	{
+		if(e.NextMap.Length() == 0 || ShowsTally(e)) return;
+
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(!playeringame[i] || !GetScore(i)) continue;
+
+			String title = level.LevelName.Length() > 0
+						 ? String.Format("%s  %s", level.MapName, level.LevelName)
+						 : level.MapName;
+
+			let c = CVar.FindCVar('csh_arrival_card');
+			if(c) c.SetString(title.MakeUpper() .. "|" .. ResultsBody(i));
+			return;
+		}
+	}
+
+	// Shows the card a map left with no intermission handed over, once.
+	private void ShowArrivalCard()
+	{
+		// A transit map holds the card for the map after it.
+		if(CSH_Game.Transit()) return;
+
+		let c = CVar.FindCVar('csh_arrival_card');
+		if(!c) return;
+
+		String card = c.GetString();
+		c.SetString("");
+
+		int bar = card.IndexOf("|");
+		if(bar <= 0) return;
+
+		resTitle = card.Left(bar);
+		resBody = card.Mid(bar + 1);
 		resTimer = max(35, csh_results_time);
 	}
 

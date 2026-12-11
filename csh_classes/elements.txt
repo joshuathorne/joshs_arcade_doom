@@ -131,13 +131,23 @@ class CSH_Elements
 			return CSH_EL_ACID;
 
 		// Checked last so "iceexplosion" and "fireexplosion" keep their element.
+		// BlooM's TNT: Dynamite (ThrownStuff.txt:51) and CultistTNT (Blood_Monsters.txt:1533).
 		if(d.IndexOf("explos") >= 0 || d.IndexOf("blast") >= 0 ||
 		   d.IndexOf("shrapnel") >= 0 || d.IndexOf("rocket") >= 0 ||
 		   d.IndexOf("grenade") >= 0 || d.IndexOf("landmine") >= 0 ||
-		   d.IndexOf("detonat") >= 0 || d.IndexOf("concuss") >= 0)
+		   d.IndexOf("detonat") >= 0 || d.IndexOf("concuss") >= 0 ||
+		   d.IndexOf("dynamite") >= 0 || d.IndexOf("tnt") >= 0)
 			return CSH_EL_BLAST;
 
 		return -1;
+	}
+
+	// The element of a hit whose damage type names none. Hexen's LightningZap, the
+	// Arcs of Death's side bolts, hits as 'None' (magelightning.zs:388-439).
+	clearscope static int ByInflictor(int el, Actor inflictor)
+	{
+		if(el >= 0 || !inflictor) return el;
+		return inflictor.GetClassName() == 'LightningZap' ? CSH_EL_ELEC : el;
 	}
 
 	// Heavy blow for SHATTER. Explosives also classify as BLAST; csh_Brain.ModifyDamage
@@ -147,9 +157,11 @@ class CSH_Elements
 		String d = String.Format("%s", damageType);
 		d = d.MakeLower();
 
+		// BlooM: the pitchfork, TNT and the Beast's and Werewolf's stomps (Players.txt:433).
 		return (d.IndexOf("melee") >= 0 || d.IndexOf("explos") >= 0 ||
+				d.IndexOf("stomp") >= 0 || d == "pitchfork" || d == "dynamite" ||
 				d == "kick" || d == "blast" || d == "extreme" ||
-				d == "stomp" || d == "trample" || d == "ssg" ||
+				d == "trample" || d == "ssg" ||
 				d == "shrapnel" || d == "saw" || d == "cut");
 	}
 

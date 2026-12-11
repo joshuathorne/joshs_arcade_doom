@@ -31,7 +31,7 @@
 //
 // Under PB, slot 1 is the reserve pool and slot 2 the magazine; vanilla has no
 // slot 2. See CSH_LoadoutInfo's ammo fields.
-// ServiceIterator is play/data scope, so only GetString/GetInt are implemented.
+// GetString and GetInt answer the play requests above; GetStringUI answers "themes" for the PDA.
 class CSH_Service : Service
 {
 	// Per-tic cached loadout snapshot.
@@ -60,6 +60,21 @@ class CSH_Service : Service
 		if(request == "label")  return s.Label();
 
 		return "";
+	}
+
+	// ui: "themes", every arcade theme choice in menu order joined by "|" ("Auto", "Doom", then the
+	// offered themes); the choice is stored by name in csh_theme_choice, "" for Auto.
+	override String GetStringUI(String request, String stringArg, int intArg,
+		double doubleArg, Object objectArg, Name nameArg)
+	{
+		if(request != "themes") return "";
+
+		Array<String> names;
+		CSH_ThemeRegistry.Choices(names);
+
+		String all = "";
+		for(int i = 0; i < names.Size(); i++) all = all .. (i ? "|" : "") .. names[i];
+		return all;
 	}
 
 	override int GetInt(String request, String stringArg, int intArg,

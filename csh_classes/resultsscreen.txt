@@ -142,9 +142,8 @@ class CSH_ResultsScreen : DoomStatusScreen
 			return;
 		}
 
-		// CSHARCADE glyphs are 65px; sizes below are scale factors of that.
-		Font f = Font.FindFont("CSHARCADE");
-		if(!f) f = BigFont;
+		// The theme's HUD font; its glyphs are 65px and sizes below are scale factors of that.
+		Font f = CSH_Theme.Hud();
 
 		if(csh_debug_results && !told)
 		{
@@ -153,7 +152,7 @@ class CSH_ResultsScreen : DoomStatusScreen
 						   "grade=\"%s\" chain=\"%s\" style=\"%s\" device=%d "
 						   "face=%s", Mode(), phase, sum.Size(), At(1), At(3),
 						   At(7), At(14), deviceHere ? 1 : 0,
-						   f == BigFont ? "BigFont" : "CSHARCADE");
+						   f == BigFont ? "BigFont" : "the theme's HUD font");
 		}
 
 		Screen.Dim(0x000000, 0.80, 0, 0, Screen.GetWidth(), Screen.GetHeight());

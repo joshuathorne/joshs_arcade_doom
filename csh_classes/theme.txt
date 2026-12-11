@@ -1,0 +1,248 @@
+// The arcade's theme: a Service's roles (themeservice.txt), the worn one published to csh_theme_active as
+// "role=value|...". Each reader takes its role from there; an unset role keeps Doom's. Roles and
+// values: AGENTS.md, Themes.
+
+// Panel plates (tools/make_themeart.py).
+enum CSH_PanelKind
+{
+	CSH_PANEL_CARD,		// behind the results card
+	CSH_PANEL_STRIP,	// behind the score card and the threat panel
+}
+
+class CSH_Theme
+{
+	// One role of the worn theme, "" when unset.
+	clearscope static String Role(String key)
+	{
+		String s = "|" .. csh_theme_active .. "|";
+		String k = "|" .. key .. "=";
+
+		int at = s.IndexOf(k);
+		if(at < 0) return "";
+
+		int from = at + k.Length();
+		return s.Mid(from, s.IndexOf("|", from) - from);
+	}
+
+	// The worn theme's name; Doom's has no roles.
+	clearscope static String Name()
+	{
+		String n = Role("name");
+		return n.Length() > 0 ? n : "Doom";
+	}
+
+	// The default theme: no roles.
+	clearscope static bool Plain() { return csh_theme_active.Length() == 0; }
+
+	// The art folder of this theme under each graphics set, or "" for the default.
+	clearscope static String Set() { return Role("set"); }
+
+	// This theme's copy of a graphic, by file name; the default when the set lacks it.
+	// Comic words and icons keep a set folder inside their own folder; callouts and the
+	// hitmarker share graphics/callouts/<set>/.
+	clearscope static String Art(String path)
+	{
+		String set = Set();
+		if(set.Length() == 0) return path;
+
+		int slash = path.RightIndexOf("/");
+		String file = path.Mid(slash + 1);
+		String low = path.MakeLower();
+
+		String own;
+		if(low.IndexOf("graphics/comic/") == 0)        own = "Graphics/comic/" .. set .. "/" .. file;
+		else if(low.IndexOf("graphics/cshicon/") == 0) own = "Graphics/cshicon/" .. set .. "/" .. file;
+		else                                           own = "Graphics/callouts/" .. set .. "/" .. file;
+
+		return TexMan.CheckForTexture(own, TexMan.Type_Any).IsValid() ? own : path;
+	}
+
+	// The HUD font (fontdefs.txt), falling back to the default face, then BIGFONT.
+	ui static Font Hud()
+	{
+		Font f = null;
+		String face = Role("hud");
+		if(face.Length() > 0) f = Font.FindFont(face);
+		if(!f) f = Font.FindFont("CSHARCADE");
+		if(f) return f;
+		return bigfont ? bigfont : smallfont;
+	}
+
+	// The map title's face: the HUD face where the theme sets title=hud, else BIGFONT.
+	ui static Font Title()
+	{
+		return Role("title") == "hud" ? Hud() : BigFont;
+	}
+
+	// A text colour in this theme. The neutral colours become the theme's own ranges
+	// (textcolo.txt); colours that carry a meaning (elements, rewards, the chain's
+	// heat) stay as they are.
+	ui static int Ink(int cr)
+	{
+		if(Plain()) return cr;
+
+		String key;
+		switch(cr)
+		{
+			case Font.CR_WHITE:    key = "ink.white"; break;
+			case Font.CR_GOLD:
+			case Font.CR_YELLOW:   key = "ink.gold"; break;
+			case Font.CR_GRAY:
+			case Font.CR_DARKGRAY: key = "ink.gray"; break;
+			case Font.CR_RED:
+			case Font.CR_DARKRED:
+			case Font.CR_BRICK:    key = "ink.red"; break;
+			default: return cr;
+		}
+
+		String range = Role(key);
+		if(range.Length() == 0) return cr;
+
+		int own = Font.FindFontColor(range);
+		return own != Font.CR_UNTRANSLATED ? own : cr;
+	}
+
+	// Text arriving, left to right, `rate` characters a tic from `age` 0. decode=figures shows the
+	// rest as figures that turn into letters; decode=type types it behind a block cursor (the face's
+	// "_") and holds the rest as spaces, so a monospaced line keeps its width. Spaces and line
+	// breaks stay. Text whose age has passed, and every other theme, is returned as it is.
+	ui static String Decode(String text, int age, double rate = 1.4)
+	{
+		String mode = Role("decode");
+		bool typed = mode == "type";
+		if((!typed && mode != "figures") || age < 0) return text;
+
+		int n = int(text.Length());
+		int shown = int(age * rate);
+		if(shown >= n) return text;
+
+		String built = "";
+		for(int i = 0; i < n; i++)
+		{
+			String ch = text.Mid(i, 1);
+			if(i < shown || ch == "\t" || ch == "\n") built = built .. ch;
+			else if(typed) built = built .. (i == shown ? "_" : " ");
+			else if(ch == " ") built = built .. ch;
+			else built = built .. String.Format("%c", 48 + ((age * 7 + i * 13) % 10));
+		}
+		return built;
+	}
+
+	// The leak role: text bleeds light, the text again in its own ink, added, faint, on a ring
+	// round it. Draw it after the black ring and before the text. A theme without the role draws
+	// nothing. x, y, vw and vh are the caller's virtual coordinates.
+	ui static void Leak(Font fnt, String text, int color, double x, double y,
+						double vw, double vh, double alpha)
+	{
+		String leak = Role("leak");
+		if(leak.Length() == 0) return;
+
+		Array<String> f;
+		leak.Split(f, ",");
+		if(f.Size() < 2) return;
+
+		double r = f[0].ToDouble(), a = f[1].ToDouble();
+		if(r <= 0 || a <= 0) return;
+
+		int ink = Ink(color);
+		for(int i = 0; i < 8; i++)
+		{
+			double ang = i * 45.0;
+			Screen.DrawText(fnt, ink, x + (cos(ang) * r), y + (sin(ang) * r), text,
+				DTA_VirtualWidthF, vw, DTA_VirtualHeightF, vh, DTA_KeepRatio, true,
+				DTA_Alpha, alpha * a, DTA_LegacyRenderStyle, STYLE_Add);
+		}
+	}
+
+	// Field `i` of a comma list of RRGGBB values as an opaque colour, or `fallback`.
+	clearscope static Color Hex(String list, int i, Color fallback)
+	{
+		Array<String> f;
+		list.Split(f, ",");
+		if(i >= f.Size() || f[i].Length() != 6) return fallback;
+		Color c = 0xFF000000 | f[i].ToInt(16);
+		return c;
+	}
+
+	// The chain timer ring: hot when the chain is about to lapse, cool when fresh.
+	ui static Color RingColor(double frac, Color doom)
+	{
+		String ring = Role("ring");
+		if(ring.Length() == 0) return doom;
+		return Hex(ring, (frac < 0.3) ? 0 : (frac < 0.6) ? 1 : 2, doom);
+	}
+
+	// The full-screen wash while slow motion runs.
+	ui static Color SlowWash()
+	{
+		return Hex(Role("wash"), 0, 0xFF2060FF);
+	}
+
+	// Cancel brackets: a cancel, and a PERFECT one.
+	ui static Color Bracket(bool perfect, Color doom)
+	{
+		String b = Role("bracket");
+		if(b.Length() == 0) return doom;
+		return Hex(b, perfect ? 0 : 1, doom);
+	}
+
+	// The theme's plate of this kind, or "" in a theme without panels, which dims a rectangle.
+	ui static String Panel(int kind)
+	{
+		if(Role("panels") != "1") return "";
+
+		String path = "Graphics/panels/" .. Set() .. (kind == CSH_PANEL_CARD ? "/cshcard.png" : "/cshstrip.png");
+		return TexMan.CheckForTexture(path, TexMan.Type_Any).IsValid() ? path : "";
+	}
+
+	// The plate's nine-slice border in image pixels (make_themeart.py); keep text inside it.
+	ui static int Inset(int kind)
+	{
+		return kind == CSH_PANEL_CARD ? 40 : 20;
+	}
+
+	// Plate corners at 1080 lines are image-sized; this keeps them in proportion on any screen.
+	ui static double PlateScale()
+	{
+		return Screen.GetHeight() / CSH_Layout.DESIGN_H;
+	}
+
+	// Draws a nine-slice plate over the real-pixel rectangle; corners keep their size up to
+	// half the rectangle. DTA_Src* is a real source rectangle (v_draw.cpp:1120-1131).
+	ui static void Plate(String path, int inset, double x, double y, double w, double h,
+						 double alpha, double cornerScale = 1.0)
+	{
+		TextureID tex = TexMan.CheckForTexture(path, TexMan.Type_Any);
+		if(!tex.IsValid() || w <= 0 || h <= 0) return;
+
+		Vector2 ts = TexMan.GetScaledSize(tex);
+		double sw = ts.x, sh = ts.y;
+		double c = min(inset, min(sw, sh) * 0.5);
+
+		double cw = min(c * cornerScale, w * 0.5);
+		double ch = min(c * cornerScale, h * 0.5);
+		double mw = w - 2 * cw, mh = h - 2 * ch;
+		double iw = sw - 2 * c, ih = sh - 2 * c;
+
+		// Rows top, middle, bottom; columns left, middle, right.
+		Piece(tex, 0,      0,      c,  c,  x,           y,           cw, ch, alpha);
+		Piece(tex, c,      0,      iw, c,  x + cw,      y,           mw, ch, alpha);
+		Piece(tex, sw - c, 0,      c,  c,  x + w - cw,  y,           cw, ch, alpha);
+		Piece(tex, 0,      c,      c,  ih, x,           y + ch,      cw, mh, alpha);
+		Piece(tex, c,      c,      iw, ih, x + cw,      y + ch,      mw, mh, alpha);
+		Piece(tex, sw - c, c,      c,  ih, x + w - cw,  y + ch,      cw, mh, alpha);
+		Piece(tex, 0,      sh - c, c,  c,  x,           y + h - ch,  cw, ch, alpha);
+		Piece(tex, c,      sh - c, iw, c,  x + cw,      y + h - ch,  mw, ch, alpha);
+		Piece(tex, sw - c, sh - c, c,  c,  x + w - cw,  y + h - ch,  cw, ch, alpha);
+	}
+
+	private ui static void Piece(TextureID tex, double sx, double sy, double sw, double sh,
+								 double dx, double dy, double dw, double dh, double alpha)
+	{
+		if(sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
+
+		Screen.DrawTexture(tex, false, dx, dy,
+			DTA_SrcX, sx, DTA_SrcY, sy, DTA_SrcWidth, sw, DTA_SrcHeight, sh,
+			DTA_DestWidthF, dw, DTA_DestHeightF, dh, DTA_Alpha, alpha);
+	}
+}

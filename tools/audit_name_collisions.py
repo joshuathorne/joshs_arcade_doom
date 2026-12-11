@@ -1,4 +1,5 @@
-"""Finds ZScript member names that collide case-insensitively across a class chain, and reserved-word names.
+"""Finds ZScript member names that collide case-insensitively across a class chain, reserved-word names,
+and classes named like a cvar (a read of `csh_look` beside class CSH_Theme fails: "Invalid global identifier").
 Run: python audit_name_collisions.py [mod-dir ...] (default: this mod). Regex-based; the compiler is authoritative.
 Exit 0 = clean, 1 = findings.
 """
@@ -185,10 +186,23 @@ def main():
                                    [(k, nm, rel, n) for k, nm, rel, n, _, _
                                     in entries]))
 
+    # Classes named like a cvar of the same mod, case-insensitively.
+    cvars = {}
+    cv_re = re.compile(r"^\s*(?:[a-z]+\s+)*(?:int|bool|float|string|color)\s+([A-Za-z_]\w*)\s*=", re.I)
+    for r in roots:
+        cp = os.path.join(r, "cvarinfo.txt")
+        if os.path.isfile(cp):
+            for line in read(cp).splitlines():
+                m = cv_re.match(line.split("//")[0])
+                if m:
+                    cvars[m.group(1).lower()] = m.group(1)
+    shadowed = sorted((c, cvars[c.lower()]) for c in decls if c.lower() in cvars)
+
     print("  classes scanned     %d" % classes)
     print("  declared names      %d" % names)
     print("  case collisions     %d" % len(collisions))
     print("  reserved-word names %d" % len(reserved_hits))
+    print("  classes named as cvars %d" % len(shadowed))
 
     if collisions:
         print()
@@ -204,9 +218,15 @@ def main():
         for nm, kind, rel, n, cls in reserved_hits:
             print("    %-14s %-7s %s:%d  (in %s)" % (nm, kind, rel, n, cls))
 
+    if shadowed:
+        print()
+        print("  CLASS = CVAR - a read of the cvar fails beside the class:")
+        for c, v in shadowed:
+            print("    class %-24s cvar %s" % (c, v))
+
     print()
-    if collisions or reserved_hits:
-        print("FAIL - %d to look at." % (len(collisions) + len(reserved_hits)))
+    if collisions or reserved_hits or shadowed:
+        print("FAIL - %d to look at." % (len(collisions) + len(reserved_hits) + len(shadowed)))
         return 1
 
     print("OK - no identifier in a class collides with another, and none "

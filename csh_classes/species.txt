@@ -10,6 +10,11 @@ class CSH_Species
 	{
 		if(!cls) return "";
 
+		// BlooM and the conversions give few monsters a Tag (CSH_BloomNames, CSH_GameNames).
+		String own = CSH_BloomNames.Of(cls.GetClassName());
+		if(own.Length() == 0) own = CSH_GameNames.Of(cls.GetClassName());
+		if(own.Length() > 0) return Canon(own);
+
 		String n = "";
 
 		// Left unlocalized: this is a merge key stored in bestiary records, and
@@ -279,13 +284,21 @@ class CSH_Species
 	// A real enemy with a drawable frame.
 	clearscope static bool IsRosterMonster(class<Actor> cls)
 	{
-		return Real(cls) && CSH_TallyArt.FromClass(cls).Length() > 0;
+		return Enemy(cls) && CSH_TallyArt.FromClass(cls).Length() > 0;
 	}
 
 	// This death is a kill.
 	clearscope static bool Counts(Actor mo)
 	{
-		return mo && !mo.bFriendly && Real(mo.GetClass());
+		return mo && !mo.bFriendly && Enemy(mo.GetClass());
+	}
+
+	// Real, or in a game whose name table is its whole roster, listed there: Brutal Wolfenstein's
+	// pillars and glass and Total Chaos's props carry the Monster flags (CSH_GameNames.Roster).
+	clearscope static bool Enemy(class<Actor> cls)
+	{
+		if(CSH_GameNames.Roster()) return CSH_GameNames.Of(cls.GetClassName()).Length() > 0;
+		return Real(cls);
 	}
 
 	// Shared block: pda/pda_classes/shell/monsters.txt carries the same text;
@@ -532,6 +545,9 @@ class CSH_Roster ui
 
 			if(!CSH_Species.IsRosterMonster(c)) continue;
 
+			// A replaced class never spawns: BlooM's selectors stand in for every Doom monster.
+			if(Actor.GetReplacement(c) != c) continue;
+
 			String n = CSH_Species.NameOf(c);
 			if(n.Length() == 0) continue;
 
@@ -542,7 +558,7 @@ class CSH_Roster ui
 			// BaronOfHell does not; both are BARON OF HELL).
 			int gt = ladder.TierOf(cn);
 
-			Insert(n, CSH_TallyArt.FromClass(c), cn,
+			Insert(n, CSH_TallyArt.Portrait(c), cn,
 				   haz ? GROUP_HAZARD : GROUP_MONSTER,
 				   haz ? HAZARD_TIER : (gt > 0 ? gt : UNRANKED),
 				   ladder.VariantOf(cn), ladder.GroupOf(cn));

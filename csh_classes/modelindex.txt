@@ -1,0 +1,60 @@
+// CSH_ModelIndex: the classes MODELDEF draws as models, read once at startup. Such a class's sprite
+// frames are stand-ins (Total Chaos names its frames 0000-0011 and draws every body as a model),
+// so CSH_TallyArt.Unseen gives it no portrait. The engine keeps no class-level model query.
+class CSH_ModelIndex : StaticEventHandler
+{
+	private Map<Name, int> models;
+
+	override void OnRegister()
+	{
+		int lump = -1;
+
+		while((lump = Wads.FindLump("MODELDEF", lump + 1)) >= 0)
+			Read(Wads.ReadLump(lump));
+	}
+
+	// Each `Model <class>` header; `Model 0 "file"` lines inside a block start with a digit.
+	private void Read(String text)
+	{
+		text = text.MakeLower();
+		int len = text.Length();
+		int at = 0;
+
+		while((at = text.IndexOf("model", at)) >= 0)
+		{
+			int prev = at > 0 ? text.ByteAt(at - 1) : 10;
+			at += 5;
+
+			// A word of its own: after a line break, space or tab, and followed by space.
+			if(prev != 10 && prev != 13 && prev != 32 && prev != 9) continue;
+			if(at >= len || (text.ByteAt(at) != 32 && text.ByteAt(at) != 9)) continue;
+
+			while(at < len && (text.ByteAt(at) == 32 || text.ByteAt(at) == 9)) at++;
+			if(at < len && text.ByteAt(at) == 34) at++;
+
+			int from = at;
+			while(at < len)
+			{
+				int c = text.ByteAt(at);
+				if(c <= 32 || c == 34 || c == 123) break;
+				at++;
+			}
+
+			if(at == from) continue;
+
+			int first = text.ByteAt(from);
+			if(first >= 48 && first <= 57) continue;
+
+			models.Insert(text.Mid(from, at - from), 1);
+		}
+	}
+
+	// MODELDEF draws this class as a model.
+	clearscope static bool Drawn(class<Actor> cls)
+	{
+		if(!cls) return false;
+
+		let h = CSH_ModelIndex(StaticEventHandler.Find("CSH_ModelIndex"));
+		return h && h.models.CheckKey(cls.GetClassName());
+	}
+}

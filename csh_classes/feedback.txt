@@ -3,12 +3,10 @@
 
 class CSH_Art
 {
-	// Generated arcade font, falling back to BIGFONT.
+	// The theme's HUD font (CSH_Theme.Hud).
 	ui static Font Arcade()
 	{
-		Font f = Font.FindFont("CSHARCADE");
-		if(f) return f;
-		return bigfont ? bigfont : smallfont;
+		return CSH_Theme.Hud();
 	}
 
 	// A menu pauses the world in single player (p_tick.cpp:59-66), so overlays hide
@@ -76,6 +74,9 @@ class CSH_TimedEffect : UIEffect
 // Callout cluster. Punches in past full size, settles, holds, then falls away.
 class CSH_Effect_Callout_GFX : CSH_TimedEffect
 {
+	const GLITCH_T = 0.16;
+	const CRT_ON = 0.10;	// PHOSPHOR: seconds from a bright line to full height
+
 	String	graphic;
 	double	baseScale;
 	double	tilt;
@@ -86,13 +87,20 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 	String	tagScore;		// "+450"
 	String	tagName;		// the attack a cancel cancelled, when known
 	int		tagColor;
+	bool	glitch;			// GHOST: the callout jitters in as a signal catching
+	bool	crt;			// PHOSPHOR: the callout switches on and off as a CRT
 
 	override void Init()
 	{
 		SetLife(54);
 
+		// The theme's lettering (graphics/callouts/<set>/).
+		graphic = CSH_Theme.Art(graphic);
+		glitch = CSH_Theme.Role("motion") == "glitch";
+		crt = CSH_Theme.Role("motion") == "crt";
+
 		tilt = frandom[CSHFx](-14.0, 14.0);
-		spinIn = frandom[CSHFx](-26.0, 26.0);
+		spinIn = crt ? 0.0 : frandom[CSHFx](-26.0, 26.0);
 	}
 
 	override void Draw(double deltaTime)
@@ -123,11 +131,54 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 		// Rotation unwinds toward the resting tilt as the pop settles.
 		double rot = tilt + (spinIn * (1.0 - min(1.0, t / 0.24)));
 
+		// PHOSPHOR: no pop. The word opens from an overbright line to full height, and at the
+		// end collapses to a line, then to a dot, its afterglow fading where it was.
+		double sx = 1.0, sy = 1.0, glow = 0.0, gx = 1.0, gy = 1.0;
+		if(crt)
+		{
+			s = 1.0;
+			drop = 0.0;
+			alpha = 1.0;
+			if(t < CRT_ON)
+			{
+				double k = t / CRT_ON;
+				sy = 0.06 + (0.94 * k);
+				sx = 1.12 - (0.12 * k);
+				glow = 0.6 * (1.0 - k);
+				gx = sx;
+				gy = sy;
+			}
+			else if(t > 0.70)
+			{
+				double f = (t - 0.70) / 0.30;
+				sy = max(0.04, 1.0 - (f * 2.0));
+				sx = (f < 0.5) ? 1.0 : max(0.02, 1.0 - ((f - 0.5) * 2.0));
+				alpha = 1.0 - (f * f);
+				glow = 0.3 * (1.0 - f);
+			}
+		}
+
 		vector2 at = (prop.pos.x, prop.pos.y + drop);
 		double total = baseScale * s * ScaleK();
 
+		if(glow > 0.0)
+			CSHSBS.DrawImage(graphic, at, 0, glow, (total * gx, total * gy), rotation: rot);
 
-		CSHSBS.DrawImage(graphic, at, 0, alpha, (total, total), rotation: rot);
+		// GHOST: for its first sixth of a second the word jumps sideways each tic and leaves
+		// a faint copy where it was, settling as the pop does.
+		if(glitch && t < GLITCH_T)
+		{
+			double k = 1.0 - (t / GLITCH_T);
+			double dx = ((int(t * 70.0) % 2) ? 1.0 : -1.0) * 16.0 * k;
+			CSHSBS.DrawImage(graphic, (at.x - dx, at.y), 0, alpha * 0.35 * k,
+							 (total, total), rotation: rot);
+			at.x += dx;
+		}
+
+		CSHSBS.DrawImage(graphic, at, 0, alpha, (total * sx, total * sy), rotation: rot);
+
+		// The tags go out with the picture.
+		alpha *= sx * sy;
 
 		Font fnt = CSH_Art.Arcade();
 		if(!fnt) return;
@@ -269,7 +320,7 @@ class CSH_Effect_Hitmarker : CSH_TimedEffect
 		double s = baseScale * (0.72 + (0.42 * t));
 		double alpha = 1.0 - (t * t);
 
-		CSHSBS.DrawImage("graphics/HITMARKR.png", (0, 0), CSHSBS.SS_SCREEN_CENTER,
+		CSHSBS.DrawImage(CSH_Theme.Art("graphics/HITMARKR.png"), (0, 0), CSHSBS.SS_SCREEN_CENTER,
 						 clamp(alpha, 0.0, 1.0), (s, s),
 						 tint: killShot ? Color(255, 255, 60, 60) : Color(0, 0, 0, 0));
 	}
@@ -434,7 +485,7 @@ class CSH_Effect_ElemPip : UIEffect
 		// Near max stacks the icon uses its bright core.
 		bool hot = stacks >= max(1, csh_elem_maxstacks) - 1;
 
-		String icon = CSH_Elements.GetIcon(element, hot);
+		String icon = CSH_Theme.Art(CSH_Elements.GetIcon(element, hot));
 		if(icon.Length() == 0) return;
 
 		double scl = clamp(300.0 / dist, 0.25, 1.0) * csh_elem_pipscale;
@@ -581,7 +632,7 @@ class CSH_Effect_CancelMark : UIEffect
 		double arm = max(4.0, min(x1 - x0, y1 - y0) * 0.26);
 		double th  = max(2.0, min(x1 - x0, y1 - y0) * 0.035);
 
-		Color col = perfect ? Color(255, 196, 64) : Color(220, 232, 255);
+		Color col = CSH_Theme.Bracket(perfect, perfect ? Color(255, 196, 64) : Color(220, 232, 255));
 
 		// Four corners, two arms each.
 		Arm(x0, y0, arm, th, col, a);
@@ -596,7 +647,7 @@ class CSH_Effect_CancelMark : UIEffect
 		if(!csh_mark_label) return;
 
 		// Name and colour come from the shot-state registry, matching the callout and HUD.
-		Font fnt = Font.FindFont("CSHARCADE");
+		Font fnt = CSH_Theme.Hud();
 		if(!fnt) return;
 
 		int bit = perfect ? CSH_PERFECT : CSH_CRITICAL;

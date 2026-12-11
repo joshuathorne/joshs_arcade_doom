@@ -1,0 +1,83 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|170|116
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_hexen.log
+# Measured at skill 3, point blank, against a non-player
+# dummy held at full health.
+Bishop|missile|0|8|20|20|-|Melee|2|BISHA1|Missile|1.000|20
+Bishop|missile|1|5|20|20|-|Melee|2|BISHD1|Missile|1.000|20
+Bishop|missile|2|2|20|20|-|Melee|2|BISHE1|Missile|1.000|20
+Centaur|melee|0|8|4|8|-|Melee|6|CENTH1|Melee|1.000|4
+Centaur|melee|1|3|4|8|-|Melee|6|CENTI1|Melee|1.000|4
+Centaur|melee|2|15|4|8|-|Melee|4|CENTJ1|Melee|1.000|4
+CentaurLeader|melee|0|8|5|7|-|Melee|6|CENTH1|Melee|1.000|5
+CentaurLeader|melee|1|3|5|7|-|Melee|6|CENTI1|Melee|1.000|5
+CentaurLeader|melee|2|15|5|7|-|Melee|4|CENTJ1|Melee|1.000|5
+CentaurLeader|missile|0|9|4|24|-|None|4|CENTE1|Missile|1.000|4
+CentaurLeader|missile|1|16|4|24|-|None|4|CENTF1|Missile|1.000|4
+CentaurMash|melee|0|8|4|8|-|Melee|6|CENTH1|Melee|1.000|4
+CentaurMash|melee|1|3|4|8|-|Melee|6|CENTI1|Melee|1.000|4
+CentaurMash|melee|2|15|4|8|-|Melee|4|CENTJ1|Melee|1.000|4
+ClericBoss|melee|0|15|210|210|HolySpirit|None|2|CLERE1|Holy Spirit|1.000|210
+ClericBoss|melee|1|7|210|210|HolySpirit|None|2|CLERF1|Holy Spirit|1.000|210
+ClericBoss|melee|2|1|120|191|HolySpirit|Melee|2|CLERG1|Holy Spirit|1.000|120
+Demon1|melee|0|10|16|30|Demon1FX1|Melee|2|DEMNE1|Demon1 FX|1.000|16
+Demon1|melee|1|5|16|30|Demon1FX1|Melee|2|DEMNF1|Demon1 FX|1.000|16
+Demon1|melee|2|19|8|14|-|Melee|4|DEMNG1|Melee|1.000|8
+Demon1Mash|melee|0|10|5|8|Demon1FX1|Melee|2|DEMNE1|Demon1 FX|1.000|5
+Demon1Mash|melee|1|5|5|8|Demon1FX1|Melee|2|DEMNF1|Demon1 FX|1.000|5
+Demon1Mash|melee|2|19|4|12|-|Melee|4|DEMNG1|Melee|1.000|4
+Demon2|melee|0|10|14|15|Demon2FX1|Melee|2|DEM2E1|Demon2 FX|1.000|14
+Demon2|melee|1|5|14|15|Demon2FX1|Melee|2|DEM2F1|Demon2 FX|1.000|14
+Demon2|melee|2|19|8|14|-|Melee|4|DEM2G1|Melee|1.000|8
+Demon2Mash|melee|0|10|14|25|Demon2FX1|Melee|2|DEM2E1|Demon2 FX|1.000|14
+Demon2Mash|melee|1|5|14|25|Demon2FX1|Melee|2|DEM2F1|Demon2 FX|1.000|14
+Demon2Mash|melee|2|19|8|12|-|Melee|4|DEM2G1|Melee|1.000|8
+Ettin|melee|0|11|12|16|-|Melee|6|ETTNE1|Melee|1.000|12
+Ettin|melee|1|5|12|16|-|Melee|6|ETTNF1|Melee|1.000|12
+Ettin|melee|2|19|12|16|-|Melee|4|ETTNG1|Melee|1.000|12
+EttinMash|melee|0|11|14|14|-|Melee|6|ETTNE1|Melee|1.000|14
+EttinMash|melee|1|5|14|14|-|Melee|6|ETTNF1|Melee|1.000|14
+EttinMash|melee|2|19|14|14|-|Melee|4|ETTNG1|Melee|1.000|14
+FighterBoss|melee|0|7|160|160|FSwordMissile|None|2|PLAYE1|F Sword Missile|1.000|160
+FireDemon|missile|0|2|21|21|FireDemonMissile|Fire|6|FDMNK1|Fire Demon Missile|1.000|21
+IceGuy|missile|0|5|26|26|IceGuyFX2|Ice|2|ICEYE1|Ice Guy FX|1.000|26
+IceGuy|missile|1|2|26|26|IceGuyFX2|Ice|2|ICEYF1|Ice Guy FX|1.000|26
+IceGuy|missile|2|3|26|26|IceGuyFX2|Ice|2|ICEYG1|Ice Guy FX|1.000|26
+Korax|attack|0|3|170|170|Demon1FX1|Fire|2|KORXE1|Demon1 FX|1.000|170
+MageBoss|melee|0|7|30|30|MageStaffFX2|Fire|2|MAGEE1|Mage Staff FX|1.000|30
+Serpent|attack|0|10|20|30|-|Melee|4|SSPTK1|Attack|1.000|20
+Serpent|attack|1|4|20|30|-|Melee|4|SSPTL1|Attack|1.000|20
+Serpent|attack|6|42|20|30|-|Melee|2|SSDVD0|Attack|1.000|20
+Serpent|attack|7|38|20|30|-|Melee|2|SSDVE0|Attack|1.000|20
+Serpent|attack|8|35|20|30|-|Melee|2|SSDVF0|Attack|1.000|20
+Serpent|attack|9|32|20|30|-|Melee|2|SSDVG0|Attack|1.000|20
+Serpent|attack|10|28|20|30|-|Melee|2|SSDVH0|Attack|1.000|20
+Serpent|attack|11|24|20|30|-|Melee|2|SSDVI0|Attack|1.000|20
+Serpent|attack|12|21|20|30|-|Melee|2|SSDVJ0|Attack|1.000|20
+Serpent|melee|0|17|20|30|-|Melee|4|SSPTA0|Melee|1.000|20
+Serpent|melee|2|16|20|30|-|Melee|2|SSPTB0|Melee|1.000|20
+Serpent|melee|3|13|20|30|-|Melee|2|SSPTC0|Melee|1.000|20
+SerpentLeader|attack|0|10|30|35|-|Melee|5|SSPTK1|Attack|1.000|30
+SerpentLeader|attack|1|4|30|35|-|Melee|5|SSPTL1|Attack|1.000|30
+SerpentLeader|attack|6|42|30|35|-|Melee|2|SSDVD0|Attack|1.000|30
+SerpentLeader|attack|7|38|30|35|-|Melee|2|SSDVE0|Attack|1.000|30
+SerpentLeader|attack|8|35|30|35|-|Melee|2|SSDVF0|Attack|1.000|30
+SerpentLeader|attack|9|32|30|35|-|Melee|2|SSDVG0|Attack|1.000|30
+SerpentLeader|attack|10|28|30|35|-|Melee|2|SSDVH0|Attack|1.000|30
+SerpentLeader|attack|11|24|30|35|-|Melee|2|SSDVI0|Attack|1.000|30
+SerpentLeader|attack|12|21|30|35|-|Melee|2|SSDVJ0|Attack|1.000|30
+SerpentLeader|melee|0|17|30|35|-|Melee|4|SSPTA0|Melee|1.000|30
+SerpentLeader|melee|2|16|30|35|-|Melee|2|SSPTB0|Melee|1.000|30
+SerpentLeader|melee|3|13|30|35|-|Melee|2|SSPTC0|Melee|1.000|30
+Wraith|melee|0|11|8|10|-|Melee|6|WRTHE1|Melee|1.000|8
+Wraith|melee|1|5|8|10|-|Melee|6|WRTHF1|Melee|1.000|8
+Wraith|melee|2|17|8|10|-|Melee|4|WRTHG1|Melee|1.000|8
+WraithBuried|melee|0|11|12|14|-|Melee|7|WRTHE1|Melee|1.000|12
+WraithBuried|melee|1|5|12|14|-|Melee|8|WRTHF1|Melee|1.000|12
+WraithBuried|melee|2|17|12|14|-|Melee|6|WRTHG1|Melee|1.000|12

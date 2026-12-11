@@ -36,7 +36,7 @@ enum CSH_ShotState
 	CSH_PARRYKILL	= 1 << 17,
 	CSH_SOULPUNT	= 1 << 18,
 
-	// Fist, identified by inflictor class name. See CSH_ScoreHandler.PunchFlags.
+	// Fist: PB by inflictor class, Doom by held weapon. See CSH_ScoreHandler.PunchFlags.
 	CSH_PUNCH		= 1 << 19,
 
 	// Conditions: quiet states that multiply the shot's award (see

@@ -1,0 +1,42 @@
+// The arcade themes' text colours (CSH_Theme.Ink): the neutral HUD colours of the Hexen theme,
+// after the PDA's Grimoire, and of the BlooM theme, after its Charnel. A ramp runs dark to
+// light across a glyph's luminance.
+CshHxBone
+{
+	#6E5E46  #F4E8CC
+}
+
+CshHxGilt
+{
+	#6A3A10  #F8D27A
+}
+
+CshHxAsh
+{
+	#4E4438  #A89A82
+}
+
+CshHxBlood
+{
+	#5A0C06  #E8583A
+}
+
+CshBlChalk
+{
+	#7E7A72  #ECE8E0
+}
+
+CshBlBile
+{
+	#5C4A10  #E8D466
+}
+
+CshBlSlate
+{
+	#4A4844  #9A968E
+}
+
+CshBlGore
+{
+	#6A0604  #FF4A38
+}

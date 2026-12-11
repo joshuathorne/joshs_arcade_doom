@@ -380,11 +380,11 @@ class csh_Brain : inventory
 		// Stylish melee, matched by damage type and class name so the mod loads without PB.
 		// Kick: MELEE.dec:1477-1641. Knife: MELEE.dec:1851-1892. Thrown: Axe.zs:443, ThrownGrenades.zs:56.
 		if(csh_style_moves && sc)
-			shotFlags |= sc.StyleMoveFlags(damageType, inflictor);
+			shotFlags |= sc.StyleMoveFlags(damageType, inflictor, source);
 
-		// Punches need their own inflictor test; see CSH_ScoreHandler.PunchByName.
+		// Punches: PB by inflictor class, Doom's Fist by held weapon; see CSH_ScoreHandler.PunchFlags.
 		if(csh_comic_enabled && sc)
-			shotFlags |= sc.PunchFlags(inflictor);
+			shotFlags |= sc.PunchFlags(inflictor, source, damageType);
 
 		// Parried shots carry Parry_Mark and target the player. Resolved by name; null
 		// without the parry mod. csh_parry_enabled gates both the catch and the hit.
@@ -424,7 +424,7 @@ class csh_Brain : inventory
 						   ? "  \cj(geometry disagreed)\c-" : "");
 
 		// Headshot.
-		if(csh_headshot_enabled && (hit.isHead || pbHead) && !pbNotHead)
+		if(csh_headshots_enabled && (hit.isHead || pbHead) && !pbNotHead)
 		{
 			// DMG_INFLICTOR_IS_PUFF marks a hitscan hit.
 			double factor = (flags & DMG_INFLICTOR_IS_PUFF)
@@ -554,6 +554,7 @@ class csh_Brain : inventory
 			// which includes every PB zone type.
 			int el = sc ? sc.ElementOf(damageType)
 					   : CSH_Elements.Classify(damageType);
+			el = CSH_Elements.ByInflictor(el, inflictor);
 			if(el >= 0)
 			{
 				// Always applied for stacks, pips and procs; only the returned combo obeys the guard.

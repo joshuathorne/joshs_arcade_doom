@@ -93,6 +93,21 @@ class CSH_Give_Invuln : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Invuln
 class CSH_Give_Freeze : CSH_Give_Base { Default { Powerup.Type "CSH_Power_Freeze"; } }
 
 // Registry
+// The bank on its way between two maps of one hub (CSH_ScoreHandler.CarryBank).
+class CSH_BankCarry : Inventory
+{
+	int		bank[CSH_PWR_COUNT];
+	bool	held;
+
+	Default
+	{
+		+INVENTORY.UNDROPPABLE
+		+INVENTORY.UNTOSSABLE
+		+INVENTORY.UNCLEARABLE
+		Inventory.MaxAmount 1;
+	}
+}
+
 class CSH_Powers
 {
 	// Reward for a multiplier, by range. Returns -1 for no reward: callers test
@@ -112,6 +127,150 @@ class CSH_Powers
 		if(sel <= CSH_PWR_NONE) return -1;
 
 		return clamp(sel, CSH_PWR_NONE + 1, CSH_PWR_COUNT - 1);
+	}
+
+	// The game's own item for slot t as "Class;NAME", "" where the slot keeps Doom's or the arcade's.
+	// Hexen: ravenartifacts.zs, mana.zs:97, boostarmor.zs:23, speedboots.zs:21. Heretic:
+	// ravenartifacts.zs, artiegg.zs:48, hereticartifacts.zs:45-71, hereticammo.zs, hereticarmor.zs:23-44.
+	// The conversions: E:/tmp/gamesprop/<game>/facts.md, reward section. Total Chaos's items are
+	// world props its ACS adds to a grid on use, so spending drops one at the player's feet (DropClass).
+	clearscope static String OwnItem(int t)
+	{
+		switch(CSH_Game.Id())
+		{
+		case CSH_GAME_HERETIC:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "ArtiSuperHealth;MYSTIC URN";
+				case CSH_PWR_MEGA:		return "ArtiEgg;MORPH OVUM";
+				case CSH_PWR_BERSERK:	return "ArtiTomeOfPower;TOME OF POWER";
+				case CSH_PWR_INVIS:		return "ArtiInvisibility;SHADOWSPHERE";
+				case CSH_PWR_BACKPACK:	return "BagOfHolding;BAG OF HOLDING";
+				case CSH_PWR_INFRARED:	return "ArtiTorch;TORCH";
+				case CSH_PWR_RADSUIT:	return "ArtiFly;WINGS OF WRATH";
+				case CSH_PWR_MEDIKIT:	return "ArtiHealth;QUARTZ FLASK";
+				case CSH_PWR_ARMOR:		return "SilverShield;SILVER SHIELD";
+				case CSH_PWR_BLUEARMOR:	return "EnchantedShield;ENCHANTED SHIELD";
+			}
+			break;
+
+		case CSH_GAME_HEXEN:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "ArtiSuperHealth;MYSTIC URN";
+				case CSH_PWR_MEGA:		return "ArtiHealingRadius;MYSTIC AMBIT INCANT";
+				case CSH_PWR_BERSERK:	return "ArtiBoostMana;KRATER OF MIGHT";
+				case CSH_PWR_INVIS:		return "ArtiBlastRadius;DISC OF REPULSION";
+				case CSH_PWR_BACKPACK:	return "ArtiDarkServant;DARK SERVANT";
+				case CSH_PWR_INFRARED:	return "ArtiTorch;TORCH";
+				case CSH_PWR_RADSUIT:	return "ArtiFly;WINGS OF WRATH";
+				case CSH_PWR_MEDIKIT:	return "ArtiHealth;QUARTZ FLASK";
+				case CSH_PWR_ARMOR:		return "ArtiBoostArmor;DRAGONSKIN BRACERS";
+				case CSH_PWR_BLUEARMOR:	return "ArtiSpeedBoots;BOOTS OF SPEED";
+			}
+			break;
+
+		case CSH_GAME_BWOLF:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "MegaMedikit;MEGA MEDIKIT";
+				case CSH_PWR_MEGA:		return "EnergySphere;ENERGY SPHERE";
+				case CSH_PWR_BERSERK:	return "Berserl1;BERSERK";
+				case CSH_PWR_BACKPACK:	return "AmmoSuply;AMMO SUPPLY";
+				case CSH_PWR_MEDIKIT:	return "Medikit2;MEDIKIT";
+				case CSH_PWR_ARMOR:		return "LightArmor;LIGHT ARMOR";
+				case CSH_PWR_BLUEARMOR:	return "HeavyArmor;HEAVY ARMOR";
+			}
+			break;
+
+		case CSH_GAME_ASHES:
+		{
+			bool two = CSH_Game.AshesTwo();
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "RegenStimpack;REGEN STIM";
+				case CSH_PWR_MEGA:		return two ? "ArmorLegendary;LEGENDARY ARMOR" : "";
+				case CSH_PWR_BERSERK:	return "Powerrage;BRUTE STIM";
+				case CSH_PWR_BACKPACK:	return two ? "BigBagOAmmo;BAG O' AMMO" : "AmmoPack;AMMO PACK";
+				case CSH_PWR_INFRARED:	return two ? "Nightvisor;NIGHT VISOR" : "";
+				case CSH_PWR_RADSUIT:	return "PurgeStimpack;PURGE STIM";
+				case CSH_PWR_MEDIKIT:	return "Firstaid;MEDICAL KIT";
+				case CSH_PWR_ARMOR:		return "ArmorLeather;LEATHER ARMOR";
+				case CSH_PWR_BLUEARMOR:	return "ArmorCombat;METAL ARMOR";
+			}
+			break;
+		}
+
+		case CSH_GAME_CHAOS:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "inventory_sciencemedkit;SCIENCE MEDKIT";
+				case CSH_PWR_BERSERK:	return "inventory_steroids;STEROIDS";
+				case CSH_PWR_INFRARED:	return "inventory_flare;FLARE";
+				case CSH_PWR_RADSUIT:	return "inventory_mindblock;MIND BLOCK";
+				case CSH_PWR_MEDIKIT:	return "inventory_civmedkit;MEDKIT";
+				case CSH_PWR_ARMOR:		return "inventory_armorpolice;POLICE ARMOR";
+				case CSH_PWR_BLUEARMOR:	return "inventory_armorminer;MINER ARMOR";
+			}
+			break;
+
+		case CSH_GAME_SIREN:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "SuperSyringe;SUPER SYRINGE";
+				case CSH_PWR_MEGA:		return "BdMegaSphere;MEGASPHERE";
+				case CSH_PWR_BERSERK:	return "G_Nade;GRENADE";
+				case CSH_PWR_BACKPACK:	return "UACBackpack;BACKPACK";
+				case CSH_PWR_INFRARED:	return "G_Flare;FLARE";
+				case CSH_PWR_RADSUIT:	return "HazHelmet;HAZMAT HELMET";
+				case CSH_PWR_MEDIKIT:	return "FieldMedkit;FIELD MEDKIT";
+				case CSH_PWR_ARMOR:		return "GrapheneFiberJacket;GRAPHENE JACKET";
+				case CSH_PWR_BLUEARMOR:	return "Helmet;HELMET";
+			}
+			break;
+		}
+		return "";
+	}
+
+	// One field of OwnItem: 0 the class, 1 the name; "" when the game keeps the slot.
+	clearscope static String OwnPart(int t, int part)
+	{
+		Array<String> f;
+		OwnItem(t).Split(f, ";");
+		return part < f.Size() ? f[part] : "";
+	}
+
+	// The class given for slot t: the game's own item, or Doom's. BlooM's and Doom 64's own where
+	// they replace Doom's with another item: Berserk_ turns Caleb into the Werewolf
+	// (Powerups.txt:134-173). PB's replacements are spawners, so PB gets Doom's classes.
+	clearscope static class<Inventory> Giver(int t)
+	{
+		String own = OwnPart(t, 0);
+		if(own.Length() > 0)
+		{
+			class<Inventory> h = own;
+			return h;
+		}
+
+		class<Inventory> c = GiverClass(t);
+		int g = CSH_Game.Id();
+		if(c && (g == CSH_GAME_BLOOM || g == CSH_GAME_D64UE))
+		{
+			class<Inventory> rep = (class<Inventory>)(Actor.GetReplacement(c));
+			if(rep) return rep;
+		}
+		return c;
+	}
+
+	// The game's own item for slot t when it is a world prop rather than an Inventory (Total Chaos);
+	// spending drops it at the player's feet.
+	clearscope static class<Actor> DropClass(int t)
+	{
+		String own = OwnPart(t, 0);
+		if(own.Length() == 0) return null;
+
+		class<Actor> c = own;
+		return (c && !(c is 'Inventory')) ? c : null;
 	}
 
 	clearscope static String GiverClass(int t)
@@ -141,6 +300,9 @@ class CSH_Powers
 
 	clearscope static String GetName(int t)
 	{
+		String own = OwnPart(t, 1);
+		if(own.Length() > 0) return own;
+
 		switch(t)
 		{
 			case CSH_PWR_DAMAGE:	return "OVERDRIVE";

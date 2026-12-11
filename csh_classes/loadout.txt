@@ -208,10 +208,31 @@ class CSH_Loadout
 {
 	// Night vision: any PowerLightAmp subclass (engine class). Covers PB goggles
 	// via PowerTorch (Powerups.zsc:252, powerups.zs:883) and RailgunInfrared (RAILGUN.dec:1684).
+	// The Torch artifact of Hexen and Heretic is a PowerTorch that lights the map (ravenartifacts.zs:146-156),
+	// and BlooM's Beast Vision lasts the whole game (Items.txt:56-60); neither is a vision device.
 	clearscope static bool NightVision(Actor pm)
 	{
-		return pm && pm.FindInventory("PowerLightAmp", true) != null;
+		if(!pm) return false;
+
+		// The game's own night vision (CSH_Game.NightPower), held in a variable: the class is foreign.
+		Name own = CSH_Game.NightPower();
+		if(own != 'None')
+		{
+			class<Inventory> c = own;
+			if(c && pm.FindInventory(c, true)) return true;
+		}
+
+		let p = Powerup(pm.FindInventory("PowerLightAmp", true));
+		if(!p) return false;
+
+		if((CSH_Game.Hexen() || CSH_Game.Heretic()) && p is "PowerTorch") return false;
+		if(CSH_Game.BlooM() && p.EffectTics > PERMANENT_TICS) return false;
+
+		return true;
 	}
+
+	// Above a year of play: a power that never runs out.
+	const PERMANENT_TICS = 35 * 60 * 60 * 24 * 365;
 
 	// Thermal imager state from the thermal mod's THV_Service, found by string
 	// (engine/service.zs:106-126). THV_Lens is withheld for a map's first 123 tics and while another colormap owner has the screen (thv_scene.zs:368-400).
@@ -238,9 +259,10 @@ class CSH_Loadout
 		return CSH_ShotStates.Magnification(source) < max(1.02, csh_ads_zoom);
 	}
 
-	// Short weapon name: the Tag's last word, or the last two when the last is
-	// generic. Over PB's 31 tags the last word identifies 22, two words the
-	// other 9. tools/audit_loadout.py prints the result per tag.
+	// Short weapon name: under PB, the Tag's last word, or the last two when the last
+	// is generic. Over PB's 31 tags the last word identifies 22, two words the
+	// other 9. tools/audit_loadout.py prints the result per tag. Every other game
+	// takes the whole Tag: Hexen's names put the noun first (Hammer of Retribution).
 	clearscope static String WeaponWord(Actor source)
 	{
 		if(!source || !source.player) return "";
@@ -248,9 +270,19 @@ class CSH_Loadout
 		let w = source.player.ReadyWeapon;
 		if(!w) return "";
 
+		// A conversion's own word where its weapons carry no Tag (CSH_GameNames).
+		String own = CSH_GameNames.Weapon(w.GetClassName());
+		if(own.Length() > 0) return own;
+
 		// Localize with `false`: GetTag returns a bare StringTable key verbatim (see CSH_Kit).
 		String tag = StringTable.Localize(w.GetTag(""), false);
 		if(tag.Length() == 0) tag = String.Format("%s", w.GetClassName());
+
+		// Brutal Wolfenstein ends four Tags with their slot: "Luger (SLOT 2)".
+		int slot = tag.IndexOf(" (SLOT");
+		if(slot > 0) tag = tag.Left(slot);
+
+		if(!CSH_Game.PB()) return tag.MakeUpper();
 
 		Array<String> words;
 		tag.Split(words, " ", TOK_SKIPEMPTY);

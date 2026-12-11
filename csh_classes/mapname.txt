@@ -407,7 +407,7 @@ class CSH_MapIdent : StaticEventHandler
 	}
 
 	// Returns (map count, fingerprint or 0) and the maps in `names`. The set is every
-	// map MAPINFO declares in the archives serving a start (IsStart) or a next/secret
+	// map an episode reaches, in the archives serving a start (IsStart) or a next/secret
 	// exit; the IWAD only when no other does.
 	private int, int ScanMapset(out Array<String> names)
 	{
@@ -436,12 +436,39 @@ class CSH_MapIdent : StaticEventHandler
 		Map<String, int> entered;
 		for(int i = 0; i < linked.Size(); i++) entered.Insert(linked[i].MakeUpper(), 1);
 
+		Array<String> walk;
+
 		for(int i = 0; i < infos; i++)
 		{
 			let li = LevelInfo.GetLevelInfo(i);
 
 			if(li && !entered.CheckKey(li.MapName.MakeUpper()) && IsStart(li))
+			{
 				linked.Push(li.MapName);
+				walk.Push(li.MapName);
+			}
+		}
+
+		// The maps an episode reaches through next and secret exits. A declared map none
+		// reaches is a test map (BlooM's TESTMAP and TESTMAP2, MAPINFO.Bloom:169-179).
+		Map<String, int> reach;
+
+		while(walk.Size() > 0)
+		{
+			String m = walk[walk.Size() - 1];
+			walk.Delete(walk.Size() - 1);
+
+			if(m.Left(4) ~== "&wt@") m = "MAP" .. m.Mid(4, 2);
+			m = m.MakeUpper();
+
+			if(reach.CheckKey(m) || !declared.CheckKey(m)) continue;
+			reach.Insert(m, 1);
+
+			let li = LevelInfo.FindLevelInfo(m);
+			if(!li) continue;
+
+			walk.Push(li.NextMap);
+			walk.Push(li.NextSecretMap);
 		}
 
 		for(int i = 0; i < linked.Size(); i++)
@@ -500,7 +527,7 @@ class CSH_MapIdent : StaticEventHandler
 				}
 			}
 
-			if(m.Length() == 0 || m ~== "TITLEMAP" || !declared.CheckKey(m.MakeUpper())) continue;
+			if(m.Length() == 0 || m ~== "TITLEMAP" || !reach.CheckKey(m.MakeUpper())) continue;
 
 			if(!lookup && !setFiles.CheckKey(CSH_EngineCaps.ContainerOf(i))) continue;
 
