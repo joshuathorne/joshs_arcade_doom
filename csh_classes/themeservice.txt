@@ -122,7 +122,7 @@ class CSH_ThemeGrimoire : Service
 	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
 		Object objectArg, Name nameArg)
 	{
-		if(request == "theme.name") return "Hexen (Grimoire)";
+		if(request == "theme.name") return "Grimoire";
 		if(request == "theme.for")  return "Hexen,Heretic";
 		if(request == "theme.skin") return "GRIMOIRE";
 		if(request == "theme.roles")
@@ -138,7 +138,7 @@ class CSH_ThemeCharnel : Service
 	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
 		Object objectArg, Name nameArg)
 	{
-		if(request == "theme.name") return "BlooM (Charnel)";
+		if(request == "theme.name") return "Charnel";
 		if(request == "theme.for")  return "BlooM";
 		if(request == "theme.skin") return "CHARNEL";
 		if(request == "theme.roles")

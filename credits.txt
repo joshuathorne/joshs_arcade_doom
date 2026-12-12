@@ -179,7 +179,6 @@ Elemental status icons:
 Visual FX:
 	Hit Sparks 			-		Neoworm's Touhou Rips (https://forum.zdoom.org/viewtopic.php?f=37&t=15908&start=15)
 	Metal Slug Blood 	- 		Metal Slug 2/X c. SNK - Ripped by Kevin Huff - https://www.spriters-resource.com/neo_geo_ngcd/ms2/sheet/32529/
-	Blood Splat			-		Major Cooke (ripped from tf2 for AEoD)
 
 Sounds:
 	Various 			- 		Dark Souls c. Bandai Namco & From Software.

@@ -11,11 +11,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
 
 # mod -> (directory, essay-line budget). Lower a budget after trimming.
 BUDGET = {
-    "arcade":  ("joshs_arcade_doom", 70),
+    "arcade":  ("joshs_arcade_doom", 17),
     "thermal": ("thermal",           16),
     "parry":   ("parry",             15),
     "pda":     ("pda",               15),
-    "recall":  ("satans_recall",     28),
+    "recall":  ("satans_recall",     16),
     "hudarr":  ("hud_arranger",       0),
 }
 
@@ -27,7 +27,8 @@ SKIP_DIRS = {"tools", "sbs", ".git", "graphics", "sounds", "filter",
 SKIP_FILES = {"cvarinfo.txt", "menudef.txt", "language.txt", "keyconf.txt",
               "mapinfo.txt", "sndinfo.txt", "textures.txt", "gldefs.txt",
               "zscript.txt", "animdefs.txt", "decaldef.txt", "terrain.txt",
-              "rangemon.txt", "credits.txt", "fontdefs.txt"}
+              "rangemon.txt", "credits.txt", "fontdefs.txt",
+              "pda_weapon_crops.txt", "pda_weapon_models.txt", "pda_equipment.txt"}
 
 
 def essay_lines(root):

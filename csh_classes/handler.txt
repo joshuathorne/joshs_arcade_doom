@@ -15,42 +15,9 @@ class csh_compatHandler : eventHandler
 	{
 	override void checkReplacement(replaceEvent e)
 		{
-		name cls;
-		
-		// NightShift
-		cls = 'FightPuff';
-		if(e.Replacee is cls && (Wads.CheckNumForFullName("Actors/Weapons/NS-Base.txt") 	!= -1))
-			e.Replacement = 'csh_compat_FightPuff';
-		
-		// Project MSX
-		cls = 'arifle_impact';
-		if(e.replacee is cls)
-			e.Replacement  = 'csh_compat_arifle_impact';
-			
-		cls = 'buckshot_impact';
-		if(e.replacee is cls)
-			e.Replacement  = 'csh_compat_buckshot_impact';		
-			
-		cls = 'punch_impact';
-		if(e.replacee is cls)
-			e.Replacement  = 'csh_compat_punch_impact';		
-			
 		// Final Doomer
-		cls = 'FDBulletPuff';
+		name cls = 'FDBulletPuff';
 		if(e.replacee is cls)
-			e.Replacement  = 'csh_compat_FDBulletPuff';	
-		
-		// Extra Crispy
-		cls = 'Beast_Puff';
-		if(e.replacee is cls)
-			e.Replacement  = 'csh_compat_Beast_Puff';	
-
-		cls = 'Heart_Puff';
-		if(e.replacee is cls)
-			e.Replacement  = 'csh_compat_Heart_Puff';			
-
-		cls = 'Scythe_Puff';
-		if(e.replacee is cls)
-			e.Replacement  = 'csh_compat_Scythe_Puff';
+			e.Replacement = 'csh_compat_FDBulletPuff';
 		}
 	}

@@ -12,7 +12,7 @@ Run (cwd anywhere but E:/tmp; Pillow, plus numpy for the game sets):
                                                  at 1x over mid-grey and over a dark noisy ground, and at
                                                  0.65x over the dark ground
 
-Every set writes the same filenames, one per entry of CALLOUTS and EXTRA, so the runtime swaps the folder.
+Every set writes the same filenames, one per entry of CALLOUTS, so the runtime swaps the folder.
 
 | Set     | Face                                               | Treatment                                       |
 | default | Impact (C:/Windows/Fonts/impact.ttf), capitals     | sheared for lean, black outline, flat fill      |
@@ -132,10 +132,6 @@ CALLOUTS = {
     "csh_scoped":     ("SCOPED!!!",     (60, 255, 120)),
     "csh_sighted":    ("SIGHTED!!!",    (90, 230, 190)),
 
-    # Conditions; drawn only in the SKILLS roster. HUD colours: CR_FIRE, CR_DARKGREEN, CR_GREY.
-    "csh_thermal":    ("THERMAL!!!",    (255, 236, 170)),
-    "csh_nightvis":   ("NIGHT VISION",  (90, 255, 110)),
-    "csh_altfire":    ("ALT FIRE!!!",   (190, 198, 205)),
     "csh_revenge":    ("REVENGE!!!",    (255, 0, 122)),
 
     # Glory kills: the "Execution" damage type (PB fatalities and the GloryKills add-on).
@@ -175,6 +171,11 @@ CALLOUTS = {
     "csh_parrykill":  ("PARRY KILL!",   (170, 225, 255)),
     "csh_soulpunt":   ("SOUL PUNT!!",   (140, 235, 205)),
 
+    # Boss outcomes of a returned shot. Matches CSH_ShotStates.GetTint.
+    "csh_stagger":    ("STAGGER!!",     (255, 216, 160)),
+    "csh_jammed":     ("JAMMED!!!",     (255, 90, 40)),
+    "csh_meteor":     ("METEOR!!!",     (255, 150, 40)),
+
     # Mikk-'s Champions: one graphic for all 17 affixes x 5 mutations; the affix is drawn above it as text.
     "csh_champion":   ("CHAMPION!!",    (255, 190, 40)),
 
@@ -194,10 +195,6 @@ CALLOUTS = {
 
 # The chain multiplier is unbounded and drawn as text in the CSHARCADE font.
 
-EXTRA = {
-    "csh_combobreak": ("CHAIN LOST", (150, 150, 160)),
-}
-
 
 # Game sets
 
@@ -211,9 +208,9 @@ SET_WORDS = {
     "phosphor": {},
 }
 BANGS = {"hexen": 1, "bloom": 2, "ghost": 2, "phosphor": 2}
-# PHOSPHOR is monochrome: the top states burn at high intensity, a lost chain shows at low intensity.
+# PHOSPHOR is monochrome: the top states burn at high intensity.
 PHOSPHOR_TONE = {"csh_perfect": "high", "csh_glorykill": "high", "csh_ripandtear": "high",
-                 "csh_newrecord": "high", "csh_parrykill": "high", "csh_combobreak": "dim"}
+                 "csh_newrecord": "high", "csh_parrykill": "high"}
 
 BAND_H = 46
 WR = 4                # work resolution of a game set, in pixels per final pixel
@@ -751,7 +748,7 @@ def write_game(game):
     out = os.path.join(OUT, "callouts", game)
     os.makedirs(out, exist_ok=True)
     made = []
-    for name, (text, col) in list(CALLOUTS.items()) + list(EXTRA.items()):
+    for name, (text, col) in CALLOUTS.items():
         word = set_text(game, name, text)
         img = P.callout(sys.modules[__name__], name, word, col) if P else render_set(T, game, name, word, col)
         img.save(os.path.join(out, name + ".png"), optimize=True)
@@ -768,7 +765,7 @@ def write_game(game):
 def sheet(folder, path):
     """Each callout's band at 1x over mid-grey and over a dark noisy ground, and at 0.65x over the ground."""
     import numpy as np
-    names = list(CALLOUTS) + list(EXTRA)
+    names = list(CALLOUTS)
     cw, ch, cols = 200, 64, 2
     cellw = cw * 2 + 140
     rows = (len(names) + cols - 1) // cols
@@ -812,7 +809,7 @@ def main():
         os.makedirs(OUT, exist_ok=True)
         made = []
 
-        for name, (text, col) in list(CALLOUTS.items()) + list(EXTRA.items()):
+        for name, (text, col) in CALLOUTS.items():
             img = render(text, col)
             p = os.path.join(OUT, name + ".png")
             img.save(p)

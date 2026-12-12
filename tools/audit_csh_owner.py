@@ -1,5 +1,5 @@
 """Fail when two mods declare the same csh_ cvar; the duplicate aborts the whole stack (d_main.cpp:1851-1854).
-The prefix is split between joshs_arcade_doom and parry.
+The prefix is split between joshs_arcade_doom, its developer module joshs_arcade_doom_dev, and parry.
 Run from the mod directory or E:/M.Doom.   (exit 1 on a collision, 2 on a missing file)"""
 import io
 import os
@@ -10,6 +10,8 @@ ROOT = r'E:\M.Doom\Addons\CUSTOM'
 OWNERS = [
     ('joshs_arcade_doom', os.path.join(ROOT, 'joshs_arcade_doom',
                                        'cvarinfo.txt')),
+    ('joshs_arcade_doom_dev', os.path.join(ROOT, 'joshs_arcade_doom_dev',
+                                           'cvarinfo.txt')),
     ('parry', os.path.join(ROOT, 'parry', 'CVARINFO')),
 ]
 

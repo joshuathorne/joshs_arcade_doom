@@ -61,7 +61,7 @@ class CSH_PSpriteGuard : EventHandler
 		ReportSpeed(false);
 	}
 
-	// Speed watch. Logs every player Speed change; restores only an exact zero.
+	// Speed watch. Restores only an exact zero; csh_debug_psprites logs every player Speed change.
 	// Zero source: BulletTime.zs:850 restoring from a zeroed info via doSlowTime's stop (:411).
 	// Decay source: PB_SlowEventHandler.zc:11-21 (ArachnoArtyPlasmaBall hit); :57 captures and :86 restores a bullet-time Speed.
 	private void ReportSpeed(bool arriving)
@@ -91,6 +91,8 @@ class CSH_PSpriteGuard : EventHandler
 			}
 
 			lastSpeed[i] = now;
+
+			if(!csh_debug_psprites) continue;
 
 			// A low Speed on arrival was carried over from the previous map.
 			if(arriving)

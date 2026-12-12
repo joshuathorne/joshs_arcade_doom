@@ -36,16 +36,6 @@ class Cancel_Delayer : Inventory
 	}
 }
 
-// Limits how often one monster is stunned; Cancel_Controller tests against MaxAmount 3.
-class Cancel_CritDelay : Cancel_Delayer
-{
-	Default
-	{
-		Cancel_Delayer.LifeSpan 15;
-		Inventory.MaxAmount 3;
-	}
-}
-
 // Marks the stun tic so a stun multiplies one hit once.
 class Cancel_JustStunned : Cancel_Delayer
 {

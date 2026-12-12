@@ -1,4 +1,4 @@
-// Shot feedback: callouts, stings, multiplier pops, hitmarkers.
+// Shot feedback: callouts, stings, hitmarkers.
 // Art and the CSHARCADE font: tools/make_callouts.py, tools/make_font.py. Canvas 1920x1080 (SBS/sbs_base.zsc).
 
 class CSH_Art
@@ -83,7 +83,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 	double	spinIn;			// extra rotation that unwinds as it settles
 
 
-	String	tagMult;		// "X3.2": the shot's multiplier
+	String	tagMult;		// upper tag: a champion affix, "N WAYS", "N DMG", "X3 GK"
 	String	tagScore;		// "+450"
 	String	tagName;		// the attack a cancel cancelled, when known
 	int		tagColor;
@@ -206,56 +206,6 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 								  (at.x, at.y - (58.0 * total)),
 								  canvas, Font.CR_TAN, alpha, 0.52 * total, 2);
 		}
-	}
-}
-
-// Combo tier-up, drawn as text because the multiplier is open-ended.
-class CSH_Effect_MultPop : CSH_TimedEffect
-{
-	String	text;
-	int		textColor;
-	double	baseScale;
-	double	spin;
-	double	tilt;
-
-	override void Init()
-	{
-		SetLife(46);
-		spin = frandom[CSHFx](-30.0, 30.0);
-		tilt = frandom[CSHFx](-10.0, 10.0);
-	}
-
-	override void Draw(double deltaTime)
-	{
-		if(life <= 0) return;
-
-		double t = Age();
-
-		double s;
-		if(t < 0.10)      s = 2.1 - (0.95 * (t / 0.10));
-		else if(t < 0.22) s = 1.15 - (0.15 * ((t - 0.10) / 0.12));
-		else              s = 1.0;
-
-		double alpha = 1.0;
-		double rise = 0.0;
-
-		if(t > 0.55)
-		{
-			double f = (t - 0.55) / 0.45;
-			alpha = 1.0 - f;
-			rise = f * 80.0;
-			s *= 1.0 + (f * 0.4);
-		}
-
-		alpha = clamp(alpha, 0.0, 1.0);
-		vector2 at = (prop.pos.x, prop.pos.y - rise);
-
-		Font fnt = CSH_Art.Arcade();
-		if(!fnt) return;
-
-		CSH_TextDraw.Outlined(fnt, text, at,
-							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
-							  textColor, alpha, baseScale * s * ScaleK(), 3);
 	}
 }
 
@@ -792,18 +742,8 @@ class CSH_Feedback
 		return Font.CR_WHITE;
 	}
 
-	// Colour band for a damage multiplier.
-	clearscope static int MultColor(double m)
-	{
-		if(m >= 6.0) return Font.CR_FIRE;
-		if(m >= 4.0) return Font.CR_RED;
-		if(m >= 2.5) return Font.CR_ORANGE;
-		if(m >= 1.5) return Font.CR_GOLD;
-		return Font.CR_GREEN;
-	}
-
 	// Callouts.
-	play static void CalloutGraphic(String graphic, double scale, double mult,
+	play static void CalloutGraphic(String graphic, double scale,
 									int points, Color tint, String label = "")
 	{
 		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
@@ -814,15 +754,10 @@ class CSH_Feedback
 		fx.baseScale = scale * frandom[CSHFx](0.92, 1.12);
 		Place(fx);
 
-		// Damage multiplier tag, off by default (csh_tag_mult).
-		if(csh_tag_mult && mult >= 1.05)
-			fx.tagMult = String.Format("X%.1f", mult);
-
 		if(csh_tag_points && points > 0)
 			fx.tagScore = String.Format("+%d", points);
 
 		fx.tagName = label;
-		fx.tagColor = MultColor(mult);
 
 		fx.Init();
 		CSH_UIEffects.PushEffect(fx);
@@ -870,38 +805,6 @@ class CSH_Feedback
 		CSH_UIEffects.PushEffect(fx);
 	}
 
-	// Multiplier pops.
-	play static void MultiplierPop(Actor source, int mult)
-	{
-		if(!csh_multpop_enabled || mult < 2) return;
-
-		let fx = CSH_Effect_MultPop(new("CSH_Effect_MultPop"));
-		if(fx)
-		{
-
-			fx.text = String.Format("X%d", mult);
-			fx.textColor = ChainColor(mult);
-
-			// Scale grows with the multiplier, capped at +1.4.
-			fx.baseScale = 1.6 + min(1.4, 0.16 * (mult - 2));
-
-			Place(fx);
-			fx.Init();
-
-			CSH_UIEffects.PushEffect(fx);
-		}
-
-		if(source)
-		{
-			// Five sting tiers across the open-ended ladder.
-			int idx = (mult >= 50) ? 5 : (mult >= 25) ? 4
-					: (mult >= 10) ? 3 : (mult >= 4) ? 2 : 1;
-
-			source.A_StartSound(String.Format("csh/combo%d", idx), 104, 0,
-								csh_sting_vol);
-		}
-	}
-
 	play static void RankPop(Actor source, String rank, int color)
 	{
 		if(csh_rankpop_enabled)
@@ -932,7 +835,7 @@ class CSH_Feedback
 		String gfx = CSH_Elements.GetCallout(e);
 		if(gfx.Length() == 0) return;
 
-		CalloutGraphic(gfx, 1.25, 1.0, 0, Color(70, 255, 255, 255));
+		CalloutGraphic(gfx, 1.25, 0, Color(70, 255, 255, 255));
 	}
 
 	// Brackets on the monster a cancel just landed on.
@@ -1128,7 +1031,7 @@ class CSH_Feedback
 		String gfx = (kind == 1) ? "Graphics/csh_icebomb.png"
 								 : "Graphics/csh_flamebelch.png";
 
-		CalloutGraphic(gfx, 1.6, 1.0, 0, Color(0, 0, 0, 0));
+		CalloutGraphic(gfx, 1.6, 0, Color(0, 0, 0, 0));
 
 		source.A_StartSound(kind == 1 ? "csh/airshot" : "csh/overkill",
 							111, 0, csh_sting_vol);
@@ -1139,11 +1042,11 @@ class CSH_Feedback
 	{
 		if(!source || !csh_score_callouts) return;
 
-		// The count goes into scale; mult stays 1.0 because its tag renders as a damage multiplier.
+		// The count goes into scale.
 		double scale = CSH_ShotStates.GetScale(CSH_PARRY)
 					 + 0.1 * (count - 1) + (perfect ? 0.2 : 0.0);
 
-		CalloutGraphic(CSH_ShotStates.GetGraphic(CSH_PARRY), scale, 1.0,
+		CalloutGraphic(CSH_ShotStates.GetGraphic(CSH_PARRY), scale,
 					   points, CSH_ShotStates.GetTint(CSH_PARRY));
 
 		source.A_StartSound(perfect ? "csh/perfect" : "csh/parry", 113, 0,
@@ -1155,7 +1058,7 @@ class CSH_Feedback
 	{
 		if(!source) return;
 
-		CalloutGraphic("Graphics/csh_newrecord.png", 2.0, 1.0, 0,
+		CalloutGraphic("Graphics/csh_newrecord.png", 2.0, 0,
 					   Color(0, 0, 0, 0));
 
 		source.A_StartSound("csh/rank", 112, 0, csh_sting_vol);
@@ -1268,7 +1171,7 @@ class CSH_Feedback
 
 	// Announces the loudest state on a shot, tagged with what it earned.
 	play static void Announce(Actor source, Actor monster, int topState,
-							  double mult, int points, String label = "")
+							  int points, String label = "")
 	{
 		if(topState == CSH_NONE) return;
 		if(!csh_score_callouts) return;
@@ -1278,7 +1181,7 @@ class CSH_Feedback
 		int col = CSH_ShotStates.GetColor(topState);
 
 		if(gfx.Length() > 0)
-			CalloutGraphic(gfx, s, mult, points,
+			CalloutGraphic(gfx, s, points,
 						   CSH_ShotStates.GetTint(topState), label);
 		else
 			Callout(CSH_ShotStates.GetName(topState), col, 1.2);

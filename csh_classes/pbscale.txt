@@ -24,11 +24,13 @@ class csh_PBScale : StaticEventHandler
 
 	// Multipliers for non-PB_Monster classes, from @const fallback.*. Most of the
 	// roster uses it, including every Aracnorb.
-	private double fallback[PBZ_COUNT];
+	double fallback[PBZ_COUNT];
 
 	private bool loaded;
-	private int rows, nsets, lookups, resolved, unlabelled;
-	private int loadMS;
+
+	// Table size and lookup counters, read by the developer module's pbscale check.
+	int rows, nsets, lookups, resolved, unlabelled;
+	int loadMS;
 
 	static csh_PBScale Get()
 	{
@@ -126,14 +128,6 @@ class csh_PBScale : StaticEventHandler
 
 		loadMS = MSTime() - t0;
 
-		CVar dbg = CVar.FindCVar("csh_intent_debug");
-
-		if (dbg && dbg.GetInt())
-		{
-			Report();
-			SelfCheck();
-		}
-
 		if (rows == 0)
 			Console.Printf("\cicsh\c-: csh_pbscale.txt parsed but resolved "
 			               "NO classes - PB's zone share will read 1.0");
@@ -217,47 +211,5 @@ class csh_PBScale : StaticEventHandler
 			return zm;      // zero factor: report the zone share alone
 
 		return zm * df;
-	}
-
-	// Checks ZoneMult against corpus values, one case per route:
-	//   PB_Demon       declares its own MonDMGMult      -> head 1.00
-	//   Behemoth       inherits PB_Monster's            -> head 2.00
-	//   AracnorbQueen  not a PB_Monster at all          -> fallback 2.00
-	void SelfCheck()
-	{
-		// `out` is reserved in ZScript.
-		String line = "";
-		int bad = 0;
-
-		static const String NAMES[] = { "PB_Demon", "Behemoth", "AracnorbQueen" };
-		static const double WANT[] = { 1.00, 2.00, 2.00 };
-
-		for (int i = 0; i < NAMES.Size(); i++)
-		{
-			class<Actor> c = NAMES[i];
-			double got = c ? ZoneMult(c, 'head') : -1.0;
-
-			if (c && abs(got - WANT[i]) > 0.001)
-				bad++;
-
-			line = line .. String.Format("%s head=%.2f(want %.2f)%s ",
-			                             NAMES[i], got, WANT[i],
-			                             !c ? "[absent]" : "");
-		}
-
-		Console.Printf("\cdpbscale\c- selfcheck: %s| %s",
-		               line, bad == 0 ? "all agree"
-		                              : String.Format("%d DISAGREE", bad));
-	}
-
-	// Table size and lookup counters, to the console.
-	void Report()
-	{
-		Console.Printf("\cdpbscale\c-: %d classes over %d zonesets in %dms | "
-		               "lookups %d (%d resolved, %d unlabelled) | "
-		               "fallback head %.2f torso %.2f leg %.2f",
-		               rows, nsets, loadMS, lookups, resolved, unlabelled,
-		               fallback[PBZ_HEAD], fallback[PBZ_TORSO],
-		               fallback[PBZ_LEG]);
 	}
 }

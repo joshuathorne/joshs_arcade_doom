@@ -9,7 +9,7 @@ anti-glare mesh, darkens towards its edges and carries grain. Words have no fram
 its edges.
 
 Every word is one colour: the display is monochrome. Emphasis is intensity, as on the IBM displays: HIGH
-words burn whiter with a wider halation, DIM words are low intensity. The glyphs are original to this mod.
+words burn whiter with a wider halation. The glyphs are original to this mod.
 """
 import zlib
 
@@ -24,7 +24,6 @@ BAND_W = 186
 BEAM = np.array([92, 255, 110], float)       # a lit stroke
 CORE = np.array([206, 255, 196], float)      # where the beam saturates
 GLOW = np.array([40, 220, 80], float)        # bloom and halation
-DIM = np.array([40, 150, 64], float)         # low intensity
 GLASS = np.array([4, 16, 9], float)          # the screen, unlit
 MESH = np.array([1, 6, 3], float)            # the honeycomb's walls
 
@@ -214,7 +213,7 @@ def fit(text, spec, band_h):
 def render_word(name, text, band_h, spec, tone="normal"):
     """The word lit on a patch of CRT glass: soft beams with faint scanlines, a bloom and a halation that
     leak across the glass, a trail to the right, a honeycomb mesh, grain, and a field that darkens and fades
-    at its edges. tone "high" overdrives the beam; "dim" is low intensity."""
+    at its edges. tone "high" overdrives the beam."""
     lines, kx, ky = fit(text, spec, band_h)
     rng = seeded(name)
     px, py = spec["pad"]
@@ -246,20 +245,18 @@ def render_word(name, text, band_h, spec, tone="normal"):
     mesh_k = 1 - 0.24 * mesh
     noise = grain(rng, HW, WW, 0.06)
 
-    k = 0.55 if tone == "dim" else 1.0
     burn = 1.6 if tone == "high" else 1.0
     trail = ndimage.gaussian_filter1d(np.roll(lit, int(1.5 * WR), 1), 2.5 * WR, axis=1) * 0.22
     bloom = blur(lit, spec["bloom"][0] * WR) * spec["bloom"][1]
     halo = blur(lit, spec["halo"][0] * WR) * spec["halo"][1]
-    glow = (bloom + halo * burn + trail) * k
-    stroke = lit * k
-    base = (DIM if tone == "dim" else BEAM)[None, None]
+    glow = bloom + halo * burn + trail
+    stroke = lit
+    base = BEAM[None, None]
     rgb = GLASS[None, None] * vignette[..., None]
     rgb = rgb + GLOW[None, None] * np.clip(glow, 0, 1)[..., None]
     rgb = rgb + base * stroke[..., None]
-    if tone != "dim":
-        hot = 0.45 if tone == "high" else 0.7
-        rgb = rgb + (CORE - BEAM)[None, None] * (np.clip(lit - hot, 0, 1) / (1 - hot) * 0.8)[..., None]
+    hot = 0.45 if tone == "high" else 0.7
+    rgb = rgb + (CORE - BEAM)[None, None] * (np.clip(lit - hot, 0, 1) / (1 - hot) * 0.8)[..., None]
     rgb = rgb * (mesh_k * noise)[..., None] + MESH[None, None] * (mesh * 0.3)[..., None]
     # Glass under the letters, and the glow leaking past the glass's edge.
     alpha = np.maximum(field * 0.88, np.clip(glow * 2.0, 0, 0.9))

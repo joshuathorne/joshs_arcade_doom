@@ -261,6 +261,32 @@ def s_soulpunt():
     return echo(mix(gain(whoop, 0.9), air), delay=0.08, feedback=0.4, taps=3)
 
 
+def s_stagger():
+    """A boss staggers: a low struck-bell drop under a rising two-note call."""
+    bell = mix(gain(decay(osc(98, 0.6, "sine"), 1.6), 0.9),
+               gain(decay(osc(147, 0.6, "sine"), 2.2), 0.5))
+    hit = gain(decay(lowpass(noise(0.05), 0.3), 5.0), 0.6)
+    call = arp([784, 1175], 0.06, kind="square", duty=0.3)
+    return echo(mix(bell, hit, gain(call, 0.5)), delay=0.07, feedback=0.3, taps=2)
+
+
+def s_jammed():
+    """A boss's gun jams: three sputters and a dull clunk."""
+    sputter = cat(gain(decay(lowpass(noise(0.04), 0.2), 6.0), 0.7), silence(0.03),
+                  gain(decay(lowpass(noise(0.04), 0.2), 6.0), 0.55), silence(0.03),
+                  gain(decay(lowpass(noise(0.05), 0.15), 5.0), 0.45))
+    clunk = env(sweep(180, 70, 0.14, "square", 0.4), a=0.001, d=0.05, s=0.4, r=0.06)
+    return cat(sputter, gain(clunk, 0.8))
+
+
+def s_meteor():
+    """A meteor: a falling whistle into a deep boom."""
+    whistle = env(sweep(1600, 500, 0.16, "sine"), a=0.01, d=0.05, s=0.7, r=0.03)
+    boom = mix(gain(decay(lowpass(noise(0.35), 0.08), 2.2), 0.9),
+               gain(decay(osc(60, 0.35, "sine"), 2.5), 0.8))
+    return cat(gain(whistle, 0.5), boom)
+
+
 def s_thrown():
     whoosh = gain(decay(lowpass(noise(0.14), 0.1), 1.0), 0.55)
     thunk = env(osc(130, 0.1, "sine"), a=0.001, d=0.04, s=0.5, r=0.05)
@@ -314,6 +340,9 @@ PATCHES = [
     ("arcade_returned",   s_returned),
     ("arcade_parrykill",  s_parrykill),
     ("arcade_soulpunt",   s_soulpunt),
+    ("arcade_stagger",    s_stagger),
+    ("arcade_jammed",     s_jammed),
+    ("arcade_meteor",     s_meteor),
 
 ]
 

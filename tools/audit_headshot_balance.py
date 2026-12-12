@@ -56,9 +56,8 @@ def main():
     for k in ("head", "torso", "arm", "lowtorso", "dick", "leg"):
         print("    %-9s x%.2f" % (k, pb[k]))
     print("\narcade factors (cvarinfo.txt):")
-    # csh_cancel_amp* multiply on top of the cancel system's defaults (cvarinfo.txt).
     for k in ("csh_headshot_factor_p", "csh_headshot_factor_h",
-              "csh_cancel_amp", "csh_cancel_amp_perfect",
+              "csh_critical_factor", "csh_perfect_bonus",
               "csh_pointblank_factor", "csh_damage_maxmult"):
         print("    %-24s %s" % (k, cv[k]))
     print("    csh_zone_headbonus       %s" % cv["csh_zone_headbonus"])
@@ -93,12 +92,13 @@ def main():
     print("\n%s" % ("=" * 74))
     print("WORST CASE - counter + perfect + point blank, on a headshot")
     print("=" * 74)
-    extra = (cv["csh_cancel_amp"] * cv["csh_cancel_amp_perfect"]
-             * cv["csh_pointblank_factor"])
+    # Cancel_Controller.ModifyDamage applies the cancel factors to the same hit,
+    # chained with csh_Brain's by AActor::GetModifiedDamage (VkDoom p_mobj.cpp:7951-7964), outside the arcade cap.
+    cancel = cv["csh_critical_factor"] * cv["csh_perfect_bonus"]
     for label, hs_part in (("stacked", hs), ("deferred", bonus)):
-        mult = min(hs_part * extra, cap)
-        print("  %-10s arcade x%5.2f (cap %.0f)  x PB head %.1f  = x%.2f total"
-              % (label, mult, cap, pb["head"], mult * pb["head"]))
+        mult = min(hs_part * cv["csh_pointblank_factor"], cap)
+        print("  %-10s arcade x%5.2f (cap %.0f)  x cancel %.2f  x PB head %.1f  = x%.2f total"
+              % (label, mult, cap, cancel, pb["head"], mult * cancel * pb["head"]))
 
     print("\n%s" % ("=" * 74))
     print("UNTOUCHED PATHS - these never reach the deference at all")

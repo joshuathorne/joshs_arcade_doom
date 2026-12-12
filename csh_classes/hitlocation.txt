@@ -40,10 +40,17 @@ enum CSH_ShotState
 	CSH_PUNCH		= 1 << 19,
 
 	// Conditions: quiet states that multiply the shot's award (see
-	// CSH_ShotStates.IsQuiet). CSH_ALTFIRE is resolved in CSH_Loadout.AltAttack.
+	// CSH_ShotStates.QualifyMult). CSH_ALTFIRE is resolved in CSH_Loadout.AltAttack.
 	CSH_THERMAL		= 1 << 20,
 	CSH_NIGHTVIS	= 1 << 21,
 	CSH_ALTFIRE		= 1 << 22,
+
+	// Boss outcomes of a returned shot, from Parry_Impact (parry.zs EV_STAGGER, EV_JAM,
+	// EV_METEOR): it broke a boss's poise, jammed a boss's gun mid-volley, or was kicked
+	// back from the air.
+	CSH_STAGGER		= 1 << 23,
+	CSH_JAMMED		= 1 << 24,
+	CSH_METEOR		= 1 << 25,
 }
 
 // Hit zones. PB bullets replace the damage type with the zone chosen by
@@ -210,45 +217,39 @@ class CSH_ShotStates
 {
 	// Tiers, loudest first. The callout announces the first match; scoring
 	// awards all. A switch, since static functions cannot read static const arrays.
+	// The quiet conditions are no tier; they multiply in QualifyMult.
 	const TIER_COUNT = 23;
 
-	// Version of csh_skills, which stores one count per TierAt index.
-	// Bump when TierAt's order changes; appending needs no bump.
-	const SKILLS_FORMAT = 1;
-
 	// Order decides the callout and whether the punch comic card replaces it.
-	// csh_skills is positional: inserting mid-list requires a SKILLS_FORMAT bump.
 	clearscope static int TierAt(int i)
 	{
 		switch(i)
 		{
 			case 0: return CSH_GLORYKILL;
-			case 1: return CSH_PERFECT;
-			case 2: return CSH_RETURNED;
-			case 3: return CSH_PARRYKILL;
-			case 4: return CSH_PARRY;
-			case 5: return CSH_SOULPUNT;
-			case 6: return CSH_BACKSTAB;
-			case 7: return CSH_OVERKILL;
-			case 8: return CSH_THROWN;
-			case 9: return CSH_KNIFE;
-			case 10: return CSH_PUNCH;
-			case 11: return CSH_KICK;
-			case 12: return CSH_HEADSHOT;
-			case 13: return CSH_CRITICAL;
-			case 14: return CSH_REVENGE;
-			case 15: return CSH_AIRSHOT;
-			case 16: return CSH_LONGSHOT;
-			case 17: return CSH_POINTBLANK;
+			case 1: return CSH_STAGGER;
+			case 2: return CSH_JAMMED;
+			case 3: return CSH_PERFECT;
+			case 4: return CSH_METEOR;
+			case 5: return CSH_RETURNED;
+			case 6: return CSH_PARRYKILL;
+			case 7: return CSH_PARRY;
+			case 8: return CSH_SOULPUNT;
+			case 9: return CSH_BACKSTAB;
+			case 10: return CSH_OVERKILL;
+			case 11: return CSH_THROWN;
+			case 12: return CSH_KNIFE;
+			case 13: return CSH_PUNCH;
+			case 14: return CSH_KICK;
+			case 15: return CSH_HEADSHOT;
+			case 16: return CSH_CRITICAL;
+			case 17: return CSH_REVENGE;
+			case 18: return CSH_AIRSHOT;
+			case 19: return CSH_LONGSHOT;
+			case 20: return CSH_POINTBLANK;
 
 			// Magnification announces only when nothing else matched.
-			case 18: return CSH_SCOPED;
-			case 19: return CSH_ADS;
-
-			// Quiet conditions; Loudest skips them.
-			case 20: return CSH_THERMAL;
-			case 21: return CSH_NIGHTVIS;
-			case 22: return CSH_ALTFIRE;
+			case 21: return CSH_SCOPED;
+			case 22: return CSH_ADS;
 		}
 		return CSH_NONE;
 	}
@@ -288,25 +289,18 @@ class CSH_ShotStates
 		return CSH_NONE;
 	}
 
-	// Quiet states hold for every shot taken under them: counted and used as
-	// multipliers, never announced or scored flat.
-	clearscope static bool IsQuiet(int bit)
-	{
-		return (bit & (CSH_THERMAL | CSH_NIGHTVIS | CSH_ALTFIRE)) != 0;
-	}
-
 	clearscope static int Loudest(int shotFlags)
 	{
 		for(int i = 0; i < TIER_COUNT; i++)
 		{
 			int bit = TierAt(i);
-			if(IsQuiet(bit)) continue;
 			if(shotFlags & bit) return bit;
 		}
 		return CSH_NONE;
 	}
 
-	// Award multiplier from quiet conditions. Vision pays once when both
+	// Quiet conditions hold for every shot taken under them: multipliers, never
+	// announced or scored flat. Award multiplier from quiet conditions. Vision pays once when both
 	// thermal and night vision are up.
 	clearscope static double QualifyMult(int shotFlags)
 	{
@@ -331,10 +325,13 @@ class CSH_ShotStates
 			case CSH_RETURNED:		return "RETURNED!";
 			case CSH_PARRYKILL:		return "PARRY KILL!";
 			case CSH_SOULPUNT:		return "SOUL PUNT!";
+			case CSH_STAGGER:		return "STAGGER!";
+			case CSH_JAMMED:		return "JAMMED!";
+			case CSH_METEOR:		return "METEOR!";
 			case CSH_BACKSTAB:		return "BACKSTAB!";
 			case CSH_OVERKILL:		return "OVERKILL!";
 			case CSH_HEADSHOT:		return "HEADSHOT!";
-			// Named CSH_CRITICAL to match the archived csh_val_critical cvars.
+			// Named CSH_CRITICAL to match csh_val_critical.
 			case CSH_CRITICAL:		return "CANCEL!";
 			case CSH_REVENGE:		return "REVENGE!";
 			case CSH_AIRSHOT:		return "AIRSHOT!";
@@ -346,11 +343,6 @@ class CSH_ShotStates
 			case CSH_KICK:			return "KICK!";
 			case CSH_KNIFE:			return "KNIFE!";
 			case CSH_THROWN:		return "THROWN!";
-
-			// Quiet states: names used by the SKILLS roster only.
-			case CSH_THERMAL:		return "THERMAL!";
-			case CSH_NIGHTVIS:		return "NIGHT VISION!";
-			case CSH_ALTFIRE:		return "ALT FIRE!";
 		}
 		return "";
 	}
@@ -365,6 +357,9 @@ class CSH_ShotStates
 			case CSH_RETURNED:		return Font.CR_SAPPHIRE;
 			case CSH_PARRYKILL:		return Font.CR_ICE;
 			case CSH_SOULPUNT:		return Font.CR_PURPLE;
+			case CSH_STAGGER:		return Font.CR_GOLD;
+			case CSH_JAMMED:		return Font.CR_RED;
+			case CSH_METEOR:		return Font.CR_ORANGE;
 			case CSH_BACKSTAB:		return Font.CR_PURPLE;
 			case CSH_OVERKILL:		return Font.CR_RED;
 			case CSH_HEADSHOT:		return Font.CR_GOLD;
@@ -379,9 +374,6 @@ class CSH_ShotStates
 			case CSH_KICK:			return Font.CR_YELLOW;
 			case CSH_KNIFE:			return Font.CR_ICE;
 			case CSH_THROWN:		return Font.CR_TEAL;
-			case CSH_THERMAL:		return Font.CR_FIRE;
-			case CSH_NIGHTVIS:		return Font.CR_DARKGREEN;
-			case CSH_ALTFIRE:		return Font.CR_GREY;
 		}
 		return Font.CR_UNTRANSLATED;
 	}
@@ -397,6 +389,9 @@ class CSH_ShotStates
 			case CSH_RETURNED:		return max(0, csh_val_returned);
 			case CSH_PARRYKILL:		return max(0, csh_val_parrykill);
 			case CSH_SOULPUNT:		return max(0, csh_val_soulpunt);
+			case CSH_STAGGER:		return max(0, csh_val_stagger);
+			case CSH_JAMMED:		return max(0, csh_val_jammed);
+			case CSH_METEOR:		return max(0, csh_val_meteor);
 			case CSH_BACKSTAB:		return max(0, csh_val_backstab);
 			case CSH_OVERKILL:		return max(0, csh_val_overkill);
 			case CSH_THROWN:		return max(0, csh_val_thrown);
@@ -428,6 +423,9 @@ class CSH_ShotStates
 			case CSH_RETURNED:		return "Graphics/csh_returned.png";
 			case CSH_PARRYKILL:		return "Graphics/csh_parrykill.png";
 			case CSH_SOULPUNT:		return "Graphics/csh_soulpunt.png";
+			case CSH_STAGGER:		return "Graphics/csh_stagger.png";
+			case CSH_JAMMED:		return "Graphics/csh_jammed.png";
+			case CSH_METEOR:		return "Graphics/csh_meteor.png";
 			case CSH_BACKSTAB:		return "Graphics/csh_backstab.png";
 			case CSH_OVERKILL:		return "Graphics/csh_overkill.png";
 			case CSH_AIRSHOT:		return "Graphics/csh_airshot.png";
@@ -439,11 +437,6 @@ class CSH_ShotStates
 			case CSH_KICK:			return "Graphics/csh_kick.png";
 			case CSH_KNIFE:			return "Graphics/csh_knife.png";
 			case CSH_THROWN:		return "Graphics/csh_thrown.png";
-
-			// SKILLS roster only.
-			case CSH_THERMAL:		return "Graphics/csh_thermal.png";
-			case CSH_NIGHTVIS:		return "Graphics/csh_nightvis.png";
-			case CSH_ALTFIRE:		return "Graphics/csh_altfire.png";
 		}
 		return "";
 	}
@@ -460,6 +453,9 @@ class CSH_ShotStates
 			case CSH_RETURNED:		return "csh/returned";
 			case CSH_PARRYKILL:		return "csh/parrykill";
 			case CSH_SOULPUNT:		return "csh/soulpunt";
+			case CSH_STAGGER:		return "csh/stagger";
+			case CSH_JAMMED:		return "csh/jammed";
+			case CSH_METEOR:		return "csh/meteor";
 			case CSH_BACKSTAB:		return "csh/backstab";
 			case CSH_OVERKILL:		return "csh/overkill";
 			case CSH_AIRSHOT:		return "csh/airshot";
@@ -486,6 +482,9 @@ class CSH_ShotStates
 			case CSH_RETURNED:		return Color(90, 90, 170, 255);
 			case CSH_PARRYKILL:		return Color(85, 170, 200, 255);
 			case CSH_SOULPUNT:		return Color(80, 190, 160, 255);
+			case CSH_STAGGER:		return Color(95, 255, 216, 160);
+			case CSH_JAMMED:		return Color(90, 255, 90, 40);
+			case CSH_METEOR:		return Color(90, 255, 150, 40);
 			case CSH_BACKSTAB:		return Color(80, 200, 90, 255);
 			case CSH_OVERKILL:		return Color(90, 255, 90, 20);
 			case CSH_HEADSHOT:		return Color(80, 255, 200, 40);
@@ -515,6 +514,9 @@ class CSH_ShotStates
 			case CSH_RETURNED:		return 2.0;
 			case CSH_PARRYKILL:		return 1.9;
 			case CSH_SOULPUNT:		return 1.7;
+			case CSH_STAGGER:		return 2.1;
+			case CSH_JAMMED:		return 2.0;
+			case CSH_METEOR:		return 1.9;
 			case CSH_BACKSTAB:		return 1.8;
 			case CSH_HEADSHOT:		return 1.6;
 			case CSH_CRITICAL:		return 1.5;
@@ -536,13 +538,12 @@ class CSH_ShotStates
 		for(int i = 0; i < TIER_COUNT; i++)
 		{
 			int bit = TierAt(i);
-			if(IsQuiet(bit)) continue;
 			if(shotFlags & bit) total += GetScore(bit);
 		}
 		return total;
 	}
 
-	// Count of matched non-quiet states; the parry payout escalates on it.
+	// Count of matched states; the parry payout escalates on it.
 	clearscope static int CountOf(int shotFlags)
 	{
 		int n = 0;
@@ -550,7 +551,6 @@ class CSH_ShotStates
 		for(int i = 0; i < TIER_COUNT; i++)
 		{
 			int bit = TierAt(i);
-			if(IsQuiet(bit)) continue;
 			if(shotFlags & bit) n++;
 		}
 
@@ -567,6 +567,9 @@ class CSH_ParryOutcome
 	const EV_KILL    = 4;	// the victim died of it
 	const EV_SOUL    = 8;	// the returned object was a lost soul
 	const EV_PERFECT = 16;	// the catch was a last-instant one
+	const EV_STAGGER = 32;	// it broke a boss's poise
+	const EV_JAM     = 64;	// it jammed a boss's gun mid-volley
+	const EV_METEOR  = 128;	// it was kicked back from the air
 
 	// Boss and perfect scale the award and set no state.
 	clearscope static int Flags(int bits)
@@ -576,6 +579,9 @@ class CSH_ParryOutcome
 		if(bits & EV_SENDER) f |= CSH_RETURNED;
 		if(bits & EV_KILL)   f |= CSH_PARRYKILL;
 		if(bits & EV_SOUL)   f |= CSH_SOULPUNT;
+		if(bits & EV_STAGGER) f |= CSH_STAGGER;
+		if(bits & EV_JAM)     f |= CSH_JAMMED;
+		if(bits & EV_METEOR)  f |= CSH_METEOR;
 
 		return f;
 	}

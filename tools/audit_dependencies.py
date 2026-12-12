@@ -73,8 +73,9 @@ all_text = "\n".join(io.open(p, encoding="utf-8", errors="replace").read()
                      for p in SRC)
 OURS = declared(all_text)
 
-# Mod -> the mods it requires, whose classes and inherited methods it may name at compile time.
-REQUIRES = {"hud_arranger": ["pda"]}.get(os.path.basename(MOD), [])
+# Mod -> the mods it requires, whose classes, inherited methods and cvars it may name at compile time.
+REQUIRES = {"hud_arranger": ["pda"],
+            "joshs_arcade_doom_dev": ["joshs_arcade_doom"]}.get(os.path.basename(MOD), [])
 
 
 def required_text():
@@ -198,9 +199,12 @@ def engine_cvars(root):
 
 
 OUR_CVARS = cvar_decls(os.path.join(MOD, "cvarinfo.txt"))
+REQ_CVARS = set().union(*(cvar_decls(os.path.join(os.path.dirname(MOD), req, "cvarinfo.txt"))
+                          for req in REQUIRES if os.path.isfile(
+                              os.path.join(os.path.dirname(MOD), req, "cvarinfo.txt"))))
 ENGINE_CVARS = engine_cvars(ENGINE_CVAR_SRC)
 SAFE_IDENT = (local_decls(SRC, OURS, ENGINE) | engine_idents(ENGINE_ZS)
-              | OUR_CVARS | ENGINE_CVARS)
+              | OUR_CVARS | REQ_CVARS | ENGINE_CVARS)
 
 cvar_violations = []
 for p in SRC:
@@ -348,7 +352,8 @@ if violations or cvar_violations:
 
 print("  No compile-time reference to any foreign class%s."
       % (" outside " + ", ".join(REQUIRES) if REQUIRES else ""))
-print("  Every cvar read is declared in this mod's own cvarinfo.txt.")
+print("  Every cvar read is declared in this mod's own cvarinfo.txt%s."
+      % (" or in " + ", ".join(REQUIRES) if REQUIRES else ""))
 print("  Every cross-mod hook goes through a runtime lookup or a damage type.\n")
 
 print("  Runtime class lookups (the safe pattern):")

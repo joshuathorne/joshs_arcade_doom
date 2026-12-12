@@ -1,67 +1,14 @@
-// CSH_Service: the player's weapon, ammo, fire mode and imagers.
+// CSH_Service: the arcade's theme choices, for the PDA's REPLACE UI.
 // Found by name (engine/service.zs:106-126); InitServices instantiates every
 // Service subclass (vmnatives.cpp:72-84), so no registration is needed.
 //
 //   ServiceIterator i = ServiceIterator.Find("CSH_Service");
 //   Service s = i.Next();
-//   if (s) s.GetString("weapon", "", pnum);
+//   if (s) s.GetStringUI("themes");
 //
-// intArg is the player number. Unknown requests return 0 or "".
-//
-//   STRINGS
-//     weapon    label word for the gun: "RAILGUN", "PLASMA RIFLE" (CSH_Loadout.WeaponWord)
-//     mode      fire mode: "BURST", "FULL BLAST". "" is also returned for an
-//               unreadable mode; check modeknown.
-//     wield     "AKIMBO" while dual wielding, else "". Independent of mode.
-//     held      carried powerup: "QUAD", "HASTE"
-//     ammo1     Tag of slot 1 ammo, "" if none
-//     ammo2     Tag of slot 2 ammo. Under PB this is usually a class name: PB
-//               tags ammo pools only (DMR: "Rifle Round" / "DMRAmmo").
-//     label     mode and powerup joined, as the callout shows them
-//
-//   INTEGERS
-//     amt1 max1 slot 1's amount and the player's own cap for it
-//     amt2 max2 slot 2's
-//     thermal   1 while the thermal imager is reading heat
-//     nightvis  1 while a light-amp goggle is up
-//     altfire   1 if the last attack came from the weapon's alternate fire
-//     modeknown 1 if this weapon's mode is readable. 0 for PB rocket and grenade
-//               launchers, shotgun, minigun, pistol, SMG, DMR, cryo rifle (mode
-//               is a weapon field; reading it needs a cast to a PB class).
-//
-// Under PB, slot 1 is the reserve pool and slot 2 the magazine; vanilla has no
-// slot 2. See CSH_LoadoutInfo's ammo fields.
-// GetString and GetInt answer the play requests above; GetStringUI answers "themes" for the PDA.
+// Unknown requests return "".
 class CSH_Service : Service
 {
-	// Per-tic cached loadout snapshot.
-	private play CSH_LoadoutInfo Snap(int pnum)
-	{
-		if(pnum < 0 || pnum >= MAXPLAYERS || !playeringame[pnum]) return null;
-
-		let sc = CSH_ScoreHandler.Get();
-		if(!sc) return null;
-
-		return sc.Loadout(players[pnum].mo);
-	}
-
-	override String GetString(String request, String stringArg, int intArg,
-		double doubleArg, Object objectArg, Name nameArg)
-	{
-		let s = Snap(intArg);
-		if(!s) return "";
-
-		if(request == "weapon") return s.weapon;
-		if(request == "mode")   return s.mode;
-		if(request == "wield")  return s.wield;
-		if(request == "held")   return s.held;
-		if(request == "ammo1")  return s.ammo1;
-		if(request == "ammo2")  return s.ammo2;
-		if(request == "label")  return s.Label();
-
-		return "";
-	}
-
 	// ui: "themes", every arcade theme choice in menu order joined by "|" ("Auto", "Doom", then the
 	// offered themes); the choice is stored by name in csh_theme_choice, "" for Auto.
 	override String GetStringUI(String request, String stringArg, int intArg,
@@ -75,27 +22,5 @@ class CSH_Service : Service
 		String all = "";
 		for(int i = 0; i < names.Size(); i++) all = all .. (i ? "|" : "") .. names[i];
 		return all;
-	}
-
-	override int GetInt(String request, String stringArg, int intArg,
-		double doubleArg, Object objectArg, Name nameArg)
-	{
-		let s = Snap(intArg);
-		if(!s) return 0;
-
-		if(request == "amt1") return s.amt1;
-		if(request == "max1") return s.max1;
-		if(request == "amt2") return s.amt2;
-		if(request == "max2") return s.max2;
-
-		if(request == "thermal")  return (s.flags & CSH_THERMAL)  != 0;
-		if(request == "nightvis") return (s.flags & CSH_NIGHTVIS) != 0;
-		if(request == "altfire")  return (s.flags & CSH_ALTFIRE)  != 0;
-
-		// Per weapon class, independent of the current mode.
-		if(request == "modeknown")
-			return CSH_Loadout.ModeReadable(players[intArg].mo);
-
-		return 0;
 	}
 }

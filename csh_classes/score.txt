@@ -80,7 +80,7 @@ class CSH_TallyArt
 		return FromState(mo.CurState);
 	}
 
-	// Resolve from the class alone. `stage` limits the search so CSH_Diagnostics
+	// Resolve from the class alone. `stage` limits the search so the self-test
 	// can compare coverage: 0 first Spawn frame, 1 Spawn chain, 2 +See,
 	// 3 +Missile/Melee/Pain, 4 +Raise/Death. Each label is walked separately.
 	clearscope static String FromClass(class<Actor> cls, int stage = 4, bool onScreen = false)
@@ -181,9 +181,6 @@ class CSH_PlayerScore
 	int		powerBank[CSH_PWR_COUNT];
 	int		powerFlash;
 
-	// Slow-motion fuel, in seconds.
-	double	slowFuel;
-
 	// Part-seconds of GK cooldown owed to this player; see PayCooldown.
 	double	flameOwed;
 	double	iceOwed;
@@ -196,10 +193,6 @@ class CSH_PlayerScore
 	// map's best chain count.
 	Array<String> styleSeen;
 	int		styleBest;
-
-	// Per-map count of each shot state, indexed by CSH_ShotStates.TierAt.
-	// Feeds the PDA SKILLS tab.
-	int		tier[CSH_ShotStates.TIER_COUNT];
 
 	// Glory-kill chain, on its own clock; an execution lasts seconds.
 	int		gkChain;
@@ -262,7 +255,6 @@ class CSH_PlayerScore
 		rankIndex = 0;
 		rankFlash = 0;
 		powerFlash = 0;
-		slowFuel = 0;
 		flameOwed = 0;
 		iceOwed = 0;
 		slowActive = 0;
@@ -274,7 +266,6 @@ class CSH_PlayerScore
 		gkTimer = 0;
 
 		for(int i = 0; i < CSH_PWR_COUNT; i++) powerBank[i] = 0;
-		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++) tier[i] = 0;
 	}
 
 	// Best banked power, highest tier first, or -1. Skips CSH_PWR_NONE, which an
@@ -342,7 +333,6 @@ class CSH_ScoreHandler : EventHandler
 	int		runPar;			// seconds
 	double	runSkill;
 
-	int bankedTier[CSH_ShotStates.TIER_COUNT];
 
 	// Element damage factors in percent, CSH_EL_COUNT per species: species i
 	// owns [i * CSH_EL_COUNT, (i + 1) * CSH_EL_COUNT).
@@ -471,7 +461,6 @@ class CSH_ScoreHandler : EventHandler
 	bool				btOurs;
 	int					btHold;		// tics until it is toggled off
 	int					btWait;		// grace for it to come up after the toggle
-	double				btCost;		// fuel to hand back if it never starts
 	int					btPnum;
 	int					prevFlameReady[MAXPLAYERS];
 	int					prevIceReady[MAXPLAYERS];
@@ -485,9 +474,6 @@ class CSH_ScoreHandler : EventHandler
 
 	// GEAR table tokens resolved to classes once; the resolver walks AllClasses.
 	private Array< class<Inventory> > gearType;
-
-	// The previous inventory dump, per player, for the probe's diff.
-	String				gearDump[MAXPLAYERS];
 
 	clearscope static CSH_ScoreHandler Get()
 	{
@@ -507,7 +493,6 @@ class CSH_ScoreHandler : EventHandler
 		{
 			loadSnap[i] = new("CSH_LoadoutInfo");
 			loadSnap[i].Clear();
-			gearDump[i] = "";
 		}
 
 		ResolveGear();
@@ -757,6 +742,9 @@ class CSH_ScoreHandler : EventHandler
 	// and a name substring fails (MeleeStrikeSuperRound, MELEE.dec:1822, is a kick).
 	// PB_Fists fires MeleeStrike1, MeleeStrike2Smash, MeleeStrikeSuperHook; MeleeStrike2 and
 	// MeleeStrike1Smash are declared but unfired. BloodPunchPuff/BPImpactPuff: GloryKills (BloodPunch.txt:5, :31).
+	// Brutal Doom v21/v22 and Platinum's ClassicFist fire the same MeleeStrike names. Brutal Doom Platinum 4
+	// fires MeleeAttackLeft and its three subclasses (ZScript/Weapons/Slot1/Melee.txt:481-574); its kicks are
+	// MeleeAttack and MeleeAttackSlide, which share 'ExtremePunches' under berserk (Melee.txt:188).
 	// Every other game's fists: CSH_Game.FistHit.
 	int PunchFlags(Actor inflictor, Actor source, Name damageType)
 	{
@@ -764,7 +752,7 @@ class CSH_ScoreHandler : EventHandler
 		return inflictor ? PunchByName(inflictor.GetClassName()) : 0;
 	}
 
-	// Name-only entry point, used by MemoSelfCheck.
+	// Name-only entry point; the developer module's memo check calls it too.
 	int PunchByName(Name cn)
 	{
 		if(punchMemo.CheckKey(cn))
@@ -781,92 +769,16 @@ class CSH_ScoreHandler : EventHandler
 			case 'MeleeStrikeSuperHook':
 			case 'BloodPunchPuff':
 			case 'BPImpactPuff':
+			case 'MeleeAttackLeft':
+			case 'MeleeAttackLeftStrong':
+			case 'MeleeAttackRight':
+			case 'MeleeAttackUppercut':
 				f = CSH_PUNCH;
 				break;
 		}
 
 		punchMemo.Insert(cn, f);
 		return f;
-	}
-
-	// Checks the memos against the classifiers; the damage path runs only when the
-	// player shoots. Non-static because it reads static const arrays. Each type is
-	// asked twice, since a cache can only disagree on the second answer.
-	void MemoSelfCheck()
-	{
-		static const Name TYPES[] =
-		{
-			// matched by the fast Name switch
-			'Fire', 'Ice', 'Plasma', 'Disintegrate', 'ExplosiveImpact',
-			// only the substring fallback finds these
-			'HellFire', 'CryoRifle', 'LightningBolt', 'AcidSpit',
-			// PB locational zones, all -1
-			'Head', 'Leg', 'Arm', 'Dick',
-			// ordinary non-elements
-			'Normal', 'Rip', 'Bullet', 'Melee', 'None'
-		};
-
-		int bad = 0;
-		String first = "";
-
-		for(int i = 0; i < TYPES.Size(); i++)
-		{
-			int want = CSH_Elements.Classify(TYPES[i]);
-
-			for(int pass = 0; pass < 2; pass++)
-			{
-				int got = ElementOf(TYPES[i]);
-				if(got == want) continue;
-
-				bad++;
-				if(first.Length() == 0)
-					first = String.Format("%s pass %d got %d want %d",
-										  TYPES[i], pass + 1, got, want);
-			}
-		}
-
-		// Kick from the damage type, knife/thrown from the class name; kick wins. A game whose moves
-		// CSH_Game names (OwnsMoves) reads no move from the damage type.
-		int kick = StyleMoveFlags('Kick', null);
-		int kick2 = StyleMoveFlags('Kick', null);
-		int none = StyleMoveFlags('Normal', null);
-		int wantKick = CSH_Game.OwnsMoves() ? 0 : CSH_KICK;
-
-		if(kick != wantKick || kick2 != wantKick) bad++;
-		if(none != 0) bad++;
-
-		// Punch allow-list, plus kicks it must refuse (see PunchFlags).
-		static const Name FISTS[] =
-		{
-			'MeleeStrike1', 'MeleeStrike2', 'MeleeStrike1Smash',
-			'MeleeStrike2Smash', 'MeleeStrikeSuperHook',
-			'BloodPunchPuff', 'BPImpactPuff'
-		};
-		static const Name NOTFISTS[] =
-		{
-			'MeleeStrikeSuperRound', 'SuperKickAttack', 'KickAttack',
-			'KnifeSwing', 'Normal', 'BulletPuff'
-		};
-
-		int punchBad = 0;
-
-		for(int i = 0; i < FISTS.Size(); i++)
-			for(int pass = 0; pass < 2; pass++)
-				if(PunchByName(FISTS[i]) != CSH_PUNCH) punchBad++;
-
-		for(int i = 0; i < NOTFISTS.Size(); i++)
-			for(int pass = 0; pass < 2; pass++)
-				if(PunchByName(NOTFISTS[i]) != 0) punchBad++;
-
-		bad += punchBad;
-
-		Console.Printf("\cdcsh\c- memo selfcheck: %d types x2, kick=%d none=%d, "
-					   "punch %d yes / %d no x2 | %s",
-					   TYPES.Size(), kick, none,
-					   FISTS.Size(), NOTFISTS.Size(),
-					   bad == 0 ? "\cdall agree\c-"
-								: String.Format("\cg%d DISAGREE (%s)\c-",
-												bad, first));
 	}
 
 	clearscope CSH_PlayerScore GetScore(int pnum)
@@ -1189,8 +1101,7 @@ class CSH_ScoreHandler : EventHandler
 		Sound sting = CSH_ShotStates.GetSting(top);
 		if(sting != "") pawn.A_StartSound(sting, 102, 0, csh_sting_vol);
 
-		// 1.0: Announce's multiplier argument is the damage multiplier.
-		CSH_Feedback.Announce(pawn, victim, top, 1.0, points);
+		CSH_Feedback.Announce(pawn, victim, top, points);
 
 		if(csh_debug_finishers)
 			Console.Printf("csh impact: fresh 0x%x (%s), x%.2f -> +%d",
@@ -1470,13 +1381,6 @@ class CSH_ScoreHandler : EventHandler
 		if(shotFlags & CSH_SCOPED)   sc.scoped++;
 		if(shotFlags & CSH_ADS)      sc.sighted++;
 
-		// Every matched state is tallied for SKILLS, including ones the callout
-		// throttle silenced.
-		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++)
-		{
-			if(shotFlags & CSH_ShotStates.TierAt(i)) sc.tier[i]++;
-		}
-
 		// RegisterHit advances the chain; this pays the state bonus.
 		int gained = base * ComboMult(sc.combo);
 		sc.score += gained;
@@ -1496,17 +1400,6 @@ class CSH_ScoreHandler : EventHandler
 		return gained;
 	}
 
-	// Raise one technique's count by its bit.
-	private static void TallyTier(CSH_PlayerScore sc, int bit)
-	{
-		if(!sc) return;
-
-		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++)
-		{
-			if(CSH_ShotStates.TierAt(i) == bit) { sc.tier[i]++; return; }
-		}
-	}
-
 	// A glory kill: scored on its own escalating chain, and it advances the
 	// shooting chain, since an execution outlasts the ~1.4 s combo window.
 	void GloryKill(int pnum, Actor victim, int kind)
@@ -1520,10 +1413,6 @@ class CSH_ScoreHandler : EventHandler
 		sc.gkChain++;
 		sc.gkTimer = csh_gk_window;
 		if(sc.gkChain > sc.gkBest) sc.gkBest = sc.gkChain;
-
-		// CSH_GLORYKILL is never set in shotFlags; executions are priced by
-		// csh_gk_score (hitlocation.txt:430-435), so its SKILLS count is raised here.
-		TallyTier(sc, CSH_GLORYKILL);
 
 		double chainBonus = 1.0 + (csh_gk_chainbonus * (sc.gkChain - 1));
 
@@ -1720,35 +1609,6 @@ class CSH_ScoreHandler : EventHandler
 		sc.deniedBest = max(sc.deniedBest, amount);
 	}
 
-	// Distribution of summed bonus per scoring hit, for tuning csh_damage_curve
-	// (9.0). Printed by csh_stats.
-	int bonusHits;
-	double bonusSum, bonusMax;
-
-	// PB's own multiplier on the same hits, recorded separately.
-	int pbHits;
-	double pbSum, pbMax;
-
-	void NoteBonus(double b)
-	{
-		if(b <= 0) return;
-
-		bonusHits++;
-		bonusSum += b;
-		bonusMax = max(bonusMax, b);
-	}
-
-	// The multiplier PB already applied to a hit (csh_PBScale). Only zoned hits
-	// count; unlabelled hits report 1.0 and would drag the mean down.
-	void NotePBShare(double share)
-	{
-		if(share <= 1.0) return;
-
-		pbHits++;
-		pbSum += share;
-		pbMax = max(pbMax, share);
-	}
-
 	// Takes secs off a GK cooldown and returns the part-second still owed: GK counts whole seconds.
 	// Only while cooling; cooldown added while Ready is held is banked.
 	private double PayCooldown(Actor mo, class<Inventory> cool, class<Inventory> ready,
@@ -1764,7 +1624,7 @@ class CSH_ScoreHandler : EventHandler
 	}
 
 	// Pays a cancel that landed (Cancel_Controller.landedTic), so one refused by its
-	// route, the low-blow roll or the anti-cheese guard pays nothing.
+	// route or the low-blow roll pays nothing.
 	void RewardCancel(int pnum, bool perfect)
 	{
 		if(pnum < 0 || pnum >= MAXPLAYERS) return;
@@ -1775,9 +1635,8 @@ class CSH_ScoreHandler : EventHandler
 
 		// Logged for every cancel.
 		if(csh_debug_slowmo)
-			Console.Printf("csh cancel: %s, fuel %.2fs",
-						   perfect ? "\cdPERFECT\c-" : "ordinary (no slowdown)",
-						   sc.slowFuel);
+			Console.Printf("csh cancel: %s",
+						   perfect ? "\cdPERFECT\c-" : "ordinary (no slowdown)");
 
 		// Equipment cooldown.
 		double secs = max(0.0, perfect ? csh_cancel_equip_perfect : csh_cancel_equip);
@@ -1789,22 +1648,8 @@ class CSH_ScoreHandler : EventHandler
 		if(perfect && gkCrucible && csh_cancel_crucible > 0)
 			mo.GiveInventory(gkCrucible, csh_cancel_crucible);
 
-		// Slow motion.
-		if(!SlowMoAvailable()) return;
-
-		sc.slowFuel = min(sc.slowFuel
-						  + max(0.0, perfect ? csh_slowmo_gain_perfect
-											 : csh_slowmo_gain),
-						  max(0.0, csh_slowmo_maxfuel));
-
-		if(perfect || csh_slowmo_oncancel) TriggerSlowMo(pnum);
-	}
-
-	// Whether slow motion is enabled. Fuel accrues during a slowdown and the HUD
-	// shows the meter throughout.
-	clearscope bool SlowMoAvailable() const
-	{
-		return csh_slowmo_enabled;
+		// Every perfect cancel starts slow motion.
+		if(perfect) TriggerSlowMo(pnum);
 	}
 
 	// Toggles Bullet Time X through its own netevent (BTX BulletTime.NetworkProcess). A direct call
@@ -1839,9 +1684,8 @@ class CSH_ScoreHandler : EventHandler
 			Console.Printf("csh slowmo: started bullet time for %.2fs", tics / 35.0);
 	}
 
-	// Fire a slowdown if fuel covers csh_slowmo_cost; it runs the full
-	// csh_slowmo_time. Uses Bullet Time X when installed, else CSH_SlowMo.
-	// Never both at once.
+	// Fire a slowdown for the full csh_slowmo_time. Uses Bullet Time X when
+	// installed, else CSH_SlowMo. Never both at once.
 	void TriggerSlowMo(int pnum)
 	{
 		if(!csh_slowmo_enabled)
@@ -1853,16 +1697,6 @@ class CSH_ScoreHandler : EventHandler
 		let sc = GetScore(pnum);
 		let mo = players[pnum].mo;
 		if(!sc || !mo) return;
-
-		double cost = max(0.0, csh_slowmo_cost);
-
-		if(sc.slowFuel < cost)
-		{
-			if(csh_debug_slowmo)
-				Console.Printf("csh slowmo: %.2fs of fuel, needs %.2fs",
-							   sc.slowFuel, cost);
-			return;
-		}
 
 		double want = max(0.1, csh_slowmo_time);
 		int tics = int(want * 35);
@@ -1879,10 +1713,6 @@ class CSH_ScoreHandler : EventHandler
 			}
 
 			StartBulletTime(pnum, tics);
-
-			sc.slowFuel -= cost;
-
-			btCost = cost;
 			btPnum = pnum;
 			return;
 		}
@@ -1895,8 +1725,6 @@ class CSH_ScoreHandler : EventHandler
 		}
 
 		// CSH_SlowMo.
-		sc.slowFuel -= cost;
-
 		int ramp = max(0, int(max(0.0, csh_slowmo_ramp) * 35));
 
 		int n = CSH_SlowMo.Apply(mo, max(0.0, csh_slowmo_radius),
@@ -1910,8 +1738,8 @@ class CSH_ScoreHandler : EventHandler
 			mo.A_StartSound("csh/perfect", 111, 0, csh_sting_vol, ATTN_NONE, 0.5);
 
 		if(csh_debug_slowmo)
-			Console.Printf("csh slowmo: %.2fs (+%.2fs ramp) at x%.2f on %d actors, %.2fs fuel left",
-						   want, ramp / 35.0, csh_slowmo_mult, n, sc.slowFuel);
+			Console.Printf("csh slowmo: %.2fs (+%.2fs ramp) at x%.2f on %d actors",
+						   want, ramp / 35.0, csh_slowmo_mult, n);
 	}
 
 	// Advance the chain by one; called for every landed shot.
@@ -1953,11 +1781,7 @@ class CSH_ScoreHandler : EventHandler
 		{
 			sc.multFlash = 14;
 
-			if(IsMilestone(nowMult))
-			{
-				CSH_Feedback.MultiplierPop(players[pnum].mo, nowMult);
-				BankPower(pnum, nowMult);
-			}
+			if(IsMilestone(nowMult)) BankPower(pnum, nowMult);
 		}
 	}
 
@@ -2230,9 +2054,6 @@ class CSH_ScoreHandler : EventHandler
 	{
 		SampleLevel();
 
-		// One second in: PB's spawners have placed their monsters and par is counted.
-		if(level.maptime == TICRATE) CSH_Diagnostics.MaybeRun(self);
-
 		if(resTimer > 0) resTimer--;
 
 		// Sampled here; ui scope must not walk the thinker list.
@@ -2261,15 +2082,8 @@ class CSH_ScoreHandler : EventHandler
 					btOurs = false;
 					btHold = 0;
 
-					// Refund the fuel.
-					if(btPnum >= 0 && btPnum < MAXPLAYERS && scores[btPnum])
-						scores[btPnum].slowFuel =
-							min(scores[btPnum].slowFuel + btCost,
-								max(0.0, csh_slowmo_maxfuel));
-
 					if(csh_debug_slowmo)
-						Console.Printf("\cgcsh slowmo: bullet time declined, %.2fs fuel refunded",
-									   btCost);
+						Console.Printf("\cgcsh slowmo: bullet time declined");
 				}
 			}
 			else if(!btRunning)
@@ -2407,7 +2221,6 @@ class CSH_ScoreHandler : EventHandler
 		bankedTallyCount.Clear();
 		bankedTallyTook.Clear();
 		bankedStyleKills.Clear();
-		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++) bankedTier[i] = 0;
 		for(int i = 0; i < CSH_EL_COUNT; i++) elemTotal[i] = 0;
 		for(int i = 0; i < CSH_ZONE_COUNT; i++) zoneTotal[i] = 0;
 		mapChampions = 0;
@@ -2446,8 +2259,6 @@ class CSH_ScoreHandler : EventHandler
 		ClearLastRun();
 		ShowArrivalCard();
 		TakeBank();
-
-		CSH_Diagnostics.SweepArt();
 	}
 
 	// The map, and its record and set totals as the file has them, with nothing beaten or owed yet.
@@ -2522,26 +2333,6 @@ class CSH_ScoreHandler : EventHandler
 	// Menu commands reach play scope via netevent.
 	override void NetworkProcess(ConsoleEvent e)
 	{
-		if(e.Name == "csh_reset")
-		{
-			SetCVarInt('csh_score_lifetime', 0);
-			SetCVarInt('csh_stat_kills', 0);
-			SetCVarInt('csh_stat_headshots', 0);
-			SetCVarInt('csh_stat_bestcombo', 0);
-			SetCVarInt('csh_stat_scoped', 0);
-			SetCVarInt('csh_stat_sighted', 0);
-
-			let c = CVar.FindCVar('csh_score_table');
-			if(c) c.SetString("");
-
-			mapHighScore = 0;
-			mapPrevBest = 0;
-			mapPrevRank = "";
-
-			Console.Printf("\cjArcade Doom:\c- all records cleared.");
-			return;
-		}
-
 		// PB's taunt netevent (PBHandler.zc:47), compared case-insensitively as PB
 		// does.
 		if(e.Name ~== "RequestTaunt")
@@ -2557,71 +2348,8 @@ class CSH_ScoreHandler : EventHandler
 			return;
 		}
 
-		// Loadout probe: dumps the pawn's items and diffs against the last press
-		// (see loadout.txt).
-		if(e.Name == "csh_loadout")
-		{
-			int pn = e.Player;
-
-			if(pn >= 0 && pn < MAXPLAYERS && playeringame[pn])
-				CSH_Loadout.Probe(pn, gearDump[pn]);
-
-			return;
-		}
-
-		if(e.Name == "csh_report")
-		{
-			CSH_Report.Run();
-			return;
-		}
-
-		// Raise a comic card on the nearest monster ahead, to check its placement.
-		// A one-shot console command, so a ThinkerIterator is acceptable.
-		if(e.Name == "csh_comic_test")
-		{
-			if(e.Player < 0 || e.Player >= MAXPLAYERS) return;
-
-			let pawn = players[e.Player].mo;
-			if(!pawn) return;
-
-			Actor best = null;
-			double bestD = 2048.0;
-
-			let it = ThinkerIterator.Create("Actor");
-			Actor mo;
-
-			while(mo = Actor(it.Next()))
-			{
-				if(mo == pawn || mo.health <= 0) continue;
-				if(!mo.bIsMonster && !mo.bCountkill) continue;
-
-				double d = pawn.Distance3D(mo);
-				if(d >= bestD) continue;
-
-				if(pawn.AbsAngle(pawn.angle, pawn.AngleTo(mo)) > 45.0) continue;
-
-				bestD = d;
-				best = mo;
-			}
-
-			if(!best)
-			{
-				Console.Printf("\cdcsh comic\c-: no monster within 2048 ahead.");
-				return;
-			}
-
-			Console.Printf("\cdcsh comic\c-: test card on %s at %.0f units.",
-						   best.GetClassName(), bestD);
-
-			// Clear the throttle so every press draws.
-			best.TakeInventory("csh_ComicGuard", 1);
-			CSH_Comic.Card(pawn, best, null);
-			return;
-		}
-
 		if(e.Name == "csh_records")
 		{
-			CSH_Records.PrintRecords();
 			ShowLiveResults(e.Player);
 			return;
 		}
@@ -2639,25 +2367,6 @@ class CSH_ScoreHandler : EventHandler
 			Console.Printf("  Scoped shots   : %d", GetCVarInt('csh_stat_scoped'));
 			Console.Printf("  Sighted shots  : %d", GetCVarInt('csh_stat_sighted'));
 
-			// Mean and worst summed bonus this session, for tuning csh_damage_curve.
-			if(bonusHits > 0)
-				Console.Printf("  Bonus/hit      : mean %.2f, worst %.2f over %d hits "
-							   "(curve %.1f)",
-							   bonusSum / bonusHits, bonusMax, bonusHits,
-							   csh_damage_curve);
-
-			// PB's share and the composed multiplier the player experienced.
-			if(pbHits > 0)
-			{
-				double pbMean = pbSum / pbHits;
-				double ourMean = bonusHits > 0 ? 1.0 + bonusSum / bonusHits : 1.0;
-
-				Console.Printf("  PB share/hit   : mean %.2fx, worst %.2fx over "
-							   "%d zoned hits", pbMean, pbMax, pbHits);
-				Console.Printf("  Combined       : PB %.2fx x ours %.2fx = %.2fx",
-							   pbMean, ourMean, pbMean * ourMean);
-			}
-
 			if(sc)
 			{
 				String rank = GradeFor(pnum);
@@ -2670,12 +2379,6 @@ class CSH_ScoreHandler : EventHandler
 			}
 			return;
 		}
-	}
-
-	private static void SetCVarInt(Name cv, int v)
-	{
-		let c = CVar.FindCVar(cv);
-		if(c) c.SetInt(v);
 	}
 
 	private static int GetCVarInt(Name cv)
@@ -3378,7 +3081,6 @@ class CSH_ScoreHandler : EventHandler
 		if(holdsRecord) BankMapDetail();
 
 		MergeBestiary();
-		MergeSkills(sc);
 		MergeArmory();
 
 		MarkBanked(sc);
@@ -3394,8 +3096,6 @@ class CSH_ScoreHandler : EventHandler
 			bankedHeadshots = sc.headshots;
 			bankedScoped = sc.scoped;
 			bankedSighted = sc.sighted;
-
-			for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++) bankedTier[i] = sc.tier[i];
 		}
 
 		bankedTallyCount.Copy(tallyCount);
@@ -3404,46 +3104,6 @@ class CSH_ScoreHandler : EventHandler
 	}
 
 	// Lifetime tables. Each banks deltas, since SaveProgress runs on a clock.
-
-	// Lifetime technique counts: "SKILLS_FORMAT:n:n:...", one per tier in
-	// CSH_ShotStates.TierAt order. A version mismatch discards the stored counts.
-	private void MergeSkills(CSH_PlayerScore sc)
-	{
-		if(!sc) return;
-
-		let c = CVar.FindCVar('csh_skills');
-		if(!c) return;
-
-		Array<String> stored;
-		c.GetString().Split(stored, ":");
-
-		// Drop the version field; an unknown version leaves `have` empty.
-		Array<String> have;
-
-		if(stored.Size() >= 2 &&
-		   stored[0].ToInt() == CSH_ShotStates.SKILLS_FORMAT)
-		{
-			for(int i = 1; i < stored.Size(); i++) have.Push(stored[i]);
-		}
-
-		String packed = String.Format("%d", CSH_ShotStates.SKILLS_FORMAT);
-		bool any = false;
-
-		for(int i = 0; i < CSH_ShotStates.TIER_COUNT; i++)
-		{
-			int was = i < have.Size() ? have[i].ToInt() : 0;
-			int add = sc.tier[i] - bankedTier[i];
-
-			int total = max(0, was + max(0, add));
-
-			packed = packed .. ":" .. total;
-
-			if(total > 0) any = true;
-		}
-
-		// All zeros are stored as empty.
-		c.SetString(any ? packed : "");
-	}
 
 	// Lifetime kills per damage source (csh_armory), via CSH_Table. Row cap: a
 	// long-lived profile collects a few hundred sources.

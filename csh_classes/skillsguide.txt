@@ -1,5 +1,5 @@
-// Arcade's SKILLS guide pages, served over the `guide.*` Service protocol
-// (tabs/skills.txt). Every figure is read live from cvarinfo.txt.
+// Arcade's SKILLS pages, served over the `guide.*` Service protocol
+// (pda_themes/docs/skills.md). Every figure is read live from cvarinfo.txt.
 class CSH_SkillsGuide : Service
 {
 	// If-chains: ZScript `switch` rejects a String operand.
@@ -18,364 +18,361 @@ class CSH_SkillsGuide : Service
 		return "";
 	}
 
-	// Pages for disabled systems are omitted. Entry third field is the parent
-	// key (pda_themes/docs/skills.md).
+	// The group row has no page. A switched-off feature has no entry. Entry third field is the
+	// parent key (pda_themes/docs/skills.md).
 	private ui String Entries()
 	{
 		String doc = "ARCADE;arcade"
 				   .. "|SCORING;score;arcade"
-				   .. "|THE CHAIN;chain;arcade"
-				   .. "|THE DAMAGE HUD;dmg;arcade";
+				   .. "|COMBOS;combo;arcade";
 
-		if (CvBool('csh_style_enabled')) doc = doc .. "|STYLE;style;arcade";
-		if (CvBool('csh_elem_enabled'))  doc = doc .. "|ELEMENTS;elem;arcade";
+		if (CvBool('csh_powers_enabled'))   doc = doc .. "|BANKING POWERUPS;bank;arcade";
+		if (CvBool('csh_style_enabled'))    doc = doc .. "|STYLE;style;arcade";
+		if (CvBool('csh_elem_enabled'))     doc = doc .. "|ELEMENTS;elem;arcade";
 
-		if (CSH_Game.PB()) doc = doc .. "|GLORY KILLS;gk;arcade";
+		if (CSH_Game.PB() && CvBool('csh_gk_enabled'))
+			doc = doc .. "|GLORY KILLS;gk;arcade";
 
-		if (CvBool('csh_comic_enabled')) doc = doc .. "|BEATDOWNS;comic;arcade";
+		// Siren has no fists (CSH_Game.FistHit).
+		if (CvBool('csh_comic_enabled') && CSH_Game.Id() != CSH_GAME_SIREN)
+			doc = doc .. "|BEATDOWNS;comic;arcade";
 
-		// Own group: cancels have their own switch (csh_critical_enabled).
-		if (CvBool('csh_critical_enabled'))
-			doc = doc .. "|CANCEL;cancel"
-					  .. "|CANCELS;cancels;cancel"
-					  .. "|THE WINDOW;cwindow;cancel"
-					  .. "|NO WARNING;cwarn;cancel";
+		if (CvBool('csh_critical_enabled')) doc = doc .. "|CANCELS;cancel;arcade";
 
-		return doc;
+		return doc .. "|REASONING;why;arcade";
 	}
 
 	private ui String Page(String key)
 	{
-		if (key == "arcade")  return PageArcade();
-		if (key == "score")   return PageScore();
-		if (key == "chain")   return PageChain();
-		if (key == "dmg")     return PageDamage();
-		if (key == "style")   return PageStyle();
-		if (key == "elem")    return PageElements();
-		if (key == "gk")      return PageGlory();
-		if (key == "comic")   return PageComic();
-		if (key == "cancel")  return PageCancel();
-		if (key == "cancels") return PageCancels();
-		if (key == "cwindow") return PageCancelWindow();
-		if (key == "cwarn")   return PageCancelWarning();
+		if (key == "score")  return PageScoring();
+		if (key == "combo")  return PageCombos();
+		if (key == "bank")   return PageBanking();
+		if (key == "style")  return PageStyle();
+		if (key == "elem")   return PageElements();
+		if (key == "gk")     return PageGlory();
+		if (key == "comic")  return PageBeatdowns();
+		if (key == "cancel") return PageCancels();
+		if (key == "why")    return PageReasoning();
 
 		return "";
 	}
 
-	private ui String PageArcade()
+	private ui String PageScoring()
 	{
-		return "HEAD;ARCADE"
-			.. "|TEXT;Kills are worth points, and how you take them is worth"
-			.. " more than how many. Every system below feeds one score."
-			.. "|TEXT;SCORING is where the points come from and THE CHAIN is"
-			.. " how they multiply. The rest are the ways to earn them."
-			.. "|NOTE;Switch any of them off in Options and its page goes"
-			.. " with it.";
+		String doc = "HEAD;SCORING"
+			.. "|TEXT;Named shots score. One hit can earn several: " .. ShotNames() .. ".";
+
+		bool loadout = CvBool('csh_loadout_enabled');
+		bool vision = loadout && CvBool('csh_vision_enabled');
+		bool alt = loadout && CvBool('csh_altfire_enabled');
+
+		if (vision && alt) return doc .. "|TEXT;Thermal, night vision and alt fire multiply a shot's points.";
+		if (vision)        return doc .. "|TEXT;Thermal and night vision multiply a shot's points.";
+		if (alt)           return doc .. "|TEXT;Alt fire multiplies a shot's points.";
+
+		return doc;
 	}
 
-	private ui String PageScore()
+	// The named shots of this game (CSH_Game.CleaveHit, ThrowHit; PB's kick, knife, thrown).
+	// Parry_Mark is resolved by name; the parry mod is optional.
+	private ui String ShotNames()
 	{
-		return "HEAD;SCORING"
-			.. "|TEXT;Every hit is checked against a list of named shots. One"
-			.. " hit can earn several, and they add together."
-			.. "|TEXT;Headshot, airshot, point blank, long shot, overkill,"
-			.. " revenge, " .. MoveNames() .. ", scoped, sighted."
-			.. "|TEXT;Cancels and perfect cancels count too, and parries do"
-			.. " with the Parry mod."
-			.. "|RULE;"
-			.. "|HEAD;THERMAL, NIGHT VISION, ALT FIRE"
-			.. "|TEXT;These three multiply what a shot already earned instead"
-			.. " of paying points of their own. A headshot through the imager"
-			.. " is worth more than a headshot."
-			.. "|RULE;"
-			.. "|HEAD;FIRE MODE"
-			.. "|TEXT;Your fire mode is named under the callout. Switching"
-			.. " mode during a chain counts as a new damage source.";
+		String doc = "headshot, airshot, point blank, long shot, overkill, revenge";
+
+		switch (CSH_Game.Id())
+		{
+			case CSH_GAME_HEXEN:   doc = doc .. ", cleave, hurled"; break;
+			case CSH_GAME_HERETIC: doc = doc .. ", gauntlet"; break;
+			case CSH_GAME_BWOLF:   doc = doc .. ", kick, blade, thrown"; break;
+			case CSH_GAME_ASHES:   doc = doc .. ", knife, pipe bomb"; break;
+			case CSH_GAME_CHAOS:   doc = doc .. ", slash, thrown"; break;
+			case CSH_GAME_SIREN:   doc = doc .. ", kick, knife, grenade"; break;
+			case CSH_GAME_D64UE:   break;
+			case CSH_GAME_BLOOM:   doc = doc .. ", skewered, TNT"; break;
+			default:               doc = doc .. ", kick, knife, thrown"; break;
+		}
+
+		doc = doc .. ", scoped, sighted";
+
+		if (CvBool('csh_critical_enabled')) doc = doc .. ", cancel";
+
+		if (CvBool('csh_parry_enabled') && CSH_Game.Loaded('Parry_Mark'))
+			doc = doc .. ", parry";
+
+		return doc;
 	}
 
-	private ui String PageChain()
+	private ui String PageCombos()
 	{
-		String doc = "HEAD;THE CHAIN"
-			.. "|TEXT;Kills and named shots build a multiplier. The window"
-			.. " starts at about a second and a half and lengthens as the"
-			.. " multiplier rises. Taking damage ends the chain."
-			.. "|TEXT;3 hits is x2, 8 is x3, 15 is x4, 25 is x6, 40 is x8."
-			.. " It continues past x8.";
+		String doc = "HEAD;COMBOS"
+			.. "|TEXT;Every hit adds 1 to the chain. The chain multiplier applies to all points."
+			.. "|TEXT;" .. String.Format(
+				"x2 at %d hits, x3 at %d, x4 at %d, x6 at %d, x8 at %d, then +1 every %d.",
+				CvInt('csh_combo_rung2'), CvInt('csh_combo_rung3'), CvInt('csh_combo_rung4'),
+				CvInt('csh_combo_rung6'), CvInt('csh_combo_rung8'), CvInt('csh_combo_growth'));
 
-		if (!CvBool('csh_powers_enabled'))
-			return doc .. "|RULE;|HEAD;REWARDS|TEXT;Switched off. Options,"
-					   .. " Josh's Arcade Doom.";
+		String lapse = String.Format("%s s without a hit", Num(CvSecs('csh_combo_window'), true));
+		String grow = String.Format(" Higher multipliers allow up to %s s.",
+									Num(CvSecs('csh_combo_window_max'), true));
 
-		return doc
-			.. "|RULE;"
-			.. "|HEAD;REWARDS"
-			.. "|TEXT;Crossing a tier banks a powerup. You spend it when you"
-			.. " want it."
-			.. "|KEYS;SPEND=csh_usepower"
-			.. "|TEXT;" .. Tiers()
-			.. "|NOTE;" .. Bank();
+		return CvBool('csh_combo_breakondamage')
+			? doc .. "|TEXT;Ends when you take damage or after " .. lapse .. "." .. grow
+			: doc .. "|TEXT;Ends after " .. lapse .. "." .. grow;
 	}
 
-	// Reward tiers as currently set (csh_pwr_tier2..8, menu cshPowerList).
-	private ui String Tiers()
+	private ui String PageBanking()
 	{
-		return String.Format("x2 %s. x3 %s. x4 %s. x6 %s. x8 %s.",
-			PowerName(CvInt('csh_pwr_tier2')),
-			PowerName(CvInt('csh_pwr_tier3')),
-			PowerName(CvInt('csh_pwr_tier4')),
-			PowerName(CvInt('csh_pwr_tier6')),
-			PowerName(CvInt('csh_pwr_tier8')));
-	}
+		String tiers = Tiers();
 
-	// The running game's name for reward p, as the HUD shows it.
-	private ui String PowerName(int p)
-	{
-		String n = (p > CSH_PWR_NONE && p < CSH_PWR_COUNT) ? CSH_Powers.GetName(p) : "";
-		return n.Length() > 0 ? n.MakeLower() : "nothing";
-	}
-
-	private ui String Bank()
-	{
-		String doc = String.Format("You can hold %d at once. The key spends"
-			.. " the best one.", CvInt('csh_powers_maxbank'));
+		String doc = "HEAD;BANKING POWERUPS"
+			.. (tiers.Length() > 0
+				? "|TEXT;Each multiplier tier banks a powerup: " .. tiers .. "."
+				: "|NOTE;Every tier is set to Nothing. Options, Josh's Arcade Doom, Chain Rewards.")
+			.. "|TEXT;" .. String.Format("Hold up to %d. Spend uses the best one.",
+										 CvInt('csh_powers_maxbank'))
+			.. "|KEYS;SPEND=csh_usepower";
 
 		return CvBool('csh_powers_autouse')
-			? doc .. " Auto-spend is on, so they fire themselves."
+			? doc .. "|NOTE;Use Them Automatically is on: each is spent as it banks."
 			: doc;
 	}
 
-	private ui String PageDamage()
+	// Reward tiers as currently set (csh_pwr_tier2..8, menu cshPowerList), in the HUD's names.
+	private ui String Tiers()
 	{
-		String doc = "HEAD;THE DAMAGE HUD"
-			.. "|TEXT;Every hit you land is reported in four places: the"
-			.. " crosshair, the monster, the middle of the screen, and the"
-			.. " score panel."
-			.. "|RULE;"
-			.. "|HEAD;THE CROSSHAIR";
+		String doc = "";
 
-		doc = doc .. (CvBool('csh_hitmarker_enabled')
-			? "|TEXT;A mark flashes on the crosshair for each hit that lands."
-			  .. " It turns red when that hit was the one that killed."
-			  .. "|TEXT;" .. String.Format(
-				"At most %d are on screen at once.",
-				CvInt('csh_hitmarker_max'))
-			: "|NOTE;The hit mark is switched off. Options, Arcade Doom.");
+		doc = Tier(doc, "x2", CvInt('csh_pwr_tier2'));
+		doc = Tier(doc, "x3", CvInt('csh_pwr_tier3'));
+		doc = Tier(doc, "x4", CvInt('csh_pwr_tier4'));
+		doc = Tier(doc, "x6", CvInt('csh_pwr_tier6'));
+		doc = Tier(doc, "x8+", CvInt('csh_pwr_tier8'));
 
-		doc = doc .. "|RULE;|HEAD;ON THE MONSTER";
+		return doc;
+	}
 
-		doc = doc .. (CvBool('csh_score_floaters')
-			? "|TEXT;The points a hit earned float off the thing you hit, so"
-			  .. " the number is attached to what produced it."
-			  .. "|TEXT;" .. String.Format(
-				"At most %d float at once.", CvInt('csh_floater_max'))
-			: "|NOTE;Floating points are switched off. Options, Arcade Doom.");
+	// Appends "TIER NAME" for a tier that banks a reward.
+	private ui String Tier(String doc, String tier, int p)
+	{
+		String n = (p > CSH_PWR_NONE && p < CSH_PWR_COUNT) ? CSH_Powers.GetName(p) : "";
+		if (n.Length() == 0) return doc;
 
-		if (CvBool('csh_elem_pips'))
-			doc = doc .. "|TEXT;A pip appears for each element the hit dealt."
-					  .. " See ELEMENTS.";
-
-		if (CvBool('csh_zone_enabled'))
-			doc = doc .. "|TEXT;Where a bullet landed is read from the"
-					  .. " monster's own hitbox rather than guessed, so a"
-					  .. " head, an arm and a leg are told apart.";
-
-		doc = doc .. "|RULE;|HEAD;THE CALLOUT"
-			.. "|TEXT;A word in the middle of the screen names what the hit"
-			.. " WAS - a critical, a headshot, a cancel."
-			.. "|TEXT;Two figures ride with it: the multiplier the shot earned"
-			.. " above the word, and the points it scored below."
-			.. "|TEXT;" .. String.Format(
-				"At most %d are shown at once. Past that the newest wins.",
-				CvInt('csh_callout_max'))
-			.. "|RULE;|HEAD;THE SCORE PANEL"
-			.. "|TEXT;The running total, the chain multiplier and the grade."
-			.. " The chain is what the multiplier comes from - see THE CHAIN.";
-
-		return doc
-			.. Clip("clips/damagehud.ivf");
+		return doc .. (doc.Length() > 0 ? ", " : "") .. tier .. " " .. n;
 	}
 
 	private ui String PageStyle()
 	{
-		return "HEAD;STYLE"
-			.. "|TEXT;The first time a chain uses a damage source, that scores"
-			.. " at the chain multiplier. " .. MoveSources()
-			.. "|TEXT;" .. StyleValue()
-			.. "|NOTE;Each move counts once, whatever weapon makes it."
-			.. "|RULE;"
-			.. "|HEAD;TAUNT, DASH, SLOW MOTION"
-			.. "|TEXT;" .. StyleMoves();
+		String doc = "HEAD;STYLE"
+			.. "|TEXT;" .. String.Format(
+				"Each weapon or move new to the chain scores %d, up to %d a chain.",
+				CvInt('csh_style_value'), CvInt('csh_style_max'));
+
+		if (CSH_Game.PB()) doc = doc .. "|TEXT;Each fire mode counts as its own weapon.";
+
+		if (!CvBool('csh_style_moves')) return doc;
+
+		// Taunt is PB's netevent and dash its BT_USER3 bind (score.txt, PayStyleKill callers).
+		return CSH_Game.PB()
+			? doc .. "|TEXT;" .. String.Format(
+				"Kills right after a taunt score %d, out of a dash %d, in slow motion %d.",
+				CvInt('csh_style_taunt'), CvInt('csh_style_dash'), CvInt('csh_style_slowmo'))
+				.. StyleKeys()
+			: doc .. "|TEXT;" .. String.Format("Kills in slow motion score %d.",
+											   CvInt('csh_style_slowmo'))
+				.. StyleKeys();
 	}
 
-	private ui String StyleValue()
+	// PB's KEYCONF: RequestTaunt, +user3 (Dash). Bullet Time X's KEYCONF: bullettime; its
+	// BtAdrenaline is resolved by name, as score.txt does.
+	private ui String StyleKeys()
 	{
-		return String.Format("Each new source is worth %d, up to %d in one"
-			.. " chain.", CvInt('csh_style_value'), CvInt('csh_style_max'));
-	}
+		String spec = CSH_Game.PB() ? "TAUNT=RequestTaunt,DASH=+user3" : "";
 
-	private ui String StyleMoves()
-	{
-		if (!CvBool('csh_style_moves'))
-			return "Situational kills are switched off.";
+		if (CSH_Game.Loaded('BtAdrenaline'))
+			spec = spec .. (spec.Length() > 0 ? "," : "") .. "BULLET TIME=bullettime";
 
-		return String.Format(
-			"A kill just after a taunt pays %d, out of a dash %d, and in slow"
-			.. " motion %d. Slow-motion kills pay without a callout, since one"
-			.. " slowdown can cover several.",
-			CvInt('csh_style_taunt'), CvInt('csh_style_dash'),
-			CvInt('csh_style_slowmo'));
+		return spec.Length() > 0 ? "|KEYS;" .. spec : "";
 	}
 
 	private ui String PageElements()
 	{
 		String doc = "HEAD;ELEMENTS"
-			.. "|TEXT;Fire, ice, shock, acid and blast build up on monsters"
-			.. " from damage other mods deal, and fade when you stop. It"
-			.. " requires a mod that deals those damage types.";
+			.. "|TEXT;Fire, ice, shock, acid and blast damage build up on monsters and fade.";
 
 		if (CvBool('csh_elem_combos'))
-			doc = doc .. "|TEXT;Two statuses on one monster combine into"
-					  .. " SHATTER, OVERLOAD, MELTDOWN, FIRESTORM, INFERNO or"
-					  .. " PRISM. Any other pairing scores as a pair, and pays"
-					  .. " more if the shot was a parry, the monster was"
-					  .. " winding up, or the monster is a boss.";
+			doc = doc .. "|TEXT;Combinations on one monster score: SHATTER, OVERLOAD, MELTDOWN,"
+					  .. " FIRESTORM, INFERNO, PRISM.";
 
-		return doc
-			.. "|TEXT;" .. ElemStacks()
-			.. "|RULE;"
-			.. "|HEAD;THE ICON"
-			.. "|TEXT;" .. ElemPips();
+		if (CvBool('csh_elem_pips'))
+			doc = doc .. "|TEXT;The icon over a monster shows its status, and up close its damage"
+					  .. " and time left. A dim icon is fading.";
+
+		return doc;
 	}
 
-	private ui String ElemStacks()
-	{
-		return String.Format("It takes %d stacks to catch, holds at most %d,"
-			.. " and decays after %.1f seconds without a top-up.",
-			CvInt('csh_elem_threshold'), CvInt('csh_elem_maxstacks'),
-			CvSecs('csh_elem_decay'));
-	}
-
-	private ui String ElemPips()
-	{
-		if (!CvBool('csh_elem_pips'))
-			return "Icons are switched off, so the status is scored but not"
-				 .. " shown.";
-
-		String doc = "It shows which status at any range, the damage it has"
-				   .. " done once you are closer, and how much is left closer"
-				   .. " still.";
-
-		if (CvBool('csh_elem_pipinfo'))
-			doc = doc .. String.Format(" Nothing past %d units draws one.",
-									   CvInt('csh_elem_pipdist'));
-
-		return doc .. " An icon dims once the status stops being re-applied,"
-			 .. " which means it is close to running out.";
-	}
-
+	// PB executes on +user2 (KEYCONF "Quick Melee/Execution"). GloryKills, found by its
+	// BPtoken (BloodPunch.txt), binds Flame Belch, Crucible and Ice Bomb (its KEYCONF.txt);
+	// Blood Punch is a charged +user2.
 	private ui String PageGlory()
 	{
-		return "HEAD;GLORY KILLS"
-			.. "|TEXT;Project Brutality and the GloryKills add-on perform the"
-			.. " executions. This mod scores them, on a separate chain that"
-			.. " climbs with each one. A deep chain changes the callout from"
-			.. " GLORY KILL to RIP AND TEAR."
-			.. "|TEXT;" .. GloryBank()
-			.. "|NOTE;Crucible and Blood Punch score too. With neither mod"
-			.. " loaded there is nothing to score and this does nothing.";
+		bool gk = CSH_Game.Loaded('BPtoken');
+
+		String doc = "HEAD;GLORY KILLS"
+			.. (CvBool('csh_gk_holdchain')
+				? "|TEXT;Executions score on a chain of their own and keep your combo alive."
+				: "|TEXT;Executions score on a chain of their own.")
+			.. (gk ? "|TEXT;Crucible and Blood Punch kills count." : "")
+			.. "|KEYS;EXECUTE=+user2"
+			.. (gk ? ",FLAME BELCH=shouldercannon,CRUCIBLE=+glorysaw,ICE BOMB=shouldercannonswitch" : "");
+
+		if (!CvBool('csh_powers_enabled')) return doc;
+
+		return doc .. "|TEXT;" .. String.Format("Every %d executions bank a powerup.",
+												CvInt('csh_gk_bankevery'));
 	}
 
-	private ui String GloryBank()
+	private ui String PageBeatdowns()
 	{
-		String doc = String.Format("Every %d executions bank a reward.",
-								   CvInt('csh_gk_bankevery'));
+		String fists = Fists();
 
-		return CvBool('csh_gk_holdchain')
-			? doc .. " An execution holds your shooting chain open, since the"
-				 .. " animation lasts longer than the chain window."
-			: doc;
+		return "HEAD;BEATDOWNS"
+			.. "|TEXT;Punches score and show a comic word behind the monster."
+			.. (fists.Length() > 0 ? "|TEXT;Fists: " .. fists .. "." : "")
+			// A punch is the attack button with fists up.
+			.. "|KEYS;PUNCH=+attack";
 	}
 
-	// The named moves of this game (CSH_Game.CleaveHit, ThrowHit; PB's kick, knife, thrown).
-	private ui String MoveNames()
-	{
-		switch (CSH_Game.Id())
-		{
-			case CSH_GAME_HEXEN: return "cleave, hurled";
-			case CSH_GAME_HERETIC: return "gauntlet";
-			case CSH_GAME_BWOLF:   return "kick, blade, thrown";
-			case CSH_GAME_ASHES:   return "knife, pipe bomb";
-			case CSH_GAME_CHAOS:   return "slash, thrown";
-			case CSH_GAME_SIREN:   return "kick, knife, grenade";
-			case CSH_GAME_D64UE:   return "none";
-			case CSH_GAME_BLOOM: return "skewered, TNT";
-		}
-		return "kick, knife, thrown";
-	}
-
-	private ui String MoveSources()
-	{
-		switch (CSH_Game.Id())
-		{
-			case CSH_GAME_HEXEN:
-				return "A swing of the axe, hammer or mace, a hurled hammer or grenade, and each weapon are separate sources.";
-			case CSH_GAME_HERETIC:
-				return "The Gauntlets and each weapon are separate sources.";
-			case CSH_GAME_BWOLF:
-				return "A kick, a blade, a thrown axe or grenade and each weapon are separate sources.";
-			case CSH_GAME_ASHES:
-				return "The boot knife, a thrown pipe bomb and each weapon are separate sources.";
-			case CSH_GAME_CHAOS:
-				return "A slash, a throw and each weapon are separate sources.";
-			case CSH_GAME_SIREN:
-				return "A kick, the knife, a grenade and each weapon are separate sources.";
-			case CSH_GAME_D64UE:
-				return "Each weapon is a separate source.";
-			case CSH_GAME_BLOOM:
-				return "The pitchfork, TNT and each weapon are separate sources.";
-		}
-		return "A kick, the knife, a thrown axe and each weapon are separate sources.";
-	}
-
-	// The fists this game punches with (CSH_Game.FistHit).
+	// What punches in this game (CSH_Game.FistHit), where the fists are not Doom's or PB's.
 	private ui String Fists()
 	{
 		switch (CSH_Game.Id())
 		{
-			case CSH_GAME_HEXEN:
-				return "The Fighter's Spiked Gauntlets. The third punch in a row is heavy.";
-			case CSH_GAME_HERETIC:
-				return "The Staff. Heavy under the Tome of Power.";
-			case CSH_GAME_BWOLF:
-				return "The punch. The alt-fire hook is heavy.";
-			case CSH_GAME_ASHES:
-				return "The Crow-bar. Its alt-fire swing is heavy.";
-			case CSH_GAME_CHAOS:
-				return "Blunt tools and a shotgun butt. Heavy when charged.";
-			case CSH_GAME_SIREN:
-				return "Siren has no fists.";
-			case CSH_GAME_BLOOM:
-				return "The marine's Brass Knuckles, heavy with berserk, and the Werewolf's claws, always heavy.";
+			case CSH_GAME_HEXEN:   return "the Fighter's Spiked Gauntlets";
+			case CSH_GAME_HERETIC: return "the Staff";
+			case CSH_GAME_BWOLF:   return "the punch and the alt-fire hook";
+			case CSH_GAME_ASHES:   return "the Crow-bar";
+			case CSH_GAME_CHAOS:   return "blunt tools and the shotgun butt";
+			case CSH_GAME_BLOOM:   return "Brass Knuckles and the Werewolf's claws";
 		}
-		return CSH_Game.PB() ? "Project Brutality's fists." : "Brass Knuckles. Heavy with berserk.";
+		return "";
 	}
 
-	private ui String PageComic()
+	// The author's answers to the usual objections, in the author's words.
+	private ui String PageReasoning()
 	{
-		return "HEAD;BEATDOWNS"
-			.. "|TEXT;A landed fist hangs a 1966 fight-card word in the world"
-			.. " behind the monster. Punches score."
-			.. "|TEXT;" .. Fists()
-			.. "|TEXT;" .. ComicLife()
-			.. "|NOTE;The words and stings come from the ones the television"
-			.. " series used.";
+		return "HEAD;SCORING DOESN'T MAKE SENSE IN DOOM"
+			.. "|TEXT;I agree, but when I play an arcade game, unless I'm dedicated, the score makes no sense. "
+			.. "It's about feedback, stimulation, and reward. The scoring system is internally consistent, but is mostly just for fun."
+			.. "|HEAD;CANCELS ARE DUMB"
+			.. "|TEXT;I'm testing them out. They're based on a native system and they add variety. Keeping for now.";
 	}
 
-	private ui String ComicLife()
+	private ui String PageCancels()
 	{
-		return String.Format("A card lasts %.1f seconds, and one appears at most"
-			.. " every %.1f.",
-			CvSecs('csh_comic_time'), CvSecs('csh_comic_guard'));
+		return "HEAD;CANCELS"
+			.. "|TEXT;" .. Qualifying()
+			// All three moves regardless of parry switches: CancelRoute reads
+			// only csh_cancel_on_melee (critcontroller.zs, CancelRoute).
+			.. CancelKeys()
+			.. "|TEXT;" .. String.Format(
+				"A qualifying attack in a monster's windup cancels its attack: %sx damage, and a %s s"
+				.. " stagger in which it takes %sx.", Num(CvFloat('csh_critical_factor')),
+				Num(CvSecs('csh_critical_stuntime'), true), Num(CvFloat('csh_critical_factor_r')))
+			.. Perfect()
+			.. (CvBool('csh_cancel_reticle')
+				? "|TEXT;The crosshair marks a monster you can cancel, gold for PERFECT."
+				: "")
+			.. ParryOpens()
+			// This clip ships in the training range, so it must go through Clip().
+			.. Clip("clips/cancel.ivf");
+	}
+
+	// Without PB the melee route is any melee hit and a point-blank hit replaces the groin
+	// zone (Cancel_Controller.CancelRoute).
+	private ui String Qualifying()
+	{
+		if (!CvBool('csh_cancel_deliberate'))
+			return "Any hit qualifies.";
+
+		bool pb = CSH_Game.PB();
+		String doc = "";
+
+		if (CvBool('csh_cancel_on_melee'))
+			doc = pb ? "melee, punch, kick" : "melee";
+
+		if (pb && CvBool('csh_cancel_on_groin'))
+			doc = doc .. (doc.Length() > 0 ? ", " : "") .. LowBlow();
+
+		if (!pb && CvBool('csh_cancel_on_close'))
+			doc = doc .. (doc.Length() > 0 ? ", " : "") .. "point-blank hit";
+
+		return doc.Length() > 0 ? "Qualifying attacks: " .. doc .. "."
+								: "Every cancel route is switched off.";
+	}
+
+	private ui String LowBlow()
+	{
+		int pc = CvInt('csh_cancel_groin_chance');
+
+		return pc >= 100 ? "low blow" : String.Format("low blow (%d%% chance)", pc);
+	}
+
+	// PERFECT band (Cancel_Controller.PerfectNow): the last csh_cancel_perfect tics before a
+	// measured attack lands, or the fallback band WindupSplit places in the windup.
+	private ui String Perfect()
+	{
+		if (!CvBool('csh_perfect_enabled')) return "";
+
+		String when;
+
+		if (CvBool('csh_cancel_intent'))
+		{
+			when = String.Format("in the last %d frames before the blow", max(1, CvInt('csh_cancel_perfect')));
+		}
+		else
+		{
+			int window, lead, band;
+			[window, lead, band] = Cancel_Controller.WindupSplit();
+			when = String.Format("in frames %d-%d of the windup", lead + 1, lead + band);
+		}
+
+		return "|TEXT;" .. String.Format("A qualifying attack %s triggers a PERFECT cancel (%sx more"
+			.. " damage)%s.", when, Num(CvFloat('csh_perfect_bonus')), SlowMo());
+	}
+
+	// What a PERFECT cancel starts (CSH_ScoreHandler.TriggerSlowMo): Bullet Time X when loaded,
+	// found by its controller class as score.txt finds it, else the arcade's own slow motion.
+	private ui String SlowMo()
+	{
+		if (!CvBool('csh_slowmo_enabled')) return "";
+
+		String secs = Num(CvFloat('csh_slowmo_time'), true);
+
+		return CSH_Game.Loaded('PostTickDummyController') && CvBool('csh_slowmo_usebt')
+			? " + " .. secs .. " s of bullet time"
+			: " + " .. secs .. " s of slow motion";
+	}
+
+	// Parry_Handler.RaiseImpact asks for this window through Cancel_Controller.args[2].
+	private ui String ParryOpens()
+	{
+		int tics = CvInt('csh_cancel_parry_open');
+
+		if (tics <= 0 || !CvBool('csh_parry_enabled') || !CSH_Game.Loaded('Parry_Mark')) return "";
+
+		return "|NOTE;" .. String.Format("A parried shot that hits its shooter opens a %s s cancel window.",
+										  Num(tics / double(TICRATE), true));
+	}
+
+	// KEYS row for the cancel moves, in Qualifying's order, as commands: +user2/+user4 are
+	// engine buttons present without PB; punch is +attack with fists. Without PB the melee
+	// route is the weapon in hand.
+	private ui String CancelKeys()
+	{
+		if (!CvBool('csh_cancel_on_melee') || !CvBool('csh_cancel_deliberate')) return "";
+
+		return CSH_Game.PB() ? "|KEYS;MELEE=+user2,PUNCH=+attack,KICK=+user4"
+							 : "|KEYS;MELEE=+attack";
 	}
 
 	// A VIDEO block, or empty when the clip lump is absent; an absent clip
@@ -384,6 +381,17 @@ class CSH_SkillsGuide : Service
 	{
 		return Wads.CheckNumForFullName(path) >= 0
 			 ? "|VIDEO;" .. path : "";
+	}
+
+	// Two decimals, or one for seconds, trailing zeros dropped: 1.25, 1.4, 6.
+	private ui String Num(double v, bool secs = false)
+	{
+		String s = String.Format(secs ? "%.1f" : "%.2f", v);
+
+		while (s.ByteAt(s.Length() - 1) == 48) s.DeleteLastCharacter();	// '0'
+		if (s.ByteAt(s.Length() - 1) == 46) s.DeleteLastCharacter();		// '.'
+
+		return s;
 	}
 
 	// Cvars ship in this pk3's cvarinfo.txt; the null guards only prevent a
@@ -410,139 +418,5 @@ class CSH_SkillsGuide : Service
 	{
 		let c = CVar.FindCVar(cv);
 		return c ? c.GetFloat() : 0.0;
-	}
-
-	private ui String PageCancel()
-	{
-		String doc = "HEAD;CANCEL";
-
-		if (!CvBool('csh_critical_enabled'))
-			doc = doc .. "|NOTE;Switched off. Options, Arcade Doom, Cancels.";
-
-		return doc
-			.. "|TEXT;Beat a monster to its own blow and the attack never"
-			.. " happens. It staggers, and your hit lands harder."
-			// This clip ships in parry.pk3, so it must go through Clip().
-			.. Clip("clips/cancel.ivf")
-			.. "|TEXT;CANCELS is what earns one. THE WINDOW is how long you"
-			.. " have. NO WARNING is what the game will and will not tell you"
-			.. " first.";
-	}
-	private ui String PageCancels()
-	{
-		String doc = "HEAD;CANCELS";
-
-		if (!CvBool('csh_critical_enabled'))
-			doc = doc .. "|NOTE;Switched off. Options, Arcade Doom, Cancels.";
-
-		return doc
-			.. "|TEXT;" .. Routes()
-			// All three moves regardless of parry switches: CancelRoute reads
-			// only csh_cancel_on_melee (critcontroller.zs, CancelRoute).
-			.. CancelKeys()
-			.. "|TEXT;" .. CancelPay()
-			.. LowBlow()
-			.. Clip("clips/cancels.ivf");
-	}
-	private ui String PageCancelWindow()
-	{
-		return "HEAD;THE WINDOW"
-			.. "|TEXT;The mod learns how long each attack takes, so the window"
-			.. " counts down to that particular blow. It means the same thing"
-			.. (CSH_Game.Hexen() ? " on an ettin as on an afrit."
-				: CSH_Game.Heretic() ? " on an iron lich as on a gargoyle."
-				: CSH_Game.BlooM() ? " on a cultist as on a gargoyle."
-				: " on a mancubus as on an imp.")
-			.. "|NOTE;" .. String.Format(
-				"A parry opens a cancel window on that monster for %.1f seconds.",
-				CvSecs('csh_cancel_parry_open'))
-			.. Clip("clips/cancelwindow.ivf");
-	}
-	private ui String PageCancelWarning()
-	{
-		return "HEAD;NO WARNING"
-			.. "|TEXT;Nothing warns you that a blow is coming - no light on"
-			.. " the monster, no sound before it swings."
-			.. "|TEXT;The crosshair marks whatever can be cancelled at that"
-			.. " moment, and turns gold when a hit would score PERFECT. That"
-			.. " is one mark about the room, not a countdown over every"
-			.. " monster in it."
-			.. Clip("clips/cancelwarning.ivf");
-	}
-
-	// KEYS row for the cancel moves, as commands: +user4/+user2 are engine
-	// buttons present without PB; punch is +attack with fists.
-	private ui String MoveKeys(bool kick, bool punch, bool slash)
-	{
-		String spec = "";
-
-		if (kick)
-			spec = "KICK=+user4";
-
-		if (punch)
-			spec = spec .. (spec.Length() > 0 ? "," : "") .. "PUNCH=+attack";
-
-		if (slash)
-			spec = spec .. (spec.Length() > 0 ? "," : "") .. "SLASH=+user2";
-
-		return spec.Length() > 0 ? "|KEYS;" .. spec : "";
-	}
-
-	// Without PB the melee route is the weapon in hand.
-	private ui String CancelKeys()
-	{
-		if (!CvBool('csh_cancel_on_melee') || !CvBool('csh_cancel_deliberate')) return "";
-		return CSH_Game.PB() ? MoveKeys(true, true, true) : "|KEYS;MELEE=+attack";
-	}
-
-	private ui String Routes()
-	{
-		if (!CvBool('csh_cancel_deliberate'))
-			return "Any hit inside the window cancels - you turned the earned"
-				 .. " gate off.";
-
-		bool melee = CvBool('csh_cancel_on_melee');
-
-		// Without PB there is no groin zone; a point-blank hit is the other route.
-		bool pb = CSH_Game.PB();
-		bool other = pb ? CvBool('csh_cancel_on_groin') : CvBool('csh_cancel_on_close');
-		String what = pb ? "a shot to the groin" : "a hit from point blank";
-
-		if (melee && other)
-			return "Two routes: melee, or " .. what .. ".";
-
-		if (melee) return "One route: melee.";
-		if (other) return "One route: " .. what .. ".";
-
-		return "Both routes are switched off.";
-	}
-	private ui String CancelPay()
-	{
-		String doc = String.Format("%.2fx on the hit",
-								   CvFloat('csh_critical_factor'));
-
-		if (CvBool('csh_perfect_enabled'))
-			doc = doc .. String.Format(", %.2fx more in the last instants"
-				.. " before the blow", CvFloat('csh_perfect_bonus'));
-
-		return doc .. String.Format(". Held %.1f seconds, and everything you land"
-			.. " while it is held is %.2fx.",
-			CvSecs('csh_critical_stuntime'), CvFloat('csh_critical_factor_r'));
-	}
-	private ui String LowBlow()
-	{
-		if (!CvBool('csh_cancel_deliberate') || !CvBool('csh_cancel_on_groin') || !CSH_Game.PB())
-			return "";
-
-		int pc = CvInt('csh_cancel_groin_chance');
-
-		if (pc >= 100)
-			return "|TEXT;A shot to the groin cancels every time.";
-
-		return "|TEXT;" .. String.Format(
-			"A shot to the groin is the one route with a roll on it: %d%% to"
-			.. " cancel. It is the only cancel you can take from across the"
-			.. " room, so it is not free - the hit still lands when the roll"
-			.. " does not.", pc);
 	}
 }

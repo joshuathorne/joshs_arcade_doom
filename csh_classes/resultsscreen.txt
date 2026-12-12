@@ -318,9 +318,7 @@ class CSH_ResultsScreen : DoomStatusScreen
 		if(!deviceHere) return;
 
 		// The PDA is installed but lost statscreen_single to load order.
-		Mid(f, StringTable.Localize("$CSH_RESULTS_LOADORDER1"), 952.0,
-			Font.CR_BRICK, 0.30);
-		Mid(f, StringTable.Localize("$CSH_RESULTS_LOADORDER2"), 1004.0,
+		Mid(f, StringTable.Localize("$CSH_RESULTS_LOADORDER"), 1004.0,
 			Font.CR_BRICK, 0.30);
 	}
 

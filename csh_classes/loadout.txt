@@ -8,8 +8,8 @@
 //      acs/csh_modes.acs). ZScript field access needs a compile-time PB cast.
 //      Fields: GrenadeMode (SuperGL.zs:28), ShellsMode (Shotgun.zs:25), mode (Minigun.zs:85).
 //
-// `netevent csh_loadout` diffs the pawn's inventory between presses; use it
-// to find the token behind a mode.
+// The developer module's loadout probe (joshs_arcade_doom_dev, `netevent csh_loadout`) diffs the
+// pawn's inventory between presses; use it to find the token behind a mode.
 //
 // Gear sets no shot state. It appears on the callout label and counts toward chain variety.
 
@@ -311,7 +311,7 @@ class CSH_Loadout
 	}
 
 	// 1 when some gated row covers this weapon, so an empty mode means unset.
-	// Published by CSH_Service as `modeknown`; tools/audit_loadout.py lists coverage.
+	// tools/audit_loadout.py lists coverage.
 	clearscope static int ModeReadable(Actor source)
 	{
 		if(!source || !source.player || !source.player.ReadyWeapon) return 0;
@@ -428,67 +428,5 @@ class CSH_Loadout
 
 		if(CSH_AcsModes.Akimbo(source))
 			info.wield = "AKIMBO";
-	}
-
-	// Developer probe: prints the pawn's inventory and the diff since the last
-	// call. `prev` holds the previous dump as a tab-joined string.
-	play static void Probe(int pnum, out String prev)
-	{
-		let pm = players[pnum].mo;
-		if(!pm)
-		{
-			Console.Printf("\cgcsh loadout\c-: no pawn");
-			return;
-		}
-
-		Array<String> was;
-		prev.Split(was, "\t", TOK_SKIPEMPTY);
-
-		String now = "";
-		int n = 0;
-
-		Console.Printf("\cd---- csh loadout ----\c-");
-
-		for(Inventory it = pm.inv; it; it = it.inv)
-		{
-			String row = String.Format("%s=%d", it.GetClassName(), it.amount);
-
-			now = now .. row .. "\t";
-			n++;
-
-			bool isNew = true;
-			for(int i = 0; i < was.Size(); i++)
-				if(was[i] == row) { isNew = false; break; }
-
-			if(isNew && was.Size() > 0)
-				Console.Printf("  \cd+ %s\c-", row);
-			else if(csh_loadout_verbose)
-				Console.Printf("    %s", row);
-		}
-
-		for(int i = 0; i < was.Size(); i++)
-		{
-			if(now.IndexOf(was[i] .. "\t") < 0)
-				Console.Printf("  \cg- %s\c-", was[i]);
-		}
-
-		let sc = CSH_ScoreHandler.Get();
-		let info = sc ? sc.LoadoutOf(pnum) : null;
-
-		if(info)
-		{
-			// Invalidate the per-tic cache.
-			info.tic = -1000000;
-			Resolve(pm, info);
-
-			Console.Printf("  items %d | weapon '%s' mode '%s' held '%s'"
-						   " | thermal %d nv %d altfire %d",
-						   n, info.weapon, info.mode, info.held,
-						   (info.flags & CSH_THERMAL) != 0,
-						   (info.flags & CSH_NIGHTVIS) != 0,
-						   (info.flags & CSH_ALTFIRE) != 0);
-		}
-
-		prev = now;
 	}
 }

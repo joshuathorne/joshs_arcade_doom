@@ -245,7 +245,6 @@ class CSH_ScoreHUD : EventHandler
 		bool showBest  = (sc.mapPrevBest > 0);
 		bool showGK    = (csh_gk_enabled && ps.gkChain > 0);
 		int  banked    = csh_powers_enabled ? ps.TotalBanked() : 0;
-		bool showSlow  = (sc.SlowMoAvailable() && ps.slowFuel > 0.05);
 		int  bestPwr   = banked > 0 ? ps.BestBanked() : -1;
 		bool showPwr   = (bestPwr >= 0);
 
@@ -265,7 +264,6 @@ class CSH_ScoreHUD : EventHandler
 					  + (showBest ? Adv(small, szBest) : 0)
 					  + (showGK ? Adv(small, szGK) : 0)
 					  + (showPwr ? Adv(small, szPwr) : 0)
-					  + (showSlow ? Adv(small, szPwr) : 0)
 					  + (showCombo ? (Adv(big, szMult) + Adv(small, szChain) + hMeter) : 0);
 
 		// csh_score_hudside 0 right-aligns rows to x. A card anchored below
@@ -405,16 +403,6 @@ class CSH_ScoreHUD : EventHandler
 			if(banked > 1) ptxt = ptxt .. " X" .. banked;
 
 			Row(small, ptxt, (x, y), pcol, 1.0, pscale, right, 2, blockW);
-
-			y += Adv(small, szPwr);
-		}
-
-		// Slow motion the fuel buys, in seconds.
-		if(showSlow)
-		{
-			Row(small, String.Format("SLOW-MO %.1fS",
-					ps.slowFuel / max(0.01, csh_slowmo_cost) * csh_slowmo_time),
-				(x, y), Font.CR_LIGHTBLUE, 1.0, szPwr, right, 2, blockW);
 
 			y += Adv(small, szPwr);
 		}

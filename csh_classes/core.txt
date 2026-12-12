@@ -185,38 +185,8 @@ class csh_Brain : inventory
 		return CSH_CB_NONE;
 	}
 
-	void PlayVisualEffect(uint effectID, vector3 pos)
-	{
-		switch(effectID)
-		{
-
-			case 1: Actor.Spawn("csh_visual_SmallBloodSplatter", pos); break;
-
-			case 2: Actor.Spawn("csh_visual_LargeBloodSplatter", pos); break;
-
-			case 3: Actor.Spawn("csh_visual_SharpBlueFlash", pos); break;
-
-			case 4: Actor.Spawn("csh_visual_RoundRedFlash", pos); break;
-
-			case 5: Actor.Spawn("csh_visual_RoundBlueRedFlash", pos); break;
-
-			case 6: Actor.Spawn("csh_visual_BloodSplat", pos); break;
-
-			default: break;
-		}
-	}
-
-	// Sound indices are cvars; an out-of-range index into csh_sounds aborts the VM.
-	void PlaySafeSound(Actor src, int idx, int chan, double vol)
-	{
-		if(!src) return;
-		if(idx <= 0 || idx >= csh_sounds.Size()) return;
-
-		src.A_StartSound(csh_sounds[idx], chan, 0, vol);
-	}
-
-	// Plays the loudest state's sound. Headshot, Critical and Backstab use their
-	// configurable sounds; the rest use generated stings.
+	// Plays the loudest state's sound. Headshot, Critical and Backstab have their own
+	// sounds (sndinfo.txt); the rest use generated stings.
 	void AnnounceSound(Actor src, int topState)
 	{
 		if(!src) return;
@@ -224,16 +194,16 @@ class csh_Brain : inventory
 		switch(topState)
 		{
 			case CSH_HEADSHOT:
-				PlaySafeSound(src, csh_headshot_sound, 100, csh_headshot_vol);
+				src.A_StartSound("criticalshots/arcade/headhshot", 100);
 				return;
 
 			case CSH_CRITICAL:
-				PlaySafeSound(src, csh_critical_sound, 99, csh_critical_vol);
+				src.A_StartSound("criticalshots/arcade/ding", 99);
 				return;
 
 			case CSH_BACKSTAB:
-				// Backstab plays its configurable sound, then falls through to its sting.
-				PlaySafeSound(src, csh_backstab_sound, 101, csh_backstab_vol);
+				// Backstab plays its sound, then falls through to its sting.
+				src.A_StartSound("criticalshots/arcade/ding", 101);
 				break;
 		}
 
@@ -326,7 +296,7 @@ class csh_Brain : inventory
 		}
 
 		// Cancel scoring: a cancel that landed on this hit. The cancel system applies its own
-		// multiplier; csh_cancel_amp augments it.
+		// multiplier.
 		// The cancel's move, cost and route are readable only on its tic; carried to the callout.
 		String cancelMove = "";
 
@@ -351,13 +321,7 @@ class csh_Brain : inventory
 			cancelDenied = denied;
 
 			shotFlags |= CSH_CRITICAL;
-			bonus += csh_cancel_amp - 1.0;
-
-			if(perfect)
-			{
-				shotFlags |= CSH_PERFECT;
-				bonus += csh_cancel_amp_perfect - 1.0;
-			}
+			if(perfect) shotFlags |= CSH_PERFECT;
 
 			if(sc && pnum >= 0)
 			{
@@ -365,12 +329,8 @@ class csh_Brain : inventory
 				sc.NoteDenied(pnum, denied);
 			}
 
-			if(csh_critical_effect)
-			{
-				vector3 offs = (0, 0, monster.height * 0.5);
-				PlayVisualEffect(csh_critical_effect,
-								 level.vec3offset(monster.pos, offs));
-			}
+			Actor.Spawn("csh_visual_SharpBlueFlash",
+						level.vec3offset(monster.pos, (0, 0, monster.height * 0.5)));
 
 			// Brackets identify the monster; the callout scatters away from the crosshair.
 			if(csh_mark_enabled)
@@ -445,12 +405,8 @@ class csh_Brain : inventory
 			shotFlags |= CSH_HEADSHOT;
 			bonus += factor - 1.0;
 
-			if(csh_headshot_effect)
-			{
-				vector3 offs = (0, 0, monster.height * 0.8);
-				PlayVisualEffect(csh_headshot_effect,
-								 level.vec3offset(monster.pos, offs));
-			}
+			Actor.Spawn("csh_visual_RoundBlueRedFlash",
+						level.vec3offset(monster.pos, (0, 0, monster.height * 0.8)));
 		}
 
 		// Backstab.
@@ -481,12 +437,8 @@ class csh_Brain : inventory
 					bonus += csh_backstab_factor - 1.0;
 					monster.GiveInventory("csh_JustAttacked", 1);
 
-					if(csh_backstab_effect)
-					{
-						vector3 offs = (0, 0, monster.height * 0.5);
-						PlayVisualEffect(csh_backstab_effect,
-										 level.vec3offset(monster.pos, offs));
-					}
+					Actor.Spawn("csh_visual_RoundBlueRedFlash",
+								level.vec3offset(monster.pos, (0, 0, monster.height * 0.5)));
 				}
 			}
 		}
@@ -609,24 +561,7 @@ class csh_Brain : inventory
 		}
 
 		// Asymptotic cap: mult approaches csh_damage_maxmult, so every bonus still moves it.
-		// csh_damage_curve sets the rate. The bonus is recorded before the curve.
-		if(sc) sc.NoteBonus(bonus);
-
-		// PB's locational share of this hit (`damage` is already PB's output), for the
-		// readout only. 1.0 when PB named no zone.
-		double pbShare = 1.0;
-
-		if(pbRuled)
-		{
-			let pbs = csh_PBScale.Get();
-
-			if(pbs)
-			{
-				pbShare = pbs.PBShare(monster, damageType);
-				sc.NotePBShare(pbShare);
-			}
-		}
-
+		// csh_damage_curve sets the rate.
 		double cap = max(1.0, csh_damage_maxmult);
 		double capped = 1.0 + (cap - 1.0) *
 						(1.0 - exp(-max(0.0, bonus) / max(0.1, csh_damage_curve)));
@@ -639,32 +574,6 @@ class csh_Brain : inventory
 			int margin = max(20, int(monster.GetSpawnHealth() * csh_overkill_threshold));
 			if(finalDmg >= monster.health + margin)
 				shotFlags |= CSH_OVERKILL;
-		}
-
-		// Gib clamps, default off. Mode 1 forces XDeath, so it yields when PB ruled to keep
-		// PB's Death.Head states (158 monsters). Mode 2 caps at remaining health.
-		if(shotFlags & (CSH_HEADSHOT | CSH_BACKSTAB))
-		{
-			int gibMode = (shotFlags & CSH_BACKSTAB) ? csh_backstab_gibs
-												  : csh_headshot_gibs;
-
-			if(gibMode == 1 && pbRuled && csh_zone_deathstates) gibMode = 0;
-
-			switch(gibMode)
-			{
-				case 1:
-					if(finalDmg > monster.health)
-						finalDmg = (monster.GetSpawnHealth() * 2) + 1;
-					break;
-
-				case 2:
-					if(finalDmg > monster.health)
-						finalDmg = monster.health;
-					break;
-
-				default:
-					break;
-			}
 		}
 
 		newDamage = finalDmg;
@@ -740,9 +649,7 @@ class csh_Brain : inventory
 						   label, points);
 		}
 
-		// The shown multiplier includes PB's share (1.0 without PB).
-		CSH_Feedback.Announce(source, monster, topState, capped * pbShare,
-							  points, label);
+		CSH_Feedback.Announce(source, monster, topState, points, label);
 	}
 
 	// Hitmarker for a landed shot, behind a guard token. Takes the composed damage, so a kill made by

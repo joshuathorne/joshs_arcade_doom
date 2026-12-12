@@ -11,7 +11,7 @@ ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 
 ARCADE = {
     # cancel system toggles and presentation
     "csh_critical_enabled", "csh_perfect_enabled", "csh_cancel_deliberate",
-    "csh_cancel_on_melee", "csh_cancel_on_groin", "csh_cancel_on_close", "csh_theme_choice", "csh_mark_glow",
+    "csh_cancel_on_melee", "csh_cancel_on_groin", "csh_cancel_on_close", "csh_theme_choice",
     "csh_cancel_vol",
     # features
     "csh_score_enabled", "csh_style_enabled", "csh_zone_enabled",
@@ -27,9 +27,9 @@ ARCADE = {
     "csh_loadout_label",
     # screen and sound
     "csh_score_callouts", "csh_style_callouts", "csh_equip_callouts",
-    "csh_callout_max", "csh_score_floaters", "csh_hitmarker_enabled",
-    "csh_mark_enabled", "csh_combo_ring", "csh_elem_pips",
-    "csh_comic_enabled", "csh_comic_vol",
+    "csh_score_floaters", "csh_hitmarker_enabled",
+    "csh_mark_enabled", "csh_mark_glow", "csh_combo_ring", "csh_elem_pips",
+    "csh_comic_enabled",
     # map title card and threat panel
     "csh_mapcard", "csh_mapcard_scale",
     "csh_threat_panel", "csh_threat_aimed", "csh_threat_scale",
@@ -45,8 +45,6 @@ ARCADE = {
     # results and records
     "csh_tally_page", "csh_sources_page",
     "csh_unlock_all",
-    "csh_record_autosave",
-    "csh_records_permapset",
     # chain rewards
     "csh_powers_autouse", "csh_pwr_tier2", "csh_pwr_tier3", "csh_pwr_tier4",
     "csh_pwr_tier6", "csh_pwr_tier8",
@@ -55,28 +53,19 @@ ARCADE = {
 
 PDA = {
     # device appearance and behaviour
-    "pda_palette", "pda_nav", "pda_chrome_on", "pda_dim", "pda_mainmenu", "pda_reveal",
+    "pda_skin", "pda_nav", "pda_chrome_on", "pda_mainmenu", "pda_reveal",
     "pda_cc_bridge", "pda_title_quiet",
     # automap overlay
     "pda_map_overlay", "pda_map_overlay_view", "pda_map_style", "pda_map_markscale",
-    # training range drills and pens
-    "parryrange_cancel", "parryrange_solo", "parryrange_drill",
-    "parryrange_speed", "parryrange_distance", "parryrange_interval",
-    "parryrange_monsters", "parryrange_melee",
-    # autosave: whether it runs, how often, when it is safe, the notice
-    "temporal_enabled", "temporal_at_start", "temporal_cooldown",
-    "temporal_threshold", "temporal_w_secret", "temporal_w_weapon",
-    "temporal_w_boss", "temporal_w_area", "temporal_w_clock",
-    "temporal_dwell", "temporal_health_floor", "temporal_lockout",
-    "temporal_latent", "temporal_latent_range", "temporal_threat_range",
-    "temporal_notify", "temporal_notify_tics",
+    # autosave: off or one of three presets
+    "temporal_autosave",
     # pda_dev and temporal_dev are console-only readouts.
 }
 
 # Mod folder name -> (cvar prefixes it declares, player-settings set name, set).
 MODS = {
     "joshs_arcade_doom": (("csh_",), "ARCADE", ARCADE),
-    "pda": (("pda_", "parryrange_", "temporal_"), "PDA", PDA),
+    "pda": (("pda_", "temporal_"), "PDA", PDA),
 }
 
 # Option menu items whose second argument is a command, a menu or a colour (optionmenuitems.zs:111-627).

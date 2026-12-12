@@ -28,7 +28,7 @@ version "4.12"
 // PB fire-mode fields, read through ACS: ZScript cannot read a field without naming the class.
 #include "csh_classes/acsmodes.txt"
 
-// Published Service. After loadout.txt, whose snapshot it reads.
+// Theme choices for the PDA, through a Service.
 #include "csh_classes/service.txt"
 // SKILLS guide pages, served through a Service.
 #include "csh_classes/skillsguide.txt"
@@ -44,7 +44,6 @@ version "4.12"
 #include "csh_classes/cancel/delayers.zs"
 #include "csh_classes/cancel/intent.zs"
 #include "csh_classes/cancel/critcontroller.zs"
-#include "csh_classes/cancel/selftest.zs"
 #include "csh_classes/cancel/attach.zs"
 
 
@@ -55,7 +54,6 @@ version "4.12"
 
 // Scoring and feedback.
 #include "csh_classes/slowmo.txt"
-#include "csh_classes/selftest.txt"
 #include "csh_classes/feedback.txt"
 #include "csh_classes/comic_words.txt"
 #include "csh_classes/comic_stings.txt"
@@ -63,7 +61,6 @@ version "4.12"
 #include "csh_classes/threat.txt"
 #include "csh_classes/titlecard.txt"
 #include "csh_classes/records.txt"
-#include "csh_classes/report.txt"
 #include "csh_classes/modelindex.txt"
 #include "csh_classes/score.txt"
 
@@ -80,17 +77,14 @@ version "4.12"
 
 // Device screens live in pda/pda_classes/integrations/arcade/; this mod names no PDA class.
 
-// ARMORY play side: weapons held and kills per weapon, banked into csh_weapons.
+// ARMORY play side: kills per weapon, banked into csh_weapons.
 #include "csh_classes/weaponlog.txt"
 
 
 // End screen for a stack without the PDA.
 #include "csh_classes/resultsscreen.txt"
 
-#include "csh_classes/compat/projectmsx.txt"
-#include "csh_classes/compat/nightshift.txt"
 #include "csh_classes/compat/finaldoomer.txt"
-#include "csh_classes/compat/extracrispy.txt"
 
 // HUD Projection
 #include "csh_classes/SBS/sbs_base.zsc"
@@ -139,15 +133,7 @@ mixin class csh_Info
 		"Gauntlets",
 		"GauntletsPowered"
 		};
-	
-	static const sound csh_sounds[]=
-		{
-		"",
-		"criticalshots/arcade/headhshot",
-        "criticalshots/arcade/ding"
-		};
-	
-		
+
 	bool checkBackstab(class<actor> check)
 		{
 		int size = backstab_Ignore.Size();

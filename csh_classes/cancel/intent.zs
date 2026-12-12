@@ -35,7 +35,7 @@ class Cancel_IntentTracker : Inventory
 	}
 
 	// FNV-1a over class name index, sprite index, frame and duration; duration tells a windup from a
-	// walk step that draws the same frame. csh_selftest counts collisions.
+	// walk step that draws the same frame. The developer module's self-test counts collisions.
 	static int KeyFor(Actor mo, State s)
 	{
 		return mo ? KeyForClass(mo.GetClass(), s) : 0;
@@ -76,7 +76,7 @@ class Cancel_IntentTracker : Inventory
 
 				if (chain && intentTics <= 35
 					&& !chain.IsIgnored(owner, intentKey))
-					chain.Offer(owner, intentTics, chain.MoveFor(intentKey));
+					chain.Offer(owner, intentTics);
 			}
 			return;
 		}
@@ -171,9 +171,6 @@ class Cancel_IntentChain : StaticEventHandler
 
 	// Offer filter counts: target dead or absent, or target is a non-player.
 	int offers, offerNobody, offerInfight;
-
-	private int nearest;
-	private String nearestMove;		// name of the soonest attack
 
 	// Monsters cancelable and aimed at a player this tic; reset each WorldTick.
 	private int readyNow;
@@ -494,9 +491,9 @@ class Cancel_IntentChain : StaticEventHandler
 		tr.Teach(level.maptime, e.Damage);
 	}
 
-	// Collects the soonest hit aimed at a live player this tic; WorldTick
-	// publishes it to csh_intent_tics.
-	void Offer(Actor mo, int tics, String move = "")
+	// Counts a monster whose hit is aimed at a live player this tic; WorldTick
+	// publishes the count to csh_cancel_ready.
+	void Offer(Actor mo, int tics)
 	{
 		if (tics <= 0)
 			return;
@@ -522,12 +519,6 @@ class Cancel_IntentChain : StaticEventHandler
 		// Same condition under which Cancel_Controller holds a window open.
 		// Measured 16-26 aimed monsters in a 133-monster fight.
 		readyNow++;
-
-		if (nearest == 0 || tics < nearest)
-		{
-			nearest = tics;
-			nearestMove = move;
-		}
 	}
 
 	void Learn(int key, int lead, int dmg)
@@ -651,8 +642,8 @@ class Cancel_IntentChain : StaticEventHandler
 		return true;
 	}
 
-	// Published cvars, resolved once.
-	private CVar pubTics, pubMove, pubReady;
+	// Published cvar, resolved once.
+	private CVar pubReady;
 	private bool pubResolved;
 
 	override void WorldTick()
@@ -660,23 +651,12 @@ class Cancel_IntentChain : StaticEventHandler
 		if (!pubResolved)
 		{
 			pubResolved = true;
-			pubTics = CVar.FindCVar('csh_intent_tics');
-			pubMove = CVar.FindCVar('csh_intent_move');
 			pubReady = CVar.FindCVar('csh_cancel_ready');
 		}
-
-		if (pubTics)
-			pubTics.SetInt(nearest);
 
 		if (pubReady)
 			pubReady.SetInt(readyNow);
 
-		// Name of the soonest attack; empty when the table has none.
-		if (pubMove)
-			pubMove.SetString(nearestMove);
-
-		nearest = 0;
-		nearestMove = "";
 		readyNow = 0;
 
 		if (!csh_intent_debug)

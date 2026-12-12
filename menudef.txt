@@ -22,12 +22,6 @@ OptionMenu "csh_Menu"
 	Submenu "$CSH_HOW_IT_WORKS", "csh_About"
 	StaticText " "
 
-	StaticText "$CSH_QUICK_TOGGLES", "gold"
-	option "$CSH_SCORING",					"csh_score_enabled",		"OnOff"
-	option "$CSH_CALLOUT_POPUPS",			"csh_score_callouts",		"OnOff"
-	option "$CSH_SCORE_HUD",					"csh_score_hud",			"OnOff"
-	StaticText " "
-
 	Submenu "$CSH_FEATURES",					"csh_Features"
 	Submenu "$CSH_WHAT_SCORES",				"csh_Shots"
 	Submenu "$CSH_BATMAN_BEATDOWNS",			"csh_Batman"
@@ -48,10 +42,6 @@ OptionMenu "csh_Features"
 	{
 	Title "$CSH_FEATURES"
 
-	StaticText "$CSH_WHOLE_SYSTEMS_ON_OR_OFF_EACH_I", "gold"
-	StaticText "$CSH_FROM_SO_LEAVING_ONE_ON_COSTS_N", "gold"
-	StaticText " "
-
 	option "$CSH_SCORING",					"csh_score_enabled",		"OnOff"
 	option "$CSH_STYLE_VARIETY",			"csh_style_enabled",		"OnOff"
 	option "$CSH_HIT_ZONES",					"csh_zone_enabled",			"OnOff"
@@ -70,8 +60,7 @@ OptionMenu "csh_Features"
 	StaticText "$CSH_NEEDS_THE_PARRYABLE_PROJECTILE", "gold"
 	StaticText " "
 	option "$CSH_INSTANT_REPLAYS",			"csh_replay_enabled",		"OnOff"
-	StaticText "$CSH_PICKS_BIG_CHAINS_AND_DAMAGE_BU", "gold"
-	StaticText "$CSH_SATANS_RECALL_MOD_INERT_WITHOUT", "gold"
+	StaticText "$CSH_REPLAYS_HELP", "gold"
 	}
 
 // What scores
@@ -79,8 +68,7 @@ OptionMenu "csh_Shots"
 	{
 	Title "$CSH_WHAT_SCORES"
 
-	StaticText "$CSH_WHICH_NAMED_SHOTS_ARE_RECOGNIS", "gold"
-	StaticText "$CSH_SCORING_CALLING_OUT_AND_COUNTI", "gold"
+	StaticText "$CSH_SHOTS_HELP", "gold"
 	StaticText " "
 
 	option "$CSH_HEADSHOTS",					"csh_headshots_enabled",		"OnOff"
@@ -91,34 +79,22 @@ OptionMenu "csh_Shots"
 	option "$CSH_REVENGE",					"csh_revenge_enabled",		"OnOff"
 	option "$CSH_MAGNIFIED_SHOTS",			"csh_scoped_enabled",		"OnOff"
 	StaticText " "
-	StaticText "$CSH_WHAT_YOU_HAD_SET_UP", "gold"
+	StaticText "$CSH_LOADOUT_BONUSES", "gold"
 	option "$CSH_LOADOUT",					"csh_loadout_enabled",		"OnOff"
 	option "$CSH_VISION_DEVICES",			"csh_vision_enabled",		"OnOff"
 	option "$CSH_ALTERNATE_ATTACKS",			"csh_altfire_enabled",		"OnOff"
 	option "$CSH_NAME_THE_GUN_AND_MODE",		"csh_loadout_label",		"OnOff"
-	StaticText "$CSH_UNDER_EVERY_CALLOUT", "gold"
 	}
 
-// Batman beatdowns: comic word on punches, its sting volume and test command.
+// Batman beatdowns: comic word on punches.
 OptionMenu "csh_Batman"
 	{
 	Title "$CSH_BATMAN_BEATDOWNS"
 
-	StaticText "$CSH_HIT_SOMETHING_WITH_YOUR_FISTS", "gold"
-	StaticText "$CSH_HANGS_IN_THE_AIR_BEHIND_IT", "gold"
+	StaticText "$CSH_BATMAN_HELP", "gold"
 	StaticText " "
 
 	option "$CSH_COMIC_WORD_ON_PUNCHES",		"csh_comic_enabled",		"OnOff"
-	StaticText "$CSH_REPLACES_THE_CALLOUT_POPUP_ON", "gold"
-	StaticText " "
-
-	Slider "$CSH_STING_VOLUME",				"csh_comic_vol",		0.0, 2.7, 0.05, 2,	"csh_comic_enabled"
-	StaticText "$CSH_ITS_OWN_VOLUME_ON_TOP_OF_THE_G", "gold"
-	StaticText " "
-
-	SafeCommand "$CSH_TRY_ONE_NOW",			"netevent csh_comic_test"
-	StaticText "$CSH_PUTS_A_WORD_BEHIND_THE_MONSTER", "gold"
-	StaticText "$CSH_PLAYS_THE_STING_WITHOUT_NEEDIN", "gold"
 	}
 
 // Screen and sound
@@ -132,7 +108,6 @@ OptionMenu "csh_Screen"
 	option "$CSH_CALLOUT_POPUPS",			"csh_score_callouts",		"OnOff"
 	option "$CSH_STYLE_CALLOUTS",			"csh_style_callouts",		"OnOff"
 	option "$CSH_EQUIPMENT_CALLOUTS",		"csh_equip_callouts",		"OnOff"
-	Slider "$CSH_MOST_CALLOUTS_AT_ONCE",		"csh_callout_max",		1, 12, 1, 0
 	Slider "$CSH_CALLOUT_SCALE",			"csh_callout_scale",	0.3, 3.0, 0.1, 1,	"csh_score_callouts"
 	StaticText " "
 
@@ -144,18 +119,15 @@ OptionMenu "csh_Screen"
 
 	option "$CSH_ELEMENTAL_PIPS",			"csh_elem_pips",			"OnOff",	"csh_elem_enabled"
 	Slider "$CSH_PIP_SIZE",					"csh_elem_pipscale",	0.2, 1.5, 0.05, 2,	"csh_elem_pips"
-	StaticText "$CSH_A_PIP_REVEALS_MORE_AS_YOU_CLOS", "gold"
-	StaticText "$CSH_TAKEN_OFF_THEN_HOW_MUCH_IS_LEF", "gold"
+	StaticText "$CSH_PIPS_HELP", "gold"
 	StaticText " "
 
-	Slider "$CSH_CALLOUT_STINGS",			"csh_sting_vol",		0.0, 1.0, 0.05, 2
+	Slider "$CSH_CALLOUT_VOLUME",			"csh_sting_vol",		0.0, 1.0, 0.05, 2
 	StaticText " "
 
-	StaticText "$CSH_MAP_TITLE_CARD", "gold"
 	option "$CSH_MAP_TITLE_CARD",			"csh_mapcard",			"cshCardPos"
 	Slider "$CSH_CARD_SIZE",					"csh_mapcard_scale",	0.5, 2.0, 0.1, 1,	"csh_mapcard"
-	StaticText "$CSH_THE_MAP_NUMBER_ALWAYS_SHOWS_IT", "gold"
-	StaticText "$CSH_REALLY_GAVE_IT_ONE_RATHER_THAN", "gold"
+	StaticText "$CSH_MAPCARD_HELP", "gold"
 	}
 
 // Cancels. Windows, factors and thresholds are design constants in cvarinfo.txt.
@@ -175,8 +147,6 @@ OptionMenu "csh_Cancels"
 	Option	"$CSH_CANCEL_BY_POINT_BLANK",	"csh_cancel_on_close",		"OnOff",	"csh_cancel_deliberate"
 	StaticText "$CSH_CANCEL_EARNED1", "gray"
 	StaticText "$CSH_CANCEL_EARNED2", "gray"
-	StaticText "$CSH_CANCEL_EARNED3", "gray"
-	StaticText "$CSH_CANCEL_EARNED4", "gray"
 	StaticText " "
 
 	Option	"$CSH_CANCEL_GLOW",			"csh_mark_glow",			"OnOff"
@@ -188,8 +158,7 @@ OptionMenu "csh_Threat"
 	{
 	Title "$CSH_INCOMING"
 
-	StaticText "$CSH_NAMES_THE_DAMAGING_SHOTS_CLOSI", "gold"
-	StaticText "$CSH_NEVER_MORE_THAN_THREE_AT_ONCE", "gold"
+	StaticText "$CSH_THREAT_HELP", "gold"
 	StaticText " "
 
 	option "$CSH_THREAT_PANEL",				"csh_threat_panel",		"OnOff"
@@ -201,10 +170,6 @@ OptionMenu "csh_Threat"
 	Option "$CSH_PANEL_LAYOUT",				"csh_threat_mode",	"CSH_ThreatMode",	"csh_threat_panel"
 	Slider "$CSH_PANEL_X",					"csh_threat_x",		0, 1920, 10, 0,		"csh_threat_panel"
 	Slider "$CSH_PANEL_Y",					"csh_threat_y",		0, 1080, 10, 0,		"csh_threat_panel"
-	StaticText "$CSH_PANEL_PLACE_NOTE", "gray"
-	StaticText " "
-	StaticText "$CSH_SHOT_NAMES_COME_FROM_THE_PARRY", "gold"
-	StaticText "$CSH_LIST_WITHOUT_IT_SMOKE_TRAILS_M", "gold"
 	}
 
 // Score HUD
@@ -218,10 +183,7 @@ OptionMenu "csh_ScoreHUD"
 	Option "$CSH_HUD_SIDE",					"csh_score_hudside",	"cshHudSide",	"csh_score_hud"
 	Slider "$CSH_HUD_X",					"csh_score_x",		0, 1920, 10, 0,		"csh_score_hud"
 	Slider "$CSH_HUD_Y",					"csh_score_y",		0, 1080, 10, 0,		"csh_score_hud"
-	StaticText "$CSH_HUD_PLACE_NOTE1", "gray"
-	StaticText "$CSH_HUD_PLACE_NOTE2", "gray"
-	StaticText "$CSH_HUD_PLACE_NOTE3", "gray"
-	StaticText "$CSH_HUD_PLACE_NOTE4", "gray"
+	StaticText "$CSH_HUD_PLACE_NOTE", "gray"
 	}
 
 // Device (PDA) settings
@@ -240,16 +202,8 @@ OptionMenu "csh_Records"
 	Title "$CSH_RESULTS_RECORDS"
 
 	option "$CSH_RESULTS_SCREEN_MODE",		"csh_tally_page",			"cshResultsPage"
-	StaticText "$CSH_INSTEAD_OF_THE_ARCADE_SCREEN_I", "gold"
-	StaticText "$CSH_THE_ENGINE_S_OWN_FIGURES_ON_IT", "gold"
-	StaticText "$CSH_0_LEAVES_THE_LEVEL_S_OWN_INTER", "gold"
-	StaticText "$CSH_BLACK_CARD", "gold"
+	StaticText "$CSH_RESULTS_MODE_HELP", "gold"
 	option "$CSH_SHOW_THE_SOURCE_CHART",		"csh_sources_page",			"OnOff"
-	StaticText " "
-	Slider "$CSH_SAVE_RECORDS",				"csh_record_autosave",		5, 60, 5, 0
-	option "$CSH_ONE_RECORD_PER_MAPSET",		"csh_records_permapset",	"OnOff"
-	StaticText "$CSH_MAPSETS_ARE_TOLD_APART_BY_THEI", "gold"
-	StaticText "$CSH_MAP01_KEEPS_ITS_OWN_BEST_RATHE", "gold"
 	}
 
 // Chain rewards
@@ -257,7 +211,6 @@ OptionMenu "csh_Powers"
 	{
 	Title "$CSH_CHAIN_REWARDS"
 
-	option "$CSH_CHAIN_REWARDS",				"csh_powers_enabled",		"OnOff"
 	option "$CSH_USE_THEM_AUTOMATICALLY",	"csh_powers_autouse",		"OnOff",	"csh_powers_enabled"
 	StaticText " "
 
@@ -271,9 +224,8 @@ OptionMenu "csh_About"
 	Title "$CSH_HOW_IT_WORKS"
 
 	StaticText "$CSH_GRADES", "gold"
-	StaticText "$CSH_PAR_COMES_FROM_THE_MONSTERS_TH"
-	StaticText "$CSH_CORRECTED_FOR_ITS_SIZE_AND_FOR"
-	StaticText "$CSH_THE_SAME_THING_ON_ANY_MAP_AT_A"
+	StaticText "$CSH_GRADES_HELP1"
+	StaticText "$CSH_GRADES_HELP2"
 	StaticText " "
 	StaticText "$CSH_CANCELS", "gold"
 	StaticText "$CSH_BEAT_A_MONSTER_TO_ITS_OWN_BLOW"
@@ -281,17 +233,13 @@ OptionMenu "csh_About"
 	StaticText "$CSH_CLOSE_ENOUGH_TO_THE_BLOW_IS_A"
 	StaticText " "
 	StaticText "$CSH_BANKING", "gold"
-	StaticText "$CSH_CROSSING_A_MULTIPLIER_TIER_BAN"
-	StaticText "$CSH_USE_IT_Z_SPENDS_THE_BEST_ONE_Y"
+	StaticText "$CSH_BANKING_HELP"
 	StaticText " "
 	StaticText "$CSH_BULLET_TIME", "gold"
-	StaticText "$CSH_A_PERFECT_CANCEL_SETS_OFF_BULL"
-	StaticText "$CSH_AND_PAYS_A_CRUCIBLE_CHARGE_CAN"
-	StaticText "$CSH_TRIGGER_SPENDS_SOME"
+	StaticText "$CSH_BULLET_TIME_HELP"
 	StaticText " "
 	StaticText "$CSH_STYLE", "gold"
-	StaticText "$CSH_DAMAGE_FROM_SOMETHING_YOU_HAVE"
-	StaticText "$CSH_VARIETY_NOT_REPETITION"
+	StaticText "$CSH_STYLE_HELP"
 	}
 
 OptionMenu "csh_Controls"
@@ -301,34 +249,7 @@ OptionMenu "csh_Controls"
 	Control "$CSH_KEY_POWER",	"csh_usepower"
 	Control "$CSH_SHOW_LIFETIME_TOTALS",	"csh_showstats"
 	Control "$CSH_KEY_MAPRECORDS",		"csh_showrecords"
-	StaticText " "
-	StaticText "$CSH_CLIMBING_A_CHAIN_TIER_BANKS_A", "gold"
-	StaticText "$CSH_BEST_ONE_YOU_ARE_HOLDING_DEFAU", "gold"
 	}
-
-optionValue "GibsOptions"
-	{
-	0, "$CSH_DEFAULT"
-	1, "$CSH_ALWAYS"
-	2, "$CSH_NEVER"
-	}
-
-optionValue "soundeffects"
-	{
-	0, "$CSH_NONE"
-	1, "$CSH_HEADSHOT_VOICE"
-	2, "$CSH_DING"
-	}
-
-optionValue "visualEffects"
-{
-	1, "$CSH_SMALL_BLOODY_SPLATTER"
-	2, "$CSH_LARGE_BLOODY_SPLATTER"
-	3, "$CSH_SHARP_BLUE_FLASH"
-	4, "$CSH_SMALL_ROUND_RED_FLASH"
-	5, "$CSH_LARGE_ROUND_BLUE_RED_FLASH"
-	6, "$CSH_BLOOD_SPLAT"
-}
 
 optionValue "cshPowerList"
 {
@@ -424,8 +345,6 @@ OptionMenu "csh_PowerTiers"
 	{
 	Title "$CSH_TIERS"
 
-	StaticText "$CSH_TIERS_NOTE", "gold"
-	StaticText " "
 	// Hexen's and Heretic's slots give their own items (CSH_Powers.OwnItem).
 	IfGame(Hexen)
 	{

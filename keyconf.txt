@@ -3,21 +3,12 @@
 addkeysection "$CSH_TITLE" cshcontrols
 
 addmenukey "$CSH_KEY_POWER" csh_usepower
-addmenukey "$CSH_KEY_RECORDS"         csh_showstats
+addmenukey "$CSH_SHOW_LIFETIME_TOTALS" csh_showstats
 addmenukey "$CSH_KEY_MAPRECORDS"     csh_showrecords
 
 alias csh_usepower  "netevent csh_power"
 alias csh_showstats "netevent csh_stats"
 alias csh_showrecords "netevent csh_records"
-
-
-// Developer commands, typed at the console.
-alias csh_stackreport "netevent csh_report"
-alias csh_comictest "netevent csh_comic_test"
-
-// Developer: loadout probe. Prints the pawn's items and the change since the last press.
-addmenukey "$CSH_KEY_LOADOUT" csh_loadoutprobe
-alias csh_loadoutprobe "netevent csh_loadout"
 
 // KEYCONF runs after the config's key setup (d_main.cpp:3421, 3300). defaultbind is refused when the key
 // is bound or the command has a key (c_bind.cpp:535-545). On PB + Brutal Doom + Glory Kills, C, T and Z are free.

@@ -20,7 +20,7 @@ GROUPS = [
      ("damage", "headshot", "backstab", "airshot", "pointblank", "longshot",
       "overkill", "revenge", "critical", "scoped", "ads", "zone", "killvalue")),
     ("Scoring, the chain, and style",
-     ("score", "val", "combo", "style", "burst", "chain", "multpop",
+     ("score", "val", "combo", "style", "burst", "chain",
       "rankpop", "tag")),
     ("Grades and par", ("rank",)),
     ("Elemental status", ("elem",)),

@@ -1,11 +1,12 @@
-"""Generate csh_defaults.txt, each cvar's shipped default, which CSH_Report diffs against the live value.
-ZScript exposes no cvar default, and an archived ini value silently overrides cvarinfo.txt.
+"""Generate csh_defaults.txt in the developer module, each arcade cvar's shipped default, which its stack report
+(CSH_Report) diffs against the live value. ZScript exposes no cvar default, and an archived ini value silently
+overrides cvarinfo.txt.
 Run from E:\\M.Doom: python Addons/CUSTOM/joshs_arcade_doom/tools/make_defaults.py"""
 import io, os, re
 
 ROOT = os.path.join("Addons", "CUSTOM", "joshs_arcade_doom")
 SRC = os.path.join(ROOT, "cvarinfo.txt")
-OUT = os.path.join(ROOT, "csh_defaults.txt")
+OUT = os.path.join("Addons", "CUSTOM", "joshs_arcade_doom_dev", "csh_defaults.txt")
 
 DECL = re.compile(r"^\s*((?:server|user|nosave|noarchive|cheat|latch|\s)+?)\s*"
                   r"(bool|int|float|string|color)\s+(\w+)\s*=\s*([^;]*);")
@@ -33,7 +34,7 @@ def main():
            "#",
            "# name|type|kind|default",
            "#",
-           "# kind is where the value lives in cvarinfo.txt:",
+           "# kind is where the value lives in joshs_arcade_doom/cvarinfo.txt:",
            "#   player   a setting the menu exposes",
            "#   const    a design constant, noarchive, file is the source of truth",
            "#   runtime  data the mod writes at runtime, not a setting",

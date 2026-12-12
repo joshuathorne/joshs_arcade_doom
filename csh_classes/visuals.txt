@@ -1,44 +1,5 @@
-class csh_visual_SmallBloodSplatter : Actor
-	{
-	default
-		{
-		+NOBLOCKMAP;
-		RenderStyle "None";
-		}
-	states
-		{
-		Spawn:
-			TNT1 A 1 noDelay
-				{
-				for(int i = 0; i < 12; i++)
-					{
-					A_SpawnItemEx("Blood",	xvel:frandom(1.0,6.0),
-											zvel:frandom(4.0,8.0),
-											angle:frandom(0.0,360.0), SXF_TRANSFERTRANSLATION);
-					}
-				}
-			stop;
-		}
-	}
-
-class csh_visual_LargeBloodSplatter : csh_visual_SmallBloodSplatter
-	{
-	states
-		{
-		Spawn:
-			TNT1 A 1 noDelay
-				{
-				for(int i = 0; i < 24; i++)
-					{
-					A_SpawnItemEx("Blood",	xvel:frandom(1.0,6.0),
-											zvel:frandom(4.0,8.0),
-											angle:frandom(0.0,360.0), SXF_TRANSFERTRANSLATION);
-					}
-				}
-			stop;
-		}
-	}
-
+// Hit flashes spawned by csh_Brain.ModifyDamage: SharpBlueFlash on a cancel, RoundBlueRedFlash on a
+// headshot or backstab.
 class csh_visual_SharpBlueFlash : Actor
 	{
 	default
@@ -68,72 +29,6 @@ class csh_visual_SharpBlueFlash : Actor
 		}
 	}
 
-class csh_visual_BloodSplat : Actor
-	{
-	default
-		{
-		+NOGRAVITY;
-		+NOBLOCKMAP;
-		+NOINTERACTION;
-		+ROLLSPRITE;
-		+ROLLCENTER;
-		}
-		
-	override void PostBeginPlay()
-		{
-		super.PostBeginPlay();
-		
-		bSPRITEFLIP = random(false, true);
-		roll = frandom(-45.0,45.0);
-		scale.x = scale.y = frandom(1.0,1.2);
-		}
-	states
-		{
-		Spawn:
-			TNT1 A 0 noDelay A_Jump(255, "State1", "State2", "State3");
-		State1:
-			X057 ABCDEFGHIJ 1;
-			X057 KLMNOPQRS 1 A_FadeOut();
-			stop;
-		State2:
-			X058 ABCDEFGHI 1;
-			X058 JKLMNOPQ 1 A_FadeOut();
-			stop;
-		State3:
-			X059 ABCDEFG 1;
-			X059 HIJKL 1 A_FadeOut();
-			stop;
-		}
-	}
-
-	
-class csh_visual_RoundRedFlash : actor	
-	{
-	default
-		{
-		RenderStyle "Add";
-		+NOGRAVITY;
-		+NOBLOCKMAP;
-		+NOINTERACTION;
-		+ROLLSPRITE;
-		+ROLLCENTER;
-		}
-		
-	override void PostBeginPlay()
-		{
-		bSPRITEFLIP = random(false, true);
-		roll = frandom(-45.0,45.0);
-		scale.x = scale.y = frandom(0.30,0.40);
-		super.PostBeginPlay();
-		}
-	states
-		{
-		Spawn:
- 			HSHT ABCDEFGHIJKLM 1 Bright;
-			HSHT NOPQRS 1 Bright A_FadeOut(); 
-			stop;
-		}
-	}
 class csh_visual_RoundBlueRedFlash : actor	
 	{
 	default

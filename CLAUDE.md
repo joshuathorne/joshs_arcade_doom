@@ -55,18 +55,16 @@ Run from `E:/M.Doom`; relative paths resolve only there.
 ```
 
 - Exit 1337 is clean (`d_main.cpp:3571`); the shell sees its low byte, 57. Exit 127 is script errors, with file and line.
-- A mod directory loads directly; iterate without packing.
-- `E:/tmp/mod_compile.ps1 -Mod <mod>` runs the same check with paths quoted. Standalone baseline: 0 errors.
-- Then compile the full stack: `E:/tmp/stack_compile.ps1` (loads the PDA and Arcade source trees) or `E:/tmp/zdl_compile.ps1 -Zdl <profile> -Log E:\tmp\<name>.log`.
+- A mod directory loads directly; iterate without packing. Standalone baseline: 0 errors.
+- Then compile a profile: `bash E:/tmp/zdl_compile.sh "roms/<profile>.zdl" E:/tmp/<name>.log [Addons/CUSTOM/<mod> ...]`. Each mod directory takes its pk3's place in the load order. It prints the exit code, the script errors outside the baseline, and the log's tail on an unclean exit.
 - Stack baseline: 9 script errors and 5 warnings from other archives (8 in `droplets_1.3.1.pk3:decorate.txt`, 1 PB `"translation" line 1`). Treat any other error as caused by the edit.
 - `-norun` never fires `WorldLoaded`. Anything that draws or self-tests needs a live run.
-- Never pass an array to `E:/tmp/compile.ps1 -Files`: the extra mods bind to `-Log`/`-Shot` and the second file is deleted.
 
 ## Prohibitions
 
 ZScript:
 
-- Never use a reserved word as a variable or method name. Keywords match case-insensitively: `Case()`, `States`, `Class`, `Const`, `Replaces`, `until` break the parse (measured).
+- Never use a reserved word as a variable or method name. Keywords match case-insensitively: `Case()`, `States`, `Class`, `Const`, `Replaces`, `until` and a local `stop` break the parse (measured).
 - Never assign to a variable named after a type (`name`, `color`, `sound`, `state`, `vector2`, `class`). `name = x;` parses as a declaration and fails with `Unexpected '='`; declaring and reading it compile clean.
 - Never give a method and a field, or a local and a `static const` array, names that differ only in case. The error points at the other declaration.
 - Never read a `static const` array inside a `static` function; it fails with `Unknown identifier` or `Numeric type expected`. Use a `switch` that returns each element.
@@ -103,7 +101,7 @@ Environment:
 - Tune in cvars: every tunable number lives once in `cvarinfo.txt`. A hardcoded balance number or a literal fallback beside a cvar read is a defect.
 - A player setting is whether a feature runs, where it sits on screen, how loud it is, and which reward the player picks; it gets a menu entry. Every other number is a design constant and stays out of the menu. `joshs_arcade_doom/tools/audit_dials.py` enforces the split both ways.
 - Express player-facing values in player terms: seconds (35 tics = 1 s), percent, map units with a sense of scale.
-- Treat presentation feedback ("unreadable", "too noisy") as a defect report; theme for the cause in layout or effect caps before changing sizes or colours.
+- Treat presentation feedback ("unreadable", "too noisy") as a defect report; look for the cause in layout or effect caps before changing sizes or colours.
 - Re-measure a catalogued number before relying on it.
 
 ## Arcade prohibitions
@@ -145,7 +143,8 @@ Run from `E:/M.Doom`. `A=Addons/CUSTOM/joshs_arcade_doom`.
 
 | Step | Command |
 |---|---|
-| Compile alone | `E:/tmp/mod_compile.ps1 -Mod joshs_arcade_doom` |
+| Compile alone | the Compile loop command with `-file $A`; `bash E:/tmp/arc_compile.sh` runs it under Doom II, Hexen and Heretic, then BlooM and PB+GK (`quick` stops after Heretic) |
+| Compile with the developer module | `-file $A Addons/CUSTOM/joshs_arcade_doom_dev` in the compile loop command |
 | Pack the shipped build | `python $A/tools/pack.py $A Addons/GAMEPLAY/joshs_arcade_doom.pk3` |
 | Regenerate cvar defaults | `python $A/tools/make_defaults.py` |
 | Rebuild the ACS mode readers | `python $A/tools/make_acs.py` |
@@ -154,10 +153,28 @@ Run from `E:/M.Doom`. `A=Addons/CUSTOM/joshs_arcade_doom`.
 | Check every supported engine and the compile gate | `python Addons/CUSTOM/pda/tools/engine_matrix.py $A`, with `--before` or `--after Addons/CUSTOM/pda` for the pair |
 
 - The launcher stack loads `Addons/GAMEPLAY/joshs_arcade_doom.pk3`; a source edit reaches play only after a repack.
-- `pack.py` skips `.git`, `tools`, `__pycache__`, `.gitignore`, `.gitattributes` and every `.md` except `README.md`, then prints entry counts.
-- `make_defaults.py` writes `csh_defaults.txt`, which `netevent csh_report` diffs live values against. Rerun it after any default changes.
+- `pack.py` skips `.git`, `tools`, `__pycache__`, `.ruff_cache`, `.gitignore`, `.gitattributes` and every `.md` except `README.md`, then prints entry counts.
+- `make_defaults.py` writes `../joshs_arcade_doom_dev/csh_defaults.txt`, which `netevent csh_report` diffs live values against. Rerun it after any default changes.
 - `make_acs.py` compiles `tools/acs/csh_modes.acs` to `acs/CSHMODES.o` and checks all seven `CSH_RD_*` scripts.
-- Generators: `make_callouts`, `make_comic`, `make_font` and `make_themeart` (each `--set hexen` or `--set bloom` for the arcade's themes, and `--set ghost` or `--set phosphor` with `--root ../arcade_themes` for the module's, which `--set all` without `--root` would write back here; Phosphor's face, palette and renderer are `tools/phosphor.py`), `make_bloom_names`, `make_game_names`, `make_icons`, `make_sounds`, `make_stings`, `make_weapon_models`, `make_weapon_crops`, `make_equipment`, `make_species`, `make_iwadnames`. `make_font` and `make_icons` render through the PDA's tools and write only here. The theme sets need numpy and scipy: `C:/Users/e-bla/miniconda3/envs/computer/python.exe`. Pillow, Font Awesome and miniaudio install with `pip install --target E:/tmp/pylibs`.
+- Generators: `make_callouts`, `make_comic`, `make_font` and `make_themeart` (each `--set hexen` or `--set bloom` for the arcade's themes, and `--set ghost` or `--set phosphor` with `--root ../arcade_themes` for the module's, which `--set all` without `--root` would write back here; Phosphor's face, palette and renderer are `tools/phosphor.py`), `make_bloom_names`, `make_game_names`, `make_icons`, `make_sounds`, `make_stings`, `make_species`, `make_iwadnames`. The ARMORY's weapon crops, weapon models and equipment generators live in `../pda/tools/`. `make_font` and `make_icons` render through the PDA's tools and write only here. The theme sets need numpy and scipy: `C:/Users/e-bla/miniconda3/envs/computer/python.exe`. Pillow, Font Awesome and miniaudio install with `pip install --target E:/tmp/pylibs`.
+
+## Developer module
+
+`Addons/CUSTOM/joshs_arcade_doom_dev` holds the arcade's developer tooling and ships in no pk3:
+
+| Tool | Use |
+|---|---|
+| Self-test | `csh_selftest 1` (next map) or `2` (every map); findings in `csh_selftest_result` and the console |
+| Stack report | `netevent csh_report` (alias `csh_stackreport`); diffs live cvars against its `csh_defaults.txt` |
+| Loadout probe | `csh_loadoutprobe`; `csh_loadout_verbose` lists unchanged items too |
+| Comic test | `csh_comictest` raises a comic word on the nearest monster ahead |
+| Tally-art sweep | `csh_debug_tallyart` 1 or 2, at each fresh map |
+| pbscale check | `csh_intent_debug`, at the session's first map |
+
+- Load it after the arcade in every proof run that reads one of these: `-file $A Addons/CUSTOM/joshs_arcade_doom_dev`, then the PDA.
+- The module names arcade classes and cvars; the arcade names none of the module's and compiles without it. After editing either, compile the arcade alone and with the module.
+- Its handler `CSH_DevTools` is a `StaticEventHandler`, so a savegame stores none of its classes.
+- A readout the module needs reads a public member of an arcade class; add the member to the arcade, the readout to the module.
 
 ## Audits
 
@@ -166,12 +183,12 @@ Run each as `python $A/tools/<script>` from `E:/M.Doom`. Exit 1 is a violation u
 | Script | Enforces |
 |---|---|
 | `audit_dials.py` | The menu names exactly the `PLAYER` set (hand-listed in the script), each archived; no design constant, ghost cvar or `noarchive` cvar in the menu |
-| `audit_dependencies.py` | No compile-time reference to a foreign class, PDA included; no undeclared cvar |
+| `audit_dependencies.py [MOD_DIR]` | No compile-time reference to a foreign class, PDA and developer module included; no undeclared cvar. With `Addons/CUSTOM/joshs_arcade_doom_dev`, the module may name only the arcade's classes and cvars |
 | `audit_name_collisions.py` | No case-insensitive member collision across a class chain; no keyword or type name as an identifier |
 | `audit_art_names.py` | No truncated or colliding graphic referenced by bare name |
 | `audit_store.py` | Every cvar the mod writes at runtime is `nosave` |
 | `audit_strings.py` | Every menu `$CSH_` id exists in `language.txt`, and none is unreferenced; exit 2 on a missing lump |
-| `audit_csh_owner.py` | Each `csh_` cvar is declared by exactly one mod (arcade or parry); exit 2 on a missing file |
+| `audit_csh_owner.py` | Each `csh_` cvar is declared by exactly one mod (arcade, its developer module or parry); exit 2 on a missing file |
 | `audit_comments.py` | Essay-comment lines per mod stay within `BUDGET`; to trim, shorten a header and lower its number |
 | `audit_damagetypes.py` | Every PB damage type is classified by `CSH_Elements.Classify` and coloured consistently in `language.txt` |
 | `audit_attack_table.py` | `csh_attacks.txt` schema, bounds, duplicates, sprite identity and coverage |
@@ -186,7 +203,7 @@ Run each as `python $A/tools/<script>` from `E:/M.Doom`. Exit 1 is a violation u
 | `../../pda/tools/audit_mapname_copies.py` | The shared blocks of `mapname.txt` and `species.txt`, and the shared functions of `engine/caps.txt` match the PDA's copies |
 | `audit_stale_cvars.py <ini> [--fix]` | Lists `csh_` ini values equal to a previous default from git history; exits 0 after a scan and 1 when the ini or git history is missing |
 
-Run `audit_dials.py`, `audit_dependencies.py`, `audit_name_collisions.py` and `audit_store.py` after any cvar, class or menu edit.
+Run `audit_dials.py`, `audit_dependencies.py`, `audit_name_collisions.py` and `audit_store.py` after any cvar, class or menu edit. After a developer-module edit, run `audit_dependencies.py` and `audit_name_collisions.py` with `Addons/CUSTOM/joshs_arcade_doom_dev`, and `audit_csh_owner.py`.
 
 ## Extension points
 
@@ -201,7 +218,7 @@ Paths are under `csh_classes/` unless shown otherwise.
 | Keep per-monster state | Fields on `csh_Brain`, decayed in `DoEffect` | `core.txt` |
 | Score anything | `CSH_ScoreHandler` | `score.txt` |
 | Move the chain | `AdvanceChain(pnum, steps)`, the only code that raises `sc.combo`; `BreakChain()` and `ResetMap()` reset it | `score.txt` |
-| Add a shot state | A `CSH_ShotState` bit and its `CSH_ShotStates` entries; append to `TierAt`, or bump `SKILLS_FORMAT` for a mid-list insert | `hitlocation.txt` |
+| Add a shot state | A `CSH_ShotState` bit and its `CSH_ShotStates` entries; its place in `TierAt` sets its callout priority | `hitlocation.txt` |
 | Price a shot state | A `csh_val_*` design constant | `cvarinfo.txt` |
 | Add a per-monster rule | Species/class profiles | `profiles.txt`, `species.txt` |
 | Change cancel windows, stagger or routes | `Cancel_Controller`, `Cancel_IntentChain` | `cancel/` |
@@ -217,10 +234,11 @@ Paths are under `csh_classes/` unless shown otherwise.
 | Bind a key | `keyconf.txt` alias, netevent, `CSH_ScoreHandler.NetworkProcess` | `keyconf.txt`, `score.txt` |
 | Add a player setting | `cvarinfo.txt` PLAYER half, `menudef.txt`, a `$CSH_` string in `language.txt`, and the `PLAYER` set in `audit_dials.py` | `cvarinfo.txt`, `menudef.txt`, `language.txt`, `tools/audit_dials.py` |
 | Add a tuning number | `cvarinfo.txt` DESIGN CONSTANTS half, `noarchive`, no menu entry; then `make_defaults.py` | `cvarinfo.txt` |
-| Ask what is loaded and which cvars differ from defaults | `netevent csh_report` (alias `csh_stackreport`) | `report.txt` |
-| Self-test the stack | `csh_selftest 1` (next map) or `2` (every map); result in `csh_selftest_result` | `selftest.txt` |
+| Ask what is loaded and which cvars differ from defaults | `netevent csh_report` (alias `csh_stackreport`), with the developer module loaded | `../joshs_arcade_doom_dev/zscript/joshs_arcade_doom_dev/report.zs` |
+| Self-test the stack | `csh_selftest 1` (next map) or `2` (every map), with the developer module loaded; result in `csh_selftest_result` | `../joshs_arcade_doom_dev/zscript/joshs_arcade_doom_dev/selftest.zs` |
+| Add a developer readout or console command | `CSH_DevTools` (`NetworkProcess`, `WorldTick`, `WorldLoaded`), a cvar in the module's `cvarinfo.txt`, an alias in its `keyconf.txt` | `../joshs_arcade_doom_dev` |
 | Add art, sound or a font glyph | The matching `tools/make_*.py`, rerun | `tools/` |
-| Show a weapon model | `tools/make_weapon_models.py` lists PB's `GRAPHICS/voxel-sprite-renders` angle sheets; ZScript draws no model | `csh_weapon_models.txt` |
+| Show a weapon model | The PDA's `tools/make_weapon_models.py` lists PB's `GRAPHICS/voxel-sprite-renders` angle sheets for the ARMORY; ZScript draws no model | `../pda/pda_weapon_models.txt` |
 | Ship a build | `tools/pack.py` | `Addons/GAMEPLAY/joshs_arcade_doom.pk3` |
 
 If the row you need is missing, read the source before inventing one.

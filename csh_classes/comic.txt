@@ -67,6 +67,7 @@ class CSH_Comic
 	// `ExtremePunches` is shared with four kick classes (see
 	// CSH_ScoreHandler.PunchByName). PB_Fists throws MeleeStrike2Smash or
 	// MeleeStrikeSuperHook under PB_PowerStrength (MELEE.dec:403-405).
+	// Brutal Doom Platinum 4's punches hit for berserkdamage under PowerStrength (Melee.txt:165-190).
 	// Every other game's fists: CSH_Game.HeavyFist.
 	clearscope static bool HeavyPunch(Actor source, Actor inflictor)
 	{
@@ -80,13 +81,19 @@ class CSH_Comic
 				case 'BloodPunchPuff':
 				case 'BPImpactPuff':
 					return true;
+
+				case 'MeleeAttackLeft':
+				case 'MeleeAttackLeftStrong':
+				case 'MeleeAttackRight':
+				case 'MeleeAttackUppercut':
+					return source && source.FindInventory('PowerStrength') != null;
 			}
 		}
 
 		return CSH_Game.HeavyFist(source, inflictor);
 	}
 
-	// Sting volume, 0..2. Above 1.0 it plays as two copies.
+	// Sting volume: the callout volume times csh_comic_vol, 0..2. Above 1.0 it plays as two copies.
 	clearscope static double StingVolume()
 	{
 		return clamp(csh_sting_vol * csh_comic_vol, 0.0, 2.0);

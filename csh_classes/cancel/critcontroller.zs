@@ -226,47 +226,40 @@ class Cancel_Controller : inventory
 
 		if(route != CANCEL_NONE)
 		{
-			if(csh_critical_anticheese)
-				owner.GiveInventory("Cancel_CritDelay", 1);
+			bool perfect = PerfectNow();
 
-			if(owner.CountInv("Cancel_CritDelay") <= 2)
-			{
-				bool perfect = PerfectNow();
+			if(csh_debug_crits)
+				Console.Printf("csh crit: cancel landed, %d tics to the hit, %d into the windup -> %s",
+							   IntentTics(), owner.GetAge() - windowOpened,
+							   perfect ? "PERFECT" : "normal");
 
-				if(csh_debug_crits)
-					Console.Printf("csh crit: cancel landed, %d tics to the hit, %d into the windup -> %s",
-								   IntentTics(), owner.GetAge() - windowOpened,
-								   perfect ? "PERFECT" : "normal");
+			landedTic = level.maptime;
+			landedPerfect = perfect;
+			landedCost = IntentDamage();
 
-				landedTic = level.maptime;
-				landedPerfect = perfect;
-				landedCost = IntentDamage();
+			double f = csh_critical_factor;
+			if(perfect) f *= csh_perfect_bonus;
 
-				// Arcade's csh_cancel_amp multiplies on top of this.
-				double f = csh_critical_factor;
-				if(perfect) f *= csh_perfect_bonus;
+			newdamage = max(1, int(damage * f));
 
-				newdamage = max(1, int(damage * f));
+			// Before initStun: IntentMove() needs intentTics > 0, and the
+			// stagger zeros the countdown.
+			OnCancelLanded();
+			PublishRoute(route);
 
-				// Before initStun: IntentMove() needs intentTics > 0, and the
-				// stagger zeros the countdown.
-				OnCancelLanded();
-				PublishRoute(route);
+			// Confirmation sound on the owner, distance-attenuated. CHAN_7 is
+			// otherwise unused.
+			if(csh_cancel_vol > 0)
+				owner.A_StartSound(perfect ? "cancel/perfect"
+										   : "cancel/clang",
+								   CHAN_7, CHANF_OVERLAP,
+								   clamp(csh_cancel_vol, 0.0, 1.0));
 
-				// Confirmation sound on the owner, distance-attenuated. CHAN_7 is
-				// otherwise unused.
-				if(csh_cancel_vol > 0)
-					owner.A_StartSound(perfect ? "cancel/perfect"
-											   : "cancel/clang",
-									   CHAN_7, CHANF_OVERLAP,
-									   clamp(csh_cancel_vol, 0.0, 1.0));
+			// initStun changes state and can destroy the owner.
+			initStun(perfect);
+			if(!owner) return;
 
-				// initStun changes state and can destroy the owner.
-				initStun(perfect);
-				if(!owner) return;
-
-				owner.GiveInventory("Cancel_JustStunned", 1);
-			}
+			owner.GiveInventory("Cancel_JustStunned", 1);
 		}
 	}
 

@@ -1,37 +1,5 @@
-// ============================================================================
-//  Damage number colours
-// ============================================================================
-//
-// Xaser's DamNums colours a damage number by looking up
-// "DAMNUM_TYPECOLOR_<damagetype>" in LANGUAGE (damnum.txt:147). That is the
-// whole integration: no class reference, no load-order requirement, and these
-// lines are inert when DamNums is not loaded.
-//
-// DamNums already shows status-effect damage without any help, because its
-// tracker watches owner.health every tic rather than listening for damage
-// events (events.txt:90) and reads owner.DamageTypeReceived, which the engine
-// sets on every damage call (p_interaction.cpp:1429). What it cannot know is
-// which of Project Brutality's damage type names belong to which element, so
-// every burn, acid pool and plasma arc came up in one default colour.
-//
-// Keys are FName, and FName folds case - it hashes through tolower
-// (superfasthash.cpp:75-76) and compares with stricmp (name.cpp:116) - so one
-// entry covers PB's "Fire" and "fire" alike. Stems do NOT work: the lookup is
-// one exact key, so every spelling PB deals needs its own line.
-//
-// Where this disagrees with DamNums' own defaults - ICE and PLASMA - the last
-// LANGUAGE lump loaded wins, because the parser Inserts into one map per
-// language in ascending lump order (stringtable.cpp:63, :457). This mod is
-// meant to load after DamNums, which is the normal ZDL order; loaded before
-// it, those two keep DamNums' DamLightBlue and DamCyan.
-//
-// Colours match CSH_Elements.GetColor, so a number agrees with the element pip
-// floating over the same monster. Names are read out of PB's DECORATE and
-// ZScript rather than guessed, and every type PB actually deals is covered -
-// measured at 118 distinct spellings, of which these are the ones that mean
-// something. The rest are ordinary gunfire, and are deliberately left at the
-// player's own dam_translation: a colour spent on "a bullet hit it" buys
-// nothing, and the baseline is what the others have to read against.
+// DamNums colours a damage number by the exact key DAMNUM_TYPECOLOR_<damagetype> (damnum.txt:147); the last LANGUAGE
+// lump loaded wins, so load this mod after DamNums.
 
 [enu default]
 
@@ -43,25 +11,18 @@ DAMNUM_TYPECOLOR_INCINERATE      = "DamOrange";
 DAMNUM_TYPECOLOR_FALLINLAVA      = "DamOrange";
 DAMNUM_TYPECOLOR_FIREEXPLOSION   = "DamOrange";
 
-// Was DamGreen, which contradicted the pip: CSH_Elements.Classify matches the
-// substring "fire" and calls this FIRE, so the number was green over an orange
-// icon. PB deals no GreenFire of its own - only Death.GreenFire states that
-// accept it - so this is for whatever does.
+// CSH_Elements.Classify reads GreenFire as FIRE, so it takes the fire colour.
 DAMNUM_TYPECOLOR_GREENFIRE       = "DamOrange";
 
 // ----------------------------------------------------------------------- ice
-// Overrides DamNums' own default of DamLightBlue, so the number matches this
-// mod's cyan ice pip. Frost is accept-only in PB (Barrels.zsc:207 tests for
-// it, nothing deals it); it is here because Classify recognises it.
+// Cyan matches the ice pip and overrides DamNums' DamLightBlue; Classify also reads Frost.
 DAMNUM_TYPECOLOR_ICE             = "DamCyan";
 DAMNUM_TYPECOLOR_FREEZE          = "DamCyan";
 DAMNUM_TYPECOLOR_FROST           = "DamCyan";
 DAMNUM_TYPECOLOR_ICEEXPLOSION    = "DamCyan";
 
 // --------------------------------------------------------------------- shock
-// Electric is live: PB deals it from BulletPuffs.txt:540 and
-// BaseWeapon_Functions.zsc:3171. Stated explicitly rather than left to
-// DamNums' matching default, so this mod's table is the one that answers.
+// PB deals Electric from BulletPuffs.txt:540 and BaseWeapon_Functions.zsc:3171.
 DAMNUM_TYPECOLOR_PLASMA          = "DamYellow";
 DAMNUM_TYPECOLOR_SUPERPLASMA     = "DamYellow";
 DAMNUM_TYPECOLOR_RAILGUN         = "DamYellow";
@@ -69,21 +30,12 @@ DAMNUM_TYPECOLOR_ELECTRIC        = "DamYellow";
 DAMNUM_TYPECOLOR_STUN            = "DamYellow";
 
 // ---------------------------------------------------------------------- acid
-// PB's acid is "Disintegrate". There is no Acid damage type; its acid
-// grenades, drums, pools and caustic plasma all deal this one.
+// PB's acid grenades, drums, pools and caustic plasma all deal Disintegrate.
 DAMNUM_TYPECOLOR_DISINTEGRATE    = "DamGreen";
 DAMNUM_TYPECOLOR_SLIME           = "DamGreen";
 
 // ----------------------------------------------------------------- explosive
-// The largest hole a partial table leaves. ExplosiveImpact is PB's single most-used
-// damage type - 25 DamageType properties and 356 Death states, dealt by
-// rockets, thrown grenades, prox mines, the BFG and barrels - and it had no
-// colour at all, while DamNums' own default painted plain Explosive DamGold,
-// the colour this mod uses for executions. So explosives were mostly invisible
-// and, where visible, wearing the finisher's colour.
-//
-// DamBrick rather than DamRed: DamRed is the Doom font's own default
-// (doomclassic.txt:12), so an explosion in red would read as uncoloured.
+// DamBrick: DamRed is the Doom font's default (doomclassic.txt:12) and DamGold marks finishers.
 DAMNUM_TYPECOLOR_EXPLOSIVEIMPACT = "DamBrick";
 DAMNUM_TYPECOLOR_EXPLOSIVE       = "DamBrick";
 DAMNUM_TYPECOLOR_EXPLOSIVES      = "DamBrick";
@@ -97,23 +49,12 @@ DAMNUM_TYPECOLOR_EXPLODE         = "DamBrick";
 DAMNUM_TYPECOLOR_EXPLOSION       = "DamBrick";
 
 // ---------------------------------------------------------------------- void
-// PB's BFG, and only its BFG (BFG.zs:946, :1011, :1067). Not an element - it
-// has no status to hold and nothing to combine with - so it gets a colour and
-// nothing more. Purple is the convention DamNums itself uses for gravity, and
-// what DmgIndicatorsv2 picked for the same type.
+// PB's BFG only (BFG.zs:946, :1011, :1067), in DamNums' gravity purple.
 DAMNUM_TYPECOLOR_BLACKHOLE       = "DamPurple";
 DAMNUM_TYPECOLOR_VOID            = "DamPurple";
 
 // ------------------------------------------------------------- locational
-// PB's own locational damage. GetLimbDamage (MathNMixins.zsc:432) picks the
-// damage type from where the bullet crossed the monster, using that monster's
-// authored hitbox fractions, and hands it to DamageMobj
-// (BulletProjectile.zsc:71). So these numbers are PB telling you where you
-// hit - the one case where the damage number carries placement information,
-// which is worth more than any colour spent on a weapon name.
-//
-// Head is white for maximum contrast against everything above; the other
-// limbs share a muted tan, because "you hit a limb" is one fact.
+// PB's GetLimbDamage (MathNMixins.zsc:432) names the hit zone: the head in white, every other limb in tan.
 DAMNUM_TYPECOLOR_HEAD            = "DamWhite";
 DAMNUM_TYPECOLOR_HEADEXPLODE     = "DamWhite";
 DAMNUM_TYPECOLOR_MINORHEAD       = "DamWhite";
@@ -134,9 +75,7 @@ DAMNUM_TYPECOLOR_STOMACH         = "DamTan";
 DAMNUM_TYPECOLOR_SHOTGUNONTHEFACEARM = "DamTan";
 
 // ----------------------------------------------------------------- finishers
-// Executions and brutalities deal the victim's whole remaining health at once,
-// so these numbers are the largest the game produces. Gold, to read as the
-// payoff rather than as another burn tick.
+// Executions deal the victim's whole remaining health at once, in gold.
 DAMNUM_TYPECOLOR_EXECUTION       = "DamGold";
 DAMNUM_TYPECOLOR_FATALITY        = "DamGold";
 DAMNUM_TYPECOLOR_CRUCIBLE        = "DamGold";
@@ -147,10 +86,8 @@ DAMNUM_TYPECOLOR_HELPERMARINEFATALLITY = "DamGold";
 // ---- menu and controls text ----
 CSH_TITLE = "Josh's Arcade Doom";
 
-// The option that hands the whole main menu to the PDA.
 CSH_UNLOCK_ALL = "Unlock All Bestiary And Armory Entries";
 CSH_HOW_IT_WORKS = "How It Works";
-CSH_QUICK_TOGGLES = "Quick toggles";
 CSH_SCORING = "Scoring";
 CSH_CALLOUT_POPUPS = "Callout Popups";
 CSH_SCORE_HUD = "Score HUD";
@@ -160,12 +97,9 @@ CSH_BATMAN_BEATDOWNS = "Batman Beatdowns";
 CSH_INCOMING = "Incoming";
 CSH_SCREEN_SOUND = "Screen & Sound";
 CSH_RESULTS_RECORDS = "Results & Records";
-CSH_TIERS = "Which tiers pay out";
-CSH_TIERS_NOTE = "A chain has to reach a tier for its reward to fire.";
+CSH_TIERS = "Reward Per Tier";
 CSH_CHAIN_REWARDS = "Chain Rewards";
 CSH_CONTROLS = "Controls";
-CSH_WHOLE_SYSTEMS_ON_OR_OFF_EACH_I = "Whole systems on or off. Each is inert without the mod it reads";
-CSH_FROM_SO_LEAVING_ONE_ON_COSTS_N = "from, so leaving one on costs nothing.";
 CSH_STYLE_VARIETY = "Style & Variety";
 CSH_HIT_ZONES = "Hit Zones";
 CSH_ELEMENTAL_STATUS = "Elemental Status";
@@ -174,52 +108,38 @@ CSH_SLOW_MOTION = "Slow Motion";
 CSH_CHAMPIONS = "Champions";
 CSH_GLORY_KILL_SCORING = "Glory Kill Scoring";
 CSH_PARRY_SCORING = "Parry Scoring";
-CSH_NEEDS_THE_PARRYABLE_PROJECTILE = "Needs the Parryable Projectiles mod; inert without it.";
+CSH_NEEDS_THE_PARRYABLE_PROJECTILE = "Needs Parryable Projectiles.";
 CSH_RANGE_SHOTS = "Point Blank & Long Shots";
-CSH_INSTANT_REPLAYS = "Replays For Combos And Big Damage";
-CSH_PICKS_BIG_CHAINS_AND_DAMAGE_BU = "Picks big chains and damage bursts as highlights. Needs the";
-CSH_SATANS_RECALL_MOD_INERT_WITHOUT = "Satan's Recall mod; inert without it.";
-CSH_WHICH_NAMED_SHOTS_ARE_RECOGNIS = "Which named shots are recognised. Turning one off stops it";
-CSH_SCORING_CALLING_OUT_AND_COUNTI = "scoring, calling out, and counting toward your chain.";
+CSH_INSTANT_REPLAYS = "Replays Of Big Chains";
+CSH_REPLAYS_HELP = "Sends big chains and damage bursts to Satan's Recall.";
+CSH_SHOTS_HELP = "Off: the shot stops scoring.";
 CSH_HEADSHOTS = "Headshots";
 CSH_BACKSTABS = "Backstabs";
 CSH_AIRSHOTS = "Airshots";
 CSH_OVERKILLS = "Overkills";
 CSH_REVENGE = "Revenge";
 CSH_MAGNIFIED_SHOTS = "Magnified Shots";
-CSH_WHAT_YOU_HAD_SET_UP = "What you had set up when it landed";
+CSH_LOADOUT_BONUSES = "Loadout bonuses";
 CSH_LOADOUT = "Loadout Bonuses";
 CSH_VISION_DEVICES = "Thermal And Night Vision";
 CSH_ALTERNATE_ATTACKS = "Alternate Attacks";
 CSH_NAME_THE_GUN_AND_MODE = "Name The Fire Mode";
-CSH_UNDER_EVERY_CALLOUT = "On the callout, when one is set";
-CSH_HIT_SOMETHING_WITH_YOUR_FISTS = "Hit something with your fists and a 1966 fight-card word";
-CSH_HANGS_IN_THE_AIR_BEHIND_IT = "hangs in the air behind it. Any fists: Doom, PB, Hexen, BlooM.";
+CSH_BATMAN_HELP = "Punches show a comic word behind the monster instead of a callout.";
 CSH_COMIC_WORD_ON_PUNCHES = "Comic Word On Punches";
-CSH_REPLACES_THE_CALLOUT_POPUP_ON = "Replaces the callout popup on that hit.";
-CSH_STING_VOLUME = "Sting Volume";
-CSH_ITS_OWN_VOLUME_ON_TOP_OF_THE_G = "Its own volume, on top of the general callout stings.";
-CSH_TRY_ONE_NOW = "Try One Now";
-CSH_PUTS_A_WORD_BEHIND_THE_MONSTER = "Puts a word behind the monster you are looking at, and";
-CSH_PLAYS_THE_STING_WITHOUT_NEEDIN = "plays the sting, without needing to land a punch.";
 CSH_STYLE_CALLOUTS = "Style Callouts";
 CSH_EQUIPMENT_CALLOUTS = "Equipment Callouts";
-CSH_MOST_CALLOUTS_AT_ONCE = "Most Callouts At Once";
-CSH_DAMAGE_FLOATERS = "Damage Floaters";
+CSH_DAMAGE_FLOATERS = "Points Over Monsters";
 CSH_HITMARKERS = "Hitmarkers";
 CSH_MARK_COUNTERED_MONSTERS = "Mark Staggered Monsters";
 CSH_CHAIN_RING = "Chain Ring";
 CSH_ELEMENTAL_PIPS = "Elemental Pips";
 CSH_PIP_SIZE = "Pip Size";
-CSH_A_PIP_REVEALS_MORE_AS_YOU_CLOS = "A pip reveals more as you close: which status, then what it has";
-CSH_TAKEN_OFF_THEN_HOW_MUCH_IS_LEF = "taken off, then how much is left. Size pushes each reveal out.";
-CSH_CALLOUT_STINGS = "Callout Stings";
+CSH_PIPS_HELP = "Closer pips add damage dealt and status left.";
+CSH_CALLOUT_VOLUME = "Callout Volume";
 CSH_MAP_TITLE_CARD = "Map Title Card";
 CSH_CARD_SIZE = "Card Size";
-CSH_THE_MAP_NUMBER_ALWAYS_SHOWS_IT = "The map number always shows; its name only when the mapset";
-CSH_REALLY_GAVE_IT_ONE_RATHER_THAN = "really gave it one rather than inheriting the IWAD's.";
-CSH_NAMES_THE_DAMAGING_SHOTS_CLOSI = "Names the damaging shots closing on you, soonest first.";
-CSH_NEVER_MORE_THAN_THREE_AT_ONCE = "Never more than three at once - that is measured, not a cap.";
+CSH_MAPCARD_HELP = "Shows the map name when the mapset gives one.";
+CSH_THREAT_HELP = "Up to three damaging shots closing on you, soonest first.";
 CSH_THREAT_PANEL = "Threat Panel";
 CSH_COUNT_WHO_IS_AIMING = "Count Who Is Aiming";
 CSH_COUNT_WHAT_IS_CANCELABLE = "Count What Is Cancelable";
@@ -232,30 +152,17 @@ CSH_PANEL_COLUMN = "Column";
 CSH_CALLOUT_SCALE = "Callout size";
 CSH_PANEL_X = "Panel X";
 CSH_PANEL_Y = "Panel Y";
-CSH_PANEL_PLACE_NOTE = "X and Y are on a 1920x1080 canvas. A column past the middle reads inward.";
-CSH_SHOT_NAMES_COME_FROM_THE_PARRY = "Shot names come from the Parryable Projectiles mod's measured";
-CSH_LIST_WITHOUT_IT_SMOKE_TRAILS_M = "list. Without it, smoke trails may be named too.";
 CSH_HUD_X = "Card X";
 CSH_HUD_Y = "Card Y";
 CSH_HUD_SIDE = "Card Side";
 CSH_SIDE_RIGHT = "Right";
 CSH_SIDE_LEFT = "Left";
-CSH_HUD_PLACE_NOTE1 = "X and Y are on a 1920x1080 canvas; below the middle the card";
-CSH_HUD_PLACE_NOTE2 = "grows upward. Card Side picks which way the rows align and";
-CSH_HUD_PLACE_NOTE3 = "which edge carries the yellow bar. The callouts keep clear";
-CSH_HUD_PLACE_NOTE4 = "of the card wherever you put it.";
+CSH_HUD_PLACE_NOTE = "Below mid-screen the card grows upward.";
 CSH_BACKGROUND_PANEL = "Background Panel";
 CSH_HUD_SCALE = "HUD Scale";
 CSH_RESULTS_SCREEN_MODE = "Results Screen Mode";
-CSH_INSTEAD_OF_THE_ARCADE_SCREEN_I = "Instead of: the arcade screen IS the end-level screen, with";
-CSH_THE_ENGINE_S_OWN_FIGURES_ON_IT = "the engine's own figures on it, and the next map follows.";
-CSH_0_LEAVES_THE_LEVEL_S_OWN_INTER = "0 leaves the level's own intermission picture alone; 1 is a";
-CSH_BLACK_CARD = "black card.";
+CSH_RESULTS_MODE_HELP = "Instead: replaces the level tally. Before or After: shows both.";
 CSH_SHOW_THE_SOURCE_CHART = "Show The Source Chart";
-CSH_SAVE_RECORDS = "Save Records Every (Seconds)";
-CSH_ONE_RECORD_PER_MAPSET = "One Record Per Mapset";
-CSH_MAPSETS_ARE_TOLD_APART_BY_THEI = "Mapsets are told apart by their own lump sizes, so every wad's";
-CSH_MAP01_KEEPS_ITS_OWN_BEST_RATHE = "MAP01 keeps its own best rather than sharing one.";
 CSH_USE_THEM_AUTOMATICALLY = "Use Them Automatically";
 CSH_WHAT_EACH_CHAIN_TIER_BANKS_SET = "What each chain tier banks. Set one to Nothing to disable it.";
 CSH_X2_TIER = "x2  Tier";
@@ -264,40 +171,21 @@ CSH_X4_TIER = "x4  Tier";
 CSH_X6_TIER = "x6  Tier";
 CSH_X8_TIER = "x8+ Tier";
 CSH_GRADES = "GRADES";
-CSH_PAR_COMES_FROM_THE_MONSTERS_TH = "Par comes from the monsters this map actually spawned,";
-CSH_CORRECTED_FOR_ITS_SIZE_AND_FOR = "corrected for its size and for your skill. A grade means";
-CSH_THE_SAME_THING_ON_ANY_MAP_AT_A = "the same thing on any map, at any difficulty.";
+CSH_GRADES_HELP1 = "Your score against par.";
+CSH_GRADES_HELP2 = "Par comes from the monsters you kill and the skill level.";
 CSH_CANCELS = "CANCELS";
 CSH_BEAT_A_MONSTER_TO_ITS_OWN_BLOW = "Beat a monster to its own blow with a melee hit, a groin shot";
 CSH_KNIFE_OR_A_SHOT_TO_THE_GROIN_A = "(PB) or a point-blank hit, and the attack never lands.";
 CSH_CLOSE_ENOUGH_TO_THE_BLOW_IS_A = "Close enough to the blow is a PERFECT CANCEL.";
 CSH_BANKING = "BANKING";
-CSH_CROSSING_A_MULTIPLIER_TIER_BAN = "Crossing a multiplier tier banks a powerup, it does not";
-CSH_USE_IT_Z_SPENDS_THE_BEST_ONE_Y = "use it. Z spends the best one you are holding.";
+CSH_BANKING_HELP = "Each chain tier banks a powerup. The Spend key uses the best one.";
 CSH_BULLET_TIME = "BULLET TIME";
-CSH_A_PERFECT_CANCEL_SETS_OFF_BULL = "A perfect cancel sets off Bullet Time X, if you run it,";
-CSH_AND_PAYS_A_CRUCIBLE_CHARGE_CAN = "and pays a Crucible charge. Cancels earn the fuel; each";
-CSH_TRIGGER_SPENDS_SOME = "trigger spends some.";
+CSH_BULLET_TIME_HELP = "A perfect cancel starts slow motion and pays a Crucible charge.";
 CSH_STYLE = "STYLE";
-CSH_DAMAGE_FROM_SOMETHING_YOU_HAVE = "Damage from something you have not used this chain scores.";
-CSH_VARIETY_NOT_REPETITION = "Variety, not repetition.";
+CSH_STYLE_HELP = "A damage source new to the chain scores.";
 CSH_KEY_POWER = "Spend Banked Powerup";
 CSH_SHOW_LIFETIME_TOTALS = "Show Lifetime Totals";
 CSH_KEY_MAPRECORDS = "Show Map Records";
-CSH_CLIMBING_A_CHAIN_TIER_BANKS_A = "Climbing a chain tier banks a powerup. The key above spends the";
-CSH_BEST_ONE_YOU_ARE_HOLDING_DEFAU = "best one you are holding. Default key: Z.";
-CSH_DEFAULT = "Default";
-CSH_ALWAYS = "Always";
-CSH_NEVER = "Never";
-CSH_NONE = "None";
-CSH_HEADSHOT_VOICE = "HeadShot Voice";
-CSH_DING = "Ding";
-CSH_SMALL_BLOODY_SPLATTER = "Small Bloody Splatter";
-CSH_LARGE_BLOODY_SPLATTER = "Large Bloody Splatter";
-CSH_SHARP_BLUE_FLASH = "Sharp Blue Flash";
-CSH_SMALL_ROUND_RED_FLASH = "Small Round Red Flash";
-CSH_LARGE_ROUND_BLUE_RED_FLASH = "Large Round Blue/Red Flash";
-CSH_BLOOD_SPLAT = "Blood Splat";
 CSH_NOTHING = "Nothing";
 CSH_OVERDRIVE_QUAD_DAMAGE = "Overdrive - quad damage";
 CSH_ADRENALINE_SPEED = "Adrenaline - speed";
@@ -340,13 +228,10 @@ CSH_ON_HUD_BLOCK = "On HUD Block";
 CSH_BEFORE_THE_LEVEL_TALLY = "Before the level tally";
 CSH_AFTER_THE_LEVEL_TALLY = "After the level tally";
 CSH_INSTEAD_OF_THE_LEVEL_TALLY = "Instead of the level tally";
-CSH_KEY_RECORDS = "Show Records";
-CSH_KEY_LOADOUT = "Loadout probe (dev)";
 CSH_THE_DEVICE = "The Device";
 
 // ---- the cancel system's menu ----------------------------------------
-// CSH_CANCELS already exists above as the About screen's section header and
-// is reused for the submenu and its title; a row needs sentence case.
+// CSH_CANCELS is the About header and the submenu title; the row takes sentence case.
 CSH_CANCELS_ON = "Cancels";
 CSH_PERFECT_CANCELS = "Perfect Cancels";
 CSH_EARNED_CANCELS_ONLY = "Earned Cancels Only";
@@ -355,15 +240,11 @@ CSH_CANCEL_BY_LOW_BLOW = "... By A Low Blow";
 CSH_CANCEL_BY_POINT_BLANK = "... By A Point-Blank Hit (No PB)";
 CSH_CANCEL_GLOW = "Glow On A Staggered Monster";
 CSH_CANCEL_VOLUME = "Cancel Volume";
-CSH_CANCEL_WHAT_IT_IS = "Beat a monster to its own blow and the attack is cancelled, the";
-CSH_CANCEL_WHAT_IT_IS2 = "monster staggers and your hit lands harder.";
-CSH_CANCEL_EARNED1 = "On, a cancel takes a melee hit, a groin shot (PB) or a point-blank";
-CSH_CANCEL_EARNED2 = "hit (other games) - something you did. Off, any hit that happens to";
-CSH_CANCEL_EARNED3 = "land during a windup cancels it, which is far more frequent and";
-CSH_CANCEL_EARNED4 = "almost entirely luck.";
+CSH_CANCEL_WHAT_IT_IS = "Hit a monster as it attacks to cancel the attack.";
+CSH_CANCEL_WHAT_IT_IS2 = "It staggers and takes extra damage.";
+CSH_CANCEL_EARNED1 = "On: only melee, a groin shot (PB) or a point-blank hit cancels.";
+CSH_CANCEL_EARNED2 = "Off: any hit during an attack does.";
 
 // ---- the end screen ---------------------------------------------------
-// Drawn only when the device is installed and the plain screen came up
-// anyway, which is a load order rather than anything the player did.
-CSH_RESULTS_LOADORDER1 = "THE RESULTS DEVICE IS INSTALLED AND DID NOT LOAD";
-CSH_RESULTS_LOADORDER2 = "LOAD PDA.PK3 AFTER JOSHS_ARCADE_DOOM.PK3";
+// Drawn when the device is installed and the plain end screen came up anyway: a load-order fault.
+CSH_RESULTS_LOADORDER = "LOAD PDA.PK3 AFTER JOSHS_ARCADE_DOOM.PK3";

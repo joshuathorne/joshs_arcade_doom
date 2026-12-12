@@ -21,19 +21,18 @@ FONTDEFS = os.path.join(ROOT, "fontdefs.txt")
 # Geometry is read from the layout sources in Addons/CUSTOM/pda:
 #   layout.txt      design space and content width (PDA_Layout)
 #   grid.txt        cell size
-#   tabs/base.txt   cell content (integrations/arcade)
+#   gridtab.txt     cell content (shell)
 PDA = os.path.join(ROOT, "..", "pda", "pda_classes")
-ARC = os.path.join(PDA, "integrations", "arcade")
 LAYOUTSRC = os.path.join(PDA, "widgets", "layout.txt")
 GRIDSRC = os.path.join(PDA, "widgets", "grid.txt")
 TABSRC = os.path.join(PDA, "widgets", "tabs.txt")
 SAVESRC = os.path.join(PDA, "screens", "savepanel.txt")
 # Title bar height, which sets the content region's top.
 CHROMESRC = os.path.join(PDA, "widgets", "chrome.txt")
-CELLSRC = os.path.join(ARC, "tabs", "base.txt")
-ARMORYSRC = os.path.join(ARC, "tabs", "armory.txt")
-# CSH_Tab's two-column card constants, shared by ARMORY and EQUIPMENT.
-TABBASESRC = os.path.join(ARC, "tabs", "base.txt")
+CELLSRC = os.path.join(PDA, "shell", "gridtab.txt")
+ARMORYSRC = os.path.join(PDA, "screens", "tabarmory.txt")
+# PDA_GridTab's two-column card constants, shared by ARMORY and EQUIPMENT.
+TABBASESRC = CELLSRC
 NEWGAMESRC = os.path.join(PDA, "screens", "tabnewgame.txt")
 PAGESRC = os.path.join(PDA, "shell", "page.txt")
 GRANTSRC = os.path.join(PDA, "shell", "newgamegrants.txt")
@@ -79,7 +78,7 @@ def load_font():
 
 def count_tabs():
     """Rail destinations: PDA_Tab declarations with a non-empty Label(), as PDA_Page discovers them."""
-    srcs = sorted(glob.glob(os.path.join(ARC, "tabs", "*.txt")))
+    srcs = sorted(glob.glob(os.path.join(PDA, "integrations", "arcade", "tabs", "*.txt")))
 
     # Framework PDA_SharedTabs (tab*.txt) appear on every rail.
     srcs += sorted(glob.glob(os.path.join(PDA, "**", "tab*.txt"),

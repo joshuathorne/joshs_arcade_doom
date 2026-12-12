@@ -10,7 +10,7 @@ server noarchive bool		csh_debug_comic			= false;
 // Prints the aimed count, airborne threats, soonest contact, and whether csh_projectiles.txt loaded.
 server noarchive bool		csh_debug_threat		= false;
 server noarchive bool		csh_debug_elements		= false;
-// Slow motion. Each trigger costs csh_slowmo_cost fuel and runs for csh_slowmo_time.
+// Slow motion: every perfect cancel runs it for csh_slowmo_time.
 server bool		csh_slowmo_enabled		= true;
 // Cancelled-target marker: brackets and a light on the cancelled monster, which the stagger
 // freezes (Cancel_Controller.initStun sets tics = -1).
@@ -39,10 +39,6 @@ server float		csh_cancel_reticle_scale = 1.0;
 // Comic card: a punch hangs a fight-card word as a world sprite behind the monster it hit.
 // Off also disables the CSH_PUNCH shot state.
 server bool		csh_comic_enabled		= true;
-// Default above 1.0 to compete with PB's punch audio; files conditioned by tools/make_stings.py.
-// Comic sting volume, multiplied by csh_sting_vol. One channel caps at 1.0 (s_sound.cpp:438), so a product
-// above 1.0 plays a second copy (CSH_Comic.StingVolume); the product caps at 2.0.
-server float		csh_comic_vol			= 1.25;
 // Style: each new damage-type + inflictor-class fingerprint in a chain scores. Two fire modes that emit
 // one projectile class count once (PB Deagle fires PB_50AE from both, Deagle.zs:131,711).
 server bool		csh_style_enabled		= true;
@@ -67,7 +63,6 @@ server bool		csh_loadout_enabled		= true;
 server bool		csh_vision_enabled		= true;
 server bool		csh_altfire_enabled		= true;
 server bool		csh_loadout_label		= true;
-server noarchive bool		csh_loadout_verbose		= false;
 // Per scoring hit: the resolved loadout, condition bits, multipliers and callout label.
 server noarchive bool		csh_debug_loadout		= false;
 server bool		csh_overkill_enabled	= true;
@@ -97,8 +92,6 @@ server bool		csh_score_callouts		= true;
 server float	csh_sting_vol			= 0.75;
 // Parries (Parryable Projectiles mod; inert without it).
 server bool		csh_parry_enabled		= true;
-// Cap per indicator kind on screen, applied in PushEffect so every spawner obeys it.
-server int		csh_callout_max			= 3;
 server int		csh_combo_ring			= 1;
 // Elements, read from PB's damage types; corrosion is PB's "Disintegrate". Inert without a mod that deals them.
 server bool		csh_elem_enabled		= true;
@@ -134,12 +127,9 @@ nosave cheat string	csh_score_table			= "";
 // Every species killed, merged per map as "NAME;count;SPRITE" rows joined by "|". Measured ceiling: 312
 // identities, about 8,500 characters; the MergeBestiary backstop sits above that.
 nosave cheat string	csh_bestiary			= "";
-// Every weapon held, as "CLASS;HELD;KILLS" rows; HELD gates the ARMORY rack. Measured roster: 36 weapons
-// (29 PB, 7 CorruptionCards).
+// Kills per weapon in hand, as "CLASS;KILLS" rows, for the PDA ARMORY. A table written before 2026-12-12 also
+// carries a HELD column, which nothing reads. Measured roster: 36 weapons (29 PB, 7 CorruptionCards).
 nosave cheat string	csh_weapons			= "";
-// Lifetime count per shot state for the PDA SKILLS tab, "<CSH_ShotStates.SKILLS_FORMAT>:count:..." in
-// CSH_ShotStates.TierAt order. Append-only; missing trailing counts read as zero.
-nosave cheat string	csh_skills				= "";
 // Lifetime kills per damage source for the PDA ARMORY tab: ";NAME;count" rows joined by "|" (roster row format).
 nosave cheat string	csh_armory				= "";
 
@@ -148,9 +138,6 @@ nosave cheat string	csh_armory				= "";
 nosave noarchive string	csh_map_title = "";	// the map's own name, or ""
 nosave noarchive int	csh_setkey    = 0;	// a fingerprint of the mapset
 nosave noarchive int	csh_mapcount  = 0;	// how many maps it holds
-server int		csh_record_autosave		= 20;
-// Keys records by mapset as well as lump name; every mapset ships a MAP01.
-server bool		csh_records_permapset	= true;
 // Map title card at level start: 0 off, 1 top, 2 bottom.
 server int		csh_mapcard				= 1;
 server float	csh_mapcard_scale		= 1.0;
@@ -170,17 +157,11 @@ server noarchive bool		csh_debug_finishers		= false;
 // Prints what a perfect cancel did with its slowdown, and why.
 server noarchive bool		csh_debug_slowmo		= false;
 server noarchive bool		csh_debug_style			= false;
-// Self-test: 0 off, 1 next map load, 2 every map load; findings go to csh_selftest_result. `nosave` because
-// MaybeRun disarms it from play scope, and a refused SERVERINFO write leaves mode 1 armed (tools/audit_store.py).
-nosave int		csh_selftest			= 0;
-nosave string	csh_selftest_result		= "";
-// Results-grid portrait coverage: 0 off, 1 counts, 2 counts plus classes that resolve nothing.
-server noarchive int		csh_debug_tallyart		= 0;
 // Prints when one monster gets more than one passive ModifyDamage pass in a tic. A PB bullet may produce
 // two (MathNMixins.zsc:513, p_interaction.cpp:1179), applying every bonus twice.
 server noarchive bool		csh_debug_passes		= false;
 
-// Reports which weapon layer and caller the psprite guard caught.
+// Reports which weapon layer and caller the psprite guard caught, and every player Speed change.
 server noarchive bool		csh_debug_psprites		= false;
 
 
@@ -188,28 +169,12 @@ server noarchive bool		csh_debug_psprites		= false;
 // All `noarchive`: an archived value in a player's ini overrides the default set here.
 
 
-// ARMORY view strip: a short weapon chain that ends off its first frame rewinds at its end (limits in tics
-// and frames). Selects 8 of the 84 chains in csh_weapon_crops.txt.
-server noarchive int	csh_view_return        = 12;
-server noarchive int	csh_view_return_frames = 8;
-
 // Damage composition and shot states.
 server noarchive float	csh_headshot_factor_p = 2.0;
 server noarchive float	csh_headshot_factor_h = 4.0;
 // Summed-bonus share of a backstab. At 10.0 it takes 85% of the bonus budget; at 3.0 it gives x3.19 alone
-// against x1.59 for a headshot, x4.42 with every bonus. E:/tmp/scaling_propose.py lists alternatives.
+// against x1.59 for a headshot, x4.42 with every bonus.
 server noarchive float	csh_backstab_factor = 3.0;
-server noarchive int	csh_critical_sound = 2;
-server noarchive int	csh_headshot_sound = 1;
-server noarchive int	csh_backstab_sound = 2;
-server noarchive float	csh_critical_vol = 1.0;
-server noarchive float	csh_headshot_vol = 1.0;
-server noarchive float	csh_backstab_vol = 1.0;
-server noarchive int	csh_critical_effect = 3;
-server noarchive int	csh_headshot_effect = 5;
-server noarchive int	csh_backstab_effect = 5;
-server noarchive int	csh_headshot_gibs = 0;
-server noarchive int	csh_backstab_gibs = 0;
 server noarchive float	csh_headshot_stackfactor = 0.5;
 // csh_headshot_zbias shifts the head band by a fraction of monster height, to match sprites scaled
 // apart from the hitbox in GZDoom 4.13+ (ZDoom issue 2759).
@@ -221,7 +186,7 @@ server noarchive float	csh_damage_maxmult = 12.0;
 // Bonuses sum, then mult = 1 + (maxmult - 1) * (1 - exp(-bonus / curve)), once per shot; lower is harsher.
 // Multiplied, the nine default bonuses reach 911x against the 12x cap.
 // Default budget 1.35. body/head/head+air+long: 9.0 -> 1.30/1.59/2.53x, 3.0 -> 1.88/2.69/4.99x, 2.0 -> 2.29/3.43/6.40x.
-// Unplaytested arithmetic; E:/tmp/scaling_live.py prints the table.
+// Unplaytested arithmetic.
 server noarchive float	csh_damage_curve = 3.0;
 server noarchive float	csh_airshot_factor = 1.5;
 server noarchive float	csh_airshot_minheight = 16.0;
@@ -247,9 +212,6 @@ server noarchive bool	csh_zone_trusthead = true;
 server noarchive float	csh_zone_headbonus = 1.5;
 // A PB zone verdict other than Head also suppresses this mod's geometric headshot.
 server noarchive bool	csh_zone_strict = true;
-// Lets PB's authored Death.Head/Arm/Leg states run (158 head states) by exempting PB-ruled hits from
-// the csh_headshot_gibs 1 XDeath force.
-server noarchive bool	csh_zone_deathstates = true;
 // Kill value: spawn health / csh_killvalue_div, clamped to min..max.
 server noarchive int	csh_killvalue_div = 10;
 server noarchive int	csh_killvalue_min = 5;
@@ -267,6 +229,10 @@ server noarchive int	csh_val_parry = 220;
 server noarchive int	csh_val_returned = 300;
 server noarchive int	csh_val_parrykill = 260;
 server noarchive int	csh_val_soulpunt = 180;
+// Boss outcomes: a stagger, a jammed gun, and a meteor (any victim). A boss victim also takes csh_parry_boss_mult.
+server noarchive int	csh_val_stagger = 400;
+server noarchive int	csh_val_jammed = 320;
+server noarchive int	csh_val_meteor = 240;
 server noarchive int	csh_val_backstab = 200;
 server noarchive int	csh_val_overkill = 150;
 server noarchive int	csh_val_thrown = 140;
@@ -297,6 +263,8 @@ server noarchive int	csh_combo_maxmult = 999;
 server noarchive bool	csh_combo_breakondamage = true;
 // Draw scale for every screen-space popup (CSH_Feedback.Place).
 nosave float	csh_callout_scale = 1.0;
+// Cap per indicator kind on screen, applied in PushEffect so every spawner obeys it.
+server noarchive int	csh_callout_max = 3;
 // Tics one monster waits before it can advance the chain again; separate from the hitmarker token.
 server noarchive int	csh_chain_guard = 10;
 server noarchive int	csh_floater_max = 6;
@@ -333,7 +301,7 @@ server noarchive float	csh_rank_c = 0.70;
 server noarchive float	csh_rank_d = 0.50;
 // Par divides out the chain curve's mean multiplier for the map's monster count, using a reference chain that
 // resets every csh_rank_refchain kills. Grade by average chain at 12: 2 F, 3-4 D, 6-8 C, 12 B, 20 A.
-// Unplaytested arithmetic; E:/tmp/grade_dials.py prints the table.
+// Unplaytested arithmetic; tools/grade_dials.py prints the table.
 // Performance() (score.txt) must not divide by mean monster value; that inflates grades (one revenant reads B).
 server noarchive int	csh_rank_refchain = 12;
 // Par counts only monsters killed. Below csh_rank_clearreq of the map cleared, the grade caps at rung
@@ -392,10 +360,6 @@ server noarchive float	csh_parry_boss_mult = 3.0;
 server noarchive float	csh_parry_impact_escalate = 0.5;
 server noarchive float	csh_callout_jitter = 1.0;
 server noarchive bool	csh_tag_points = true;
-server noarchive bool	csh_tag_mult = false;
-// Cancel turbo: multipliers on the cancel system's own damage factors; 1.0 leaves them as tuned.
-server noarchive float	csh_cancel_amp = 1.0;
-server noarchive float	csh_cancel_amp_perfect = 1.0;
 
 // Glory kills and champions.
 // Champion kill bonus, paid directly because the token attaches in PostBeginPlay, after
@@ -416,17 +380,11 @@ server noarchive float	csh_gk_chainbonus = 0.5;
 server noarchive int	csh_gk_stale = 35;
 
 // Slow motion. Times in seconds.
-server noarchive float	csh_slowmo_gain = 0.5;
-server noarchive float	csh_slowmo_gain_perfect = 1.0;
-server noarchive float	csh_slowmo_cost = 1.0;
-server noarchive float	csh_slowmo_maxfuel = 4.0;
 server noarchive float	csh_slowmo_time = 3.0;
 server noarchive float	csh_slowmo_mult = 4.0;
 server noarchive float	csh_slowmo_radius = 0.0;
 // Seconds of staggered release; each actor returns to speed on a slightly different tic.
 server noarchive float	csh_slowmo_ramp = 0.6;
-// Fires on any cancel. Diagnostic: separates perfect detection from the slowdown.
-server noarchive bool	csh_slowmo_oncancel = false;
 // Tint and sound mark the slowdown; the staggered monster in view is frozen.
 server noarchive bool	csh_slowmo_tint = true;
 server noarchive float	csh_slowmo_tintalpha = 0.22;
@@ -440,7 +398,6 @@ server noarchive bool	csh_slowmo_btcharge = true;
 // Chain rewards.
 server noarchive int	csh_powers_maxbank = 3;
 server noarchive float	csh_combo_ring_radius = 86.0;
-server noarchive bool	csh_multpop_enabled = false;
 server noarchive bool	csh_hitmarker_sound = true;
 server noarchive float	csh_hitmarker_vol = 0.45;
 server noarchive bool	csh_rank_sting = true;
@@ -453,6 +410,10 @@ server noarchive int	csh_burst_window = 6;
 
 // Comic card. Word lifetime in tics; it grows in over 10%, settles by 22%, swells and fades from 75%.
 server noarchive int	csh_comic_time = 38;
+// Comic sting volume as a multiple of csh_sting_vol, above 1.0 to compete with PB's punch audio (files conditioned
+// by tools/make_stings.py). One channel caps at 1.0 (s_sound.cpp:438), so a product above 1.0 plays a second copy
+// (CSH_Comic.StingVolume); the product caps at 2.0.
+server noarchive float	csh_comic_vol = 1.25;
 // Tics before one monster can raise another word. One PB punch is up to four projectiles (MELEE.dec
 // LeftHook, LeftUpperCut); 12 gives 2-3 words per jab-hook-uppercut.
 server noarchive int	csh_comic_guard = 12;
@@ -480,6 +441,10 @@ server noarchive float	csh_threat_range = 1400.0;
 server noarchive float	csh_threat_minlead = 7.0;
 // Records kept in one archived string; the lowest scores drop first.
 server noarchive int	csh_records_max = 200;
+// Seconds between record saves.
+server noarchive int	csh_record_autosave = 20;
+// Keys records by mapset as well as lump name; every mapset ships a MAP01.
+server noarchive bool	csh_records_permapset = true;
 // Tics the map title card stays up (35 = 1 s); it fades over the last second.
 server noarchive int	csh_mapcard_time = 140;
 // Sum of bests over the loaded mapset; off also skips CSH_MapIdent's directory scan.
@@ -510,7 +475,6 @@ server bool  	csh_critical_enabled 	= true;
 // Cancel damage factors, milder than the cancel system's own (2.0, and 1.5 for perfect).
 server noarchive float  csh_critical_factor       = 1.25;
 server noarchive float  csh_critical_factor_r     = 1.25;
-server noarchive bool   csh_critical_anticheese   = false;
 server noarchive bool   csh_critical_dontmultiply = true;
 server noarchive bool		csh_debug_crits			= false;
 server bool		csh_perfect_enabled		= true;
@@ -543,9 +507,10 @@ server bool  csh_cancel_on_close    = true;
 server noarchive float  csh_cancel_close    = 128.0;
 // Volume of the sound played when a cancel lands; 0 silences it.
 server float csh_cancel_vol         = 0.75;
-// Stagger length in tics, and the light marking the cancelled monster while it lasts.
-server noarchive int    csh_critical_stuntime     = 50;
+// Light on a staggered monster.
 server bool		csh_mark_glow			= true;
+// Stagger length in tics, and the radius of the light csh_mark_glow puts on the cancelled monster.
+server noarchive int    csh_critical_stuntime     = 50;
 server noarchive int    csh_mark_glowsize         = 112;
 // Reports what the intent chain has learned and what it costs per tic.
 server noarchive bool csh_intent_debug = false;
@@ -559,7 +524,6 @@ server noarchive string csh_cancel_ignore        = "horrorspawn,hunger,hungry";
 server noarchive int    csh_cancel_heavy         = 100;
 
 // Published by the cancel system for HUDs and other mods, written through CVar.FindCVar('name').
-// csh_intent_tics is also read by the PDA training range.
 
 // Monsters cancelable and aimed at the player this tic (Cancel_IntentChain.WorldTick).
 nosave noarchive int csh_cancel_ready = 0;
@@ -567,14 +531,8 @@ nosave noarchive int csh_cancel_ready = 0;
 // string only when the tic equals level.maptime.
 nosave noarchive string csh_cancel_route     = "";
 nosave noarchive int    csh_cancel_route_tic = -1;
-// Soonest expected hit from any tracked monster, in tics; 0 for none. `noarchive` too, because `nosave`
-// alone keeps CVAR_ARCHIVE (c_cvars.h:75) and the per-tic value would reach the ini.
-nosave noarchive int csh_intent_tics = 0;
 // The attack the last cancel cancelled, and its tic (-1 for none; maptime 0 is real), written once per
 // event. Readers require the tic to equal level.maptime. Same-tic cancels share one name.
-// Per-event because 16-19 monsters are cancelable at once (153 samples); csh_intent_move names the wrong one.
+// Per-event because 16-19 monsters are cancelable at once (153 samples).
 nosave noarchive string csh_cancel_hitmove = "";
 nosave noarchive int    csh_cancel_hitmove_tic = -1;
-// PB state label of the soonest attack (fireplasma, chargeloop), beside csh_intent_tics. Empty for
-// attacks learned only by being hit.
-nosave noarchive string csh_intent_move = "";

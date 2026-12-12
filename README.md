@@ -21,7 +21,7 @@ Requires GZDoom 4.12.2 or newer, UZDoom or VKDoom. Do not load AxeL Arcade DooM 
 
 ## Games
 
-Runs on Doom, Hexen and BlooM. Each game gets its own callout lettering, moves, rewards and names.
+Runs on Doom with or without Project Brutality, Heretic, Hexen, BlooM, Doom 64: Unseen Evil, Brutal Wolfenstein, Ashes, Total Chaos and Siren. Each game gets its own moves, rewards and names; three of them:
 
 | | Doom | Hexen | BlooM |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Runs on Doom, Hexen and BlooM. Each game gets its own callout lettering, moves, 
 | Results | at the intermission | as the next map opens | at the intermission, or as the next map opens |
 | Monster names | Tags | Tags | BlooM name table |
 
-Screen & Sound -> Arcade Theme, or the PDA's REPLACE UI tab, picks Doom, Hexen, BlooM, Ghost, Phosphor, or a theme another mod adds. Auto wears the game's own theme, or the PDA theme's when you have chosen Grimoire, Charnel or GHOST. Ghost suits any game: Project Brutality's blue HUD on an early computer display, neon dot-matrix callouts, glass panels, and titles and results that decode in from figures. Phosphor suits any game: an old IBM green-screen, one green at four intensities, soft glowing text behind a honeycomb mesh, text that types in behind a cursor, and callouts that switch on and off like a CRT. The theme covers every callout, the beatdown words, the score card, the threat panel, the results card, the map title, element icons, the hitmarker and the cancel marks.
+Screen & Sound -> Arcade Theme, or the PDA's REPLACE UI tab, picks the arcade's theme. Auto wears the theme that matches the PDA's theme, else the one made for the game, else Doom's. A theme dresses the callouts, beatdown words, score card, threat panel, results card, map title, element icons, hitmarker and cancel marks.
 
 In a Hexen hub, banked rewards travel with you between maps. A hub map keeps its own score across visits.
 
@@ -62,9 +62,12 @@ Each hit is checked against the named shots below. One hit can earn several; the
 | RETURNED! | A parried shot hits the monster that fired it | 300 |
 | PARRY KILL! | A parried shot kills what it hits | 260 |
 | SOUL PUNT! | The parried thing was a lost soul | 180 |
+| STAGGER! | A returned shot staggers a boss | 400 |
+| JAMMED! | A returned shot jams a boss's gun mid-volley | 320 |
+| METEOR! | A shot kicked back from the air lands | 240 |
 | GLORY KILL! | An execution (see [Glory kills](#glory-kills)) | 300 |
 
-The four parry callouts need the Parryable Projectiles mod and Features -> Parry Scoring on.
+The seven parry callouts need the Parryable Projectiles mod and Features -> Parry Scoring on. RETURNED!, PARRY KILL!, SOUL PUNT!, STAGGER!, JAMMED! and METEOR! score 3x on a boss.
 
 Point values are multiplied by the chain multiplier. Named shots also raise the hit's damage; the combined damage multiplier is capped at x12.
 
@@ -116,7 +119,7 @@ Crossing a multiplier tier banks a powerup. Press Z to spend the best one held. 
 | x6 | Invulnerability | 8 s |
 | x8 and up | Megasphere | instant |
 
-Chain Rewards -> Which tiers pay out sets each tier to one of 15 rewards or Nothing. Chain Rewards -> Use Them Automatically spends each reward as it is banked.
+Chain Rewards -> Reward Per Tier sets each tier to one of 15 rewards or Nothing. Chain Rewards -> Use Them Automatically spends each reward as it is banked.
 
 In Hexen the slots give artifacts, used when spent: Mystic Urn (x4 default), Mystic Ambit Incant (x8 default), Krater of Might, Disc of Repulsion, Dark Servant, Torch, Wings of Wrath, Quartz Flask, Dragonskin Bracers, Boots of Speed. One that cannot be used yet stays in your artifact bar. In BlooM, Berserk turns Caleb into the Werewolf.
 
@@ -173,7 +176,7 @@ Nothing warns you an attack is coming. You get:
 - A sound when a cancel lands, with a different one for PERFECT. Cancels -> Cancel Volume.
 - A mark on the crosshair when the monster you aim at can be cancelled now; gold when the hit would be PERFECT. Incoming -> Cancel Mark On The Crosshair.
 - A count of cancelable monsters on the Incoming panel.
-- A glow and corner brackets on the staggered monster. Cancels -> Glow On A Staggered Monster; Screen & Sound -> Mark Staggered Monsters.
+- A glow and corner brackets on the staggered monster. Screen & Sound -> Mark Staggered Monsters.
 - The callout names the route and the cancelled attack, for example `LOW BLOW  MANCUBUS FLAME`.
 
 ### Payouts
@@ -185,7 +188,7 @@ Nothing warns you an attack is coming. You get:
 
 ### Slow motion
 
-The built-in slow motion slows monsters and projectiles to a quarter speed for 3 s. You stay at full speed. Each cancel adds fuel (half a charge, a full charge for PERFECT, at most 4 charges held); each slowdown spends one charge. Only PERFECT cancels trigger it. Toggle: Features -> Slow Motion.
+The built-in slow motion slows monsters and projectiles to a quarter speed for 3 s. You stay at full speed. Every PERFECT cancel starts it. Toggle: Features -> Slow Motion.
 
 ## Glory kills
 
@@ -221,7 +224,7 @@ With the Champions mod loaded, killing a champion pays 300; a Gold, Silver or Br
 
 When a punch is the hit's callout, a comic word (POW!, BAM!) appears behind the monster with a brass sting, in place of the callout popup. Fists: Doom's Brass Knuckles, Project Brutality's fists, Hexen's Spiked Gauntlets, BlooM's Brass Knuckles and the Werewolf's claws. A berserk punch, Hexen's third punch in a row and every claw play the heavy sting. A punch that kills outright shows OVERKILL! instead.
 
-Batman Beatdowns menu: Comic Word On Punches, Sting Volume, Try One Now (puts a word on the monster you are looking at).
+Toggle: Batman Beatdowns -> Comic Word On Punches. The sting follows Screen & Sound -> Callout Volume.
 
 ## Incoming panel
 
@@ -231,22 +234,9 @@ Incoming menu: panel on/off, both counts, size, banner or column layout, X/Y pos
 
 ## Instant replays
 
-With Satan's Recall loaded, big chains and damage bursts are handed to it as replay highlights. Toggle: Features -> Replays For Combos And Big Damage. The chain's clock waits while a replay plays.
+With Satan's Recall loaded, big chains and damage bursts are handed to it as replay highlights. Toggle: Features -> Replays Of Big Chains. The chain's clock waits while a replay plays.
 
-## On screen
-
-| Element | Settings |
-|---|---|
-| Callouts: shot name, multiplier earned, points | Screen & Sound: on/off, size, most at once, style and equipment callouts, sting volume |
-| Damage floaters | Screen & Sound -> Damage Floaters |
-| Hitmarkers, gold on a kill | Screen & Sound -> Hitmarkers |
-| Chain ring: time left on the chain | Screen & Sound -> Chain Ring: off, at the crosshair, on the score card |
-| Score card: score, multiplier, banked powerup, record to beat | Score HUD: on/off, panel, scale, side, X/Y |
-| Map title card | Screen & Sound -> Map Title Card, Card Size |
-
-Once you pass the record, the score card's BEST line shows how far ahead of it you are.
-
-### DamNums
+## DamNums
 
 With DamNums loaded, Project Brutality damage types get their own number colours: fire orange, ice cyan, shock yellow, acid green, and so on. Ordinary gunfire keeps your DamNums colour.
 
@@ -264,7 +254,6 @@ Results & Records menu:
 
 | Setting | Does |
 |---|---|
-| Results Screen | End-of-map results on or off |
 | Results Screen Mode | Where it appears: in place of the level tally (default), after it, or before it |
 | Show The Source Chart | Damage-source chart on or off |
 
@@ -274,50 +263,25 @@ The first key finishes the count-up; the next one moves on.
 
 Per-map best score and grade, plus lifetime score, kills, headshots and best chain. Progress saves every 20 s during play, so dying or quitting keeps the run.
 
-With Results & Records -> One Record Per Mapset on (default), each mapset's MAP01 keeps its own record. Up to 200 map records are kept; the lowest score is dropped first.
+Each mapset's MAP01 keeps its own record. Up to 200 map records are kept; the lowest score is dropped first.
 
 Each record shows the map's own title. A map that only inherits the IWAD's level name shows a blank title. You also get a total per mapset and a count of its maps you have scored.
 
 ## SKILLS pages
 
-With the PDA loaded, its SKILLS destination carries two groups from this mod, each figure read from your current settings:
+With the PDA loaded, its SKILLS destination carries an ARCADE group, each figure read from your current settings: SCORING, COMBOS, BANKING POWERUPS, STYLE, ELEMENTS, GLORY KILLS, BEATDOWNS, CANCELS.
 
-- ARCADE: SCORING, THE CHAIN, THE DAMAGE HUD, STYLE, ELEMENTS, GLORY KILLS, BEATDOWNS
-- CANCEL: CANCELS, THE WINDOW, NO WARNING
-
-STYLE, ELEMENTS, BEATDOWNS and the CANCEL group are hidden while their feature is switched off; the other pages always show.
+A page is hidden while its feature is switched off. GLORY KILLS needs Project Brutality; BEATDOWNS is hidden in Siren.
 
 ## Controls
 
 | Key | Does |
 |---|---|
 | Z | Spend your best banked powerup |
-| C | Show map records and your current run |
+| C | Show your current run's results card |
 | T | Print lifetime totals to the console |
 
 A default key is skipped when another mod already uses it. Rebind in Options -> Josh's Arcade Doom -> Controls, or in Options -> Customize Controls.
-
-## Settings
-
-Options -> Josh's Arcade Doom:
-
-| Page | Holds |
-|---|---|
-| How It Works | Short rules summary |
-| Quick toggles | Scoring, callout popups, score HUD |
-| Features | Whole systems on or off: scoring, style, hit zones, elements, slow motion, chain rewards, champions, glory kills, parry scoring, instant replays |
-| What Scores | Each named shot, loadout bonuses, fire-mode label |
-| Batman Beatdowns | Comic words and their sting |
-| Cancels | Cancels, PERFECT cancels, earned routes, glow, volume |
-| Incoming | Threat panel and crosshair cancel mark |
-| Screen & Sound | Callouts, floaters, hitmarkers, marks, chain ring, pips, stings, title card |
-| Score HUD | Score card placement and size |
-| The Device | Unlock All Bestiary And Armory Entries (PDA) |
-| Results & Records | Results screen and saved records |
-| Chain Rewards | Rewards on/off, auto-spend, reward per tier |
-| Controls | Key binds |
-
-Balance values (points, chain counts, grade thresholds, windows) are console variables listed in `cvarinfo.txt` below the DESIGN CONSTANTS banner. Set one at the console; it resets to the shipped value on restart.
 
 ## Troubleshooting
 
@@ -331,20 +295,6 @@ GZDoom 4.13 and later can draw a monster's head away from its hitbox (ZDoom issu
 4. `csh_debug_hitzones 0`.
 
 Project Brutality weapons use PB's own hit zones and are unaffected.
-
-### Diagnostics
-
-`csh_selftest 1` reports on the next map load (`2` on every load): monster and cancelable counts, whether Project Brutality and GloryKills were found, and the score each grade needs on this map.
-
-Console readouts:
-
-| Command | Prints |
-|---|---|
-| `csh_debug_hitzones 1` | Each hit's zone geometry |
-| `csh_debug_crits 1` | Cancel timing |
-| `csh_debug_elements 1` | Element damage |
-| `csh_debug_finishers 1` | Glory kills and parries |
-| `csh_stackreport` | Loaded mods and settings changed from the defaults |
 
 ## Credits
 

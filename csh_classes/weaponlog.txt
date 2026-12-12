@@ -1,4 +1,4 @@
-// CSH_WeaponLog: records HELD and KILLS per weapon class into the `csh_weapons` table for the PDA ARMORY tab.
+// CSH_WeaponLog: records KILLS per weapon class into the `csh_weapons` table for the PDA ARMORY tab.
 // KILLS counts monsters that died with the weapon in hand; a projectile in flight credits the weapon switched to.
 class CSH_WeaponLog : EventHandler
 {
@@ -6,8 +6,6 @@ class CSH_WeaponLog : EventHandler
 	private Array<String> wcls;
 	private Array<int> wkills;		// this session
 	private Array<int> wbanked;		// already written to the table
-	private Array<bool> wheld;
-	private Array<bool> wheldBanked;
 
 	private int lastSaveTic;
 
@@ -28,8 +26,6 @@ class CSH_WeaponLog : EventHandler
 		wcls.Push(cname);
 		wkills.Push(0);
 		wbanked.Push(0);
-		wheld.Push(false);
-		wheldBanked.Push(false);
 
 		return wcls.Size() - 1;
 	}
@@ -39,25 +35,9 @@ class CSH_WeaponLog : EventHandler
 		practice = CSH_Records.Practice(level.MapName);
 	}
 
-	// HELD is set when a weapon is drawn; PB gives weapons the player never selects.
 	override void WorldTick()
 	{
 		if(!csh_score_enabled) return;
-
-		let pm = players[consoleplayer].mo;
-
-		if(pm && pm.player && pm.player.ReadyWeapon)
-		{
-			int i = Slot(String.Format("%s",
-						 pm.player.ReadyWeapon.GetClassName()));
-
-			// Banked at once: ARMORY unlocks the weapon.
-			if(i >= 0 && !wheld[i])
-			{
-				wheld[i] = true;
-				Bank();
-			}
-		}
 
 		// level.maptime stops while paused.
 		if(level.maptime - lastSaveTic >= SAVE_EVERY)
@@ -103,53 +83,13 @@ class CSH_WeaponLog : EventHandler
 		super.OnUnregister();
 	}
 
-	// `netevent csh_weapons_report`: banks now and prints the table.
-	override void NetworkProcess(ConsoleEvent e)
-	{
-		if(e.Name != 'csh_weapons_report') return;
-
-		Bank();
-
-		let t = CSH_Table.Open('csh_weapons', "CLASS;HELD;KILLS");
-
-		if(!t || t.Rows() == 0)
-		{
-			Console.Printf("WEAPONLOG: no rows. session weapons seen: %d",
-						   wcls.Size());
-			return;
-		}
-
-		int cClass = t.ColOf("CLASS");
-		int cHeld = t.ColOf("HELD");
-		int cKills = t.ColOf("KILLS");
-
-		Console.Printf("WEAPONLOG: %d rows (session saw %d)",
-					   t.Rows(), wcls.Size());
-
-		int totalKills;
-
-		for(int r = 0; r < t.Rows(); r++)
-		{
-			Console.Printf("WEAPONLOG  %-28s held=%d kills=%d",
-						   t.Get(r, cClass), t.GetInt(r, cHeld),
-						   t.GetInt(r, cKills));
-
-			totalKills += t.GetInt(r, cKills);
-		}
-
-		Console.Printf("WEAPONLOG: %d kills banked", totalKills);
-	}
-
 	// The session that saved this game banked what it holds.
 	void MarkBanked()
 	{
 		practice = CSH_Records.Practice(level.MapName);
 
 		for(int i = 0; i < wcls.Size(); i++)
-		{
 			wbanked[i] = wkills[i];
-			wheldBanked[i] = wheld[i];
-		}
 	}
 
 	// Writes the delta since the last bank; writing the running total double-counts on each pass.
@@ -157,11 +97,10 @@ class CSH_WeaponLog : EventHandler
 	{
 		if(practice || wcls.Size() == 0) return;
 
-		let t = CSH_Table.Open('csh_weapons', "CLASS;HELD;KILLS");
+		let t = CSH_Table.Open('csh_weapons', "CLASS;KILLS");
 		if(!t) return;
 
 		int cClass = t.ColOf("CLASS");
-		int cHeld = t.ColOf("HELD");
 		int cKills = t.ColOf("KILLS");
 
 		bool dirty;
@@ -169,18 +108,13 @@ class CSH_WeaponLog : EventHandler
 		for(int i = 0; i < wcls.Size(); i++)
 		{
 			int dKills = wkills[i] - wbanked[i];
-			bool dHeld = wheld[i] && !wheldBanked[i];
-
-			if(dKills <= 0 && !dHeld) continue;
+			if(dKills <= 0) continue;
 
 			int row = t.FindOrAdd(cClass, wcls[i]);
 			if(row < 0) continue;
 
-			if(dKills > 0) t.Bump(row, cKills, dKills);
-			if(dHeld) t.SetInt(row, cHeld, 1);
-
+			t.Bump(row, cKills, dKills);
 			wbanked[i] = wkills[i];
-			if(wheld[i]) wheldBanked[i] = true;
 
 			dirty = true;
 		}
