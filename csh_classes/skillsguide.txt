@@ -98,8 +98,8 @@ class CSH_SkillsGuide : Service
 		return doc;
 	}
 
-	// The named shots of this game (CSH_Game.CleaveHit, ThrowHit; PB's kick, knife, thrown).
-	// Parry_Mark is resolved by name; the parry mod is optional.
+	// The named shots of this game (CSH_Game.CleaveHit, ThrowHit, SlideHit; PB's kick, knife, thrown;
+	// Brutal Doom Platinum's kick). Parry_Mark is resolved by name; the parry mod is optional.
 	private ui String ShotNames()
 	{
 		String doc = "headshot, airshot, point blank, long shot, overkill, revenge";
@@ -108,13 +108,16 @@ class CSH_SkillsGuide : Service
 		{
 			case CSH_GAME_HEXEN:   doc = doc .. ", cleave, hurled"; break;
 			case CSH_GAME_HERETIC: doc = doc .. ", gauntlet"; break;
-			case CSH_GAME_BWOLF:   doc = doc .. ", kick, blade, thrown"; break;
+			case CSH_GAME_BWOLF:   doc = doc .. ", kick, slide, blade, thrown"; break;
 			case CSH_GAME_ASHES:   doc = doc .. ", knife, pipe bomb"; break;
 			case CSH_GAME_CHAOS:   doc = doc .. ", slash, thrown"; break;
 			case CSH_GAME_SIREN:   doc = doc .. ", kick, knife, grenade"; break;
 			case CSH_GAME_D64UE:   break;
 			case CSH_GAME_BLOOM:   doc = doc .. ", skewered, TNT"; break;
-			default:               doc = doc .. ", kick, knife, thrown"; break;
+			default:
+				if (CSH_Game.PB())       doc = doc .. ", kick, slide, knife, thrown";
+				else if (CSH_Game.BDP()) doc = doc .. ", kick, slide";
+				break;
 		}
 
 		doc = doc .. ", scoped, sighted";
@@ -196,22 +199,38 @@ class CSH_SkillsGuide : Service
 
 		if (!CvBool('csh_style_moves')) return doc;
 
-		// Taunt is PB's netevent and dash its BT_USER3 bind (score.txt, PayStyleKill callers).
-		return CSH_Game.PB()
-			? doc .. "|TEXT;" .. String.Format(
-				"Kills right after a taunt score %d, out of a dash %d, in slow motion %d.",
-				CvInt('csh_style_taunt'), CvInt('csh_style_dash'), CvInt('csh_style_slowmo'))
-				.. StyleKeys()
-			: doc .. "|TEXT;" .. String.Format("Kills in slow motion score %d.",
-											   CvInt('csh_style_slowmo'))
-				.. StyleKeys();
+		// Taunt is PB's netevent, dash and slide CSH_Game.Dashed and Sliding (score.txt, StyleKill, SlideDodge).
+		String after = String.Format("%s s", Num(CvSecs('csh_style_window'), true));
+
+		if (CSH_Game.PB())
+			doc = doc .. "|TEXT;" .. String.Format(
+				"Kills within %s of a taunt score %d, of a dash %d, of a slide %d. Kills in slow motion score %d.",
+				after, CvInt('csh_style_taunt'), CvInt('csh_style_dash'), CvInt('csh_style_slide'),
+				CvInt('csh_style_slowmo'));
+		else if (CSH_Game.Slides())
+			doc = doc .. "|TEXT;" .. String.Format(
+				"Kills within %s of a slide score %d. Kills in slow motion score %d.",
+				after, CvInt('csh_style_slide'), CvInt('csh_style_slowmo'));
+		else
+			doc = doc .. "|TEXT;" .. String.Format("Kills in slow motion score %d.", CvInt('csh_style_slowmo'));
+
+		if (CSH_Game.Slides() && CvInt('csh_style_dodge') > 0 && CvInt('csh_style_dodge_max') > 0)
+			doc = doc .. "|TEXT;" .. String.Format(
+				"A monster's shot passing over you mid-slide scores %d, up to %d a slide.",
+				CvInt('csh_style_dodge'), CvInt('csh_style_dodge_max'));
+
+		return doc .. StyleKeys();
 	}
 
-	// PB's KEYCONF: RequestTaunt, +user3 (Dash). Bullet Time X's KEYCONF: bullettime; its
-	// BtAdrenaline is resolved by name, as score.txt does.
+	// PB's KEYCONF: RequestTaunt, +user3 (Dash). Brutal Wolfenstein's slider (CSH_Game.SlideCommand).
+	// Bullet Time X's KEYCONF: bullettime; its BtAdrenaline is resolved by name, as score.txt does.
 	private ui String StyleKeys()
 	{
 		String spec = CSH_Game.PB() ? "TAUNT=RequestTaunt,DASH=+user3" : "";
+
+		String slide = CSH_Game.SlideCommand();
+		if (slide.Length() > 0)
+			spec = spec .. (spec.Length() > 0 ? "," : "") .. "SLIDE=" .. slide;
 
 		if (CSH_Game.Loaded('BtAdrenaline'))
 			spec = spec .. (spec.Length() > 0 ? "," : "") .. "BULLET TIME=bullettime";
@@ -405,8 +424,6 @@ class CSH_SkillsGuide : Service
 	{
 		return "HEAD;CANCELS"
 			.. "|TEXT;" .. Qualifying()
-			// All three moves regardless of parry switches: CancelRoute reads
-			// only csh_cancel_on_melee (critcontroller.zs, CancelRoute).
 			.. CancelKeys()
 			.. "|TEXT;" .. String.Format(
 				"A qualifying attack in a monster's windup cancels its attack: %sx damage, and a %s s"
@@ -421,27 +438,32 @@ class CSH_SkillsGuide : Service
 			.. Clip("clips/cancel.ivf");
 	}
 
-	// Without PB the melee route is any melee hit and a point-blank hit replaces the groin
-	// zone (Cancel_Controller.CancelRoute).
+	// The gate's switched-on attacks this game has (Cancel_Controller.CancelRoute, MeleeMove): kicks
+	// and slides where CSH_Game has them, the low blow under PB, the point-blank hit without it.
 	private ui String Qualifying()
 	{
 		if (!CvBool('csh_cancel_deliberate'))
 			return "Any hit qualifies.";
 
 		bool pb = CSH_Game.PB();
+		bool kicks = CSH_Game.Kicks();
 		String doc = "";
 
-		if (CvBool('csh_cancel_on_melee'))
-			doc = pb ? "melee, punch, kick" : "melee";
-
-		if (pb && CvBool('csh_cancel_on_groin'))
-			doc = doc .. (doc.Length() > 0 ? ", " : "") .. LowBlow();
-
-		if (!pb && CvBool('csh_cancel_on_close'))
-			doc = doc .. (doc.Length() > 0 ? ", " : "") .. "point-blank hit";
+		if (CvBool('csh_cancel_on_melee'))             doc = AddMove(doc, "melee");
+		if (CvBool('csh_cancel_on_punch'))             doc = AddMove(doc, "punch");
+		if (kicks && CvBool('csh_cancel_on_kick'))     doc = AddMove(doc, "kick");
+		if (kicks && CvBool('csh_cancel_on_jumpkick')) doc = AddMove(doc, "jump kick");
+		if (CSH_Game.Slides() && CvBool('csh_cancel_on_slide')) doc = AddMove(doc, "slide");
+		if (pb && CvBool('csh_cancel_on_groin'))       doc = AddMove(doc, LowBlow());
+		if (!pb && CvBool('csh_cancel_on_close'))      doc = AddMove(doc, "point-blank hit");
 
 		return doc.Length() > 0 ? "Qualifying attacks: " .. doc .. "."
 								: "Every cancel route is switched off.";
+	}
+
+	private clearscope static String AddMove(String doc, String move)
+	{
+		return doc.Length() > 0 ? doc .. ", " .. move : move;
 	}
 
 	private ui String LowBlow()
@@ -498,15 +520,40 @@ class CSH_SkillsGuide : Service
 										  Num(tics / double(TICRATE), true));
 	}
 
-	// KEYS row for the cancel moves, in Qualifying's order, as commands: +user2/+user4 are
-	// engine buttons present without PB; punch is +attack with fists. Without PB the melee
-	// route is the weapon in hand.
+	// KEYS row for the switched-on cancel moves, in Qualifying's order, as commands: +user2 is an engine
+	// button present without PB; punch is +attack with fists; kicks and slides are CSH_Game.KickCommand and
+	// SlideCommand. Without PB the melee and punch routes are the weapon in hand.
 	private ui String CancelKeys()
 	{
-		if (!CvBool('csh_cancel_on_melee') || !CvBool('csh_cancel_deliberate')) return "";
+		if (!CvBool('csh_cancel_deliberate')) return "";
 
-		return CSH_Game.PB() ? "|KEYS;MELEE=+user2,PUNCH=+attack,KICK=+user4"
-							 : "|KEYS;MELEE=+attack";
+		bool melee = CvBool('csh_cancel_on_melee');
+		bool punch = CvBool('csh_cancel_on_punch');
+		bool kick = CvBool('csh_cancel_on_kick') || CvBool('csh_cancel_on_jumpkick')
+				 || (CSH_Game.PB() && CvBool('csh_cancel_on_slide'));
+
+		String keys = "";
+
+		if (CSH_Game.PB())
+		{
+			if (melee) keys = AddKey(keys, "MELEE=+user2");
+			if (punch) keys = AddKey(keys, "PUNCH=+attack");
+		}
+		else if (melee || punch)
+			keys = AddKey(keys, "MELEE=+attack");
+
+		String kickCmd = CSH_Game.KickCommand();
+		if (kick && kickCmd.Length() > 0) keys = AddKey(keys, "KICK=" .. kickCmd);
+
+		String slideCmd = CSH_Game.SlideCommand();
+		if (CvBool('csh_cancel_on_slide') && slideCmd.Length() > 0) keys = AddKey(keys, "SLIDE=" .. slideCmd);
+
+		return keys.Length() > 0 ? "|KEYS;" .. keys : "";
+	}
+
+	private clearscope static String AddKey(String keys, String key)
+	{
+		return keys.Length() > 0 ? keys .. "," .. key : key;
 	}
 
 	// A VIDEO block, or empty when the clip lump is absent; an absent clip

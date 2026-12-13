@@ -23,13 +23,12 @@ OptionMenu "csh_Menu"
 	StaticText " "
 
 	Submenu "$CSH_FEATURES",					"csh_Features"
-	Submenu "$CSH_WHAT_SCORES",				"csh_Shots"
+	Submenu "$CSH_SHOTS",					"csh_Shots"
 	Submenu "$CSH_BATMAN_BEATDOWNS",			"csh_Batman"
-	Submenu "$CSH_CANCELS",					"csh_Cancels"
+	Submenu "$CSH_CANCELS_MENU",				"csh_Cancels"
 	Submenu "$CSH_INCOMING",					"csh_Threat"
 	Submenu "$CSH_SCREEN_SOUND",			"csh_Screen"
 	Submenu "$CSH_SCORE_HUD",				"csh_ScoreHUD"
-	Submenu "$CSH_THE_DEVICE",				"csh_Device"
 	Submenu "$CSH_RESULTS_RECORDS",		"csh_Records"
 	Submenu "$CSH_CHAIN_REWARDS",			"csh_Powers"
 	StaticText " "
@@ -63,13 +62,10 @@ OptionMenu "csh_Features"
 	StaticText "$CSH_REPLAYS_HELP", "gold"
 	}
 
-// What scores
+// Scoring: which shots score
 OptionMenu "csh_Shots"
 	{
-	Title "$CSH_WHAT_SCORES"
-
-	StaticText "$CSH_SHOTS_HELP", "gold"
-	StaticText " "
+	Title "$CSH_SHOTS"
 
 	option "$CSH_HEADSHOTS",					"csh_headshots_enabled",		"OnOff"
 	option "$CSH_BACKSTABS",					"csh_backstab_enabled",		"OnOff"
@@ -113,8 +109,13 @@ OptionMenu "csh_Screen"
 
 	option "$CSH_DAMAGE_FLOATERS",			"csh_score_floaters",		"OnOff"
 	option "$CSH_HITMARKERS",				"csh_hitmarker_enabled",	"OnOff"
-	option "$CSH_MARK_COUNTERED_MONSTERS",	"csh_mark_enabled",			"OnOff"
 	option "$CSH_CHAIN_RING",				"csh_combo_ring",			"cshRingPos"
+	StaticText " "
+
+	option "$CSH_MARK_COUNTERED_MONSTERS",	"csh_mark_enabled",			"OnOff"
+	option "$CSH_CANCEL_GLOW",				"csh_mark_glow",			"OnOff"
+	option "$CSH_CANCEL_MARK_ON_THE_CROSSHAIR", "csh_cancel_reticle",	"OnOff"
+	Slider "$CSH_CROSSHAIR_MARK_SIZE",		"csh_cancel_reticle_scale", 0.4, 3.0, 0.1, 1, "csh_cancel_reticle"
 	StaticText " "
 
 	option "$CSH_ELEMENTAL_PIPS",			"csh_elem_pips",			"OnOff",	"csh_elem_enabled"
@@ -123,6 +124,7 @@ OptionMenu "csh_Screen"
 	StaticText " "
 
 	Slider "$CSH_CALLOUT_VOLUME",			"csh_sting_vol",		0.0, 1.0, 0.05, 2
+	Slider "$CSH_CANCEL_VOLUME",			"csh_cancel_vol",	0.0, 1.0, 0.05, 2,	"csh_critical_enabled"
 	StaticText " "
 
 	option "$CSH_MAP_TITLE_CARD",			"csh_mapcard",			"cshCardPos"
@@ -133,24 +135,23 @@ OptionMenu "csh_Screen"
 // Cancels. Windows, factors and thresholds are design constants in cvarinfo.txt.
 OptionMenu "csh_Cancels"
 	{
-	Title "$CSH_CANCELS"
+	Title "$CSH_CANCELS_MENU"
 
 	Option	"$CSH_CANCELS_ON",			"csh_critical_enabled",		"OnOff"
 	Option	"$CSH_PERFECT_CANCELS",		"csh_perfect_enabled",		"OnOff",	"csh_critical_enabled"
 	StaticText "$CSH_CANCEL_WHAT_IT_IS", "gray"
-	StaticText "$CSH_CANCEL_WHAT_IT_IS2", "gray"
+	StaticText "$CSH_CANCEL_PERFECT_IS", "gray"
+	StaticText "$CSH_CANCEL_STAGGER", "gray"
 	StaticText " "
 
-	Option	"$CSH_EARNED_CANCELS_ONLY",	"csh_cancel_deliberate",	"OnOff",	"csh_critical_enabled"
+	Option	"$CSH_CANCEL_GATE",			"csh_cancel_deliberate",	"OnOff",	"csh_critical_enabled"
 	Option	"$CSH_CANCEL_BY_MELEE",		"csh_cancel_on_melee",		"OnOff",	"csh_cancel_deliberate"
+	Option	"$CSH_CANCEL_BY_PUNCH",		"csh_cancel_on_punch",		"OnOff",	"csh_cancel_deliberate"
+	Option	"$CSH_CANCEL_BY_KICK",		"csh_cancel_on_kick",		"OnOff",	"csh_cancel_deliberate"
+	Option	"$CSH_CANCEL_BY_JUMP_KICK",	"csh_cancel_on_jumpkick",	"OnOff",	"csh_cancel_deliberate"
+	Option	"$CSH_CANCEL_BY_SLIDE",		"csh_cancel_on_slide",		"OnOff",	"csh_cancel_deliberate"
 	Option	"$CSH_CANCEL_BY_LOW_BLOW",	"csh_cancel_on_groin",		"OnOff",	"csh_cancel_deliberate"
 	Option	"$CSH_CANCEL_BY_POINT_BLANK",	"csh_cancel_on_close",		"OnOff",	"csh_cancel_deliberate"
-	StaticText "$CSH_CANCEL_EARNED1", "gray"
-	StaticText "$CSH_CANCEL_EARNED2", "gray"
-	StaticText " "
-
-	Option	"$CSH_CANCEL_GLOW",			"csh_mark_glow",			"OnOff"
-	Slider	"$CSH_CANCEL_VOLUME",		"csh_cancel_vol",	0.0, 1.0, 0.05, 2,	"csh_critical_enabled"
 	}
 
 // Threat panel: up to three incoming shots (row count measured, see csh_classes/threat.txt).
@@ -163,9 +164,6 @@ OptionMenu "csh_Threat"
 
 	option "$CSH_THREAT_PANEL",				"csh_threat_panel",		"OnOff"
 	option "$CSH_COUNT_WHO_IS_AIMING",		"csh_threat_aimed",		"OnOff",	"csh_threat_panel"
-	option "$CSH_COUNT_WHAT_IS_CANCELABLE",	"csh_threat_cancel",	"OnOff",	"csh_threat_panel"
-	option "$CSH_CANCEL_MARK_ON_THE_CROSSHAIR", "csh_cancel_reticle",	"OnOff"
-	Slider "$CSH_CROSSHAIR_MARK_SIZE",		"csh_cancel_reticle_scale", 0.4, 3.0, 0.1, 1, "csh_cancel_reticle"
 	Slider "$CSH_PANEL_SIZE",				"csh_threat_scale",	0.4, 2.0, 0.05, 2,	"csh_threat_panel"
 	Option "$CSH_PANEL_LAYOUT",				"csh_threat_mode",	"CSH_ThreatMode",	"csh_threat_panel"
 	Slider "$CSH_PANEL_X",					"csh_threat_x",		0, 1920, 10, 0,		"csh_threat_panel"
@@ -184,16 +182,6 @@ OptionMenu "csh_ScoreHUD"
 	Slider "$CSH_HUD_X",					"csh_score_x",		0, 1920, 10, 0,		"csh_score_hud"
 	Slider "$CSH_HUD_Y",					"csh_score_y",		0, 1080, 10, 0,		"csh_score_hud"
 	StaticText "$CSH_HUD_PLACE_NOTE", "gray"
-	}
-
-// Device (PDA) settings
-OptionMenu "csh_Device"
-	{
-	Title "$CSH_THE_DEVICE"
-
-	StaticText " "
-	option "$CSH_UNLOCK_ALL",				"csh_unlock_all",	"OnOff"
-	StaticText " "
 	}
 
 // Results and records
@@ -228,9 +216,8 @@ OptionMenu "csh_About"
 	StaticText "$CSH_GRADES_HELP2"
 	StaticText " "
 	StaticText "$CSH_CANCELS", "gold"
-	StaticText "$CSH_BEAT_A_MONSTER_TO_ITS_OWN_BLOW"
-	StaticText "$CSH_KNIFE_OR_A_SHOT_TO_THE_GROIN_A"
-	StaticText "$CSH_CLOSE_ENOUGH_TO_THE_BLOW_IS_A"
+	StaticText "$CSH_CANCEL_WHAT_IT_IS"
+	StaticText "$CSH_CANCEL_PERFECT_IS"
 	StaticText " "
 	StaticText "$CSH_BANKING", "gold"
 	StaticText "$CSH_BANKING_HELP"

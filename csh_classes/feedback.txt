@@ -997,9 +997,8 @@ class CSH_Feedback
 		source.A_StartSound("csh/style", 112, 0, csh_sting_vol);
 	}
 
-	// A kill in a stylish context - after a taunt, or out of a dash.
-	play static void StyleKill(Actor source, Actor victim, String gfx,
-							   int col, int points, Sound sting)
+	// A style award: a kill after a taunt, out of a dash or from a slide, or a slide dodge.
+	play static void StyleAward(Actor source, String gfx, int col, int points, Sound sting)
 	{
 		if(!source || !csh_score_callouts || gfx.Length() == 0) return;
 

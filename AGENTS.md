@@ -45,7 +45,7 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 
 | Subsystem | Files | Key classes |
 |---|---|---|
-| Game identity | `game.txt`, `names_bloom.txt` | `CSH_Game` (`Id`, `PB`, `FistHit`, `HeavyFist`, `CleaveHit`, `ThrowHit`, `AttackTable`, `ProjectileTable`), `CSH_BloomNames` |
+| Game identity | `game.txt`, `names_bloom.txt` | `CSH_Game` (`Id`, `PB`, `BDP`, `FistHit`, `HeavyFist`, `CleaveHit`, `ThrowHit`, `SlideHit`, `Sliding`, `Dashed`, `Kicks`, `Slides`, `AttackTable`, `ProjectileTable`), `CSH_BloomNames` |
 | Theme | `theme.txt`, `textcolo.txt` | `CSH_Theme` (`Id`, `Art`, `Hud`, `Ink`, `RingColor`, `SlowWash`, `Bracket`, `Panel`, `Plate`); see [Themes](#themes) |
 | Per-monster hit hook | `core.txt` | `csh_Brain` (Inventory) |
 | Monster attach | `handler.txt` | `criticalShotsHandler` gives `csh_Brain` to every `bISMONSTER` spawn |
@@ -96,15 +96,15 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 
 ## Shot states
 
-`enum CSH_ShotState` in `hitlocation.txt` is a bit set; `CSH_ShotStates.TierAt` orders the announced states (`TIER_COUNT` 20).
+`enum CSH_ShotState` in `hitlocation.txt` is a bit set; `CSH_ShotStates.TierAt` orders the announced states (`TIER_COUNT` 24).
 
 | Fact | Detail |
 |---|---|
-| Tier order (top) | GLORYKILL, STAGGER, JAMMED, PERFECT, METEOR, RETURNED, PARRYKILL, PARRY, SOULPUNT, BACKSTAB, OVERKILL, THROWN, KNIFE, PUNCH (tier 13), KICK, then HEADSHOT and below |
+| Tier order (top) | GLORYKILL, STAGGER, JAMMED, PERFECT, METEOR, RETURNED, PARRYKILL, PARRY, SOULPUNT, BACKSTAB, OVERKILL, THROWN, KNIFE, PUNCH (tier 13), SLIDE, KICK, then HEADSHOT and below |
 | Quiet bits | `CSH_THERMAL`, `CSH_NIGHTVIS`, `CSH_ALTFIRE`, outside `TierAt`: never the callout, no points, no escalation; pay through `QualifyMult` (vision x1.15 `csh_vision_mult`, alt fire x1.25 `csh_altfire_mult`) |
 | Internal names | Callout CANCEL! is `CSH_CRITICAL`; cancel cvars keep the `csh_critical_*` prefix |
 | Point values | 19 shot-state `csh_val_*` cvars (plus `csh_val_elempair` for element pairs); `GLORYKILL` scores 0 there and executions pay `csh_gk_score` (300) |
-| Named moves | `StyleMoveFlags`: outside Doom, `CSH_Game.CleaveHit` is KNIFE and `ThrowHit` THROWN first. Then KICK from damage type `Kick` or `LowKick`, else from the inflictor class: `kick` in the name or `MeleeStrikeSuperRound` is KICK, `knife` KNIFE, `thrown` THROWN; kick wins; gated by `csh_style_moves` |
+| Named moves | `StyleMoveFlags`: SLIDE first in every game (`CSH_Game.SlideHit`: types `Sliding`/`Slide`, classes `MeleeAttackSlide`/`SlideAttack`/`BerserkSlide`, PB's `KickAttack`/`SuperKickAttack` while the kicker holds `IsSlideKicking`). Outside Doom, `CSH_Game.CleaveHit` is KNIFE and `ThrowHit` THROWN. Then KICK from damage type `Kick` or `LowKick`, else from the inflictor class: `kick` in the name, `MeleeStrikeSuperRound`, or BDP4's `MeleeAttack`/`MeleeAttackAir` is KICK, `knife` KNIFE, `thrown` THROWN; kick wins; gated by `csh_style_moves` |
 | Punch | `PunchFlags`: `CSH_Game.FistHit` (the held weapon plus its damage type), then `PunchByName`, a memoised allow-list: `MeleeStrike1`, `MeleeStrike2`, `MeleeStrike1Smash`, `MeleeStrike2Smash`, `MeleeStrikeSuperHook`, `BloodPunchPuff`, `BPImpactPuff`. Damage type fails (`ExtremePunches` is on four kick classes); a `meleestrike` substring fails (`MeleeStrikeSuperRound` is a kick). The developer module's `CSH_Diagnostics.MemoCheck` prints `punch 7 yes / 6 no x2` |
 
 ## Hit zones
@@ -128,11 +128,11 @@ Lives in `csh_classes/cancel/` and names nothing from parry. `Cancel_Attach` giv
 | Window | `Cancel_IntentChain` (StaticEventHandler) counts down to each attack's hit from learned leads, pre-seeded from `csh_attacks.txt` (`LoadTable`, gated by `csh_intent_table`). Unseen attacks fall back to `MF_JUSTATTACKED`/state test with `csh_critical_window` (26 tics, 0.74 s), gated by `csh_cancel_intent` |
 | PERFECT | Intent path: last `csh_cancel_perfect` 4 tics (0.11 s). Fallback: band opens `csh_perfect_lead` 9 tics (0.26 s) in, lasts `csh_perfect_window` 4 tics (0.11 s) |
 | Payout | x`csh_critical_factor` (1.25), PERFECT x`csh_perfect_bonus` (1.15) more; stagger `csh_critical_stuntime` (50 tics, 1.4 s); denied-attack weight `DeniedWeight` |
-| Routes | `CancelRoute`: with `csh_cancel_deliberate` a cancel needs melee (`csh_cancel_on_melee`) or a groin hit, PB type `Dick` (`csh_cancel_on_groin`). Without PB, `MeleeMove` adds `FistHit` (PUNCH), `CleaveHit` (KNIFE, named by `CleaveWord`) and any `bMeleeWeapon` non-missile hit (`CANCEL_MELEE`), and a hit within `csh_cancel_close` (128 map units) is `CANCEL_CLOSE` (`csh_cancel_on_close`) |
+| Routes | `CancelRoute`: with `csh_cancel_deliberate` (the gate) a cancel needs a move whose switch is on (`MoveAllowed`): melee (`csh_cancel_on_melee`: the knife, and `CANCEL_MELEE`), punch (`csh_cancel_on_punch`), kick (`csh_cancel_on_kick`), jump kick (`csh_cancel_on_jumpkick`: PB's `AirKickAttack` and `DropKickAttack` families, BDP4's `MeleeAttackAir`, Siren's `FlyingKickAttack` through `CSH_Game.JumpKickHit`), slide (`csh_cancel_on_slide`: `CSH_Game.SlideHit`, tested first), or a groin hit, PB type `Dick` (`csh_cancel_on_groin`). Without PB, `MeleeMove` adds `FistHit` (PUNCH), `CleaveHit` (KNIFE, named by `CleaveWord`) and any `bMeleeWeapon` non-missile hit (`CANCEL_MELEE`), and a hit within `csh_cancel_close` (128 map units) is `CANCEL_CLOSE` (`csh_cancel_on_close`) |
 | Groin roll | `GroinTakes` threshold `csh_cancel_groin_chance` (40%); the roll is `random[CshGroin]` in play-scope `ModifyDamage`. `CancelRoute`/`GroinTakes` are `clearscope static` so `Cancel_SelfTest.CancelRoutes` checks them without consuming gameplay RNG |
 | Parry link | Parry sets `args[2]` on `Cancel_Controller` when a returned shot hits its sender; `doEffect` services and clears it, opening `csh_cancel_parry_open` (20 tics, 0.57 s; 0 unlinks) |
 | Crosshair verdict | `Cancel_Controller.args[0]` is 0 none, 1 cancelable, 2 perfect; parry publishes it as `csh_cancel_aim` |
-| Light | `initStun` attaches PulseLight `csh_cancel` (gold perfect, pale blue otherwise, `csh_mark_glowsize` 112 map units radius, 0.4 s) when `csh_mark_enabled`; `endStun` removes it; the death branch tests `stunTime \|\| isStunned` |
+| Light | `initStun` attaches PulseLight `csh_cancel` (gold perfect, pale blue otherwise, `csh_mark_glowsize` 112 map units radius, 0.4 s) when `csh_mark_glow`; `endStun` removes it; the death branch tests `stunTime \|\| isStunned` |
 | Rewards | `RewardCancel`: slow motion on PERFECT, 1 Crucible charge on PERFECT (`csh_cancel_crucible`), GK belch/bomb cooldown cut (`csh_cancel_equip*`, 1.5 s / 4.0 s perfect; GK counts whole seconds, so `PayCooldown` carries the fraction to the next cancel) |
 | Config | 31 cvars under the Cancel banner in `cvarinfo.txt`; menu page Cancels (7 rows); SKILLS page `cancel`; sounds `cancel/clang`, `cancel/perfect` |
 
@@ -169,6 +169,7 @@ Lives in `csh_classes/cancel/` and names nothing from parry. `Cancel_Attach` giv
 | Total Chaos | `tc_player` | `ChaosDamage` with a blunt tool or shotgun butt / `bAltFire` | edged tools, SLASH | six throws by class | props dropped at the feet (`DropClass`) |
 | Siren, Episode One | `Siren_BasePlayer` | none | `KnifeAttack`; kicks `KickAttack`, `FlyingKickAttack` (`KickHit`) | `FragGrenadeExplosion` | `SuperSyringe` ... `Helmet` |
 
+- Slides (`CSH_Game.Sliding`): PB by `CanSlideKick` or `IsSlideKicking`; Brutal Doom Platinum 4 (`BDP`, detected by `MeleeAttackSlide`, runs as Doom) by `Kicking` with `IsCrouching`; Brutal Wolfenstein by the weapon layer's `SLKC` sprite, the only state that shows it (`DefaultWeapon.txt:232-380`; `SlideExecute` is taken on the slide's first tic). Only PB has a dash (`PlayerDashed`); Brutal Doom Platinum's `+user3` is Dual Wield.
 - `CSH_Game.OwnsMoves` (Siren, Total Chaos) stops `StyleMoveFlags`' name rules after the game's own tests: Siren's flamethrower fires `Flamesthrown`, Total Chaos's monsters throw `BottleThrownAi`.
 - A game whose scripts hand out weapons in no slot (Total Chaos) gives `tools/names/<game>_weapons.tsv` a third column, the slot; `CSH_GameNames.WeaponList` publishes them through `CSH_ThemeHandler` as `csh_game_weapons` for the PDA's ARMORY, and the PDA withholds loadouts there.
 - Monster names and weapon words for the conversions without Tags: `tools/names/<game>.tsv` and `<game>_weapons.tsv`, generated by `tools/make_game_names.py` into `CSH_GameNames`. Brutal Wolfenstein's and Total Chaos's tables are their whole roster (`CSH_GameNames.Roster`): `CSH_Species.Enemy` scores no kill outside them, since both flag props as monsters.
@@ -188,6 +189,7 @@ Questions that decide the work, answered from the game's own DECORATE/ZScript be
 | How is it told apart? `gameinfo.gametype`, or a class only it declares | `CSH_Game.Id()`, a new `CSH_GAME_*` value |
 | Does it replace `BulletPuff`? A puff's DamageType overrides `'Melee'`/`'Hitscan'` (`p_map.cpp:4776`) | `FistHit`, `NOTFISTS` in `score.txt` |
 | Which weapons are fists, swings, kicks and throws, and by class or by damage type | `FistHit`, `HeavyFist`, `CleaveHit`, `KickHit`, `ThrowHit`, `CleaveWord`, `OwnsMoves` |
+| Does the player slide or dash, what does the slide's hit deal, and what marks the slide while it lasts (a token, the player's height, a weapon sprite) | `SlideHit`, `Sliding`, `Dashed`, `Kicks`, `Slides`, `KickCommand`, `SlideCommand` |
 | Do its copies of Doom classes inherit Doom's (BlooM's `Fist_`, every D64UE monster do not) | every Doom class test, the headshot blacklist in `profiles.txt` |
 | Do monsters and weapons carry a Tag | when not, `tools/names/<game>.tsv` and `make_game_names.py`; a roster game when props carry monster flags |
 | Intermissions and hubs | `ShowArrivalCard`, `CarryBank`/`TakeBank` in `score.txt`; `CSH_Game.Transit` for maps without play |
@@ -284,10 +286,11 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 
 | Fact | Detail |
 |---|---|
-| Fingerprint | `RegisterStyle`: lowercased damage type plus `/inflictor class` when the inflictor is not the shooter; kick/knife/thrown collapse to `move/kick`, `move/knife`, `move/thrown` |
+| Fingerprint | `RegisterStyle`: lowercased damage type plus `/inflictor class` when the inflictor is not the shooter; slide/kick/knife/thrown collapse to `move/slide`, `move/kick`, `move/knife`, `move/thrown` |
 | Chain key | Appends `CSH_LoadoutInfo.StyleKey` (fire mode, wield); the per-map index excludes it |
 | Pay | `csh_style_value` (150) x chain multiplier from the second source; `csh_style_max` (24) per chain; per-map list capped at 256 |
-| Stylish kills | `StyleKill`/`PayStyleKill`: taunt (PB `RequestTaunt` netevent, 300), dash (`BT_USER3`, 150) within `csh_style_window` (70 tics, 2 s); any kill in slowdown or BTX pays `csh_style_slowmo` (200) silently |
+| Stylish kills | `StyleKill`/`PayStyle`: taunt (PB `RequestTaunt` netevent, 300), dash (`CSH_Game.Dashed`: PB's `PlayerDashed` arriving, 150) within `csh_style_window` (70 tics, 2 s); slide (`CSH_Game.Sliding` starting arms it, 150) during the slide or within the window after its last tic, one kill a slide; any kill in slowdown or BTX pays `csh_style_slowmo` (200) silently. `TrackMoves` reads dash and slide each tic |
+| Slide dodge | `SlideDodge`, each sliding tic: a shot `CSH_ThreatPanel.Dodgeable` passes (`IsDamaging`, plus a nonzero `Damage` without a measured list) fired by a hostile non-player, whose last move (`pos - vel` to `pos`, relative to the slider's) crossed within `radius` sums of the slider's axis with its bottom between the slider's top and `FullHeight`. `WorldTick` runs before thinkers move (`p_tick.cpp:160-173`). `csh_style_dodge` (200) once a tic, `csh_style_dodge_max` (3) a slide; `dodgedShot` keeps a paid shot from paying twice. `csh_debug_slide` prints slide edges, hits, kills and dodges |
 | Credit | `csh_Brain.srcIndex` (set to -1 in `AttachToOwner`) holds the last hit's source; `NoteStyleKill`; DEADLIEST is `TopSource` through `SourceName` (uncapped); `CaptureSources` and `MergeArmory` cut names to 18 chars when banking |
 | Readout | `csh_debug_style` |
 
@@ -427,10 +430,10 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 
 | Fact | Detail |
 |---|---|
-| Content | Up to `csh_threat_rows` (3) damaging projectiles closing in, soonest first; cancelable count (`csh_cancel_ready`); aimed-at-you bar, full at 32 monsters aiming at the player; crosshair cancel reticle (`csh_cancel_reticle`) from `csh_cancel_aim` |
+| Content | Up to `csh_threat_rows` (3) damaging projectiles closing in, soonest first; aimed-at-you bar, full at 32 monsters aiming at the player; crosshair cancel reticle (`csh_cancel_reticle`) from `csh_cancel_aim` |
 | Sweep | Every `csh_threat_rate` 3 tics (0.09 s) within `csh_threat_range` 1400 map units (about 44 player widths); rows arriving in under `csh_threat_minlead` 7 tics (0.2 s) dropped |
 | Placement | Stacks down from `csh_threat_y`, sliding up to end `EDGE` (8) design units above the bottom of the screen; text and bars are sized at 1080p and scale with the screen |
-| Filter | `IsDamaging` reads the game's measured list (`CSH_Game.ProjectileTable`; PB's 105 classes, Hexen 7, BlooM 32); Doom without PB uses "fired by a monster/countkill". Name-based category tests misclassify (ten tracer/bullet classes deal median 144) |
+| Filter | `IsDamaging` reads the game's measured list (`CSH_Game.ProjectileTable`; PB's 105 classes, Hexen 7, BlooM 32); without one, and under Brutal Doom Platinum (whose projectiles replace the vanilla list's), it uses "fired by a monster/countkill". Name-based category tests misclassify (ten tracer/bullet classes deal median 144) |
 | Row name | `ShotName`: the projectile class under PB, the shooter's `CSH_Species.NameOf` elsewhere |
 | Measured basis | 133 aggroed monsters on MAP01 had at most 3 distinct damaging kinds in flight; the attack tier dealing 77% of damage lands a median 3 tics after windup |
 
@@ -487,7 +490,7 @@ Renaming a cvar: migrate its key in `Game_Config/project_brutality.ini`.
 
 ## Menu
 
-Options -> Josh's Arcade Doom (`csh_Menu`): How It Works, Features, What Scores, Batman Beatdowns, Cancels, Incoming, Screen & Sound, Score HUD, The Device, Results & Records, Chain Rewards (-> Tiers), Controls. Labels are `$CSH_*` keys in `language.txt`.
+Options -> Josh's Arcade Doom (`csh_Menu`): How It Works, Features, Scoring, Batman Beatdowns, Cancels, Incoming, Screen & Sound, Score HUD, Results & Records, Chain Rewards (-> Tiers), Controls. Labels are `$CSH_*` keys in `language.txt`.
 
 ## Console commands and binds
 

@@ -53,7 +53,8 @@ Each hit is checked against the named shots below. One hit can earn several; the
 | REVENGE! | Hit whatever last hurt you | 80 |
 | BACKSTAB! | Melee from behind; off by default | 200 |
 | PUNCH! | Project Brutality fists | 115 |
-| KICK! | Project Brutality kick | 110 |
+| KICK! | A kick: Project Brutality, Brutal Doom Platinum, Brutal Wolfenstein, Siren | 110 |
+| SLIDE! | A hit from your slide: Project Brutality, Brutal Doom Platinum, Brutal Wolfenstein | 130 |
 | KNIFE! | Quick melee with the knife | 130 |
 | THROWN! | A thrown axe or grenade; Hexen HURLED!, BlooM TNT! | 140 |
 | SCOPED! | Fired through a scope | 50 |
@@ -81,9 +82,9 @@ Three conditions multiply what a shot already earned. They have no callout and n
 | Night Vision | Shot taken through light-amp goggles (PB goggles, PB railgun imager, Doom's pickup) | x1.15 |
 | Alt Fire | Shot from the weapon's alternate attack | x1.25 |
 
-Toggles: What Scores -> Loadout Bonuses, Thermal And Night Vision, Alternate Attacks.
+Toggles: Scoring -> Loadout Bonuses, Thermal And Night Vision, Alternate Attacks.
 
-With What Scores -> Name The Fire Mode on, the line under a callout names your Project Brutality fire mode (BURST, NUKAGE, and so on). Switching mode mid-chain counts as a new damage source for [Style](#style).
+With Scoring -> Name The Fire Mode on, the line under a callout names your Project Brutality fire mode (BURST, NUKAGE, and so on). Switching mode mid-chain counts as a new damage source for [Style](#style).
 
 ### Head zones
 
@@ -141,15 +142,20 @@ Across a mapset you also get a best grade and an average grade.
 
 ## Style
 
-Each damage source you have not used yet in the current chain scores 150 x the chain multiplier, from the second source onward, up to 24 sources per chain. Every weapon is a source; each fire mode of a weapon is a separate source. Kicks count as one source, as do knives and thrown weapons.
+Each damage source you have not used yet in the current chain scores 150 x the chain multiplier, from the second source onward, up to 24 sources per chain. Every weapon is a source; each fire mode of a weapon is a separate source. Kicks count as one source, as do slides, knives and thrown weapons.
 
 Situational kills:
 
 | Kill | Points | Callout |
 |---|---|---|
 | Within 2 s of a Project Brutality taunt | 300 | yes |
-| Within 2 s of a dash | 150 | yes |
+| Within 2 s of a Project Brutality dash | 150 | yes |
+| During a slide or within 2 s after it; one kill a slide | 150 | yes |
 | Any kill during slow motion or bullet time | 200 | no |
+
+A monster's shot that passes over you mid-slide, where it would have hit you standing, scores 200: SLIDE DODGE!, once a tic, up to 3 a slide.
+
+Slides: Project Brutality's crouch while running, Brutal Doom Platinum's kick while crouched, Brutal Wolfenstein's Slide key.
 
 Toggle: Features -> Style & Variety.
 
@@ -161,22 +167,25 @@ The window is a countdown to each attack's blow, timed per attack from a measure
 
 ### Routes
 
-With Cancels -> Earned Cancels Only on (default), a cancel needs one of:
+With Cancels -> Gate Cancels To Only These Attacks on (default), a cancel needs one of the attacks switched on under it:
 
-- Melee: a kick, punch or knife; without PB, any melee weapon's hit. Toggle: Cancels -> By Melee.
-- A low blow: a shot to the groin, which requires Project Brutality's hit zones. A groin hit cancels 40% of the time; the damage lands either way. Toggle: Cancels -> By A Low Blow.
-- Without PB: a hit from within 128 map units (four player widths). Toggle: Cancels -> By A Point-Blank Hit.
+- Melee: Project Brutality's quick-melee knife; without PB, any melee weapon's hit.
+- Punch / Knuckles: fists, Doom's Brass Knuckles included.
+- Kick: a standing kick.
+- Jump Kick: a kick in the air, or Project Brutality's kick out of a dash.
+- Slide: a hit from your slide.
+- Low Blow: a shot to the groin, which requires Project Brutality's hit zones. A groin hit cancels 40% of the time; the damage lands either way.
+- Point-Blank Hit (Vanilla): without PB, a hit from within 128 map units (four player widths).
 
-With Earned Cancels Only off, any hit in the window cancels.
+With the gate off, any hit in the window cancels.
 
 ### Feedback
 
 Nothing warns you an attack is coming. You get:
 
-- A sound when a cancel lands, with a different one for PERFECT. Cancels -> Cancel Volume.
-- A mark on the crosshair when the monster you aim at can be cancelled now; gold when the hit would be PERFECT. Incoming -> Cancel Mark On The Crosshair.
-- A count of cancelable monsters on the Incoming panel.
-- A glow and corner brackets on the staggered monster. Screen & Sound -> Mark Staggered Monsters.
+- A sound when a cancel lands, with a different one for PERFECT. Screen & Sound -> Cancel Volume.
+- A mark on the crosshair when the monster you aim at can be cancelled now; gold when the hit would be PERFECT. Screen & Sound -> Cancel Mark On The Crosshair.
+- Corner brackets on the staggered monster (Screen & Sound -> Mark Staggered Monsters) and a glow (Screen & Sound -> Glow On A Staggered Monster).
 - The callout names the route and the cancelled attack, for example `LOW BLOW  MANCUBUS FLAME`.
 
 ### Payouts
@@ -228,9 +237,9 @@ Toggle: Batman Beatdowns -> Comic Word On Punches. The sting follows Screen & So
 
 ## Incoming panel
 
-Names up to three damaging projectiles closing on you, soonest first, within 1400 map units (about 44 player widths). With PB a row names the shot; elsewhere it names the monster that fired it. Shots arriving in under 0.2 s are left off. It can also count monsters aiming at you and monsters you can cancel.
+Names up to three damaging projectiles closing on you, soonest first, within 1400 map units (about 44 player widths). With PB a row names the shot; elsewhere it names the monster that fired it. Shots arriving in under 0.2 s are left off. It can also count monsters aiming at you.
 
-Incoming menu: panel on/off, both counts, size, banner or column layout, X/Y position, crosshair cancel mark and its size.
+Incoming menu: panel on/off, the aiming count, size, banner or column layout, X/Y position.
 
 ## Instant replays
 

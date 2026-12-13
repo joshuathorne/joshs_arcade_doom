@@ -11,7 +11,8 @@ ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 
 ARCADE = {
     # cancel system toggles and presentation
     "csh_critical_enabled", "csh_perfect_enabled", "csh_cancel_deliberate",
-    "csh_cancel_on_melee", "csh_cancel_on_groin", "csh_cancel_on_close", "csh_theme_choice",
+    "csh_cancel_on_melee", "csh_cancel_on_punch", "csh_cancel_on_kick", "csh_cancel_on_jumpkick",
+    "csh_cancel_on_slide", "csh_cancel_on_groin", "csh_cancel_on_close", "csh_theme_choice",
     "csh_cancel_vol",
     # features
     "csh_score_enabled", "csh_style_enabled", "csh_zone_enabled",
@@ -33,7 +34,7 @@ ARCADE = {
     # map title card and threat panel
     "csh_mapcard", "csh_mapcard_scale",
     "csh_threat_panel", "csh_threat_aimed", "csh_threat_scale",
-    "csh_threat_x", "csh_threat_y", "csh_threat_mode", "csh_threat_cancel",
+    "csh_threat_x", "csh_threat_y", "csh_threat_mode",
     "csh_callout_scale",
     # crosshair cancel mark
     "csh_cancel_reticle", "csh_cancel_reticle_scale",
@@ -44,7 +45,6 @@ ARCADE = {
     "csh_score_hudscale",
     # results and records
     "csh_tally_page", "csh_sources_page",
-    "csh_unlock_all",
     # chain rewards
     "csh_powers_autouse", "csh_pwr_tier2", "csh_pwr_tier3", "csh_pwr_tier4",
     "csh_pwr_tier6", "csh_pwr_tier8",
@@ -54,7 +54,7 @@ ARCADE = {
 PDA = {
     # device appearance and behaviour
     "pda_skin", "pda_nav", "pda_chrome_on", "pda_mainmenu", "pda_reveal",
-    "pda_cc_bridge", "pda_title_quiet",
+    "pda_cc_bridge", "pda_title_quiet", "pda_unlock_all",
     # automap overlay
     "pda_map_overlay", "pda_map_overlay_view", "pda_map_style", "pda_map_markscale",
     # autosave: off or one of three presets

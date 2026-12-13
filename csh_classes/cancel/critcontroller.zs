@@ -65,42 +65,61 @@ class Cancel_Controller : inventory
 		CANCEL_ANY,			// csh_cancel_deliberate off: an unnamed hit
 		CANCEL_MELEE,		// without PB: any other melee weapon's hit
 		CANCEL_CLOSE,		// without PB: a hit from within csh_cancel_close
+		CANCEL_JUMPKICK,	// a kick thrown in the air or out of a dash
+		CANCEL_SLIDE,		// a hit from the player's slide (CSH_Game.SlideHit)
 	}
 
-	// Which melee move dealt this hit, or CANCEL_NONE. Allow-list copied from
-	// arcade (score.txt:826-882).
+	// Which melee move dealt this hit, or CANCEL_NONE. The punch allow-list matches
+	// CSH_ScoreHandler.PunchByName.
 	// 'ExtremePunches' (MELEE.dec:1570) covers four kicks and 646 monster states,
 	// so it identifies nothing. MeleeStrikeSuperRound (MELEE.dec:1822) is a kick.
+	// PB's kicks (BaseWeapon_Melee.zsc, DoKick): AirKick fires AirKickAttack, DropKick (after a
+	// dash) DropKickAttack, each with a Super twin. The air kicks carry damage type Kick
+	// (MELEE.dec:1614-1648), so the class name decides before the damage type does. Brutal Doom
+	// Platinum 4 kicks with MeleeAttack and MeleeAttackAir, ExtremePunches under berserk
+	// (WeaponBase.txt:82, Melee.txt:188, :467). Every game's slide comes first (CSH_Game.SlideHit).
 	// Without PB, the game's own fists and swings (CSH_Game), then any other melee
 	// weapon's hit that is not a missile.
 	clearscope static int MeleeMove(Name damageType, Actor inflictor, Actor source = null)
 	{
+		if(CSH_Game.SlideHit(source, damageType, inflictor)) return CANCEL_SLIDE;
+
 		if(source && !CSH_Game.PB())
 		{
 			if(CSH_Game.FistHit(source, damageType))              return CANCEL_PUNCH;
 			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CANCEL_KNIFE;
-			if(CSH_Game.KickHit(damageType, inflictor))           return CANCEL_KICK;
+
+			if(CSH_Game.KickHit(damageType, inflictor))
+				return CSH_Game.JumpKickHit(inflictor) ? CANCEL_JUMPKICK : CANCEL_KICK;
 
 			let w = CSH_Game.Held(source);
 			if(w && w.bMeleeWeapon && !(inflictor && inflictor.bMissile))
 				return CANCEL_MELEE;
 		}
 
+		String cn = "";
+
+		if(inflictor)
+		{
+			cn = String.Format("%s", inflictor.GetClassName());
+			cn = cn.MakeLower();
+		}
+
+		if(cn.IndexOf("airkick") >= 0 || cn.IndexOf("dropkick") >= 0 || cn == "meleeattackair")
+			return CANCEL_JUMPKICK;
+
+		if(cn == "meleeattack")
+			return CANCEL_KICK;
+
 		String dt = String.Format("%s", damageType);
 		dt = dt.MakeLower();
 
 		// PB's damage type case differs between DECORATE and ZScript.
-		if(dt == "kick" || dt == "lowkick")
+		if(dt == "kick" || dt == "lowkick" || cn.IndexOf("kick") >= 0 || cn == "meleestrikesuperround")
 			return CANCEL_KICK;
 
 		if(!inflictor)
 			return CANCEL_NONE;
-
-		String cn = String.Format("%s", inflictor.GetClassName());
-		cn = cn.MakeLower();
-
-		if(cn.IndexOf("kick") >= 0 || cn == "meleestrikesuperround")
-			return CANCEL_KICK;
 
 		if(cn.IndexOf("knife") >= 0)
 			return CANCEL_KNIFE;
@@ -114,6 +133,10 @@ class Cancel_Controller : inventory
 			case 'MeleeStrikeSuperHook':
 			case 'BloodPunchPuff':
 			case 'BPImpactPuff':
+			case 'MeleeAttackLeft':
+			case 'MeleeAttackLeftStrong':
+			case 'MeleeAttackRight':
+			case 'MeleeAttackUppercut':
 				return CANCEL_PUNCH;
 		}
 
@@ -125,27 +148,38 @@ class Cancel_Controller : inventory
 	clearscope static int CancelRoute(Name damageType, Actor inflictor,
 									  Actor source = null, Actor victim = null)
 	{
+		int move = MeleeMove(damageType, inflictor, source);
+
 		if(!csh_cancel_deliberate)
-		{
-			int any = MeleeMove(damageType, inflictor, source);
-			return any != CANCEL_NONE ? any : CANCEL_ANY;
-		}
+			return move != CANCEL_NONE ? move : CANCEL_ANY;
 
 		if(csh_cancel_on_groin && damageType == 'Dick')
 			return CANCEL_GROIN;
 
-		if(csh_cancel_on_melee)
-		{
-			int m = MeleeMove(damageType, inflictor, source);
-			if(m != CANCEL_NONE)
-				return m;
-		}
+		if(MoveAllowed(move))
+			return move;
 
 		if(csh_cancel_on_close && source && victim && !CSH_Game.PB()
 		   && source.Distance3D(victim) <= max(0.0, csh_cancel_close))
 			return CANCEL_CLOSE;
 
 		return CANCEL_NONE;
+	}
+
+	// Whether the gate's switch for this melee move is on.
+	clearscope static bool MoveAllowed(int move)
+	{
+		switch(move)
+		{
+			case CANCEL_KNIFE:
+			case CANCEL_MELEE:    return csh_cancel_on_melee;
+			case CANCEL_PUNCH:    return csh_cancel_on_punch;
+			case CANCEL_KICK:     return csh_cancel_on_kick;
+			case CANCEL_JUMPKICK: return csh_cancel_on_jumpkick;
+			case CANCEL_SLIDE:    return csh_cancel_on_slide;
+		}
+
+		return false;
 	}
 
 	// Separate from the roll so the self-test checks the boundary without
@@ -160,6 +194,8 @@ class Cancel_Controller : inventory
 		switch(route)
 		{
 			case CANCEL_KICK:  return "KICK";
+			case CANCEL_JUMPKICK: return "JUMP KICK";
+			case CANCEL_SLIDE: return "SLIDE";
 			case CANCEL_PUNCH: return "PUNCH";
 			case CANCEL_KNIFE: return CSH_Game.CleaveWord();
 			case CANCEL_GROIN: return "LOW BLOW";

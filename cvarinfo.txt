@@ -12,8 +12,8 @@ server noarchive bool		csh_debug_threat		= false;
 server noarchive bool		csh_debug_elements		= false;
 // Slow motion: every perfect cancel runs it for csh_slowmo_time.
 server bool		csh_slowmo_enabled		= true;
-// Cancelled-target marker: brackets and a light on the cancelled monster, which the stagger
-// freezes (Cancel_Controller.initStun sets tics = -1).
+// Cancelled-target marker: brackets on the cancelled monster, which the stagger freezes
+// (Cancel_Controller.initStun sets tics = -1). csh_mark_glow adds the light.
 server bool		csh_mark_enabled		= true;
 // Threat panel: rows naming incoming attack types and time to contact, over an aimed-at-you bar.
 // Three rows is the measured peak of distinct attack types closing in (MAP01, 100 monsters, 25 classes).
@@ -29,8 +29,6 @@ nosave int		csh_threat_y			= 26;
 
 // 0 banner (centred rows, wide bars), 1 column (narrow stack). A column past screen centre right-aligns.
 nosave int		csh_threat_mode			= 0;
-// The "N CANCELABLE" row, fed by the cancel system's csh_cancel_ready.
-server bool		csh_threat_cancel		= true;
 
 // Crosshair brackets when the target under it can be cancelled now; gold when a hit would score PERFECT.
 server bool		csh_cancel_reticle		= true;
@@ -144,8 +142,6 @@ server float	csh_mapcard_scale		= 1.0;
 // Results page: 0 off, 1 replaces the level tally and shows its figures, 2 after it, 3 before it.
 server int		csh_tally_page			= 1;
 
-// Unlocks every BESTIARY and ARMORY slot for viewing. Unmet entries still show zero kills and damage.
-server bool		csh_unlock_all			= false;
 // Hands highlights to Satan's Recall. Tuning is in the DESIGN CONSTANTS half.
 server bool		csh_replay_enabled		= true;
 // The last run, packed into one string; the score handler is destroyed at level end.
@@ -157,6 +153,8 @@ server noarchive bool		csh_debug_finishers		= false;
 // Prints what a perfect cancel did with its slowdown, and why.
 server noarchive bool		csh_debug_slowmo		= false;
 server noarchive bool		csh_debug_style			= false;
+// Prints each slide's start and stop with the player's height, slide hits, slide kills and dodges.
+server noarchive bool		csh_debug_slide			= false;
 // Prints when one monster gets more than one passive ModifyDamage pass in a tic. A PB bullet may produce
 // two (MathNMixins.zsc:513, p_interaction.cpp:1179), applying every bonus twice.
 server noarchive bool		csh_debug_passes		= false;
@@ -220,7 +218,7 @@ server noarchive int	csh_killvalue_max = 500;
 // Scoring, the chain and style.
 server noarchive int	csh_style_value = 150;
 server noarchive int	csh_style_max = 24;
-// Gives the three identifiable melee moves their own shot states and callouts.
+// Gives the identifiable melee moves (kick, slide, knife, thrown) their own shot states and callouts.
 server noarchive bool	csh_style_moves = true;
 // Points per shot state, before the chain multiplier. Glory kills are priced by csh_gk_score.
 server noarchive int	csh_val_perfect = 250;
@@ -239,6 +237,7 @@ server noarchive int	csh_val_thrown = 140;
 server noarchive int	csh_val_knife = 130;
 server noarchive int	csh_val_critical = 120;
 server noarchive int	csh_val_punch = 115;
+server noarchive int	csh_val_slide = 130;
 server noarchive int	csh_val_kick = 110;
 server noarchive int	csh_val_headshot = 100;
 server noarchive int	csh_val_airshot = 90;
@@ -247,11 +246,15 @@ server noarchive int	csh_val_longshot = 60;
 server noarchive int	csh_val_pointblank = 40;
 server noarchive int	csh_val_scoped = 50;
 server noarchive int	csh_val_ads = 30;
-// Context kills; csh_style_window is the tics a taunt or dash stays live. Taunt: PB netevent
-// (KEYCONF.txt, PBHandler.zc:47). Dash: BT_USER3 (constants.zs:848).
+// Context kills; csh_style_window is the tics a taunt, a dash or a slide's end stays live. Taunt: PB netevent
+// (KEYCONF.txt, PBHandler.zc:47). Dash and slide: CSH_Game.Dashed, CSH_Game.Sliding.
 server noarchive int	csh_style_window = 70;
 server noarchive int	csh_style_taunt = 300;
 server noarchive int	csh_style_dash = 150;
+server noarchive int	csh_style_slide = 150;
+// Slide dodge: a monster's shot passing over the sliding player, one payout a tic, up to csh_style_dodge_max a slide.
+server noarchive int	csh_style_dodge = 200;
+server noarchive int	csh_style_dodge_max = 3;
 server noarchive int	csh_style_slowmo = 200;
 server noarchive bool	csh_combo_enabled = true;
 // Chain timeout in tics. The window grows with the built multiplier, capped at csh_combo_window_max.
@@ -495,11 +498,17 @@ server noarchive int    csh_cancel_perfect       = 4;
 // fallback PERFECT band (ends at tic 13) inside the 35-tic parry stagger (parry.zs:2920). Unplaytested.
 // Parried shots home to the sender by default (parry.zs:1975-2001), so this fires on every ordinary parry.
 server noarchive int    csh_cancel_parry_open    = 20;
-// Cancels need a deliberate route: melee (kick, punch, quick melee) or a groin hit, which PB reports as
-// damage type "Dick" (MathNMixins.zsc:494-500). Off lets any hit in the window cancel.
-// Measured: 3-6 of 13 monsters are cancelable at any instant, so off cancels constantly under sustained fire.
+// The cancel gate: only the attacks switched on below cancel (Cancel_Controller.CancelRoute). Off lets any
+// hit in the window cancel. Measured: 3-6 of 13 monsters are cancelable at any instant, so off cancels
+// constantly under sustained fire.
 server bool  csh_cancel_deliberate  = true;
+// Melee is the quick-melee knife and, without PB, any melee weapon; jump kick covers the air and dash kicks.
 server bool  csh_cancel_on_melee    = true;
+server bool  csh_cancel_on_punch    = true;
+server bool  csh_cancel_on_kick     = true;
+server bool  csh_cancel_on_jumpkick = true;
+server bool  csh_cancel_on_slide    = true;
+// A groin hit, which PB reports as damage type "Dick" (MathNMixins.zsc:494-500).
 server bool  csh_cancel_on_groin    = true;
 // Without PB: a hit from within csh_cancel_close map units opens a cancel, in place of the groin zone.
 server bool  csh_cancel_on_close    = true;
@@ -525,9 +534,7 @@ server noarchive int    csh_cancel_heavy         = 100;
 
 // Published by the cancel system for HUDs and other mods, written through CVar.FindCVar('name').
 
-// Monsters cancelable and aimed at the player this tic (Cancel_IntentChain.WorldTick).
-nosave noarchive int csh_cancel_ready = 0;
-// How the cancel was earned ("KICK", "PUNCH", "KNIFE", "LOW BLOW") and its tic. Readers show the
+// How the cancel was earned ("KICK", "JUMP KICK", "SLIDE", "PUNCH", "KNIFE", "LOW BLOW") and its tic. Readers show the
 // string only when the tic equals level.maptime.
 nosave noarchive string csh_cancel_route     = "";
 nosave noarchive int    csh_cancel_route_tic = -1;

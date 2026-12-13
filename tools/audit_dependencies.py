@@ -277,6 +277,8 @@ KEYWORDS = {
     "transient", "meta", "out", "ref", "default", "class", "struct", "enum", "mixin",
     "extend", "property", "flagdef", "if", "while", "for", "foreach", "switch", "until",
     "do", "sizeof", "alignof", "internal", "latent", "vararg", "break", "continue",
+    # vector operators
+    "dot", "cross",
     # state frame modifiers
     "bright", "fast", "slow", "nodelay", "canraise",
 }

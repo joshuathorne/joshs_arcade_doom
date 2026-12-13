@@ -382,10 +382,21 @@ class CSH_ScoreHandler : EventHandler
 	// Whether the player has taken damage this map.
 	bool mapFlawless;
 
-	// When the player last taunted or dashed, for the kill that follows.
+	// When the player last taunted or dashed, for the kill that follows; dashed is last tic's reading.
 	int		tauntTic[MAXPLAYERS];
 	int		dashTic[MAXPLAYERS];
-	bool	dashHeld[MAXPLAYERS];
+	bool	dashed[MAXPLAYERS];
+
+	// The slide each player is in or last left (CSH_Game.Sliding): its latest tic, whether a kill may still
+	// spend it, the dodges it paid, and last tic's reading.
+	int		slideTic[MAXPLAYERS];
+	bool	slideArmed[MAXPLAYERS];
+	int		slideDodges[MAXPLAYERS];
+	bool	sliding[MAXPLAYERS];
+
+	// Shots a slide dodge already paid for, and when; pruned after a second.
+	Array<Actor>	dodgedShot;
+	Array<int>		dodgedTic;
 
 	// Last comic sting played per player, one-based; 0 means none yet.
 	int		comicSting[MAXPLAYERS];
@@ -693,9 +704,19 @@ class CSH_ScoreHandler : EventHandler
 
 	// Stylish-melee flags, from the damage type then the inflictor class name. PB's berserk kicks
 	// share ExtremePunches with the fists, so only the class tells them apart. Kick wins.
-	// Every other game's swings, kicks and throws come first, from CSH_Game.
+	// A slide is its own move in every game that has one; every other game's swings, kicks and
+	// throws come next, from CSH_Game.
 	int StyleMoveFlags(Name damageType, Actor inflictor, Actor source = null)
 	{
+		if(CSH_Game.SlideHit(source, damageType, inflictor))
+		{
+			if(csh_debug_slide)
+				Console.Printf("csh slide: hit by %s, type %s",
+							   inflictor ? String.Format("%s", inflictor.GetClassName()) : "nothing",
+							   String.Format("%s", damageType));
+			return CSH_SLIDE;
+		}
+
 		if(CSH_Game.Id() != CSH_GAME_DOOM)
 		{
 			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CSH_KNIFE;
@@ -726,8 +747,11 @@ class CSH_ScoreHandler : EventHandler
 		String c = String.Format("%s", cn);
 		c = c.MakeLower();
 
+		// Brutal Doom Platinum 4 kicks with MeleeAttack and MeleeAttackAir, ExtremePunches under berserk
+		// (WeaponBase.txt:82, Melee.txt:188, :467).
 		int f = 0;
-		if(c.IndexOf("kick") >= 0 || c == "meleestrikesuperround") f = CSH_KICK;
+		if(c.IndexOf("kick") >= 0 || c == "meleestrikesuperround"
+		   || c == "meleeattack" || c == "meleeattackair") f = CSH_KICK;
 		else if(c.IndexOf("knife") >= 0)  f = CSH_KNIFE;
 		else if(c.IndexOf("thrown") >= 0) f = CSH_THROWN;
 
@@ -1347,7 +1371,7 @@ class CSH_ScoreHandler : EventHandler
 						   max(1, csh_gk_stale));
 
 		ChampionKill(killer.PlayerNumber(), e.Thing);
-		StyleKill(killer.PlayerNumber(), e.Thing);
+		StyleKill(killer.PlayerNumber());
 
 		int gained = KillValue(e.Thing) * ComboMult(sc.combo);
 		sc.score += gained;
@@ -1803,8 +1827,9 @@ class CSH_ScoreHandler : EventHandler
 
 		// Named moves key on the move: PB has five kick classes
 		// (MELEE.dec:1473-1641). Air and drop kicks pay via AIRSHOT and the dash
-		// bonus.
-		if(moveBits & CSH_KICK)			key = "move/kick";
+		// bonus; the slide is a move of its own.
+		if(moveBits & CSH_SLIDE)		key = "move/slide";
+		else if(moveBits & CSH_KICK)	key = "move/kick";
 		else if(moveBits & CSH_KNIFE)	key = "move/knife";
 		else if(moveBits & CSH_THROWN)	key = "move/thrown";
 		else
@@ -1966,8 +1991,8 @@ class CSH_ScoreHandler : EventHandler
 	}
 
 	// Kills in a stylish context, paid on the kill. Taunt is PB's netevent
-	// (PBHandler.zc:47); dash is BT_USER3, PB's dash bind (KEYCONF.txt).
-	private void StyleKill(int pnum, Actor victim)
+	// (PBHandler.zc:47); dash and slide come from TrackMoves.
+	private void StyleKill(int pnum)
 	{
 		if(!csh_style_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;
 
@@ -1981,17 +2006,23 @@ class CSH_ScoreHandler : EventHandler
 		if(tauntTic[pnum] > 0 && (now - tauntTic[pnum]) <= window)
 		{
 			tauntTic[pnum] = 0;
-			PayStyleKill(pnum, victim, csh_style_taunt,
-						 "Graphics/csh_tauntkill.png", Font.CR_PURPLE,
-						 "csh/backstab");
+			PayStyle(pnum, csh_style_taunt, "Graphics/csh_tauntkill.png", Font.CR_PURPLE, "csh/backstab");
 		}
 
 		if(dashTic[pnum] > 0 && (now - dashTic[pnum]) <= window)
 		{
 			dashTic[pnum] = 0;
-			PayStyleKill(pnum, victim, csh_style_dash,
-						 "Graphics/csh_dashkill.png", Font.CR_GREEN,
-						 "csh/airshot");
+			PayStyle(pnum, csh_style_dash, "Graphics/csh_dashkill.png", Font.CR_GREEN, "csh/airshot");
+		}
+
+		// Consumed: one slide pays for one kill, during it or within the window after.
+		if(slideArmed[pnum] && (now - slideTic[pnum]) <= window)
+		{
+			slideArmed[pnum] = false;
+			PayStyle(pnum, csh_style_slide, "Graphics/csh_slidekill.png", Font.CR_ORANGE, "csh/kick");
+
+			if(csh_debug_slide)
+				Console.Printf("csh slide: kill %d tics after the slide's last tic", now - slideTic[pnum]);
 		}
 
 		// No callout: one slowdown can cover several kills.
@@ -2006,8 +2037,7 @@ class CSH_ScoreHandler : EventHandler
 		}
 	}
 
-	private void PayStyleKill(int pnum, Actor victim, int value,
-							  String gfx, int col, Sound sting)
+	private void PayStyle(int pnum, int value, String gfx, int col, Sound sting)
 	{
 		if(value <= 0) return;
 
@@ -2021,8 +2051,123 @@ class CSH_ScoreHandler : EventHandler
 		sc.lastGainTic = level.maptime;
 
 		if(csh_style_callouts)
-			CSH_Feedback.StyleKill(players[pnum].mo, victim, gfx, col,
-								   gained, sting);
+			CSH_Feedback.StyleAward(players[pnum].mo, gfx, col, gained, sting);
+	}
+
+	// Dash and slide context for StyleKill, and the slide dodge. A dash arms as it starts
+	// (CSH_Game.Dashed); a slide arms as it starts and keeps its latest tic while it lasts.
+	private void TrackMoves(int pnum)
+	{
+		let mo = players[pnum].mo;
+		if(!mo) return;
+
+		int now = level.maptime;
+
+		bool dash = CSH_Game.Dashed(mo);
+		if(dash && !dashed[pnum]) dashTic[pnum] = now;
+		dashed[pnum] = dash;
+
+		bool slide = CSH_Game.Sliding(mo);
+
+		if(slide && !sliding[pnum])
+		{
+			slideArmed[pnum] = true;
+			slideDodges[pnum] = 0;
+		}
+
+		if(slide && slideArmed[pnum]) slideTic[pnum] = now;
+
+		if(csh_debug_slide && slide != sliding[pnum])
+			Console.Printf("csh slide: %s at tic %d, height %.0f of %.0f",
+						   slide ? "start" : "stop", now, mo.Height, StandHeight(mo));
+
+		sliding[pnum] = slide;
+
+		if(slide && csh_score_enabled && csh_style_enabled) SlideDodge(pnum, mo);
+	}
+
+	// A monster's damaging shot (CSH_ThreatPanel.Dodgeable) whose last move crossed the slider's axis
+	// in the band between the slider's height and standing height: it would have hit the player
+	// standing. Standing height is the class default as well as FullHeight, since A_SetSize also sets
+	// FullHeight (p_actionfunctions.cpp:5027-5030) and Brutal Wolfenstein's slide shrinks with it. WorldTick runs before thinkers move (p_tick.cpp:160-173),
+	// so a shot's last move is pos - vel to pos, and the slider's likewise. One payout a tic, at most
+	// csh_style_dodge_max a slide.
+	private void SlideDodge(int pnum, PlayerPawn mo)
+	{
+		int now = level.maptime;
+
+		for(int i = dodgedShot.Size() - 1; i >= 0; i--)
+		{
+			if(!dodgedShot[i] || now - dodgedTic[i] > TICRATE)
+			{
+				dodgedShot.Delete(i);
+				dodgedTic.Delete(i);
+			}
+		}
+
+		if(slideDodges[pnum] >= max(0, csh_style_dodge_max)) return;
+
+		double stand = StandHeight(mo);
+		double low = mo.pos.z + mo.Height;
+		double high = mo.pos.z + stand;
+		if(high - low < 1.0) return;
+
+		let threat = CSH_ThreatPanel(EventHandler.Find("CSH_ThreatPanel"));
+		if(!threat) return;
+		vector2 wasAt = mo.pos.xy - mo.vel.xy;
+
+		int caught = 0;
+		String first = "";
+		double firstZ = 0;
+
+		let it = ThinkerIterator.Create("Actor");
+		Actor shot;
+
+		while(shot = Actor(it.Next()))
+		{
+			if(!shot.bMissile || !shot.target || shot.target == mo) continue;
+			if(shot.target.player || shot.target.bFriendly) continue;
+			if(!threat.Dodgeable(shot)) continue;
+			if(dodgedShot.Find(shot) < dodgedShot.Size()) continue;
+
+			// The shot's last move relative to the slider's, and its closest approach to the axis.
+			vector2 d0 = (shot.pos.xy - shot.vel.xy) - wasAt;
+			vector2 seg = (shot.pos.xy - mo.pos.xy) - d0;
+			double len2 = seg dot seg;
+			if(len2 <= 0) continue;
+
+			double t = -(d0 dot seg) / len2;
+			if(t < 0 || t >= 1) continue;
+			if((d0 + seg * t).Length() > mo.radius + shot.radius) continue;
+
+			// Above the slider's top touches it (P_CheckPosition overlap); below standing height would have.
+			double z = shot.pos.z - shot.vel.z * (1 - t);
+			if(z <= low || z >= high) continue;
+
+			dodgedShot.Push(shot);
+			dodgedTic.Push(now);
+
+			if(caught++ == 0)
+			{
+				first = String.Format("%s", shot.GetClassName());
+				firstZ = z - mo.pos.z;
+			}
+		}
+
+		if(caught == 0) return;
+
+		slideDodges[pnum]++;
+		PayStyle(pnum, csh_style_dodge, "Graphics/csh_slidedodge.png", Font.CR_LIGHTBLUE, "csh/airshot");
+
+		if(csh_debug_slide)
+			Console.Printf("csh slide: dodged %d (%s at %.0f, band %.0f-%.0f), %d this slide",
+						   caught, first, firstZ, mo.Height, stand, slideDodges[pnum]);
+	}
+
+	// The player's standing height: the class default, or FullHeight where that is taller.
+	private double StandHeight(PlayerPawn mo)
+	{
+		return max(mo.FullHeight, GetDefaultByType(mo.GetClass()).Height);
 	}
 
 	// True when this monster hurt the player within the revenge window.
@@ -2154,11 +2299,7 @@ class CSH_ScoreHandler : EventHandler
 				}
 			}
 
-			// Dash: PB binds it to +User3 (KEYCONF.txt); BT_USER3 is constants.zs:848.
-			// The press arms it; holding the key does not.
-			bool dash = (players[i].cmd.buttons & BT_USER3) != 0;
-			if(dash && !dashHeld[i]) dashTic[i] = level.maptime;
-			dashHeld[i] = dash;
+			TrackMoves(i);
 
 			if(sc.scorePunch > 0) sc.scorePunch = max(0.0, sc.scorePunch - 0.08);
 			if(sc.multFlash > 0) sc.multFlash--;
@@ -2245,7 +2386,12 @@ class CSH_ScoreHandler : EventHandler
 		{
 			tauntTic[i] = 0;
 			dashTic[i] = 0;
+			slideArmed[i] = false;
+			slideDodges[i] = 0;
 		}
+
+		dodgedShot.Clear();
+		dodgedTic.Clear();
 
 		lastCommitTic = 0;
 		lastProgressTic = 0;

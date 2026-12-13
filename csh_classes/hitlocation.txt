@@ -51,6 +51,9 @@ enum CSH_ShotState
 	CSH_STAGGER		= 1 << 23,
 	CSH_JAMMED		= 1 << 24,
 	CSH_METEOR		= 1 << 25,
+
+	// A hit from the player's slide (CSH_Game.SlideHit); outranks the kick it is.
+	CSH_SLIDE		= 1 << 26,
 }
 
 // Hit zones. PB bullets replace the damage type with the zone chosen by
@@ -218,7 +221,7 @@ class CSH_ShotStates
 	// Tiers, loudest first. The callout announces the first match; scoring
 	// awards all. A switch, since static functions cannot read static const arrays.
 	// The quiet conditions are no tier; they multiply in QualifyMult.
-	const TIER_COUNT = 23;
+	const TIER_COUNT = 24;
 
 	// Order decides the callout and whether the punch comic card replaces it.
 	clearscope static int TierAt(int i)
@@ -239,17 +242,18 @@ class CSH_ShotStates
 			case 11: return CSH_THROWN;
 			case 12: return CSH_KNIFE;
 			case 13: return CSH_PUNCH;
-			case 14: return CSH_KICK;
-			case 15: return CSH_HEADSHOT;
-			case 16: return CSH_CRITICAL;
-			case 17: return CSH_REVENGE;
-			case 18: return CSH_AIRSHOT;
-			case 19: return CSH_LONGSHOT;
-			case 20: return CSH_POINTBLANK;
+			case 14: return CSH_SLIDE;
+			case 15: return CSH_KICK;
+			case 16: return CSH_HEADSHOT;
+			case 17: return CSH_CRITICAL;
+			case 18: return CSH_REVENGE;
+			case 19: return CSH_AIRSHOT;
+			case 20: return CSH_LONGSHOT;
+			case 21: return CSH_POINTBLANK;
 
 			// Magnification announces only when nothing else matched.
-			case 21: return CSH_SCOPED;
-			case 22: return CSH_ADS;
+			case 22: return CSH_SCOPED;
+			case 23: return CSH_ADS;
 		}
 		return CSH_NONE;
 	}
@@ -340,6 +344,7 @@ class CSH_ShotStates
 			case CSH_SCOPED:		return "SCOPED!";
 			case CSH_ADS:			return "SIGHTED!";
 			case CSH_PUNCH:			return "PUNCH!";
+			case CSH_SLIDE:			return "SLIDE!";
 			case CSH_KICK:			return "KICK!";
 			case CSH_KNIFE:			return "KNIFE!";
 			case CSH_THROWN:		return "THROWN!";
@@ -371,6 +376,7 @@ class CSH_ShotStates
 			case CSH_LONGSHOT:		return Font.CR_BLUE;
 			case CSH_POINTBLANK:	return Font.CR_GREEN;
 			case CSH_PUNCH:			return Font.CR_FIRE;
+			case CSH_SLIDE:			return Font.CR_ORANGE;
 			case CSH_KICK:			return Font.CR_YELLOW;
 			case CSH_KNIFE:			return Font.CR_ICE;
 			case CSH_THROWN:		return Font.CR_TEAL;
@@ -398,6 +404,7 @@ class CSH_ShotStates
 			case CSH_KNIFE:			return max(0, csh_val_knife);
 			case CSH_CRITICAL:		return max(0, csh_val_critical);
 			case CSH_PUNCH:			return max(0, csh_val_punch);
+			case CSH_SLIDE:			return max(0, csh_val_slide);
 			case CSH_KICK:			return max(0, csh_val_kick);
 			case CSH_HEADSHOT:		return max(0, csh_val_headshot);
 			case CSH_AIRSHOT:		return max(0, csh_val_airshot);
@@ -434,6 +441,7 @@ class CSH_ShotStates
 			case CSH_SCOPED:		return "Graphics/csh_scoped.png";
 			case CSH_ADS:			return "Graphics/csh_sighted.png";
 			case CSH_REVENGE:		return "Graphics/csh_revenge.png";
+			case CSH_SLIDE:			return "Graphics/csh_slide.png";
 			case CSH_KICK:			return "Graphics/csh_kick.png";
 			case CSH_KNIFE:			return "Graphics/csh_knife.png";
 			case CSH_THROWN:		return "Graphics/csh_thrown.png";
@@ -464,6 +472,7 @@ class CSH_ShotStates
 			case CSH_SCOPED:		return "csh/scoped";
 			case CSH_ADS:			return "csh/sighted";
 			case CSH_REVENGE:		return "csh/revenge";
+			case CSH_SLIDE:
 			case CSH_KICK:			return "csh/kick";
 			case CSH_KNIFE:			return "csh/knife";
 			case CSH_THROWN:		return "csh/thrown";
@@ -496,6 +505,7 @@ class CSH_ShotStates
 			case CSH_SCOPED:		return Color(70, 80, 255, 140);
 			case CSH_ADS:			return Color(65, 110, 230, 190);
 			case CSH_PUNCH:			return Color(85, 255, 150, 40);
+			case CSH_SLIDE:			return Color(85, 255, 150, 50);
 			case CSH_KICK:			return Color(85, 255, 214, 0);
 			case CSH_KNIFE:			return Color(75, 215, 235, 255);
 			case CSH_THROWN:		return Color(80, 0, 220, 190);
@@ -525,6 +535,7 @@ class CSH_ShotStates
 			case CSH_THROWN:		return 1.7;
 			case CSH_KNIFE:			return 1.6;
 			case CSH_PUNCH:			return 1.7;
+			case CSH_SLIDE:			return 1.7;
 			case CSH_KICK:			return 1.6;
 		}
 		return 1.25;

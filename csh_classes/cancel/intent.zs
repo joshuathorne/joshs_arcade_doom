@@ -74,7 +74,7 @@ class Cancel_IntentTracker : Inventory
 				intentTics--;
 				Publish();
 
-				if (chain && intentTics <= 35
+				if (csh_intent_debug && chain && intentTics <= 35
 					&& !chain.IsIgnored(owner, intentKey))
 					chain.Offer(owner, intentTics);
 			}
@@ -172,8 +172,6 @@ class Cancel_IntentChain : StaticEventHandler
 	// Offer filter counts: target dead or absent, or target is a non-player.
 	int offers, offerNobody, offerInfight;
 
-	// Monsters cancelable and aimed at a player this tic; reset each WorldTick.
-	private int readyNow;
 	private int lastReport, peakTrans, tickTrans;
 
 	// Table load statistics for the debug readout.
@@ -491,8 +489,8 @@ class Cancel_IntentChain : StaticEventHandler
 		tr.Teach(level.maptime, e.Damage);
 	}
 
-	// Counts a monster whose hit is aimed at a live player this tic; WorldTick
-	// publishes the count to csh_cancel_ready.
+	// Counts a monster whose hit is coming, by whether it is aimed at a live player, for the
+	// csh_intent_debug readout.
 	void Offer(Actor mo, int tics)
 	{
 		if (tics <= 0)
@@ -511,14 +509,7 @@ class Cancel_IntentChain : StaticEventHandler
 		}
 
 		if (!t.player)
-		{
 			offerInfight++;
-			return;
-		}
-
-		// Same condition under which Cancel_Controller holds a window open.
-		// Measured 16-26 aimed monsters in a 133-monster fight.
-		readyNow++;
 	}
 
 	void Learn(int key, int lead, int dmg)
@@ -642,23 +633,8 @@ class Cancel_IntentChain : StaticEventHandler
 		return true;
 	}
 
-	// Published cvar, resolved once.
-	private CVar pubReady;
-	private bool pubResolved;
-
 	override void WorldTick()
 	{
-		if (!pubResolved)
-		{
-			pubResolved = true;
-			pubReady = CVar.FindCVar('csh_cancel_ready');
-		}
-
-		if (pubReady)
-			pubReady.SetInt(readyNow);
-
-		readyNow = 0;
-
 		if (!csh_intent_debug)
 			return;
 

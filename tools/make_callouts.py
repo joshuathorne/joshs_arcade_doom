@@ -157,8 +157,10 @@ CALLOUTS = {
     # Blast element (PB explosives). Colour matches the pip and the DamBrick damage number.
     "csh_concussed":  ("CONCUSSED!!",   (255, 120, 95)),
 
-    # Stylish moves. Kick is a damage type (MELEE.dec:1477); KnifeSwing and PB_Thrown* match by class name.
+    # Stylish moves. Kick is a damage type (MELEE.dec:1477); KnifeSwing and PB_Thrown* match by class name;
+    # a slide is CSH_Game.SlideHit.
     "csh_kick":       ("KICK!!!",       (255, 214, 0)),
+    "csh_slide":      ("SLIDE!!!",      (255, 150, 50)),
     "csh_knife":      ("KNIFE!!!",      (215, 235, 255)),
     "csh_thrown":     ("THROWN!!!",     (0, 220, 190)),
 
@@ -184,6 +186,8 @@ CALLOUTS = {
 
     "csh_tauntkill":  ("TAUNT KILL!",   (255, 80, 200)),
     "csh_dashkill":   ("DASH KILL!!",   (140, 255, 90)),
+    "csh_slidekill":  ("SLIDE KILL!",   (255, 150, 50)),
+    "csh_slidedodge": ("SLIDE DODGE!",  (110, 200, 255)),
 
     "csh_shatter":    ("SHATTER!!!",    (190, 245, 255)),
     "csh_inferno":    ("INFERNO!!!",    (255, 70, 0)),

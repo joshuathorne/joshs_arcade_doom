@@ -47,6 +47,9 @@ class CSH_Game
 	// Project Brutality, by its projectile base class.
 	clearscope static bool PB() { return Loaded('PB_Projectile'); }
 
+	// Brutal Doom Platinum 4, by its slide kick (ZScript/Weapons/Slot1/Melee.txt:359). It runs as Doom.
+	clearscope static bool BDP() { return Loaded('MeleeAttackSlide'); }
+
 	clearscope static bool Loaded(Name cls)
 	{
 		class<Actor> c = cls;
@@ -88,9 +91,12 @@ class CSH_Game
 		return PB() ? "csh_attacks.txt" : "csh_attacks_doom.txt";
 	}
 
-	// The projectiles measured to deal damage, for the threat panel.
+	// The projectiles measured to deal damage, for the threat panel and the slide dodge. Brutal Doom
+	// Platinum replaces every vanilla projectile, so it reads none and its shots are told by shooter.
 	clearscope static String ProjectileTable()
 	{
+		if(BDP()) return "";
+
 		switch(Id())
 		{
 			case CSH_GAME_HEXEN:   return "csh_projectiles_hexen.txt";
@@ -239,6 +245,92 @@ class CSH_Game
 
 		Name by = inflictor.GetClassName();
 		return by == 'KickAttack' || by == 'FlyingKickAttack';
+	}
+
+	// A kick KickHit finds that was thrown in the air. Siren: FlyingKickAttack (PlayerProjectiles.txt:232-235).
+	clearscope static bool JumpKickHit(Actor inflictor)
+	{
+		return inflictor && Id() == CSH_GAME_SIREN && inflictor.GetClassName() == 'FlyingKickAttack';
+	}
+
+	// A hit from the player's slide. PB's slide kick fires the plain KickAttack or SuperKickAttack while the
+	// kicker holds IsSlideKicking (BaseWeapon_Melee.zsc:279-323). Brutal Doom Platinum 4: MeleeAttackSlide,
+	// type Kick, ExtremePunches under berserk (Melee.txt:188, :359). Brutal Wolfenstein: SlideAttack, type
+	// Sliding (Knife.txt:486-490). Brutal Doom's DECORATE SlideAttack and BerserkSlide deal Slide
+	// (BDP4 DECORATE/WEAPONS/Slot1/Melee.txt:2356-2399).
+	clearscope static bool SlideHit(Actor source, Name damageType, Actor inflictor)
+	{
+		if(damageType == 'Sliding' || damageType == 'Slide') return true;
+		if(!inflictor) return false;
+
+		Name by = inflictor.GetClassName();
+		if(by == 'MeleeAttackSlide' || by == 'SlideAttack' || by == 'BerserkSlide') return true;
+
+		return (by == 'KickAttack' || by == 'SuperKickAttack') && Holds(source, 'IsSlideKicking');
+	}
+
+	// True while `who` slides. PB: CanSlideKick from the slide's start to its stop (PlayerPawn.zc:1174, 1226,
+	// 1246), IsSlideKicking through the slide kick (BaseWeapon_Melee.zsc:281, 323). Brutal Doom Platinum 4:
+	// a kick thrown crouched is the slide, Kicking (COMMANDS.txt PressKick) with IsCrouching (COMMANDS.txt
+	// CheckCrouch) until FinishSlide takes Kicking (WeaponBase.txt:2350-2419). Brutal Wolfenstein: the
+	// weapon layer shows SLKC only from SlideAttack to the end of FinishSlide (DefaultWeapon.txt:232-380).
+	play static bool Sliding(Actor who)
+	{
+		if(!who || !who.player) return false;
+
+		if(Id() == CSH_GAME_BWOLF)
+		{
+			let psp = who.player.FindPSprite(PSP_WEAPON);
+			return psp && psp.Sprite == Actor.GetSpriteIndex('SLKC');
+		}
+
+		if(PB()) return Holds(who, 'CanSlideKick') || Holds(who, 'IsSlideKicking');
+		if(BDP()) return Holds(who, 'Kicking') && Holds(who, 'IsCrouching');
+		return false;
+	}
+
+	// True while `who` dashes: PB holds PlayerDashed for a dash's first 7 tics (PlayerPawn.zc:1772,
+	// :1787-1790). No other game has a dash.
+	clearscope static bool Dashed(Actor who)
+	{
+		return PB() && Holds(who, 'PlayerDashed');
+	}
+
+	// This game's kicks: PB's, Brutal Doom's and Brutal Wolfenstein's KickAttack family (BDP4's MeleeAttack),
+	// and Siren's (KickHit).
+	clearscope static bool Kicks()
+	{
+		return PB() || BDP() || Id() == CSH_GAME_BWOLF || Id() == CSH_GAME_SIREN;
+	}
+
+	// This game has a slide (SlideHit, Sliding).
+	clearscope static bool Slides()
+	{
+		return PB() || BDP() || Id() == CSH_GAME_BWOLF;
+	}
+
+	// The commands that kick and slide, for KEYS rows. PB kicks on +user4 (KEYCONF.txt); Brutal Doom
+	// Platinum and Brutal Wolfenstein on their kickem alias, and Wolfenstein slides on slider (KEYCONF.txt:18-24).
+	clearscope static String KickCommand()
+	{
+		if(PB()) return "+user4";
+		if(BDP() || Id() == CSH_GAME_BWOLF) return "kickem";
+		return "";
+	}
+
+	clearscope static String SlideCommand()
+	{
+		return Id() == CSH_GAME_BWOLF ? "slider" : "";
+	}
+
+	// Whether `who` holds an item of a class named at runtime; the name travels in a variable, since a
+	// literal converts at compile time (actor.zs:921) and would make that mod a dependency.
+	clearscope static bool Holds(Actor who, Name item)
+	{
+		if(!who) return false;
+
+		class<Inventory> c = item;
+		return c && who.CountInv(c) > 0;
 	}
 
 	// A thrown weapon: CSH_THROWN's move in this game.

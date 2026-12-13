@@ -1,6 +1,5 @@
 // Threat panel: damaging projectiles closing on the player, soonest first,
-// with time to contact; plus cancelable and aimed-at-you counts, and the
-// cancel reticle.
+// with time to contact; plus the aimed-at-you count, and the cancel reticle.
 // Measured, 133 aggroed monsters on MAP01: at most 3 distinct damaging
 // projectile kinds in flight (p99 3). Ungated +MISSILE gives 105 classes.
 // Tracks projectiles: the attack tier dealing 77% of damage lands a median 3 tics after wind-up (1463-row attack table).
@@ -14,11 +13,6 @@ class CSH_ThreatPanel : EventHandler
 	private Array<double> rowTics;		// tics until it reaches you
 	private Array<double> rowSeen;		// maptime last refreshed, for the fade
 	private int aimed;					// monsters with you as target and LOS
-
-	// Monsters currently cancelable, from the cancel system's csh_cancel_ready.
-	private int cancelable;
-	private CVar cancelReady;
-	private bool cancelResolved;
 
 
 	// Crosshair target from csh_cancel_aim: 0 none, 1 cancelable, 2 PERFECT.
@@ -83,6 +77,15 @@ class CSH_ThreatPanel : EventHandler
 			return damaging.CheckKey(mo.GetClassName());
 
 		return mo.target && (mo.target.bIsMonster || mo.target.bCountkill);
+	}
+
+	// A shot the slide dodge pays for: IsDamaging, and without a measured list it also carries a Damage
+	// value, positive or a damage function's -1 (vmthunks_actors.cpp:1991, p_mobj.cpp:3119-3132);
+	// decoration carries 0.
+	bool Dodgeable(Actor mo)
+	{
+		if(damaging.CountUsed() > 0) return IsDamaging(mo);
+		return mo.Damage != 0 && IsDamaging(mo);
 	}
 
 	// A row names the shot under PB, whose projectiles carry names (PB_RifleBullet), and the
@@ -157,15 +160,6 @@ class CSH_ThreatPanel : EventHandler
 		rowTics.Clear();
 		rowSeen.Clear();
 		aimed = 0;
-
-		// Cvars register at load, so one lookup suffices.
-		if(!cancelResolved)
-		{
-			cancelResolved = true;
-			cancelReady = CVar.FindCVar('csh_cancel_ready');
-		}
-
-		cancelable = cancelReady ? max(0, cancelReady.GetInt()) : 0;
 
 		double far = max(64.0, csh_threat_range);
 		int cap = clamp(csh_threat_rows, 1, 8);
@@ -283,7 +277,7 @@ class CSH_ThreatPanel : EventHandler
 		double sc = clamp(csh_cancel_reticle_scale, 0.4, 3.0);
 		double cx = CSH_Layout.DESIGN_W * 0.5, cy = CSH_Layout.DESIGN_H * 0.5;
 
-		// PERFECT gold; cancelable matches the panel's CANCELABLE green.
+		// PERFECT gold, cancelable green.
 		Color col = (aimVerdict >= 2) ? Color(255, 208, 96)
 									  : Color(120, 230, 150);
 
@@ -360,9 +354,8 @@ class CSH_ThreatPanel : EventHandler
 		double design = CSH_Layout.Fit() * CSH_Layout.DESIGN_H / Screen.GetHeight();
 		double lineH = fnt.GetHeight() * 0.55 * sc * design;
 
-		// Footer labels sit 12 below their bar; footStep floors on label height (a fixed 30 overlaps at scale 1.1).
+		// The aimed bar's label sits 12 below the bar.
 		double footH = fnt.GetHeight() * 0.38 * sc * design;
-		double footStep = max(30.0 * sc, 12.0 * sc + footH + 6.0 * sc);
 
 		double barY = max((column ? 22.0 : 30.0) * sc, lineH + 4.0 * sc);
 		double rowH = max((column ? 34.0 : 46.0) * sc, barY + 12.0 * sc);
@@ -406,19 +399,17 @@ class CSH_ThreatPanel : EventHandler
 
 		int n = names.Size();
 
-		bool showCancel = csh_threat_cancel && csh_critical_enabled && cancelable > 0;
 		bool showAimed = csh_threat_aimed && aimed > 0;
-		int feet = (showCancel ? 1 : 0) + (showAimed ? 1 : 0);
 
 		// Height from y to the lowest label; the panel slides up to keep that on screen.
-		double tall = (feet > 0)
-					? n * rowH + 22.0 * sc + (feet - 1) * footStep + footH
+		double tall = showAimed
+					? n * rowH + 22.0 * sc + footH
 					: (n - 1) * rowH + barY + 5.0 * sc;
 		y = min(y, max(0.0, CSH_Layout.DESIGN_H - EDGE - tall));
 
 		// The theme's plate behind the rows; its border is 20 image pixels at the panel's size.
 		String plate = CSH_Theme.Panel(CSH_PANEL_STRIP);
-		if(plate.Length() > 0 && n + feet > 0)
+		if(plate.Length() > 0 && (n > 0 || showAimed))
 		{
 			double pp = (CSH_Theme.Inset(CSH_PANEL_STRIP) + 4.0) * sc;
 			vector2 p0 = ToReal((BarX(px, barW, align) - pp, y - pp));
@@ -446,31 +437,10 @@ class CSH_ThreatPanel : EventHandler
 				  Font.CR_UNTRANSLATED, 1.0, 0.55 * sc, align);
 		}
 
-		// Cancelable row above the aimed bar, as pips (measured 3-6 at a time).
-		double ry = y + n * rowH + 10.0 * sc;
-
-		if(showCancel)
-		{
-			int pips = min(cancelable, 8);
-			double pw = 9.0 * sc, pg = 4.0 * sc;
-			double tot = pips * pw + (pips - 1) * pg;
-			double sx = BarX(px, tot, align);
-
-			for(int i = 0; i < pips; i++)
-				Bar((sx + i * (pw + pg), ry),
-					(pw, 7.0 * sc), Color(120, 230, 150), 0.92);
-
-			Label(fnt, String.Format("%d CANCELABLE", cancelable),
-				  px, ry + 12.0 * sc, canvas,
-				  Font.CR_GREEN, 0.9, 0.38 * sc, align);
-
-			ry += footStep;
-		}
-
 		if(!showAimed) return;
 
 		// Aimed count as a bar out of 32 (measured 17-26 in a 133-monster fight).
-		double by = ry;
+		double by = y + n * rowH + 10.0 * sc;
 		double bw2 = (column ? 140.0 : 220.0) * sc;
 		double frac2 = clamp(aimed / 32.0, 0.0, 1.0);
 		double bx2 = BarX(px, bw2, align);

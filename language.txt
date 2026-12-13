@@ -86,13 +86,12 @@ DAMNUM_TYPECOLOR_HELPERMARINEFATALLITY = "DamGold";
 // ---- menu and controls text ----
 CSH_TITLE = "Josh's Arcade Doom";
 
-CSH_UNLOCK_ALL = "Unlock All Bestiary And Armory Entries";
 CSH_HOW_IT_WORKS = "How It Works";
 CSH_SCORING = "Scoring";
 CSH_CALLOUT_POPUPS = "Callout Popups";
 CSH_SCORE_HUD = "Score HUD";
 CSH_FEATURES = "Features";
-CSH_WHAT_SCORES = "What Scores";
+CSH_SHOTS = "Scoring";
 CSH_BATMAN_BEATDOWNS = "Batman Beatdowns";
 CSH_INCOMING = "Incoming";
 CSH_SCREEN_SOUND = "Screen & Sound";
@@ -112,7 +111,6 @@ CSH_NEEDS_THE_PARRYABLE_PROJECTILE = "Needs Parryable Projectiles.";
 CSH_RANGE_SHOTS = "Point Blank & Long Shots";
 CSH_INSTANT_REPLAYS = "Replays Of Big Chains";
 CSH_REPLAYS_HELP = "Sends big chains and damage bursts to Satan's Recall.";
-CSH_SHOTS_HELP = "Off: the shot stops scoring.";
 CSH_HEADSHOTS = "Headshots";
 CSH_BACKSTABS = "Backstabs";
 CSH_AIRSHOTS = "Airshots";
@@ -142,14 +140,13 @@ CSH_MAPCARD_HELP = "Shows the map name when the mapset gives one.";
 CSH_THREAT_HELP = "Up to three damaging shots closing on you, soonest first.";
 CSH_THREAT_PANEL = "Threat Panel";
 CSH_COUNT_WHO_IS_AIMING = "Count Who Is Aiming";
-CSH_COUNT_WHAT_IS_CANCELABLE = "Count What Is Cancelable";
 CSH_CANCEL_MARK_ON_THE_CROSSHAIR = "Cancel Mark On The Crosshair";
 CSH_CROSSHAIR_MARK_SIZE = "Crosshair Mark Size";
 CSH_PANEL_SIZE = "Panel Size";
 CSH_PANEL_LAYOUT = "Panel Layout";
 CSH_PANEL_BANNER = "Banner";
 CSH_PANEL_COLUMN = "Column";
-CSH_CALLOUT_SCALE = "Callout size";
+CSH_CALLOUT_SCALE = "Callout Size";
 CSH_PANEL_X = "Panel X";
 CSH_PANEL_Y = "Panel Y";
 CSH_HUD_X = "Card X";
@@ -174,9 +171,6 @@ CSH_GRADES = "GRADES";
 CSH_GRADES_HELP1 = "Your score against par.";
 CSH_GRADES_HELP2 = "Par comes from the monsters you kill and the skill level.";
 CSH_CANCELS = "CANCELS";
-CSH_BEAT_A_MONSTER_TO_ITS_OWN_BLOW = "Beat a monster to its own blow with a melee hit, a groin shot";
-CSH_KNIFE_OR_A_SHOT_TO_THE_GROIN_A = "(PB) or a point-blank hit, and the attack never lands.";
-CSH_CLOSE_ENOUGH_TO_THE_BLOW_IS_A = "Close enough to the blow is a PERFECT CANCEL.";
 CSH_BANKING = "BANKING";
 CSH_BANKING_HELP = "Each chain tier banks a powerup. The Spend key uses the best one.";
 CSH_BULLET_TIME = "BULLET TIME";
@@ -228,22 +222,25 @@ CSH_ON_HUD_BLOCK = "On HUD Block";
 CSH_BEFORE_THE_LEVEL_TALLY = "Before the level tally";
 CSH_AFTER_THE_LEVEL_TALLY = "After the level tally";
 CSH_INSTEAD_OF_THE_LEVEL_TALLY = "Instead of the level tally";
-CSH_THE_DEVICE = "The Device";
 
 // ---- the cancel system's menu ----------------------------------------
-// CSH_CANCELS is the About header and the submenu title; the row takes sentence case.
+// CSH_CANCELS is the How It Works header; the submenu and its first row take title case.
+CSH_CANCELS_MENU = "Cancels";
 CSH_CANCELS_ON = "Cancels";
 CSH_PERFECT_CANCELS = "Perfect Cancels";
-CSH_EARNED_CANCELS_ONLY = "Earned Cancels Only";
-CSH_CANCEL_BY_MELEE = "... By Melee";
-CSH_CANCEL_BY_LOW_BLOW = "... By A Low Blow";
-CSH_CANCEL_BY_POINT_BLANK = "... By A Point-Blank Hit (No PB)";
+CSH_CANCEL_GATE = "Gate Cancels To Only These Attacks";
+CSH_CANCEL_BY_MELEE = "Melee";
+CSH_CANCEL_BY_PUNCH = "Punch / Knuckles";
+CSH_CANCEL_BY_KICK = "Kick";
+CSH_CANCEL_BY_JUMP_KICK = "Jump Kick";
+CSH_CANCEL_BY_SLIDE = "Slide";
+CSH_CANCEL_BY_LOW_BLOW = "Low Blow";
+CSH_CANCEL_BY_POINT_BLANK = "Point-Blank Hit (Vanilla)";
 CSH_CANCEL_GLOW = "Glow On A Staggered Monster";
 CSH_CANCEL_VOLUME = "Cancel Volume";
-CSH_CANCEL_WHAT_IT_IS = "Hit a monster as it attacks to cancel the attack.";
-CSH_CANCEL_WHAT_IT_IS2 = "It staggers and takes extra damage.";
-CSH_CANCEL_EARNED1 = "On: only melee, a groin shot (PB) or a point-blank hit cancels.";
-CSH_CANCEL_EARNED2 = "Off: any hit during an attack does.";
+CSH_CANCEL_WHAT_IT_IS = "Hit a monster during its attack windup to trigger an attack cancel.";
+CSH_CANCEL_PERFECT_IS = "Hit a monster during the windup's final frames to trigger a perfect cancel.";
+CSH_CANCEL_STAGGER = "It staggers and takes extra damage.";
 
 // ---- the end screen ---------------------------------------------------
 // Drawn when the device is installed and the plain end screen came up anyway: a load-order fault.
