@@ -9,14 +9,21 @@ class CSH_Replay : EventHandler
 	private int dmgAccum[MAXPLAYERS];
 	private int winStart[MAXPLAYERS];
 
-	// Highest chain tier already sent.
+	// Highest chain tier already sent; the last push.
 	private int chainTier[MAXPLAYERS];
 	private int lastPush[MAXPLAYERS];
 
+	// A damage burst has scored the capture running now. Under PB nearly every kill is
+	// a burst of its own; counting each takes 10 kills to interest 410 (measured).
+	private bool burstSent[MAXPLAYERS];
+
 	// Most-damaged actor in the window; Satan's Recall's camera follows it.
-	// Players never qualify.
+	// Players never qualify. Damage adds up per actor in HITS slots per player.
+	const HITS = 8;
 	private Actor victim[MAXPLAYERS];
 	private int   victimDmg[MAXPLAYERS];
+	private Actor hitActor[MAXPLAYERS * HITS];
+	private int   hitDmg[MAXPLAYERS * HITS];
 
 	private Service SatansRecall() const
 	{
@@ -43,20 +50,48 @@ class CSH_Replay : EventHandler
 			winStart[i] = 0;
 			chainTier[i] = 0;
 			lastPush[i] = -100000;
+			burstSent[i] = false;
 			victim[i] = null;
 			victimDmg[i] = 0;
+			ClearHits(i);
 		}
 	}
 
-	// Scores a running capture, arms one if idle, skips while a replay plays.
-	private void Push(int pnum, String reason, int interest, Actor hero)
+	private void ClearHits(int pnum)
+	{
+		for(int k = 0; k < HITS; k++)
+		{
+			hitActor[pnum * HITS + k] = null;
+			hitDmg[pnum * HITS + k] = 0;
+		}
+	}
+
+	// Adds a hit to its actor's running total in the window and returns that total.
+	// A full table drops its least-damaged actor.
+	private int AddHit(int pnum, Actor a, int dmg)
+	{
+		int base = pnum * HITS;
+		int slot = -1, least = -1;
+		for(int k = base; k < base + HITS; k++)
+		{
+			if(hitActor[k] == a) { slot = k; break; }
+			if(!hitActor[k]) { if(slot < 0) slot = k; continue; }
+			if(least < 0 || hitDmg[k] < hitDmg[least]) least = k;
+		}
+		if(slot < 0) slot = least;
+		if(hitActor[slot] != a) { hitActor[slot] = a; hitDmg[slot] = 0; }
+		hitDmg[slot] += dmg;
+		return hitDmg[slot];
+	}
+
+	// Scores a running capture, arms one if idle, skips while a replay plays. A capture
+	// takes every chain tier and one burst; csh_replay_recheck spaces arming attempts.
+	private void Push(int pnum, String reason, int interest, Actor hero, bool burst)
 	{
 		if(interest <= 0) return;
 
 		let s = SatansRecall();
 		if(!s) return;
-
-		if(level.time - lastPush[pnum] < max(1, csh_replay_recheck)) return;
 
 		int mode = s.GetInt("mode");
 		if(mode == 2) return;			// a replay is already playing
@@ -65,11 +100,15 @@ class CSH_Replay : EventHandler
 		if(mode == 1)
 		{
 			// Capturing: add interest and update the followed actor.
+			if(burst && burstSent[pnum]) return;
 			sent = s.GetInt("score", "", interest);
 			if(hero) s.GetInt("hero", "", 0, 0, hero);
 		}
-		else if(s.GetInt("ready") == 1)
+		else
 		{
+			if(level.time - lastPush[pnum] < max(1, csh_replay_recheck)) return;
+			if(s.GetInt("ready") != 1) return;			// cooling down
+
 			// The player pawn as seed only centres the capture; Satan's Recall
 			// never makes a player the hero.
 			Actor seed = hero;
@@ -78,11 +117,8 @@ class CSH_Replay : EventHandler
 			if(s.GetInt("arm", "", interest, 0, seed) == 0) return;
 			sent = interest;
 		}
-		else
-		{
-			return;			// cooling down
-		}
 
+		if(burst) burstSent[pnum] = true;
 		lastPush[pnum] = level.time;
 
 		if(csh_replay_debug)
@@ -111,14 +147,16 @@ class CSH_Replay : EventHandler
 			dmgAccum[pnum] = 0;
 			victim[pnum] = null;
 			victimDmg[pnum] = 0;
+			ClearHits(pnum);
 		}
 
 		dmgAccum[pnum] += e.Damage;
 
-		if(e.Damage > victimDmg[pnum] || !victim[pnum])
+		int total = AddHit(pnum, e.Thing, e.Damage);
+		if(total > victimDmg[pnum] || !victim[pnum])
 		{
 			victim[pnum] = e.Thing;
-			victimDmg[pnum] = e.Damage;
+			victimDmg[pnum] = total;
 		}
 
 		int bar = max(1, csh_replay_damage);
@@ -126,17 +164,29 @@ class CSH_Replay : EventHandler
 
 		// Interest scales with multiples of the damage bar.
 		int steps = dmgAccum[pnum] / bar;
-		Push(pnum, "damage burst", max(1, csh_replay_interest) * steps, victim[pnum]);
+		Push(pnum, "damage burst", max(1, csh_replay_interest) * steps, victim[pnum], true);
 
-		// Consumed, so the same damage pays once.
+		// Consumed, so the same damage pays once. The victim stays named for a chain
+		// push until the next hit.
 		winStart[pnum] = level.time;
 		dmgAccum[pnum] = 0;
 		victimDmg[pnum] = 0;
+		ClearHits(pnum);
 	}
 
 	override void WorldTick()
 	{
 		if(!csh_replay_enabled) return;
+
+		// The next capture takes a burst of its own.
+		bool sentAny = false;
+		for(int i = 0; i < MAXPLAYERS; i++) if(burstSent[i]) sentAny = true;
+		if(sentAny)
+		{
+			let s = SatansRecall();
+			if(s && s.GetInt("mode") == 0)
+				for(int i = 0; i < MAXPLAYERS; i++) burstSent[i] = false;
+		}
 
 		let sh = CSH_ScoreHandler.Get();
 		if(!sh)
@@ -164,7 +214,7 @@ class CSH_Replay : EventHandler
 
 			if(tier > chainTier[pnum] && tier > 0)
 				Push(pnum, String.Format("chain x%d", sc.combo),
-					max(1, csh_replay_interest) * tier, victim[pnum]);
+					max(1, csh_replay_interest) * tier, victim[pnum], false);
 
 			chainTier[pnum] = tier;
 

@@ -457,7 +457,7 @@ server noarchive int	csh_replay_chain = 25;		// chain links per highlight tier
 server noarchive int	csh_replay_damage = 2000;	// damage in the window that counts as a burst
 server noarchive int	csh_replay_window = 70;		// tics the burst is measured over
 server noarchive int	csh_replay_interest = 8;	// interest sent per tier crossed
-server noarchive int	csh_replay_recheck = 70;	// tics between pushes to the engine
+server noarchive int	csh_replay_recheck = 70;	// tics between attempts to arm a capture
 server noarchive bool	csh_replay_debug = false;
 
 

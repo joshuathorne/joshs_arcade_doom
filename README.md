@@ -269,9 +269,11 @@ Each record shows the map's own title. A map that only inherits the IWAD's level
 
 ## SKILLS pages
 
-With the PDA loaded, its SKILLS destination carries an ARCADE group, each figure read from your current settings: SCORING, COMBOS, BANKING POWERUPS, STYLE, ELEMENTS, GLORY KILLS, BEATDOWNS, CANCELS.
+With the PDA loaded, its SKILLS destination carries an ARCADE group, each figure read from your current settings: SCORING, COMBOS, BANKING POWERUPS, STYLE, ELEMENTS, BEATDOWNS, CANCELS, REASONING, DEVELOPERS.
 
-A page is hidden while its feature is switched off. GLORY KILLS needs Project Brutality; BEATDOWNS is hidden in Siren.
+Under Project Brutality it also carries GLORY KILLS. With GloryKills loaded that is a group of EXECUTIONS, BLOOD PUNCH, CRUCIBLE, FLAME BELCH, ICE BOMB and SCORING, read from GloryKills' own settings; without it, one page of scoring.
+
+A page is hidden while its feature is switched off. BEATDOWNS is hidden in Siren.
 
 ## Controls
 

@@ -30,17 +30,36 @@ class CSH_SkillsGuide : Service
 		if (CvBool('csh_style_enabled'))    doc = doc .. "|STYLE;style;arcade";
 		if (CvBool('csh_elem_enabled'))     doc = doc .. "|ELEMENTS;elem;arcade";
 
-		if (CSH_Game.PB() && CvBool('csh_gk_enabled'))
-			doc = doc .. "|GLORY KILLS;gk;arcade";
-
 		// Siren has no fists (CSH_Game.FistHit).
 		if (CvBool('csh_comic_enabled') && CSH_Game.Id() != CSH_GAME_SIREN)
 			doc = doc .. "|BEATDOWNS;comic;arcade";
 
 		if (CvBool('csh_critical_enabled')) doc = doc .. "|CANCELS;cancel;arcade";
 
-		return doc .. "|REASONING;why;arcade";
+		return doc .. "|REASONING;why;arcade|DEVELOPERS;dev;arcade" .. GloryEntries();
 	}
+
+	// GLORY KILLS, a top-level group under Project Brutality: GloryKills' moves when it is loaded,
+	// found by its BPtoken (BloodPunch.txt), and the arcade's scoring. Without GloryKills, the
+	// scoring page alone.
+	private ui String GloryEntries()
+	{
+		if (!CSH_Game.PB()) return "";
+
+		bool score = CvBool('csh_gk_enabled');
+
+		if (!GloryKills()) return score ? "|GLORY KILLS;gk" : "";
+
+		return "|GLORY KILLS;gks"
+			.. "|EXECUTIONS;gk.exec;gks"
+			.. "|BLOOD PUNCH;gk.punch;gks"
+			.. "|CRUCIBLE;gk.crucible;gks"
+			.. "|FLAME BELCH;gk.flame;gks"
+			.. "|ICE BOMB;gk.ice;gks"
+			.. (score ? "|SCORING;gk;gks" : "");
+	}
+
+	private ui bool GloryKills() { return CSH_Game.Loaded('BPtoken'); }
 
 	private ui String Page(String key)
 	{
@@ -50,9 +69,15 @@ class CSH_SkillsGuide : Service
 		if (key == "style")  return PageStyle();
 		if (key == "elem")   return PageElements();
 		if (key == "gk")     return PageGlory();
+		if (key == "gk.exec")     return PageExecutions();
+		if (key == "gk.punch")    return PageBloodPunch();
+		if (key == "gk.crucible") return PageCrucible();
+		if (key == "gk.flame")    return PageFlameBelch();
+		if (key == "gk.ice")      return PageIceBomb();
 		if (key == "comic")  return PageBeatdowns();
 		if (key == "cancel") return PageCancels();
 		if (key == "why")    return PageReasoning();
+		if (key == "dev")    return PageDevelopers();
 
 		return "";
 	}
@@ -210,25 +235,125 @@ class CSH_SkillsGuide : Service
 		return doc;
 	}
 
-	// PB executes on +user2 (KEYCONF "Quick Melee/Execution"). GloryKills, found by its
-	// BPtoken (BloodPunch.txt), binds Flame Belch, Crucible and Ice Bomb (its KEYCONF.txt);
-	// Blood Punch is a charged +user2.
+	// PB executes on +user2 (KEYCONF "Quick Melee/Execution"). GloryKills binds Flame Belch,
+	// Crucible and Ice Bomb (its KEYCONF.txt); Blood Punch is +user2 with five charges
+	// (BaseWeapon_Glorykill.zsc, QuickMelee).
 	private ui String PageGlory()
 	{
-		bool gk = CSH_Game.Loaded('BPtoken');
+		bool gk = GloryKills();
 
-		String doc = "HEAD;GLORY KILLS"
+		String doc = (gk ? "HEAD;SCORING" : "HEAD;GLORY KILLS")
 			.. (CvBool('csh_gk_holdchain')
 				? "|TEXT;Executions score on a chain of their own and keep your combo alive."
 				: "|TEXT;Executions score on a chain of their own.")
 			.. (gk ? "|TEXT;Crucible and Blood Punch kills count." : "")
 			.. "|KEYS;EXECUTE=+user2"
-			.. (gk ? ",FLAME BELCH=shouldercannon,CRUCIBLE=+glorysaw,ICE BOMB=shouldercannonswitch" : "");
+			.. (gk ? ",BLOOD PUNCH=+user2,FLAME BELCH=shouldercannon,CRUCIBLE=+glorysaw,ICE BOMB=shouldercannonswitch" : "");
 
 		if (!CvBool('csh_powers_enabled')) return doc;
 
 		return doc .. "|TEXT;" .. String.Format("Every %d executions bank a powerup.",
 												CvInt('csh_gk_bankevery'));
+	}
+
+	// GloryKills' pages read its cvars (its CVARINFO) and its classes by name. "Glorykills" is its
+	// options menu (menudef.addon), a door of OptionsMenu.
+	const GK_MENU = "|LINK;Configure=Glorykills";
+
+	// A monster under its WoundHealth gets FinisherToken for be_StaggerLenght s (GLORYKILL.txt,
+	// HighlightBase); QuickMelee executes it within 180 units, under Superarmor with be_Protection.
+	// Its drops: health, armor from tier 2 up (GloryMedPinataSpawn), ammo with be_AmmoBonus.
+	private ui String PageExecutions()
+	{
+		bool stagger = CvBool('be_MonsterStagger');
+		bool glow = CvBool('be_ExecutionHighlight');
+
+		String what = stagger && glow ? "staggers and glows"
+					: stagger         ? "staggers"
+					: glow            ? "glows"
+					:                   "can be executed";
+
+		String doc = "HEAD;EXECUTIONS";
+
+		if (!CvBool('be_ExecutionsON')) doc = doc .. "|NOTE;Switched off.";
+
+		doc = doc .. "|TEXT;" .. String.Format("A monster near death %s for %d s. Melee it up close to execute it.",
+											   what, CvInt('be_StaggerLenght'));
+
+		if (CvBool('be_Protection')) doc = doc .. "|TEXT;Nothing hurts you during an execution.";
+
+		doc = doc .. Drops('be_GKBonus', 'be_AmmoBonus');
+
+		if (CvBool('be_GKHard'))
+			doc = doc .. "|NOTE;Hard mode: half the health, and ammo one time in three.";
+
+		return doc .. "|KEYS;EXECUTE=+user2" .. GK_MENU;
+	}
+
+	// "Drops: ..." for a kill whose health and armor follow `body` and ammo follows `ammo`.
+	private ui String Drops(Name body, Name ammo)
+	{
+		bool b = CvBool(body), m = CvBool(ammo);
+
+		if (!b && !m) return "";
+
+		return "|TEXT;Drops " .. (b ? "health, armor from tougher monsters" : "")
+			.. (b && m ? ", and " : "") .. (m ? "ammo" : "") .. ".";
+	}
+
+	// Executions give BPtoken by monster tier (Monsters/*.txt, Death.Execution); at its MaxAmount
+	// QuickMelee becomes BloodPunch, which spends them only on a hit (BloodPunchKilled).
+	private ui String PageBloodPunch()
+	{
+		return "HEAD;BLOOD PUNCH"
+			.. "|TEXT;" .. String.Format("Executions charge it, tougher monsters more. At %d charges your next"
+										 .. " melee is a Blood Punch.", Holds("BPtoken"))
+			.. "|TEXT;It bursts on impact and hurts everything near the target."
+			.. "|TEXT;A hit spends the charges. A miss keeps them."
+			.. "|KEYS;BLOOD PUNCH=+user2";
+	}
+
+	// GloryMelee needs CrucibleEnergy; each draw takes one (Crucible, BaseWeapon_Glorykill.zsc). A
+	// Crucible pickup gives one (Crucible.txt). Kills drop GlorySawPinata*, ammo with be_GSAmmoBonus.
+	private ui String PageCrucible()
+	{
+		return "HEAD;CRUCIBLE"
+			.. "|TEXT;A blade that kills almost anything in one swing. Hold to draw it, release to swing."
+			.. "|TEXT;" .. String.Format("Each swing uses a charge. Holds %d. A Crucible pickup adds one.",
+										 Holds("CrucibleEnergy"))
+			.. (CvBool('be_GSAmmoBonus') ? "|TEXT;Kills drop health, armor from tougher monsters, and ammo."
+										 : "|TEXT;Kills drop health, and armor from tougher monsters.")
+			.. "|KEYS;CRUCIBLE=+glorysaw" .. GK_MENU;
+	}
+
+	// FireShoulderCannon (BaseWeapon_Glorykill.zsc): ready every sv_Flamebelch_Cool s
+	// (EquipmentLanucher.acs), PB_Fuel with be_UseELammo. GloryFire pain and death spawn
+	// FlamePinataSpawn, armor (Monsters/*.txt).
+	private ui String PageFlameBelch()
+	{
+		return "HEAD;FLAME BELCH"
+			.. "|TEXT;Sets the monsters in front of you on fire. Burning monsters drop armor."
+			.. "|TEXT;" .. String.Format("Ready every %d s%s.", CvInt('sv_Flamebelch_Cool'),
+										 CvBool('be_UseELammo') ? ". Uses fuel" : "")
+			.. "|KEYS;FLAME BELCH=shouldercannon" .. GK_MENU;
+	}
+
+	// SC_CryoGrenade (EquipmentLauncher.txt) explodes for Freeze damage, and a PB monster killed
+	// by Freeze turns to ice (Death.Freeze). Ready every sv_Icebomb_Cool s, a rocket with be_UseELammo.
+	private ui String PageIceBomb()
+	{
+		return "HEAD;ICE BOMB"
+			.. "|TEXT;A grenade with a freezing blast. What it kills freezes solid."
+			.. "|TEXT;" .. String.Format("Ready every %d s%s.", CvInt('sv_Icebomb_Cool'),
+										 CvBool('be_UseELammo') ? ". Uses a rocket" : "")
+			.. "|KEYS;ICE BOMB=shouldercannonswitch" .. GK_MENU;
+	}
+
+	// A GloryKills item's capacity. A class name held in a variable resolves at runtime.
+	private ui int Holds(String cls)
+	{
+		class<Inventory> c = cls;
+		return c ? GetDefaultByType(c).MaxAmount : 0;
 	}
 
 	private ui String PageBeatdowns()
@@ -265,6 +390,15 @@ class CSH_SkillsGuide : Service
 			.. "It's about feedback, stimulation, and reward. The scoring system is internally consistent, but is mostly just for fun."
 			.. "|HEAD;CANCELS ARE DUMB"
 			.. "|TEXT;I'm testing them out. They're based on a native system and they add variety. Keeping for now.";
+	}
+
+	// arcade_themes carries the theme guide (DEVELOPING.md) and its worked examples.
+	private ui String PageDevelopers()
+	{
+		return "HEAD;DEVELOPERS"
+			.. "|TEXT;Any mod can hook in and define custom themes."
+			.. "|TEXT;Download arcade_themes at moddb.com for examples and dev docs."
+			.. Clip("clips/arcade_developers.ivf");
 	}
 
 	private ui String PageCancels()
