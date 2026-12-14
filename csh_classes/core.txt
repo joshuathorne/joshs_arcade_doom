@@ -663,7 +663,7 @@ class csh_Brain : inventory
 	}
 
 	// Cancel weight from the denied attack's cost, sqrt-scaled to csh_cancel_denied_cap; 0 weighs 1.0.
-	// 1453 attacks (parry/csh_attacks.txt dmg_med): p50 30, p90 206, p99 1344, max 3485; sqrt puts the median at ~+19% (linear: +7%).
+	// 2097 attacks (csh_attacks.txt dmg_med, stand-off sweep 2026-12-13): p50 22, p90 151, p99 1114, max 1912; sqrt puts the median at ~+17% (linear: +6%).
 	clearscope static double DeniedWeight(int denied)
 	{
 		double w = max(0.0, csh_cancel_denied_weight);

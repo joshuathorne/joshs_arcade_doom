@@ -1,0 +1,982 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|409|294
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/bwolf.merged.log
+# Measured at skill 3, point blank, against a non-player
+# dummy held at full health.
+AdolfHitler|missile|1|14|750|750|HansTracer|Nazicutless|2|HTLRE1|Hans Tracer|1.000|750
+AdolfHitler|missile|2|2|750|750|HansTracer|Nazicutless|50|HTLRF1|Hans Tracer|1.000|750
+AdolfHitler|missile|5|1|750|750|HansTracer|Nazicutless|50|HTLRG1|Hans Tracer|1.000|750
+AngelOfDeath|missile|2|7|50|50|GreenPlasmaBall|BaronDamage|2|AODWE0|Green Plasma Ball|1.000|50
+AntlerSaysYouAretheOneKillingMyKinAntlerSaysYouMUSTDIE|melee|0|1|120|120|UberMutantAxeMelee|CutLess|28|5BERA0|Uber Mutant Axe Melee|1.000|120
+AntlerSaysYouAretheOneKillingMyKinAntlerSaysYouMUSTDIE|melee|4|10|120|120|UberMutantAxeMelee|CutLess|24|5BERB0|Uber Mutant Axe Melee|1.000|120
+AntlerSaysYouAretheOneKillingMyKinAntlerSaysYouMUSTDIE|melee|6|5|120|120|UberMutantAxeMelee|CutLess|36|5BERC0|Uber Mutant Axe Melee|1.000|120
+AntlerSaysYouAretheOneKillingMyKinAntlerSaysYouMUSTDIE|missile|1|2|288|288|UberMutantTraCER|NaziBullet|6|UBERE1|Uber Mutant Tra CER|1.000|288
+AntlerSaysYouAretheOneKillingMyKinAntlerSaysYouMUSTDIE|missile|3|1|288|288|UberMutantTraCER|NaziBullet|10|UBERF1|Uber Mutant Tra CER|1.000|288
+AntlerSaysYouAretheOneKillingMyKinAntlerSaysYouMUSTDIE|missile|10|1|288|288|UberMutantTraCER|NaziBullet|24|UBERG1|Uber Mutant Tra CER|1.000|288
+AntlerSaysYouAretheOneKillingMyKinAntlerSaysYouMUSTDIE|missile|26|1|288|288|UberMutantTraCER|NaziBullet|12|UBERH1|Uber Mutant Tra CER|1.000|288
+ArmlessDemon|bite|0|41|5|5|DemonAttack|DemonBite|1|SARGG1|Demon Attack|1.000|5
+ArmlessDemon|bite|3|11|5|5|DemonAttack|DemonBite|2|SARGE1|Demon Attack|1.000|5
+ArmlessDemon|bite|4|5|5|5|DemonAttack|DemonBite|2|SARGF1|Demon Attack|1.000|5
+ArmlessDemon|bite|8|27|5|5|DemonAttack|DemonBite|4|SARGA1|Demon Attack|1.000|5
+ArmlessDemon|bite|10|23|5|5|DemonAttack|DemonBite|4|SARGB1|Demon Attack|1.000|5
+ArmlessDemon|bite|12|33|5|5|DemonAttack|DemonBite|1|SARGC1|Demon Attack|1.000|5
+ArmlessDemon|bite|14|43|5|5|DemonAttack|DemonBite|2|SARGD1|Demon Attack|1.000|5
+ArmlessDemon|melee|3|8|5|5|DemonAttack|DemonBite|6|SG1AE1|Demon Attack|1.000|5
+ArmlessDemon|melee|9|2|5|5|DemonAttack|DemonBite|6|SG1AF1|Demon Attack|1.000|5
+ArmlessDemon|melee|14|2|5|5|DemonAttack|DemonBite|6|SG1AG1|Demon Attack|1.000|5
+ArmlessDemon|melee|19|13|5|5|DemonAttack|DemonBite|6|SG1AA1|Demon Attack|1.000|5
+ArmlessDemon|melee|23|15|5|5|DemonAttack|DemonBite|4|SG1AB1|Demon Attack|1.000|5
+ArmlessDemon|melee|27|13|5|5|DemonAttack|DemonBite|3|SG1AC1|Demon Attack|1.000|5
+ArmlessDemon|melee|31|17|5|5|DemonAttack|DemonBite|2|SG1AD1|Demon Attack|1.000|5
+BWBaronOfHell|melee|3|4|50|50|GreenPlasmaBall|BaronDamage|18|BOSSE1|Green Plasma Ball|1.000|50
+BWBaronOfHell|melee|10|2|60|60|-|BaronDamage|20|BOSSF1|Baron Damage|1.000|60
+BWBaronOfHell|melee|15|15|60|60|-|BaronDamage|16|BOSSG1|Baron Damage|1.000|60
+BWBaronOfHell|melee|19|16|50|50|GreenPlasmaBall|BaronDamage|9|BOSSA1|Green Plasma Ball|1.000|50
+BWBaronOfHell|melee|29|22|50|50|GreenPlasmaBall|BaronDamage|3|BOSSB1|Green Plasma Ball|1.000|50
+BWBaronOfHell|melee|35|18|50|50|GreenPlasmaBall|BaronDamage|2|BOSSC1|Green Plasma Ball|1.000|50
+BWBaronOfHell|specialattack|1|36|50|50|GreenPlasmaBall|BaronDamage|3|BOSSR1|Green Plasma Ball|1.000|50
+BWBaronOfHell|specialattack|3|1|50|50|GreenPlasmaBall|BaronDamage|12|BOSSQ1|Green Plasma Ball|1.000|50
+BWBaronOfHell|specialattack|7|9|50|50|GreenPlasmaBall|BaronDamage|20|BOSSP1|Green Plasma Ball|1.000|50
+BWCaco|melee|0|7|20|40|CacodemonBite|ImpClaw|14|HEADB1|Cacodemon Bite|1.000|20
+BWCaco|melee|1|3|20|40|CacodemonBite|ImpClaw|14|HEADC1|Cacodemon Bite|1.000|20
+BWCaco|melee|3|11|20|40|CacodemonBite|ImpClaw|12|HEADD1|Cacodemon Bite|1.000|20
+BWCaco|melee|4|9|40|40|CacodemonBite|CacoTesla|41|HEADA1|Cacodemon Bite|1.000|40
+BWLOSTSOUL|missile|2|1|20|20|-|Melee|16|LSOLB1|Missile|1.000|20
+BWPinky|bite|0|3|20|20|DemonAttack|DemonBite|8|SARGG1|Demon Attack|1.000|20
+BWPinky|bite|3|7|20|20|DemonAttack|DemonBite|4|SARGE1|Demon Attack|1.000|20
+BWPinky|bite|4|5|20|20|DemonAttack|DemonBite|2|SARGF1|Demon Attack|1.000|20
+BWPinky|bite|8|16|20|20|DemonAttack|DemonBite|4|SARGA1|Demon Attack|1.000|20
+BWPinky|bite|10|14|20|20|DemonAttack|DemonBite|2|SARGB1|Demon Attack|1.000|20
+BWPinky|melee|4|12|20|20|DemonAttack|DemonBite|2|SAPCA1|Demon Attack|1.000|20
+BWPinky|melee|8|4|20|20|DemonAttack|DemonBite|2|SAPCB1|Demon Attack|1.000|20
+BlueSS|melee|0|7|75|120|MonsterTracer|NaziBullet|2|NAKCA1|Tracer|1.000|75
+BlueSS|melee|3|9|75|120|MonsterTracer|NaziBullet|2|NAKCB1|Tracer|1.000|75
+BlueSS|melee|6|1|75|120|MonsterTracer|NaziBullet|58|NAZIE1|Tracer|1.000|75
+BlueSS|melee|9|4|75|120|MonsterTracer|NaziBullet|28|NAZIF1|Tracer|1.000|75
+BonusMapKnight|missile|1|1|560|560|HansTracer|Nazicutless|4|DTKNE0|Hans Tracer|1.000|560
+BonusMapKnight|missile|9|2|560|560|HansTracer|Nazicutless|4|DTKNF0|Hans Tracer|1.000|560
+BonusMapKnight|missile|14|2|560|560|HansTracer|Nazicutless|6|DTKNG0|Hans Tracer|1.000|560
+BonusMapKnight|missile|18|2|560|560|HansTracer|Nazicutless|4|DTKNI0|Hans Tracer|1.000|560
+BonusMapKnight|missile|22|1|560|560|HansTracer|Nazicutless|8|DTKNH0|Hans Tracer|1.000|560
+BrutalDoomImp|melee|1|3|20|20|FireBall_|ImpFire|21|TROOE1|Fire Ball|1.000|20
+BrutalDoomImp|melee|4|1|20|20|FireBall_|ImpFire|4|TROOF1|Fire Ball|1.000|20
+BrutalDoomImp|melee|6|19|20|20|ImpAttack|ImpClaw|8|TROOG1|Imp Attack|1.000|20
+BrutalDoomImp|melee|11|34|20|20|FireBall_|ImpFire|3|TROOA1|Fire Ball|1.000|20
+BrutalDoomImp|melee|15|28|20|20|FireBall_|ImpFire|3|TROOB1|Fire Ball|1.000|20
+BrutalDoomImp|melee|19|22|20|20|FireBall_|ImpFire|3|TROOC1|Fire Ball|1.000|20
+BrutalDoomImp|melee|23|18|20|20|FireBall_|ImpFire|2|TROOD1|Fire Ball|1.000|20
+COJO|missile|0|15|8|8|ZombieManTracer|NaziBullet|2|LIGWF0|Zombie Man Tracer|1.000|8
+COJO|missile|1|7|8|8|ZombieManTracer|NaziBullet|4|LIGWG0|Zombie Man Tracer|1.000|8
+COJO|missile|3|8|8|8|ZombieManTracer|NaziBullet|4|LIGWH0|Zombie Man Tracer|1.000|8
+ClassicHansGrosse|melee|1|10|80|80|HansMelee|KickNazi|24|HNFSA1|Hans Melee|1.000|80
+ClassicHansGrosse|melee|3|6|80|80|HansMelee|KickNazi|24|HNFSB1|Hans Melee|1.000|80
+ClassicHansGrosse|melee|5|1|80|80|HansMelee|KickNazi|36|HNFSC1|Hans Melee|1.000|80
+ClassicHansGrosse|missile|3|29|15|60|HansTracer|Nazicutless|2|HANSE1|Hans Tracer|1.000|15
+ClassicHansGrosse|missile|5|2|15|60|HansTracer|Nazicutless|40|HANSF1|Hans Tracer|1.000|15
+ClassicHansGrosse|missile|8|1|15|60|HansTracer|Nazicutless|40|HANSG1|Hans Tracer|1.000|15
+CommonDAMNSON|missile|0|4|110|170|HansTracer|Nazicutless|6|BARNE1|Hans Tracer|1.000|110
+CommonDAMNSON|missile|1|9|110|170|HansTracer|Nazicutless|4|BARNF1|Hans Tracer|1.000|110
+CommonDAMNSON|missile|6|2|110|170|HansTracer|Nazicutless|12|BARNH1|Hans Tracer|1.000|110
+CommonDAMNSON|missile|13|1|110|170|HansTracer|Nazicutless|14|BARNG1|Hans Tracer|1.000|110
+CommonDAMNSON|missile|18|2|110|170|HansTracer|Nazicutless|2|-|Hans Tracer|1.000|110
+CommonNME|missile|5|9|240|240|HansTracer|Nazicutless|2|2NMEA0|Hans Tracer|1.000|240
+CommonNME|missile|7|1|240|240|HansTracer|Nazicutless|14|2NMEB0|Hans Tracer|1.000|240
+CommonNME|missile|17|1|240|240|HansTracer|Nazicutless|12|2NMEC0|Hans Tracer|1.000|240
+CommonNME|missile|98|10|480|720|HansTracer|Fire|25|1NMEA1|Hans Tracer|1.000|480
+CommonNME|missile4|2|5|480|720|HansTracer|Fire|2|5NMEA0|Hans Tracer|1.000|480
+CommonNME|missile4|5|1|480|720|HansTracer|Fire|16|5NMEB0|Hans Tracer|1.000|480
+CommonNME|missile4|17|1|480|720|HansTracer|Fire|16|5NMEC0|Hans Tracer|1.000|480
+DAMNSON|missile|0|4|110|170|HansTracer|Nazicutless|6|BARNE1|Hans Tracer|1.000|110
+DAMNSON|missile|1|9|110|170|HansTracer|Nazicutless|4|BARNF1|Hans Tracer|1.000|110
+DAMNSON|missile|6|2|110|170|HansTracer|Nazicutless|12|BARNH1|Hans Tracer|1.000|110
+DAMNSON|missile|13|1|110|170|HansTracer|Nazicutless|14|BARNG1|Hans Tracer|1.000|110
+DAMNSON|missile|18|2|110|170|HansTracer|Nazicutless|2|-|Hans Tracer|1.000|110
+DAMNSON2JafarRevenge|missile|0|4|110|170|HansTracer|Nazicutless|6|BARNE1|Hans Tracer|1.000|110
+DAMNSON2JafarRevenge|missile|1|9|110|170|HansTracer|Nazicutless|4|BARNF1|Hans Tracer|1.000|110
+DAMNSON2JafarRevenge|missile|6|2|110|170|HansTracer|Nazicutless|12|BARNH1|Hans Tracer|1.000|110
+DAMNSON2JafarRevenge|missile|13|1|110|170|HansTracer|Nazicutless|14|BARNG1|Hans Tracer|1.000|110
+DAMNSON2JafarRevenge|missile|18|2|110|170|HansTracer|Nazicutless|2|-|Hans Tracer|1.000|110
+DeathKnight|missile|4|1|465|560|HansTracer|Nazicutless|4|DTKNE0|Hans Tracer|1.000|465
+DeathKnight|missile|9|2|465|560|HansTracer|Nazicutless|7|DTKNF0|Hans Tracer|1.000|465
+DeathKnight|missile|14|2|465|560|HansTracer|Nazicutless|11|DTKNG0|Hans Tracer|1.000|465
+DeathKnight|missile|18|2|465|560|HansTracer|Nazicutless|7|DTKNI0|Hans Tracer|1.000|465
+DeathKnight|missile|22|1|465|560|HansTracer|Nazicutless|18|DTKNH0|Hans Tracer|1.000|465
+DeathKnight|missile|58|3|465|560|HansTracer|Nazicutless|7|DTKNA1|Hans Tracer|1.000|465
+DeathKnight|missile|60|3|405|560|HansTracer|Nazicutless|10|DTKNB1|Hans Tracer|1.000|405
+DeathKnight|missile|63|3|430|460|HansTracer|Nazicutless|5|DTKNC1|Hans Tracer|1.000|430
+DeathKnight|missile|65|3|465|560|HansTracer|Nazicutless|5|DTKND1|Hans Tracer|1.000|465
+Dog|melee|0|2|25|25|DogBite|DogMelee|14|WDG6A1|Dog Bite|1.000|25
+Dog|melee|6|5|25|25|DogBite|DogMelee|4|WDG6B1|Dog Bite|1.000|25
+Dog|melee|8|17|25|25|DogBite|DogMelee|6|WDG6C1|Dog Bite|1.000|25
+Dog|melee|9|15|25|25|DogBite|DogMelee|4|WDOGA1|Dog Bite|1.000|25
+Dog|melee|12|12|25|25|DogBite|DogMelee|16|WDOGB1|Dog Bite|1.000|25
+Dog|melee|17|16|25|25|DogBite|DogMelee|12|WDOGC1|Dog Bite|1.000|25
+Dog|melee|21|12|25|25|DogBite|DogMelee|12|WDOGD1|Dog Bite|1.000|25
+DrSchabbs|missile|4|9|6|6|Syringe1|CutLess|4|SCHBE1|Syringe|1.000|6
+DrSchabbs|missile|12|17|6|6|Syringe1|CutLess|8|SCHBA1|Syringe|1.000|6
+DrSchabbs|missile|14|13|6|6|Syringe1|CutLess|9|SCHBB1|Syringe|1.000|6
+DrSchabbs|missile|17|11|6|6|Syringe1|CutLess|10|SCHBC1|Syringe|1.000|6
+DrSchabbs|missile|19|11|6|6|Syringe1|CutLess|9|SCHBD1|Syringe|1.000|6
+DrSchabbsClassic|missile|1|4|12|12|Syringe1|CutLess|6|SCHBG1|Syringe|1.000|12
+EasyArchvile|missile|0|1|500|500|BurnParticles|Burn|4|VILEB1E1|Burn Particles|1.000|500
+EasyArchvile|missile|1|1|500|500|BurnParticles|Burn|10|VILEG1|Burn Particles|1.000|500
+EasyArchvile|missile|10|31|500|500|BurnParticles|Burn|20|VILEH1|Burn Particles|1.000|500
+EasyArchvile|missile|19|17|500|500|BurnParticles|Burn|24|VILEI1|Burn Particles|1.000|500
+EasyArchvile|missile|34|14|500|500|BurnParticles|Burn|4|VILEJ1|Burn Particles|1.000|500
+EasyArchvile|missile|35|11|500|500|BurnParticles|Burn|4|VILEK1|Burn Particles|1.000|500
+EasyArchvile|missile|36|8|500|500|BurnParticles|Burn|4|VILEL1|Burn Particles|1.000|500
+EasyArchvile|missile|37|5|500|500|BurnParticles|Burn|4|VILEM1|Burn Particles|1.000|500
+EasyArchvile|missile|38|2|500|500|BurnParticles|Burn|4|VILEN1|Burn Particles|1.000|500
+EasyArchvile|missile|39|1|500|500|BurnParticles|Burn|4|VILEO1|Burn Particles|1.000|500
+EasyArchvile|missile|40|2|500|500|BurnParticles|Burn|4|VILEP1|Burn Particles|1.000|500
+EasyArchvile|missile|41|1|500|500|BurnParticles|Burn|8|VILEA1D1|Burn Particles|1.000|500
+EasyArchvile|missile|43|1|500|500|BurnParticles|Burn|8|VILEB1E1|Burn Particles|1.000|500
+EasyArchvile|missile|45|1|500|500|BurnParticles|Burn|8|VILEC1F1|Burn Particles|1.000|500
+EasyArchvile|missile|47|1|500|500|BurnParticles|Burn|8|VILEA1D1|Burn Particles|1.000|500
+EasyBaron|melee|1|16|50|50|GreenPlasmaBall|BaronDamage|6|BOSSA1|Green Plasma Ball|1.000|50
+EasyBaron|melee|3|4|50|50|GreenPlasmaBall|BaronDamage|36|BOSSE1|Green Plasma Ball|1.000|50
+EasyBaron|melee|21|2|50|50|GreenPlasmaBall|BaronDamage|6|BOSSF1|Green Plasma Ball|1.000|50
+EasyBaron|melee|23|20|50|50|GreenPlasmaBall|BaronDamage|8|BOSSG1|Green Plasma Ball|1.000|50
+EasyBaron|melee|37|22|50|50|GreenPlasmaBall|BaronDamage|3|BOSSB1|Green Plasma Ball|1.000|50
+EasyBaron|melee|43|18|50|50|GreenPlasmaBall|BaronDamage|2|BOSSC1|Green Plasma Ball|1.000|50
+EasyBaron|melee|49|26|50|50|GreenPlasmaBall|BaronDamage|8|BOSSD1|Green Plasma Ball|1.000|50
+EasyBaron|specialattack|1|36|50|50|GreenPlasmaBall|BaronDamage|4|BOSSR1|Green Plasma Ball|1.000|50
+EasyBaron|specialattack|3|1|50|50|GreenPlasmaBall|BaronDamage|12|BOSSQ1|Green Plasma Ball|1.000|50
+EasyBaron|specialattack|7|9|50|50|GreenPlasmaBall|BaronDamage|20|BOSSP1|Green Plasma Ball|1.000|50
+EasyCaco|melee|0|7|20|35|CacodemonBite|ImpClaw|14|HEADB1|Cacodemon Bite|1.000|20
+EasyCaco|melee|1|3|20|35|CacodemonBite|ImpClaw|14|HEADC1|Cacodemon Bite|1.000|20
+EasyCaco|melee|3|11|20|35|CacodemonBite|ImpClaw|12|HEADD1|Cacodemon Bite|1.000|20
+EasyCaco|melee|4|9|40|40|CacodemonBite|ImpClaw|41|HEADA1|Cacodemon Bite|1.000|40
+EasyDeathKnight|missile|4|1|450|560|HansTracer|Nazicutless|4|DTKNE0|Hans Tracer|1.000|450
+EasyDeathKnight|missile|9|2|450|560|HansTracer|Nazicutless|6|DTKNF0|Hans Tracer|1.000|450
+EasyDeathKnight|missile|14|2|450|560|HansTracer|Nazicutless|10|DTKNG0|Hans Tracer|1.000|450
+EasyDeathKnight|missile|18|2|450|560|HansTracer|Nazicutless|6|DTKNI0|Hans Tracer|1.000|450
+EasyDeathKnight|missile|22|1|450|560|HansTracer|Nazicutless|15|DTKNH0|Hans Tracer|1.000|450
+EasyDeathKnight|missile|58|3|450|560|HansTracer|Nazicutless|10|DTKNA1|Hans Tracer|1.000|450
+EasyDeathKnight|missile|60|5|480|560|HansTracer|Nazicutless|8|DTKNB1|Hans Tracer|1.000|480
+EasyDeathKnight|missile|63|3|480|560|HansTracer|Nazicutless|7|DTKNC1|Hans Tracer|1.000|480
+EasyDeathKnight|missile|65|3|450|560|HansTracer|Nazicutless|8|DTKND1|Hans Tracer|1.000|450
+EasyDog|melee|0|2|25|25|DogBite|DogMelee|14|WDG6A1|Dog Bite|1.000|25
+EasyDog|melee|2|22|25|25|DogBite|DogMelee|5|WDG6B1|Dog Bite|1.000|25
+EasyDog|melee|3|16|25|25|DogBite|DogMelee|10|WDG6C1|Dog Bite|1.000|25
+EasyDog|melee|5|6|25|25|DogBite|DogMelee|21|WDOGA1|Dog Bite|1.000|25
+EasyDog|melee|10|6|25|25|DogBite|DogMelee|12|WDOGB1|Dog Bite|1.000|25
+EasyDog|melee|15|10|25|25|DogBite|DogMelee|4|WDOGC1|Dog Bite|1.000|25
+EasyDog|melee|19|6|25|25|DogBite|DogMelee|4|WDOGD1|Dog Bite|1.000|25
+EasyDrSchabbs|missile|4|9|6|6|Syringe1|CutLess|5|SCHBE1|Syringe|1.000|6
+EasyDrSchabbs|missile|7|29|6|6|Syringe1|CutLess|3|SCHBF1|Syringe|1.000|6
+EasyDrSchabbs|missile|12|11|6|6|Syringe1|CutLess|9|SCHBA1|Syringe|1.000|6
+EasyDrSchabbs|missile|14|13|6|6|Syringe1|CutLess|8|SCHBB1|Syringe|1.000|6
+EasyDrSchabbs|missile|17|11|6|6|Syringe1|CutLess|6|SCHBC1|Syringe|1.000|6
+EasyDrSchabbs|missile|19|13|6|6|Syringe1|CutLess|4|SCHBD1|Syringe|1.000|6
+EasyFatFace|missile|1|4|110|170|HansTracer|Nazicutless|6|FETGE1|Hans Tracer|1.000|110
+EasyFatFace|missile|2|9|110|170|HansTracer|Nazicutless|4|FETGF1|Hans Tracer|1.000|110
+EasyFatFace|missile|9|2|110|170|HansTracer|Nazicutless|12|FETGH1|Hans Tracer|1.000|110
+EasyFatFace|missile|16|1|110|170|HansTracer|Nazicutless|14|FETGG1|Hans Tracer|1.000|110
+EasyFatFace|missile|21|2|110|170|HansTracer|Nazicutless|2|-|Hans Tracer|1.000|110
+EasyGiftmacher|missile|0|4|50|50|Rockettaro|NaziExplosion|7|OTTOE1|Rockettaro|1.000|50
+EasyGiftmacher|missile|1|9|50|50|Rockettaro|NaziExplosion|3|OTTOF1|Rockettaro|1.000|50
+EasyGiftmacher|missile|6|11|75|100|Rockettaro|NaziExplosion|8|OTTOA1|Rockettaro|1.000|75
+EasyGiftmacher|missile|8|11|50|50|Rockettaro|NaziExplosion|8|OTTOB1|Rockettaro|1.000|50
+EasyGiftmacher|missile|11|11|50|50|Rockettaro|NaziExplosion|8|OTTOC1|Rockettaro|1.000|50
+EasyGiftmacher|missile|13|11|50|50|Rockettaro|NaziExplosion|7|OTTOD1|Rockettaro|1.000|50
+EasyHansGrosse|melee|1|10|80|80|HansMelee|KickNazi|24|HNFSA1|Hans Melee|1.000|80
+EasyHansGrosse|melee|3|6|80|80|HansMelee|KickNazi|24|HNFSB1|Hans Melee|1.000|80
+EasyHansGrosse|melee|5|1|80|80|HansMelee|KickNazi|36|HNFSC1|Hans Melee|1.000|80
+EasyHansGrosse|missile|3|29|600|600|HansTracer|Nazicutless|2|HANSE1|Hans Tracer|1.000|600
+EasyHansGrosse|missile|5|2|600|600|HansTracer|Nazicutless|40|HANSF1|Hans Tracer|1.000|600
+EasyHansGrosse|missile|8|1|600|600|HansTracer|Nazicutless|40|HANSG1|Hans Tracer|1.000|600
+EasyHansGrosseCooperative|melee|1|10|80|80|HansMelee|KickNazi|24|HNFSA1|Hans Melee|1.000|80
+EasyHansGrosseCooperative|melee|3|6|80|80|HansMelee|KickNazi|24|HNFSB1|Hans Melee|1.000|80
+EasyHansGrosseCooperative|melee|5|1|80|80|HansMelee|KickNazi|36|HNFSC1|Hans Melee|1.000|80
+EasyHansGrosseCooperative|missile|3|29|600|600|HansTracer|Nazicutless|2|HANSE1|Hans Tracer|1.000|600
+EasyHansGrosseCooperative|missile|5|2|600|600|HansTracer|Nazicutless|40|HANSF1|Hans Tracer|1.000|600
+EasyHansGrosseCooperative|missile|8|1|600|600|HansTracer|Nazicutless|40|HANSG1|Hans Tracer|1.000|600
+EasyHarbinger|melee|1|1|237|237|BurnParticles|Burn|36|SUPRQ1|Burn Particles|1.000|237
+EasyHarbinger|melee|6|1|237|237|BurnParticles|Burn|1|SUPRR1|Burn Particles|1.000|237
+EasyHarbinger|melee|7|1|237|237|BurnParticles|Burn|1|SUPRS1|Burn Particles|1.000|237
+EasyHarbinger|melee|10|1|237|237|BurnParticles|Burn|4|SUPRA1|Burn Particles|1.000|237
+EasyHarbinger|melee|15|1|237|237|BurnParticles|Burn|4|SUPRB1|Burn Particles|1.000|237
+EasyHarbinger|melee|18|1|237|237|BurnParticles|Burn|4|SUPRC1|Burn Particles|1.000|237
+EasyHarbinger|stomponfire|1|6|237|237|BurnParticles|Burn|2|CYMAA1|Burn Particles|1.000|237
+EasyHarbinger|stomponfire|12|1|237|237|BurnParticles|Burn|4|CYMAB1|Burn Particles|1.000|237
+EasyMEINPUZZA|melee|1|10|80|80|HansMelee|KickNazi|24|1RETA0|Hans Melee|1.000|80
+EasyMEINPUZZA|melee|3|6|80|80|HansMelee|KickNazi|24|1RETB0|Hans Melee|1.000|80
+EasyMEINPUZZA|melee|5|1|80|80|HansMelee|KickNazi|36|1RETC0|Hans Melee|1.000|80
+EasyMEINPUZZA|missile|3|29|600|600|HansTracer|Nazicutless|2|GRETE1|Hans Tracer|1.000|600
+EasyMEINPUZZA|missile|5|2|600|600|HansTracer|Nazicutless|40|GRETF1|Hans Tracer|1.000|600
+EasyMEINPUZZA|missile|8|1|600|600|HansTracer|Nazicutless|40|GRETG1|Hans Tracer|1.000|600
+EasyUberSoldatRed|melee|4|4|240|240|UberSoldatTracer|Nazicutless|14|USWLE1|Uber Soldat Tracer|1.000|240
+EasyUberSoldatRed|melee|18|2|240|240|UberSoldatTracer|Nazicutless|14|USWLF1|Uber Soldat Tracer|1.000|240
+EasyUberSoldatRed|melee|32|1|240|240|UberSoldatTracer|Nazicutless|8|USWLG1|Uber Soldat Tracer|1.000|240
+EasyUbersoldat|melee|4|4|240|240|UberSoldatTracer|Nazicutless|14|USWLE1|Uber Soldat Tracer|1.000|240
+EasyUbersoldat|melee|18|2|240|240|UberSoldatTracer|Nazicutless|14|USWLF1|Uber Soldat Tracer|1.000|240
+EasyUbersoldat|melee|32|1|240|240|UberSoldatTracer|Nazicutless|8|USWLG1|Uber Soldat Tracer|1.000|240
+EasyUbersoldatBlue|melee|4|4|240|240|UberSoldatTracer|Nazicutless|14|USWLE1|Uber Soldat Tracer|1.000|240
+EasyUbersoldatBlue|melee|18|2|240|240|UberSoldatTracer|Nazicutless|14|USWLF1|Uber Soldat Tracer|1.000|240
+EasyUbersoldatBlue|melee|32|1|240|240|UberSoldatTracer|Nazicutless|8|USWLG1|Uber Soldat Tracer|1.000|240
+EasyUbersoldatYellow|melee|4|4|240|240|UberSoldatTracer|Nazicutless|14|USWLE1|Uber Soldat Tracer|1.000|240
+EasyUbersoldatYellow|melee|18|2|240|240|UberSoldatTracer|Nazicutless|14|USWLF1|Uber Soldat Tracer|1.000|240
+EasyUbersoldatYellow|melee|32|1|240|240|UberSoldatTracer|Nazicutless|8|USWLG1|Uber Soldat Tracer|1.000|240
+ErTransone|missile|2|29|400|400|TRANSTRACER|Nazicutless|2|TRANE1|TRANSTRACER|1.000|400
+ErTransone|missile|4|2|400|400|TRANSTRACER|Nazicutless|14|TRANF1|TRANSTRACER|1.000|400
+ErTransone|missile|7|1|400|400|TRANSTRACER|Nazicutless|14|TRANG1|TRANSTRACER|1.000|400
+FG42Nazi|melee|1|7|330|600|STG44Tracer|NaziBullet|4|FGSSB1|STG44 Tracer|1.000|330
+FG42Nazi|melee|4|8|330|600|STG44Tracer|NaziBullet|4|WF42A1|STG44 Tracer|1.000|330
+FG42Nazi|melee|8|1|330|600|STG44Tracer|NaziBullet|152|FGSSE1|STG44 Tracer|1.000|330
+FG42Nazi|melee|11|2|330|600|STG44Tracer|NaziBullet|76|FGSSF1|STG44 Tracer|1.000|330
+FatFace|missile|5|4|110|170|HansTracer|Nazicutless|6|FETGE1|Hans Tracer|1.000|110
+FatFace|missile|6|9|110|170|HansTracer|Nazicutless|4|FETGF1|Hans Tracer|1.000|110
+FatFace|missile|13|2|110|170|HansTracer|Nazicutless|12|FETGH1|Hans Tracer|1.000|110
+FatFace|missile|20|1|110|170|HansTracer|Nazicutless|14|FETGG1|Hans Tracer|1.000|110
+FatFace|missile|25|2|110|170|HansTracer|Nazicutless|2|-|Hans Tracer|1.000|110
+GIANTDAMNSON|missile|0|4|110|170|HansTracer|Nazicutless|6|BARNE1|Hans Tracer|1.000|110
+GIANTDAMNSON|missile|1|9|110|170|HansTracer|Nazicutless|4|BARNF1|Hans Tracer|1.000|110
+GIANTDAMNSON|missile|6|2|110|170|HansTracer|Nazicutless|12|BARNH1|Hans Tracer|1.000|110
+GIANTDAMNSON|missile|13|1|110|170|HansTracer|Nazicutless|14|BARNG1|Hans Tracer|1.000|110
+GIANTDAMNSON|missile|18|2|110|170|HansTracer|Nazicutless|2|-|Hans Tracer|1.000|110
+Giftmacher|missile|2|4|50|50|Rockettaro|NaziExplosion|8|OTTOE1|Rockettaro|1.000|50
+Giftmacher|missile|3|9|50|50|Rockettaro|NaziExplosion|4|OTTOF1|Rockettaro|1.000|50
+Giftmacher|missile|9|13|50|50|Rockettaro|NaziExplosion|12|OTTOA1|Rockettaro|1.000|50
+Giftmacher|missile|11|11|50|50|Rockettaro|NaziExplosion|10|OTTOB1|Rockettaro|1.000|50
+Giftmacher|missile|14|11|50|50|Rockettaro|NaziExplosion|5|OTTOC1|Rockettaro|1.000|50
+Giftmacher|missile|16|11|50|50|Rockettaro|NaziExplosion|3|OTTOD1|Rockettaro|1.000|50
+GretelGrosse|melee|1|10|80|80|HansMelee|KickNazi|24|1RETA0|Hans Melee|1.000|80
+GretelGrosse|melee|3|6|80|80|HansMelee|KickNazi|24|1RETB0|Hans Melee|1.000|80
+GretelGrosse|melee|5|1|80|80|HansMelee|KickNazi|36|1RETC0|Hans Melee|1.000|80
+GuardRifleMan|missile|8|5|25|25|RiflemanTracer|NaziBullet|10|ROSSE1|Rifleman Tracer|1.000|25
+GuardRifleMan|missile|16|42|25|25|RiflemanTracer|NaziBullet|1|ROSSF1|Rifleman Tracer|1.000|25
+GuardRifleMan|missile|22|26|25|25|RiflemanTracer|NaziBullet|4|RIDLA1|Rifleman Tracer|1.000|25
+GuardRifleMan|missile|30|16|25|25|RiflemanTracer|NaziBullet|12|ROSSA1|Rifleman Tracer|1.000|25
+GuardRifleMan|missile|38|12|25|25|RiflemanTracer|NaziBullet|10|ROSSB1|Rifleman Tracer|1.000|25
+GuardRifleMan|missile|45|12|25|25|RiflemanTracer|NaziBullet|2|ROSSC1|Rifleman Tracer|1.000|25
+GuardRifleMan|shootall|3|2|8|8|ZombieManTracer|NaziBullet|20|POSSE1|Zombie Man Tracer|1.000|8
+GuardRifleMan|shootall|13|5|8|8|ZombieManTracer|NaziBullet|28|POSSF1|Zombie Man Tracer|1.000|8
+GuardRifleMan|specialattack|4|42|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|4|RIDLB1|RIFLEMANTRACERHEADSHOT|1.000|50
+GuardRifleMan|specialattack|16|36|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|6|RIDLC1|RIFLEMANTRACERHEADSHOT|1.000|50
+GuardRifleMan|specialattack|25|29|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|4|RFHDA1|RIFLEMANTRACERHEADSHOT|1.000|50
+GuardRifleMan|specialattack|31|4|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|10|RFHDB1|RIFLEMANTRACERHEADSHOT|1.000|50
+HARDNAZI_PATROL|fireatwill|0|1|128|128|MonsterTracer|NaziBullet|70|NAZIE1|Tracer|1.000|128
+HARDNAZI_PATROL|fireatwill|3|4|128|128|MonsterTracer|NaziBullet|34|NAZIF1|Tracer|1.000|128
+HARDNAZI_PATROL|melee|0|7|75|120|MonsterTracer|NaziBullet|2|NAKCA1|Tracer|1.000|75
+HARDNAZI_PATROL|melee|3|9|75|120|MonsterTracer|NaziBullet|2|NAKCB1|Tracer|1.000|75
+HARDPAN_PATROL|fireatwill|0|1|240|240|STG44Tracer|NaziBullet|70|PAZIE1|STG44 Tracer|1.000|240
+HARDPAN_PATROL|fireatwill|3|4|240|240|STG44Tracer|NaziBullet|34|PAZIF1|STG44 Tracer|1.000|240
+HARDPAN_PATROL|melee|1|7|127|225|STG44Tracer|NaziBullet|2|PAZIB1|STG44 Tracer|1.000|127
+HARDPAN_PATROL|melee|4|9|127|225|STG44Tracer|NaziBullet|2|WFKCA1|STG44 Tracer|1.000|127
+HARDSA_PATROL|missile|2|2|8|8|ZombieManTracer|NaziBullet|32|POSSE1|Zombie Man Tracer|1.000|8
+HARDSA_PATROL|missile|11|5|8|8|ZombieManTracer|NaziBullet|28|POSSF1|Zombie Man Tracer|1.000|8
+HARDUberSoldatRed|melee|2|6|60|60|UbersoldatSberla|KickNazi|40|USPNA1|Ubersoldat Sberla|1.000|60
+HARDUberSoldatRed|melee|4|1|60|60|UbersoldatSberla|KickNazi|60|USPNB1|Ubersoldat Sberla|1.000|60
+HARDUberSoldatRed|missile|4|4|720|720|UberSoldatTracer|Nazicutless|4|USWLE1|Uber Soldat Tracer|1.000|720
+HARDUberSoldatRed|missile|7|2|720|720|UberSoldatTracer|Nazicutless|52|USWLF1|Uber Soldat Tracer|1.000|720
+HARDUberSoldatRed|missile|21|1|720|720|UberSoldatTracer|Nazicutless|52|USWLG1|Uber Soldat Tracer|1.000|720
+HARDUbersoldatBlue|melee|2|6|60|60|UbersoldatSberla|KickNazi|40|USPNA1|Ubersoldat Sberla|1.000|60
+HARDUbersoldatBlue|melee|4|1|60|60|UbersoldatSberla|KickNazi|60|USPNB1|Ubersoldat Sberla|1.000|60
+HARDUbersoldatBlue|missile|4|4|720|720|UberSoldatTracer|Nazicutless|4|USWLE1|Uber Soldat Tracer|1.000|720
+HARDUbersoldatBlue|missile|7|2|720|720|UberSoldatTracer|Nazicutless|52|USWLF1|Uber Soldat Tracer|1.000|720
+HARDUbersoldatBlue|missile|21|1|720|720|UberSoldatTracer|Nazicutless|52|USWLG1|Uber Soldat Tracer|1.000|720
+HansForDoomer|melee|1|10|80|80|HansMelee|KickNazi|24|HNFSA1|Hans Melee|1.000|80
+HansForDoomer|melee|3|6|80|80|HansMelee|KickNazi|24|HNFSB1|Hans Melee|1.000|80
+HansForDoomer|melee|5|1|80|80|HansMelee|KickNazi|36|HNFSC1|Hans Melee|1.000|80
+HansForDoomer|missile|6|29|600|600|HansTracer|Nazicutless|2|HANSE1|Hans Tracer|1.000|600
+HansForDoomer|missile|8|2|600|600|HansTracer|Nazicutless|40|HANSF1|Hans Tracer|1.000|600
+HansForDoomer|missile|11|1|600|600|HansTracer|Nazicutless|40|HANSG1|Hans Tracer|1.000|600
+HansGrosse|melee|1|10|80|80|HansMelee|KickNazi|24|HNFSA1|Hans Melee|1.000|80
+HansGrosse|melee|3|6|80|80|HansMelee|KickNazi|24|HNFSB1|Hans Melee|1.000|80
+HansGrosse|melee|5|1|80|80|HansMelee|KickNazi|36|HNFSC1|Hans Melee|1.000|80
+HansGrosse|missile|6|29|600|600|HansTracer|Nazicutless|2|HANSE1|Hans Tracer|1.000|600
+HansGrosse|missile|8|2|600|600|HansTracer|Nazicutless|40|HANSF1|Hans Tracer|1.000|600
+HansGrosse|missile|11|1|600|600|HansTracer|Nazicutless|40|HANSG1|Hans Tracer|1.000|600
+HansGrosseCooperative|melee|1|10|80|80|HansMelee|KickNazi|24|HNFSA1|Hans Melee|1.000|80
+HansGrosseCooperative|melee|3|6|80|80|HansMelee|KickNazi|24|HNFSB1|Hans Melee|1.000|80
+HansGrosseCooperative|melee|5|1|80|80|HansMelee|KickNazi|36|HNFSC1|Hans Melee|1.000|80
+HansGrosseCooperative|missile|6|29|600|600|HansTracer|Nazicutless|2|HANSE1|Hans Tracer|1.000|600
+HansGrosseCooperative|missile|8|2|600|600|HansTracer|Nazicutless|40|HANSF1|Hans Tracer|1.000|600
+HansGrosseCooperative|missile|11|1|600|600|HansTracer|Nazicutless|40|HANSG1|Hans Tracer|1.000|600
+Harbinger|melee|2|1|74|237|BurnParticles|Burn|6|CYMAA1|Burn Particles|1.000|74
+Harbinger|melee|4|1|74|237|BurnParticles|Burn|12|CYMAB1|Burn Particles|1.000|74
+Harbinger|melee|6|1|74|237|BurnParticles|Burn|10|SUPRA1|Burn Particles|1.000|74
+Harbinger|melee|11|1|74|237|BurnParticles|Burn|4|SUPRB1|Burn Particles|1.000|74
+Harbinger|melee|14|1|74|237|BurnParticles|Burn|4|SUPRC1|Burn Particles|1.000|74
+Harbinger|missile|8|4|67|103|HODFIREBALL|Explosive|6|SUPRQ1|HODFIREBALL|1.000|67
+Harbinger|missile|13|31|67|103|HODFIREBALL|Explosive|2|SUPRR1|HODFIREBALL|1.000|67
+Harbinger|missile|14|27|67|103|HODFIREBALL|Explosive|2|SUPRS1|HODFIREBALL|1.000|67
+HardArchvile|missile|1|44|104|104|-|None|4|VILEG1|Missile|1.000|104
+HardArchvile|missile|10|31|104|104|-|None|10|VILEH1|Missile|1.000|104
+HardArchvile|missile|19|17|104|104|-|None|12|VILEI1|Missile|1.000|104
+HardArchvile|missile|34|14|104|104|-|None|2|VILEJ1|Missile|1.000|104
+HardArchvile|missile|35|11|104|104|-|None|2|VILEK1|Missile|1.000|104
+HardArchvile|missile|36|8|104|104|-|None|2|VILEL1|Missile|1.000|104
+HardArchvile|missile|37|5|104|104|-|None|2|VILEM1|Missile|1.000|104
+HardArchvile|missile|38|2|104|104|-|None|2|VILEN1|Missile|1.000|104
+HardBrownGuard|missile|2|2|8|8|ZombieManTracer|NaziBullet|32|POSSE1|Zombie Man Tracer|1.000|8
+HardBrownGuard|missile|11|5|8|8|ZombieManTracer|NaziBullet|28|POSSF1|Zombie Man Tracer|1.000|8
+HardBrownGuard|shootall|113|11|8|8|ZombieManTracer|NaziBullet|12|WBRNA1|Zombie Man Tracer|1.000|8
+HardBrownGuard|shootall|121|6|8|8|ZombieManTracer|NaziBullet|11|WBRNB1|Zombie Man Tracer|1.000|8
+HardBrownGuard|shootall|128|6|8|8|ZombieManTracer|NaziBullet|1|WBRNC1|Zombie Man Tracer|1.000|8
+HardFG42NAZI|melee|1|2|97|150|STG44Tracer|NaziBullet|13|FGSSB1|STG44 Tracer|1.000|97
+HardFG42NAZI|melee|4|8|165|300|STG44Tracer|NaziBullet|2|WF42A1|STG44 Tracer|1.000|165
+HardFG42NAZI|melee|8|1|165|300|STG44Tracer|NaziBullet|76|FGSSE1|STG44 Tracer|1.000|165
+HardFG42NAZI|melee|11|2|165|300|STG44Tracer|NaziBullet|38|FGSSF1|STG44 Tracer|1.000|165
+HardFG42NAZI|missile2|117|2|97|150|STG44Tracer|NaziBullet|11|FGSSA1|STG44 Tracer|1.000|97
+HardFG42NAZI|missile2|130|2|150|225|STG44Tracer|NaziBullet|5|FGSSC1|STG44 Tracer|1.000|150
+HardHarbinger|melee|2|1|102|237|BurnParticles|Burn|4|CYMAA1|Burn Particles|1.000|102
+HardHarbinger|melee|4|1|102|237|BurnParticles|Burn|8|CYMAB1|Burn Particles|1.000|102
+HardHarbinger|melee|6|1|102|237|BurnParticles|Burn|8|SUPRA1|Burn Particles|1.000|102
+HardHarbinger|melee|11|1|102|237|BurnParticles|Burn|4|SUPRB1|Burn Particles|1.000|102
+HardHarbinger|melee|14|1|102|237|BurnParticles|Burn|4|SUPRC1|Burn Particles|1.000|102
+HardHarbinger|missile|11|4|73|103|HODFIREBALL|Explosive|6|SUPRQ1|HODFIREBALL|1.000|73
+HardHarbinger|missile|16|31|73|103|HODFIREBALL|Explosive|2|SUPRR1|HODFIREBALL|1.000|73
+HardHarbinger|missile|17|27|73|103|HODFIREBALL|Explosive|2|SUPRS1|HODFIREBALL|1.000|73
+HardMEINPUZZA|melee|1|10|80|80|HansMelee|KickNazi|24|1RETA0|Hans Melee|1.000|80
+HardMEINPUZZA|melee|3|6|80|80|HansMelee|KickNazi|24|1RETB0|Hans Melee|1.000|80
+HardMEINPUZZA|melee|5|1|80|80|HansMelee|KickNazi|36|1RETC0|Hans Melee|1.000|80
+HardMutanarmless|missile|1|2|30|36|MutantTraCER|NaziBullet|37|ZMU1D0|Mutant Tra CER|1.000|30
+HardMutanarmless|missile|19|9|30|36|MutantTraCER|NaziBullet|5|ZMU1E0|Mutant Tra CER|1.000|30
+HardMutanarmless2|missile|1|2|24|36|MutantTraCER|NaziBullet|30|ZMU2B0|Mutant Tra CER|1.000|24
+HardMutanarmless2|missile|19|9|24|36|MutantTraCER|NaziBullet|2|ZMU2C0|Mutant Tra CER|1.000|24
+HardMutant|melee|2|1|50|50|MutantKnife|CutLess|28|ZMUTA1|Mutant Knife|1.000|50
+HardMutant|melee|7|2|50|50|MutantKnife|CutLess|24|WMUTG1|Mutant Knife|1.000|50
+HardMutant|melee|13|5|50|50|MutantKnife|CutLess|24|ZMUTB1|Mutant Knife|1.000|50
+HardMutant|melee|17|7|36|48|MutantTraCER|NaziBullet|14|WMUTA1|Mutant Tra CER|1.000|36
+HardMutant|melee|24|7|24|36|MutantTraCER|NaziBullet|11|WMUTB1|Mutant Tra CER|1.000|24
+HardMutant|melee|31|7|36|48|MutantTraCER|NaziBullet|7|WMUTC1|Mutant Tra CER|1.000|36
+HardMutant|melee|38|7|24|36|MutantTraCER|NaziBullet|6|WMUTD1|Mutant Tra CER|1.000|24
+HardMutant|missile|17|7|24|36|MutantTraCER|NaziBullet|8|WMUTH1|Mutant Tra CER|1.000|24
+HardMutant|missile|37|11|36|48|MutantTraCER|NaziBullet|8|WMUTI1|Mutant Tra CER|1.000|36
+HardMutantLegLess|missile|1|2|0|0|MutantTraCER|-|135|ZMU3F0|Mutant Tra CER|1.000|0
+HardMutantLegLess|missile|19|9|0|0|MutantTraCER|-|19|ZMU3G0|Mutant Tra CER|1.000|0
+HardNAZMP40_PATROL|missile|4|3|168|168|MonsterTracer|NaziBullet|44|RPOSF1|Tracer|1.000|168
+HardNAZMP40_PATROL|missile|7|1|168|168|MonsterTracer|NaziBullet|86|RPOSG1|Tracer|1.000|168
+HardNAZMP40_PATROL|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|6|WWHTZ1|Zombie Man Tracer|1.000|8
+HardNAZMP40_PATROL|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|10|GRANA1|Zombie Man Tracer|1.000|8
+HardNAZMP40_PATROL|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+HardNAZMP40_PATROL|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+HardNAZMP40_PATROL|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+HardNAZMP40_PATROL|specialattack|21|2|8|8|ZombieManTracer|NaziBullet|4|WWHTE1|Zombie Man Tracer|1.000|8
+HardNAZMP40_PATROL|specialattack|24|1|8|8|ZombieManTracer|NaziBullet|42|WWHTF1|Zombie Man Tracer|1.000|8
+HardNAZMP40_PATROL|specialattack|34|6|8|8|ZombieManTracer|NaziBullet|20|WWHTG1|Zombie Man Tracer|1.000|8
+HardNazi|fireatwill|0|1|128|128|MonsterTracer|NaziBullet|70|NAZIE1|Tracer|1.000|128
+HardNazi|fireatwill|3|4|128|128|MonsterTracer|NaziBullet|34|NAZIF1|Tracer|1.000|128
+HardNazi|melee|0|7|75|120|MonsterTracer|NaziBullet|2|NAKCA1|Tracer|1.000|75
+HardNazi|melee|3|9|75|120|MonsterTracer|NaziBullet|2|NAKCB1|Tracer|1.000|75
+HardNazi|shootmoreshots|57|29|36|40|MonsterTracer|NaziBullet|4|NAZIA1|Tracer|1.000|36
+HardNazi|shootmoreshots|63|5|36|40|MonsterTracer|NaziBullet|8|NAZIB1|Tracer|1.000|36
+HardNazi|shootmoreshots|70|13|36|40|MonsterTracer|NaziBullet|4|NAZIC1|Tracer|1.000|36
+HardNaziGirl|missile|4|8|25|25|RiflemanTracer|NaziBullet|8|FSZKF1|Rifleman Tracer|1.000|25
+HardNaziGirl|missile|6|4|25|25|RiflemanTracer|NaziBullet|14|FSZKE1|Rifleman Tracer|1.000|25
+HardNaziGirl|missile2|75|7|25|25|RiflemanTracer|NaziBullet|8|FSZKA1|Rifleman Tracer|1.000|25
+HardNaziGirl|missile2|81|1|25|25|RiflemanTracer|NaziBullet|10|FSZKB1|Rifleman Tracer|1.000|25
+HardNaziGirl|missile2|88|7|25|25|RiflemanTracer|NaziBullet|4|FSZKC1|Rifleman Tracer|1.000|25
+HardOFF_PATROL|missile|5|9|50|50|OfficerTracer|EnemyHeadShot|10|OFCKA1|Officer Tracer|1.000|50
+HardOFF_PATROL|missile|6|6|50|50|OfficerTracer|EnemyHeadShot|10|OFCKB1|Officer Tracer|1.000|50
+HardOFF_PATROL|missile|8|1|50|50|OfficerTracer|EnemyHeadShot|24|OFCKC1|Officer Tracer|1.000|50
+HardOFF_PATROL|missile|18|5|50|50|OfficerTracer|EnemyHeadShot|10|OFCKD1|Officer Tracer|1.000|50
+HardOFF_PATROL|missile|39|12|50|50|OfficerTracer|EnemyHeadShot|8|WWHTA1|Officer Tracer|1.000|50
+HardOFF_PATROL|missile|45|10|50|50|OfficerTracer|EnemyHeadShot|6|WWHTB1|Officer Tracer|1.000|50
+HardOFF_PATROL|specialattack|1|14|8|24|ZombieManTracer|NaziBullet|4|WWHTZ1|Zombie Man Tracer|1.000|8
+HardOFF_PATROL|specialattack|3|10|8|24|ZombieManTracer|NaziBullet|4|GRANA1|Zombie Man Tracer|1.000|8
+HardOFF_PATROL|specialattack|6|2|8|24|ZombieManTracer|NaziBullet|6|GRANB1|Zombie Man Tracer|1.000|8
+HardOFF_PATROL|specialattack|9|14|8|24|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+HardOFF_PATROL|specialattack|10|8|8|24|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+HardOFF_PATROL|specialattack|13|2|8|24|ZombieManTracer|NaziBullet|4|WWHTE1|Zombie Man Tracer|1.000|8
+HardOFF_PATROL|specialattack|16|1|8|24|ZombieManTracer|NaziBullet|58|WWHTF1|Zombie Man Tracer|1.000|8
+HardOFF_PATROL|specialattack|26|6|8|24|ZombieManTracer|NaziBullet|28|WWHTG1|Zombie Man Tracer|1.000|8
+HardOfficer|missile|5|9|50|50|OfficerTracer|EnemyHeadShot|7|OFCKA1|Officer Tracer|1.000|50
+HardOfficer|missile|6|6|50|50|OfficerTracer|EnemyHeadShot|7|OFCKB1|Officer Tracer|1.000|50
+HardOfficer|missile|8|1|50|50|OfficerTracer|EnemyHeadShot|16|OFCKC1|Officer Tracer|1.000|50
+HardOfficer|missile|18|5|50|50|OfficerTracer|EnemyHeadShot|7|OFCKD1|Officer Tracer|1.000|50
+HardOfficer|missile|39|18|50|50|OfficerTracer|EnemyHeadShot|12|WWHTA1|Officer Tracer|1.000|50
+HardOfficer|missile|45|14|50|50|OfficerTracer|EnemyHeadShot|12|WWHTB1|Officer Tracer|1.000|50
+HardOfficer|missile|50|10|50|50|OfficerTracer|EnemyHeadShot|10|WWHTC1|Officer Tracer|1.000|50
+HardOfficer|missile|56|10|50|50|OfficerTracer|EnemyHeadShot|3|WWHTD1|Officer Tracer|1.000|50
+HardOfficer|specialattack|1|14|50|50|OfficerTracer|EnemyHeadShot|2|WWHTZ1|Officer Tracer|1.000|50
+HardOfficer|specialattack|3|10|50|50|OfficerTracer|EnemyHeadShot|2|GRANA1|Officer Tracer|1.000|50
+HardOfficer|specialattack|6|2|50|50|OfficerTracer|EnemyHeadShot|3|GRANB1|Officer Tracer|1.000|50
+HardOfficer|specialattack|9|14|8|28|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+HardOfficer|specialattack|10|8|8|28|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+HardOfficer|specialattack|13|2|8|28|ZombieManTracer|NaziBullet|4|WWHTE1|Zombie Man Tracer|1.000|8
+HardOfficer|specialattack|16|1|8|28|ZombieManTracer|NaziBullet|58|WWHTF1|Zombie Man Tracer|1.000|8
+HardOfficer|specialattack|26|6|8|28|ZombieManTracer|NaziBullet|28|WWHTG1|Zombie Man Tracer|1.000|8
+HardOfficerMP40|missile|4|3|168|168|MonsterTracer|NaziBullet|44|RPOSF1|Tracer|1.000|168
+HardOfficerMP40|missile|7|1|168|168|MonsterTracer|NaziBullet|86|RPOSG1|Tracer|1.000|168
+HardOfficerMP40|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|6|WWHTZ1|Zombie Man Tracer|1.000|8
+HardOfficerMP40|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|10|GRANA1|Zombie Man Tracer|1.000|8
+HardOfficerMP40|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+HardOfficerMP40|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+HardOfficerMP40|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+HardOfficerMP40|specialattack|21|2|8|8|ZombieManTracer|NaziBullet|4|WWHTE1|Zombie Man Tracer|1.000|8
+HardOfficerMP40|specialattack|24|1|8|8|ZombieManTracer|NaziBullet|42|WWHTF1|Zombie Man Tracer|1.000|8
+HardOfficerMP40|specialattack|34|6|8|8|ZombieManTracer|NaziBullet|20|WWHTG1|Zombie Man Tracer|1.000|8
+HardP38OFF_PATROL|missile|5|9|50|50|OfficerTracer|EnemyHeadShot|10|OFCKA1|Officer Tracer|1.000|50
+HardP38OFF_PATROL|missile|6|6|50|50|OfficerTracer|EnemyHeadShot|10|OFCKB1|Officer Tracer|1.000|50
+HardP38OFF_PATROL|missile|8|1|50|50|OfficerTracer|EnemyHeadShot|24|OFCKC1|Officer Tracer|1.000|50
+HardP38OFF_PATROL|missile|18|5|50|50|OfficerTracer|EnemyHeadShot|10|OFCKD1|Officer Tracer|1.000|50
+HardP38OFF_PATROL|missile|39|10|50|50|OfficerTracer|EnemyHeadShot|9|WWHTA1|Officer Tracer|1.000|50
+HardP38OFF_PATROL|missile|45|13|50|50|OfficerTracer|EnemyHeadShot|8|WWHTB1|Officer Tracer|1.000|50
+HardP38OFF_PATROL|missile|50|10|50|50|OfficerTracer|EnemyHeadShot|7|WWHTC1|Officer Tracer|1.000|50
+HardP38OFF_PATROL|missile|56|11|50|50|OfficerTracer|EnemyHeadShot|4|WWHTD1|Officer Tracer|1.000|50
+HardP38OFF_PATROL|specialattack|1|14|8|32|ZombieManTracer|NaziBullet|4|WWHTZ1|Zombie Man Tracer|1.000|8
+HardP38OFF_PATROL|specialattack|3|10|8|32|ZombieManTracer|NaziBullet|4|GRANA1|Zombie Man Tracer|1.000|8
+HardP38OFF_PATROL|specialattack|6|2|8|32|ZombieManTracer|NaziBullet|6|GRANB1|Zombie Man Tracer|1.000|8
+HardP38OFF_PATROL|specialattack|9|14|8|32|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+HardP38OFF_PATROL|specialattack|10|8|8|32|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+HardP38OFF_PATROL|specialattack|13|2|8|32|ZombieManTracer|NaziBullet|4|WWHTE1|Zombie Man Tracer|1.000|8
+HardP38OFF_PATROL|specialattack|16|1|8|32|ZombieManTracer|NaziBullet|58|WWHTF1|Zombie Man Tracer|1.000|8
+HardP38OFF_PATROL|specialattack|26|6|8|32|ZombieManTracer|NaziBullet|28|WWHTG1|Zombie Man Tracer|1.000|8
+HardP38Officer|missile|5|9|50|50|OfficerTracer|EnemyHeadShot|10|OFCKA1|Officer Tracer|1.000|50
+HardP38Officer|missile|6|6|50|50|OfficerTracer|EnemyHeadShot|10|OFCKB1|Officer Tracer|1.000|50
+HardP38Officer|missile|8|1|50|50|OfficerTracer|EnemyHeadShot|24|OFCKC1|Officer Tracer|1.000|50
+HardP38Officer|missile|18|5|50|50|OfficerTracer|EnemyHeadShot|10|OFCKD1|Officer Tracer|1.000|50
+HardP38Officer|missile|39|11|50|50|OfficerTracer|EnemyHeadShot|16|WWHTA1|Officer Tracer|1.000|50
+HardP38Officer|missile|45|10|50|50|OfficerTracer|EnemyHeadShot|13|WWHTB1|Officer Tracer|1.000|50
+HardP38Officer|missile|50|10|50|50|OfficerTracer|EnemyHeadShot|6|WWHTC1|Officer Tracer|1.000|50
+HardP38Officer|missile|56|10|50|50|OfficerTracer|EnemyHeadShot|1|WWHTD1|Officer Tracer|1.000|50
+HardP38Officer|specialattack|1|14|8|12|ZombieManTracer|NaziBullet|4|WWHTZ1|Zombie Man Tracer|1.000|8
+HardP38Officer|specialattack|3|10|8|12|ZombieManTracer|NaziBullet|4|GRANA1|Zombie Man Tracer|1.000|8
+HardP38Officer|specialattack|6|2|8|12|ZombieManTracer|NaziBullet|6|GRANB1|Zombie Man Tracer|1.000|8
+HardP38Officer|specialattack|9|14|8|12|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+HardP38Officer|specialattack|10|8|8|12|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+HardP38Officer|specialattack|13|2|8|12|ZombieManTracer|NaziBullet|4|WWHTE1|Zombie Man Tracer|1.000|8
+HardP38Officer|specialattack|16|1|8|12|ZombieManTracer|NaziBullet|58|WWHTF1|Zombie Man Tracer|1.000|8
+HardP38Officer|specialattack|26|6|8|12|ZombieManTracer|NaziBullet|28|WWHTG1|Zombie Man Tracer|1.000|8
+HardPanzergrenadier|fireatwill|0|1|240|240|STG44Tracer|NaziBullet|70|PAZIE1|STG44 Tracer|1.000|240
+HardPanzergrenadier|fireatwill|3|4|240|240|STG44Tracer|NaziBullet|34|PAZIF1|STG44 Tracer|1.000|240
+HardPanzergrenadier|melee|1|5|52|75|STG44Tracer|NaziBullet|17|PAZIB1|STG44 Tracer|1.000|52
+HardPanzergrenadier|melee|4|9|127|225|STG44Tracer|NaziBullet|2|WFKCA1|STG44 Tracer|1.000|127
+HardPanzergrenadier|missile2|128|11|52|75|STG44Tracer|NaziBullet|12|PAZIA1|STG44 Tracer|1.000|52
+HardPanzergrenadier|missile2|141|9|52|75|STG44Tracer|NaziBullet|8|PAZIC1|STG44 Tracer|1.000|52
+HardRIFLE_PATROL|missile|6|4|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|14|RFHDB1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRIFLE_PATROL|missile|17|39|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|2|RFHDC1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRIFLE_PATROL|missile|21|19|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|6|RFHDA1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRIFLE_PATROL|shootall|3|2|8|8|ZombieManTracer|NaziBullet|20|POSSE1|Zombie Man Tracer|1.000|8
+HardRIFLE_PATROL|shootall|13|5|8|8|ZombieManTracer|NaziBullet|28|POSSF1|Zombie Man Tracer|1.000|8
+HardRIFLE_PATROL|specialattack|3|22|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|4|RIDLB1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRIFLE_PATROL|specialattack|6|16|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|6|RIDLC1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRifleman|missile|6|4|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|12|RFHDB1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRifleman|missile|21|26|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|6|RFHDA1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRifleman|missile|34|16|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|12|ROSSA1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRifleman|missile|42|15|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|15|ROSSB1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRifleman|missile|49|15|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|2|ROSSC1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRifleman|shootall|3|2|8|8|ZombieManTracer|NaziBullet|20|POSSE1|Zombie Man Tracer|1.000|8
+HardRifleman|shootall|13|5|8|8|ZombieManTracer|NaziBullet|28|POSSF1|Zombie Man Tracer|1.000|8
+HardRifleman|specialattack|3|22|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|4|RIDLB1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardRifleman|specialattack|6|16|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|6|RIDLC1|RIFLEMANTRACERHEADSHOT|1.000|50
+HardSAP38_Patrol|missile|2|5|8|8|ZombieManTracer|NaziBullet|8|POSSE1|Zombie Man Tracer|1.000|8
+HardSAP38_Patrol|missile|9|11|8|8|ZombieManTracer|NaziBullet|6|POSSF1|Zombie Man Tracer|1.000|8
+HardSoldierMutant|missile|2|2|682|682|ZombieManTracer|NaziBullet|36|STMUF1|Zombie Man Tracer|1.000|682
+HardSoldierMutant|missile|31|5|682|682|ZombieManTracer|NaziBullet|24|STMUH1|Zombie Man Tracer|1.000|682
+HardSoldierMutant|missile2|23|5|244|244|MutantStg44|Nazicutless|8|STMUG1|Mutant Stg|1.000|244
+HardSoldierMutant|missile2|113|27|244|244|MutantStg44|Nazicutless|5|STMUB1|Mutant Stg|1.000|244
+HardSoldierMutant|missile2|121|19|244|244|MutantStg44|Nazicutless|4|STMUC1|Mutant Stg|1.000|244
+HardUbermutant|melee|0|1|120|120|UberMutantAxeMelee|CutLess|28|5BERA0|Uber Mutant Axe Melee|1.000|120
+HardUbermutant|melee|4|10|120|120|UberMutantAxeMelee|CutLess|24|5BERB0|Uber Mutant Axe Melee|1.000|120
+HardUbermutant|melee|6|5|120|120|UberMutantAxeMelee|CutLess|36|5BERC0|Uber Mutant Axe Melee|1.000|120
+HardUbermutant|missile|0|2|288|288|UberMutantTraCER|NaziBullet|2|2BERE0|Uber Mutant Tra CER|1.000|288
+HardUbermutant|missile|2|1|288|288|UberMutantTraCER|NaziBullet|10|UBERF1|Uber Mutant Tra CER|1.000|288
+HardUbermutant|missile|9|1|288|288|UberMutantTraCER|NaziBullet|24|UBERG1|Uber Mutant Tra CER|1.000|288
+HardUbermutant|missile|25|1|288|288|UberMutantTraCER|NaziBullet|12|UBERH1|Uber Mutant Tra CER|1.000|288
+HardUbermutant|missile|36|2|288|288|UberMutantTraCER|NaziBullet|4|UBERE1|Uber Mutant Tra CER|1.000|288
+HardUbersoldat|melee|2|6|60|60|UbersoldatSberla|KickNazi|40|USPNA1|Ubersoldat Sberla|1.000|60
+HardUbersoldat|melee|4|1|60|60|UbersoldatSberla|KickNazi|60|USPNB1|Ubersoldat Sberla|1.000|60
+HardUbersoldat|missile|4|4|720|720|UberSoldatTracer|Nazicutless|4|USWLE1|Uber Soldat Tracer|1.000|720
+HardUbersoldat|missile|7|2|720|720|UberSoldatTracer|Nazicutless|52|USWLF1|Uber Soldat Tracer|1.000|720
+HardUbersoldat|missile|21|1|720|720|UberSoldatTracer|Nazicutless|52|USWLG1|Uber Soldat Tracer|1.000|720
+HardUbersoldatYellow|melee|2|6|60|60|UbersoldatSberla|KickNazi|40|USPNA1|Ubersoldat Sberla|1.000|60
+HardUbersoldatYellow|melee|4|1|60|60|UbersoldatSberla|KickNazi|60|USPNB1|Ubersoldat Sberla|1.000|60
+HardUbersoldatYellow|missile|4|4|720|720|UberSoldatTracer|Nazicutless|4|USWLE1|Uber Soldat Tracer|1.000|720
+HardUbersoldatYellow|missile|7|2|720|720|UberSoldatTracer|Nazicutless|52|USWLF1|Uber Soldat Tracer|1.000|720
+HardUbersoldatYellow|missile|21|1|720|720|UberSoldatTracer|Nazicutless|52|USWLG1|Uber Soldat Tracer|1.000|720
+Hardp38BrownGuard|missile|2|5|8|8|ZombieManTracer|NaziBullet|8|POSSE1|Zombie Man Tracer|1.000|8
+Hardp38BrownGuard|missile|9|11|8|8|ZombieManTracer|NaziBullet|6|POSSF1|Zombie Man Tracer|1.000|8
+Hardscientist|missile|3|3|8|8|ZombieManTracer|NaziBullet|6|SCN2E1|Zombie Man Tracer|1.000|8
+Hardscientist|missile|5|5|8|8|ZombieManTracer|NaziBullet|9|SCN2F1|Zombie Man Tracer|1.000|8
+Hardscientist|missile|13|5|8|8|ZombieManTracer|NaziBullet|5|SCN2G1|Zombie Man Tracer|1.000|8
+Hardscientist|missile|34|6|8|8|ZombieManTracer|NaziBullet|8|SCN2A1|Zombie Man Tracer|1.000|8
+Hardscientist|missile|38|13|8|8|ZombieManTracer|NaziBullet|6|SCN2B1|Zombie Man Tracer|1.000|8
+Hardscientist|missile|42|11|8|8|ZombieManTracer|NaziBullet|5|SCN2C1|Zombie Man Tracer|1.000|8
+Hardscientist|missile|46|8|8|8|ZombieManTracer|NaziBullet|3|SCN2D1|Zombie Man Tracer|1.000|8
+Hardscientist|specialattack|2|5|8|8|ZombieManTracer|NaziBullet|3|ZSN1A1|Zombie Man Tracer|1.000|8
+Hardscientist|specialattack|3|2|8|8|ZombieManTracer|NaziBullet|3|ZSN1B1|Zombie Man Tracer|1.000|8
+Hardscientist|specialattack|5|5|8|8|ZombieManTracer|NaziBullet|9|ZSN1C1|Zombie Man Tracer|1.000|8
+HeadlessMutant|melee|1|5|25|25|MutantKnife|CutLess|4|HMWLF1|Mutant Knife|1.000|25
+HeadlessMutant|melee|7|9|25|25|MutantKnife|CutLess|2|HMWLG1|Mutant Knife|1.000|25
+HeadlessMutant|melee|23|13|0|0|MutantKnife|CutLess|11|HMWLB1|Mutant Knife|1.000|0
+HeadlessMutant|melee|30|7|0|0|MutantKnife|CutLess|12|HMWLC1|Mutant Knife|1.000|0
+HeadlessMutant|melee|38|7|0|0|MutantKnife|CutLess|9|HMWLD1|Mutant Knife|1.000|0
+HeadlessMutant|melee|46|19|0|0|MutantKnife|CutLess|8|HMWLE1|Mutant Knife|1.000|0
+HeadlessMutant|missile2|1|2|18|24|MutantTraCER|NaziBullet|6|WMUTG1|Mutant Tra CER|1.000|18
+HeadlessMutant|missile2|17|7|18|24|MutantTraCER|NaziBullet|4|WMUTH1|Mutant Tra CER|1.000|18
+HitlerGhost|missile|1|2|150|150|FTFire3|Fire|31|ADLFA1|FT Fire|1.000|150
+HitlerGhost|missile|3|1|150|150|FTFire3|Fire|35|ADLFE1|FT Fire|1.000|150
+HitlerGhost|missile|18|2|150|150|FTFire3|Fire|16|ADLFB1|FT Fire|1.000|150
+HitlerGhost|missile|19|2|150|150|FTFire3|Fire|14|ADLFC1|FT Fire|1.000|150
+HitlerGhost|missile|20|2|150|150|FTFire3|Fire|13|ADLFD1|FT Fire|1.000|150
+IrkenCommander|missile|3|1|15|43|IrkenTraCER|Irkenlasers|24|IKECE0|Irken Tra CER|1.000|15
+IrkenCommander|missile|9|6|15|43|IrkenTraCER|Irkenlasers|10|IKECF0|Irken Tra CER|1.000|15
+IrkenCommander|missile|26|24|15|43|IrkenTraCER|Irkenlasers|8|IKECB1|Irken Tra CER|1.000|15
+IrkenCommander|missile|30|22|15|43|IrkenTraCER|Irkenlasers|12|IKECC1|Irken Tra CER|1.000|15
+IrkenCommander|missile|34|32|15|43|IrkenTraCER|Irkenlasers|4|IKECD1|Irken Tra CER|1.000|15
+IrkenEliteGrunt|missile|3|1|22|30|IrkenTraCER|Irkenlasers|14|IKEGE0|Irken Tra CER|1.000|22
+IrkenEliteGrunt|missile|4|4|22|30|IrkenTraCER|Irkenlasers|6|IKEGF0|Irken Tra CER|1.000|22
+IrkenGoliath|missile|1|29|311|311|LFBallEnemy|EnemyLFGRip|2|IKGHD0|LF Ball Enemy|1.000|311
+IrkenInvader|missile|3|1|30|30|IrkenTraCER|Irkenlasers|40|IKVDE0|Irken Tra CER|1.000|30
+IrkenInvader|missile|10|6|30|30|IrkenTraCER|Irkenlasers|20|IKVDF0|Irken Tra CER|1.000|30
+IrkenInvader|missile|43|17|30|30|IrkenTraCER|Irkenlasers|2|IKECE0|Irken Tra CER|1.000|30
+IrkenInvader|missile|47|13|30|30|IrkenTraCER|Irkenlasers|2|IKVDB1|Irken Tra CER|1.000|30
+IrkenInvader|missile|52|3|30|30|IrkenTraCER|Irkenlasers|3|IKVDC1|Irken Tra CER|1.000|30
+IrkenInvader|missile|57|5|30|30|IrkenTraCER|Irkenlasers|2|IKVDD1|Irken Tra CER|1.000|30
+LOSPETTRODISOD|melee|1|1|273|273|-|0|2|1GHTA0|0|1.000|273
+LOSPETTRODISOD|melee2|0|1|273|273|-|0|2|2GHTA0|0|1.000|273
+LOSPETTRODISODARDUO|melee|1|1|273|273|-|0|1|1GHTA0|0|1.000|273
+LOSPETTRODISODARDUO|melee2|0|1|273|273|-|0|1|2GHTA0|0|1.000|273
+LugerOfficer|missile|2|2|8|8|ZombieManTracer|NaziBullet|12|WWHTE1|Zombie Man Tracer|1.000|8
+LugerOfficer|missile|5|1|8|8|ZombieManTracer|NaziBullet|26|WWHTF1|Zombie Man Tracer|1.000|8
+LugerOfficer|missile|16|6|8|8|ZombieManTracer|NaziBullet|12|WWHTG1|Zombie Man Tracer|1.000|8
+LugerOfficer|missile|44|9|8|8|ZombieManTracer|NaziBullet|8|WWHTA1|Zombie Man Tracer|1.000|8
+LugerOfficer|missile|50|5|8|8|ZombieManTracer|NaziBullet|8|WWHTB1|Zombie Man Tracer|1.000|8
+LugerOfficer|missile|55|4|8|8|ZombieManTracer|NaziBullet|5|WWHTC1|Zombie Man Tracer|1.000|8
+LugerOfficer|missile|61|4|8|8|ZombieManTracer|NaziBullet|4|WWHTD1|Zombie Man Tracer|1.000|8
+LugerOfficer|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|6|WWHTZ1|Zombie Man Tracer|1.000|8
+LugerOfficer|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|10|GRANA1|Zombie Man Tracer|1.000|8
+LugerOfficer|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+LugerOfficer|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+LugerOfficer|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+MUTANT|melee|2|1|50|50|MutantKnife|CutLess|28|ZMUTA1|Mutant Knife|1.000|50
+MUTANT|melee|7|2|50|50|MutantKnife|CutLess|24|WMUTG1|Mutant Knife|1.000|50
+MUTANT|melee|13|5|50|50|MutantKnife|CutLess|24|ZMUTB1|Mutant Knife|1.000|50
+MUTANT|melee|17|7|12|48|MutantTraCER|NaziBullet|11|WMUTA1|Mutant Tra CER|1.000|12
+MUTANT|melee|24|7|12|48|MutantTraCER|NaziBullet|11|WMUTB1|Mutant Tra CER|1.000|12
+MUTANT|melee|31|7|12|48|MutantTraCER|NaziBullet|5|WMUTC1|Mutant Tra CER|1.000|12
+MUTANT|melee|38|25|12|48|MutantTraCER|NaziBullet|4|WMUTD1|Mutant Tra CER|1.000|12
+MUTANT|missile|12|7|12|48|MutantTraCER|NaziBullet|10|WMUTH1|Mutant Tra CER|1.000|12
+MUTANT|missile|27|9|12|48|MutantTraCER|NaziBullet|6|WMUTI1|Mutant Tra CER|1.000|12
+MechaHitler|missile|1|14|750|750|HansTracer|Nazicutless|2|MHTLE1|Hans Tracer|1.000|750
+MechaHitler|missile|2|2|750|750|HansTracer|Nazicutless|50|MHTLF1|Hans Tracer|1.000|750
+MechaHitler|missile|5|1|750|750|HansTracer|Nazicutless|50|MHTLG1|Hans Tracer|1.000|750
+MuseumCiccione|missile|2|4|110|170|HansTracer|Nazicutless|6|FETGE1|Hans Tracer|1.000|110
+MuseumCiccione|missile|3|9|110|170|HansTracer|Nazicutless|4|FETGF1|Hans Tracer|1.000|110
+MuseumCiccione|missile|10|2|110|170|HansTracer|Nazicutless|12|FETGH1|Hans Tracer|1.000|110
+MuseumCiccione|missile|17|1|110|170|HansTracer|Nazicutless|14|FETGG1|Hans Tracer|1.000|110
+MuseumCiccione|missile|22|2|110|170|HansTracer|Nazicutless|2|-|Hans Tracer|1.000|110
+MuseumDK|missile|1|1|495|560|HansTracer|Nazicutless|4|DTKNE0|Hans Tracer|1.000|495
+MuseumDK|missile|6|2|495|560|HansTracer|Nazicutless|7|DTKNF0|Hans Tracer|1.000|495
+MuseumDK|missile|11|2|495|560|HansTracer|Nazicutless|11|DTKNG0|Hans Tracer|1.000|495
+MuseumDK|missile|15|2|495|560|HansTracer|Nazicutless|7|DTKNI0|Hans Tracer|1.000|495
+MuseumDK|missile|19|1|495|560|HansTracer|Nazicutless|17|DTKNH0|Hans Tracer|1.000|495
+MuseumDK|missile|55|3|535|610|HansTracer|Nazicutless|7|DTKNA1|Hans Tracer|1.000|535
+MuseumDK|missile|57|3|495|560|HansTracer|Nazicutless|7|DTKNB1|Hans Tracer|1.000|495
+MuseumDK|missile|60|3|480|560|HansTracer|Nazicutless|5|DTKNC1|Hans Tracer|1.000|480
+MuseumDK|missile|62|3|495|560|HansTracer|Nazicutless|6|DTKND1|Hans Tracer|1.000|495
+MuseumHans|melee|1|10|80|80|HansMelee|KickNazi|24|HNFSA1|Hans Melee|1.000|80
+MuseumHans|melee|3|6|80|80|HansMelee|KickNazi|24|HNFSB1|Hans Melee|1.000|80
+MuseumHans|melee|5|1|80|80|HansMelee|KickNazi|36|HNFSC1|Hans Melee|1.000|80
+MuseumHans|missile|6|29|600|600|HansTracer|Nazicutless|2|HANSE1|Hans Tracer|1.000|600
+MuseumHans|missile|8|2|600|600|HansTracer|Nazicutless|40|HANSF1|Hans Tracer|1.000|600
+MuseumHans|missile|11|1|600|600|HansTracer|Nazicutless|40|HANSG1|Hans Tracer|1.000|600
+MuseumHitler|missile|1|14|750|750|HansTracer|Nazicutless|2|HTLRE1|Hans Tracer|1.000|750
+MuseumHitler|missile|2|2|750|750|HansTracer|Nazicutless|50|HTLRF1|Hans Tracer|1.000|750
+MuseumHitler|missile|5|1|750|750|HansTracer|Nazicutless|50|HTLRG1|Hans Tracer|1.000|750
+MuseumMEINPUZZA|melee|1|10|80|80|HansMelee|KickNazi|24|1RETA0|Hans Melee|1.000|80
+MuseumMEINPUZZA|melee|3|6|80|80|HansMelee|KickNazi|24|1RETB0|Hans Melee|1.000|80
+MuseumMEINPUZZA|melee|5|1|80|80|HansMelee|KickNazi|36|1RETC0|Hans Melee|1.000|80
+MuseumSchabbs|missile|1|3|240|240|Syringe1|CutLess|4|SCHBG1|Syringe|1.000|240
+Mutanarmless|missile|1|2|12|12|MutantTraCER|NaziBullet|38|ZMU1D0|Mutant Tra CER|1.000|12
+Mutanarmless|missile|13|9|12|12|MutantTraCER|NaziBullet|8|ZMU1E0|Mutant Tra CER|1.000|12
+Mutanarmless2|missile|1|2|12|12|MutantTraCER|NaziBullet|18|ZMU2B0|Mutant Tra CER|1.000|12
+Mutanarmless2|missile|13|9|12|12|MutantTraCER|NaziBullet|2|ZMU2C0|Mutant Tra CER|1.000|12
+MutantLegLess|missile|1|2|12|12|MutantTraCER|NaziBullet|44|ZMU3F0|Mutant Tra CER|1.000|12
+MutantLegLess|missile|13|9|12|12|MutantTraCER|NaziBullet|7|ZMU3G0|Mutant Tra CER|1.000|12
+NAZIOFFICER|missile|3|1|80|80|MonsterTracer|NaziBullet|48|RPOSG1|Tracer|1.000|80
+NAZIOFFICER|missile|7|3|336|336|MonsterTracer|NaziBullet|88|RPOSF1|Tracer|1.000|336
+NAZIOFFICER|specialattack|1|38|16|16|ZombieManTracer|NaziBullet|12|WWHTZ1|Zombie Man Tracer|1.000|16
+NAZIOFFICER|specialattack|4|28|16|16|ZombieManTracer|NaziBullet|20|GRANA1|Zombie Man Tracer|1.000|16
+NAZIOFFICER|specialattack|11|11|16|16|ZombieManTracer|NaziBullet|24|GRANB1|Zombie Man Tracer|1.000|16
+NAZIOFFICER|specialattack|17|8|16|16|ZombieManTracer|NaziBullet|4|GRANC1|Zombie Man Tracer|1.000|16
+NAZIOFFICER|specialattack|18|5|16|16|ZombieManTracer|NaziBullet|8|GRAND1|Zombie Man Tracer|1.000|16
+NAZIOFFICER|specialattack|21|2|16|16|ZombieManTracer|NaziBullet|8|WWHTE1|Zombie Man Tracer|1.000|16
+NAZIOFFICER|specialattack|24|1|16|16|ZombieManTracer|NaziBullet|84|WWHTF1|Zombie Man Tracer|1.000|16
+NAZIOFFICER|specialattack|34|6|16|16|ZombieManTracer|NaziBullet|40|WWHTG1|Zombie Man Tracer|1.000|16
+NAZMP40_PATROL|missile|3|1|40|40|MonsterTracer|NaziBullet|56|RPOSG1|Tracer|1.000|40
+NAZMP40_PATROL|missile|7|3|168|168|MonsterTracer|NaziBullet|31|RPOSF1|Tracer|1.000|168
+NAZMP40_PATROL|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|6|WWHTZ1|Zombie Man Tracer|1.000|8
+NAZMP40_PATROL|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|10|GRANA1|Zombie Man Tracer|1.000|8
+NAZMP40_PATROL|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+NAZMP40_PATROL|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+NAZMP40_PATROL|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+NAZMP40_PATROL|specialattack|21|2|8|8|ZombieManTracer|NaziBullet|4|WWHTE1|Zombie Man Tracer|1.000|8
+NAZMP40_PATROL|specialattack|24|1|8|8|ZombieManTracer|NaziBullet|42|WWHTF1|Zombie Man Tracer|1.000|8
+NAZMP40_PATROL|specialattack|34|6|8|8|ZombieManTracer|NaziBullet|20|WWHTG1|Zombie Man Tracer|1.000|8
+NOOOO|missile|0|15|8|8|ZombieManTracer|NaziBullet|2|LIGWF0|Zombie Man Tracer|1.000|8
+NOOOO|missile|1|7|8|8|ZombieManTracer|NaziBullet|4|LIGWG0|Zombie Man Tracer|1.000|8
+NOOOO|missile|3|8|8|8|ZombieManTracer|NaziBullet|4|LIGWH0|Zombie Man Tracer|1.000|8
+NOTSOUBERMUTANTE|melee|2|1|50|50|MutantKnife|CutLess|28|ZMUTA1|Mutant Knife|1.000|50
+NOTSOUBERMUTANTE|melee|7|2|50|50|MutantKnife|CutLess|24|WMUTG1|Mutant Knife|1.000|50
+NOTSOUBERMUTANTE|melee|13|5|50|50|MutantKnife|CutLess|24|ZMUTB1|Mutant Knife|1.000|50
+NOTSOUBERMUTANTE|melee|17|4|72|84|MutantTraCER|NaziBullet|18|WMUTA1|Mutant Tra CER|1.000|72
+NOTSOUBERMUTANTE|melee|24|4|84|96|MutantTraCER|NaziBullet|19|WMUTB1|Mutant Tra CER|1.000|84
+NOTSOUBERMUTANTE|melee|31|4|72|84|MutantTraCER|NaziBullet|6|WMUTC1|Mutant Tra CER|1.000|72
+NOTSOUBERMUTANTE|melee|38|4|84|96|MutantTraCER|NaziBullet|7|WMUTD1|Mutant Tra CER|1.000|84
+NOTSOUBERMUTANTE|missile|15|4|84|96|MutantTraCER|NaziBullet|5|WMUTH1|Mutant Tra CER|1.000|84
+NOTSOUBERMUTANTE|missile|31|6|72|84|MutantTraCER|NaziBullet|7|WMUTI1|Mutant Tra CER|1.000|72
+Nazi|melee|0|7|150|240|MonsterTracer|NaziBullet|4|NAKCA1|Tracer|1.000|150
+Nazi|melee|3|9|150|240|MonsterTracer|NaziBullet|4|NAKCB1|Tracer|1.000|150
+Nazi|melee|6|1|150|240|MonsterTracer|NaziBullet|116|NAZIE1|Tracer|1.000|150
+Nazi|melee|9|4|150|240|MonsterTracer|NaziBullet|56|NAZIF1|Tracer|1.000|150
+NaziGirl|missile|4|1|50|75|RiflemanTracer|NaziBullet|27|FSZKE1|Rifleman Tracer|1.000|50
+NaziGirl|missile|7|3|50|75|RiflemanTracer|NaziBullet|11|FSZKF1|Rifleman Tracer|1.000|50
+NaziGirl|missile|29|1|50|75|RiflemanTracer|NaziBullet|20|FSZKA1|Rifleman Tracer|1.000|50
+NaziGirl|missile|35|2|50|75|RiflemanTracer|NaziBullet|27|FSZKB1|Rifleman Tracer|1.000|50
+NaziGirl|missile|42|4|50|75|RiflemanTracer|NaziBullet|15|FSZKC1|Rifleman Tracer|1.000|50
+NaziSurrendered|melee|0|7|75|120|MonsterTracer|NaziBullet|2|NAKCA1|Tracer|1.000|75
+NaziSurrendered|melee|3|9|75|120|MonsterTracer|NaziBullet|2|NAKCB1|Tracer|1.000|75
+NaziSurrendered|melee|6|1|75|120|MonsterTracer|NaziBullet|58|NAZIE1|Tracer|1.000|75
+NaziSurrendered|melee|9|4|75|120|MonsterTracer|NaziBullet|28|NAZIF1|Tracer|1.000|75
+Nazi_PATROL|melee|0|7|75|120|MonsterTracer|NaziBullet|2|NAKCA1|Tracer|1.000|75
+Nazi_PATROL|melee|3|9|75|120|MonsterTracer|NaziBullet|2|NAKCB1|Tracer|1.000|75
+Nazi_PATROL|melee|6|1|75|120|MonsterTracer|NaziBullet|58|NAZIE1|Tracer|1.000|75
+Nazi_PATROL|melee|9|4|75|120|MonsterTracer|NaziBullet|28|NAZIF1|Tracer|1.000|75
+OFFP38_PATROL|missile|2|2|8|8|ZombieManTracer|NaziBullet|12|WWHTE1|Zombie Man Tracer|1.000|8
+OFFP38_PATROL|missile|5|1|8|8|ZombieManTracer|NaziBullet|26|WWHTF1|Zombie Man Tracer|1.000|8
+OFFP38_PATROL|missile|16|6|8|8|ZombieManTracer|NaziBullet|12|WWHTG1|Zombie Man Tracer|1.000|8
+OFFP38_PATROL|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|6|WWHTZ1|Zombie Man Tracer|1.000|8
+OFFP38_PATROL|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|10|GRANA1|Zombie Man Tracer|1.000|8
+OFFP38_PATROL|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+OFFP38_PATROL|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+OFFP38_PATROL|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+OFF_PATROL|missile|2|2|8|8|ZombieManTracer|NaziBullet|12|WWHTE1|Zombie Man Tracer|1.000|8
+OFF_PATROL|missile|5|1|8|8|ZombieManTracer|NaziBullet|26|WWHTF1|Zombie Man Tracer|1.000|8
+OFF_PATROL|missile|16|6|8|8|ZombieManTracer|NaziBullet|12|WWHTG1|Zombie Man Tracer|1.000|8
+OFF_PATROL|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|6|WWHTZ1|Zombie Man Tracer|1.000|8
+OFF_PATROL|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|10|GRANA1|Zombie Man Tracer|1.000|8
+OFF_PATROL|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+OFF_PATROL|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+OFF_PATROL|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+OttoPerOtto|missile|1|4|50|50|Rockettaro|NaziExplosion|8|OTTOE1|Rockettaro|1.000|50
+OttoPerOtto|missile|2|9|50|50|Rockettaro|NaziExplosion|4|OTTOF1|Rockettaro|1.000|50
+OttoPerOtto|missile|6|13|75|100|Rockettaro|NaziExplosion|9|OTTOA1|Rockettaro|1.000|75
+OttoPerOtto|missile|8|11|75|100|Rockettaro|NaziExplosion|9|OTTOB1|Rockettaro|1.000|75
+OttoPerOtto|missile|11|11|50|50|Rockettaro|NaziExplosion|5|OTTOC1|Rockettaro|1.000|50
+OttoPerOtto|missile|13|11|50|50|Rockettaro|NaziExplosion|7|OTTOD1|Rockettaro|1.000|50
+P38GUARD|missile|5|5|8|8|ZombieManTracer|NaziBullet|32|POSSE1|Zombie Man Tracer|1.000|8
+P38GUARD|missile|14|11|8|8|ZombieManTracer|NaziBullet|12|POSSF1|Zombie Man Tracer|1.000|8
+P38GUARD|missile|21|12|8|8|ZombieManTracer|NaziBullet|47|WBRNA1|Zombie Man Tracer|1.000|8
+P38GUARD|missile|29|12|8|8|ZombieManTracer|NaziBullet|34|WBRNB1|Zombie Man Tracer|1.000|8
+P38GUARD|missile|36|12|8|8|ZombieManTracer|NaziBullet|9|WBRNC1|Zombie Man Tracer|1.000|8
+P38HardScientist|missile|3|3|8|8|ZombieManTracer|NaziBullet|6|SCN2E1|Zombie Man Tracer|1.000|8
+P38HardScientist|missile|5|5|8|8|ZombieManTracer|NaziBullet|6|SCN2F1|Zombie Man Tracer|1.000|8
+P38HardScientist|missile|13|5|8|8|ZombieManTracer|NaziBullet|5|SCN2G1|Zombie Man Tracer|1.000|8
+P38HardScientist|missile|34|6|8|8|ZombieManTracer|NaziBullet|11|SCN2A1|Zombie Man Tracer|1.000|8
+P38HardScientist|missile|38|6|8|8|ZombieManTracer|NaziBullet|7|SCN2B1|Zombie Man Tracer|1.000|8
+P38HardScientist|missile|42|11|8|8|ZombieManTracer|NaziBullet|6|SCN2C1|Zombie Man Tracer|1.000|8
+P38HardScientist|missile|46|8|8|8|ZombieManTracer|NaziBullet|6|SCN2D1|Zombie Man Tracer|1.000|8
+P38HardScientist|specialattack|2|5|8|8|ZombieManTracer|NaziBullet|2|ZSN1A1|Zombie Man Tracer|1.000|8
+P38HardScientist|specialattack|3|2|8|8|ZombieManTracer|NaziBullet|2|ZSN1B1|Zombie Man Tracer|1.000|8
+P38HardScientist|specialattack|5|5|8|8|ZombieManTracer|NaziBullet|6|ZSN1C1|Zombie Man Tracer|1.000|8
+P38OFFICER|missile|2|2|8|8|ZombieManTracer|NaziBullet|20|WWHTE1|Zombie Man Tracer|1.000|8
+P38OFFICER|missile|5|1|8|8|ZombieManTracer|NaziBullet|38|WWHTF1|Zombie Man Tracer|1.000|8
+P38OFFICER|missile|16|6|8|8|ZombieManTracer|NaziBullet|16|WWHTG1|Zombie Man Tracer|1.000|8
+P38OFFICER|missile|44|9|8|8|ZombieManTracer|NaziBullet|10|WWHTA1|Zombie Man Tracer|1.000|8
+P38OFFICER|missile|50|5|8|8|ZombieManTracer|NaziBullet|11|WWHTB1|Zombie Man Tracer|1.000|8
+P38OFFICER|missile|55|4|8|8|ZombieManTracer|NaziBullet|5|WWHTC1|Zombie Man Tracer|1.000|8
+P38OFFICER|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|6|WWHTZ1|Zombie Man Tracer|1.000|8
+P38OFFICER|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|10|GRANA1|Zombie Man Tracer|1.000|8
+P38OFFICER|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+P38OFFICER|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+P38OFFICER|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+PANTHERV|missile|2|2|75|75|GIUSEPPESIMONE|NaziExplosion|76|TANKA1|GIUSEPPESIMONE|1.000|75
+P_GHOST|melee|0|5|10000|10000|-|0|5|GHO0A1|0|1.000|10000
+P_GHOST|melee|1|1|10000|10000|-|0|14|GHO0B1|0|1.000|10000
+Pan_PATROL|melee|1|7|127|225|STG44Tracer|NaziBullet|2|PAZIB1|STG44 Tracer|1.000|127
+Pan_PATROL|melee|4|9|127|225|STG44Tracer|NaziBullet|2|WFKCA1|STG44 Tracer|1.000|127
+Pan_PATROL|melee|7|1|127|225|STG44Tracer|NaziBullet|58|PAZIE1|STG44 Tracer|1.000|127
+Pan_PATROL|melee|10|4|127|225|STG44Tracer|NaziBullet|28|PAZIF1|STG44 Tracer|1.000|127
+Panzergrenadier|melee|1|7|127|225|STG44Tracer|NaziBullet|4|PAZIB1|STG44 Tracer|1.000|127
+Panzergrenadier|melee|4|9|127|225|STG44Tracer|NaziBullet|4|WFKCA1|STG44 Tracer|1.000|127
+Panzergrenadier|melee|7|1|127|225|STG44Tracer|NaziBullet|116|PAZIE1|STG44 Tracer|1.000|127
+Panzergrenadier|melee|10|4|127|225|STG44Tracer|NaziBullet|56|PAZIF1|STG44 Tracer|1.000|127
+PaziSurrendered|melee|1|7|127|225|STG44Tracer|NaziBullet|2|PAZIB1|STG44 Tracer|1.000|127
+PaziSurrendered|melee|4|9|127|225|STG44Tracer|NaziBullet|2|WFKCA1|STG44 Tracer|1.000|127
+PaziSurrendered|melee|7|1|127|225|STG44Tracer|NaziBullet|58|PAZIE1|STG44 Tracer|1.000|127
+PaziSurrendered|melee|10|4|127|225|STG44Tracer|NaziBullet|28|PAZIF1|STG44 Tracer|1.000|127
+PoorPinkyLostHisArm|bite|0|3|20|20|DemonAttack|DemonBite|8|SARGG1|Demon Attack|1.000|20
+PoorPinkyLostHisArm|bite|3|7|20|20|DemonAttack|DemonBite|4|SARGE1|Demon Attack|1.000|20
+PoorPinkyLostHisArm|bite|4|5|20|20|DemonAttack|DemonBite|2|SARGF1|Demon Attack|1.000|20
+PoorPinkyLostHisArm|bite|8|16|20|20|DemonAttack|DemonBite|4|SARGA1|Demon Attack|1.000|20
+PoorPinkyLostHisArm|bite|10|14|20|20|DemonAttack|DemonBite|2|SARGB1|Demon Attack|1.000|20
+PoorPinkyLostHisArm|melee|4|12|20|20|DemonAttack|DemonBite|2|SAPCA1|Demon Attack|1.000|20
+PoorPinkyLostHisArm|melee|8|4|20|20|DemonAttack|DemonBite|2|SAPCB1|Demon Attack|1.000|20
+RIFLE_PATROL|missile|8|5|25|25|RiflemanTracer|NaziBullet|10|ROSSE1|Rifleman Tracer|1.000|25
+RIFLE_PATROL|missile|16|32|25|25|RiflemanTracer|NaziBullet|2|ROSSF1|Rifleman Tracer|1.000|25
+RIFLE_PATROL|missile|22|16|25|25|RiflemanTracer|NaziBullet|4|RIDLA1|Rifleman Tracer|1.000|25
+RIFLE_PATROL|shootall|3|2|8|8|ZombieManTracer|NaziBullet|20|POSSE1|Zombie Man Tracer|1.000|8
+RIFLE_PATROL|shootall|13|5|8|8|ZombieManTracer|NaziBullet|28|POSSF1|Zombie Man Tracer|1.000|8
+RIFLE_PATROL|specialattack|4|42|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|4|RIDLB1|RIFLEMANTRACERHEADSHOT|1.000|50
+RIFLE_PATROL|specialattack|16|36|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|6|RIDLC1|RIFLEMANTRACERHEADSHOT|1.000|50
+RIFLE_PATROL|specialattack|25|29|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|4|RFHDA1|RIFLEMANTRACERHEADSHOT|1.000|50
+RIFLE_PATROL|specialattack|31|4|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|10|RFHDB1|RIFLEMANTRACERHEADSHOT|1.000|50
+Rifle_man|missile|8|5|25|25|RiflemanTracer|NaziBullet|20|ROSSE1|Rifleman Tracer|1.000|25
+Rifle_man|missile|16|39|25|25|RiflemanTracer|NaziBullet|4|ROSSF1|Rifleman Tracer|1.000|25
+Rifle_man|missile|22|23|25|25|RiflemanTracer|NaziBullet|8|RIDLA1|Rifleman Tracer|1.000|25
+Rifle_man|missile|30|13|25|25|RiflemanTracer|NaziBullet|24|ROSSA1|Rifleman Tracer|1.000|25
+Rifle_man|missile|38|12|25|25|RiflemanTracer|NaziBullet|14|ROSSB1|Rifleman Tracer|1.000|25
+Rifle_man|shootall|3|2|8|8|ZombieManTracer|NaziBullet|40|POSSE1|Zombie Man Tracer|1.000|8
+Rifle_man|shootall|13|5|8|8|ZombieManTracer|NaziBullet|56|POSSF1|Zombie Man Tracer|1.000|8
+Rifle_man|specialattack|4|42|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|8|RIDLB1|RIFLEMANTRACERHEADSHOT|1.000|50
+Rifle_man|specialattack|16|36|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|12|RIDLC1|RIFLEMANTRACERHEADSHOT|1.000|50
+Rifle_man|specialattack|25|29|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|8|RFHDA1|RIFLEMANTRACERHEADSHOT|1.000|50
+Rifle_man|specialattack|31|4|50|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|20|RFHDB1|RIFLEMANTRACERHEADSHOT|1.000|50
+RoguePak_|melee|3|7|35|35|PakAttack|CutLess|4|3PAKD0|Pak Attack|1.000|35
+RoguePak_|melee|7|5|35|35|PakAttack|CutLess|6|3PAKE0|Pak Attack|1.000|35
+RoguePak_|melee|10|6|35|35|PakAttack|CutLess|15|3PAKB1|Pak Attack|1.000|35
+RoguePak_|melee|12|8|35|35|PakAttack|CutLess|15|3PAKA1|Pak Attack|1.000|35
+RoguePak_|melee|14|8|35|35|PakAttack|CutLess|8|3PAKC1|Pak Attack|1.000|35
+SAP38_Patrol|missile|5|5|8|8|ZombieManTracer|NaziBullet|16|POSSE1|Zombie Man Tracer|1.000|8
+SAP38_Patrol|missile|14|11|8|8|ZombieManTracer|NaziBullet|6|POSSF1|Zombie Man Tracer|1.000|8
+SAP38_Patrol|missile|21|12|8|8|ZombieManTracer|NaziBullet|10|WBRNA1|Zombie Man Tracer|1.000|8
+SAP38_Patrol|missile|29|16|8|8|ZombieManTracer|NaziBullet|6|WBRNB1|Zombie Man Tracer|1.000|8
+SAP38_Patrol|missile|36|12|8|8|ZombieManTracer|NaziBullet|4|WBRNC1|Zombie Man Tracer|1.000|8
+SA_PATROL|missile|5|2|8|8|ZombieManTracer|NaziBullet|38|POSSE1|Zombie Man Tracer|1.000|8
+SA_PATROL|missile|18|5|8|8|ZombieManTracer|NaziBullet|28|POSSF1|Zombie Man Tracer|1.000|8
+SA_PATROL|missile|29|12|8|8|ZombieManTracer|NaziBullet|10|WBRNA1|Zombie Man Tracer|1.000|8
+SA_PATROL|missile|37|12|8|8|ZombieManTracer|NaziBullet|3|WBRNB1|Zombie Man Tracer|1.000|8
+Scientist|missile|4|3|28|196|ZombieManTracer|ToxicOnlyforBJ|12|SCN2E1|Zombie Man Tracer|1.000|28
+Scientist|missile|6|5|28|196|ZombieManTracer|ToxicOnlyforBJ|15|SCN2F1|Zombie Man Tracer|1.000|28
+Scientist|missile|13|5|8|8|ZombieManTracer|NaziBullet|8|SCN2G1|Zombie Man Tracer|1.000|8
+Scientist|missile|21|6|28|196|ZombieManTracer|ToxicOnlyforBJ|23|SCN2A1|Zombie Man Tracer|1.000|28
+Scientist|missile|25|6|28|196|ZombieManTracer|ToxicOnlyforBJ|16|SCN2B1|Zombie Man Tracer|1.000|28
+Scientist|missile|29|9|28|196|ZombieManTracer|ToxicOnlyforBJ|15|SCN2C1|Zombie Man Tracer|1.000|28
+Scientist|missile|33|6|28|196|ZombieManTracer|ToxicOnlyforBJ|15|SCN2D1|Zombie Man Tracer|1.000|28
+Scientist|specialattack|2|5|28|196|ZombieManTracer|ToxicOnlyforBJ|4|ZSN1A1|Zombie Man Tracer|1.000|28
+Scientist|specialattack|3|2|28|196|ZombieManTracer|ToxicOnlyforBJ|4|ZSN1B1|Zombie Man Tracer|1.000|28
+Scientist|specialattack|5|2|28|196|ZombieManTracer|ToxicOnlyforBJ|12|ZSN1C1|Zombie Man Tracer|1.000|28
+ShotGunGuy1|missile|2|2|8|8|ZombieManTracer|NaziBullet|24|WWHTE1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|missile|5|1|8|8|ZombieManTracer|NaziBullet|52|WWHTF1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|missile|16|6|8|8|ZombieManTracer|NaziBullet|24|WWHTG1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|missile|44|10|8|8|ZombieManTracer|NaziBullet|16|WWHTA1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|missile|50|6|8|8|ZombieManTracer|NaziBullet|16|WWHTB1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|missile|55|4|8|8|ZombieManTracer|NaziBullet|14|WWHTC1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|missile|61|4|8|8|ZombieManTracer|NaziBullet|3|WWHTD1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|12|WWHTZ1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|20|GRANA1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|24|GRANB1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|4|GRANC1|Zombie Man Tracer|1.000|8
+ShotGunGuy1|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|8|GRAND1|Zombie Man Tracer|1.000|8
+SoldierMutant|missile|3|2|196|196|MutantStg44|Nazicutless|62|STMUF1|Mutant Stg|1.000|196
+SoldierMutant|missile|24|5|196|196|MutantStg44|Nazicutless|16|STMUG1|Mutant Stg|1.000|196
+SoldierMutant|missile|54|5|196|196|MutantStg44|Nazicutless|7|STMUH1|Mutant Stg|1.000|196
+SoldierMutant|missile|102|27|196|196|MutantStg44|Nazicutless|15|STMUB1|Mutant Stg|1.000|196
+SoldierMutant|missile|110|19|196|196|MutantStg44|Nazicutless|13|STMUC1|Mutant Stg|1.000|196
+StillPANTHERV|missile|2|2|78|78|GIUSEPPESIMONE|NaziExplosion|70|TANKA1|GIUSEPPESIMONE|1.000|78
+THENME|missile|5|9|240|240|HansTracer|Nazicutless|2|2NMEA0|Hans Tracer|1.000|240
+THENME|missile|7|1|240|240|HansTracer|Nazicutless|14|2NMEB0|Hans Tracer|1.000|240
+THENME|missile|17|1|240|240|HansTracer|Nazicutless|12|2NMEC0|Hans Tracer|1.000|240
+THENME|missile|98|10|480|720|HansTracer|Fire|22|1NMEA1|Hans Tracer|1.000|480
+THENME|missile4|2|5|480|720|HansTracer|Fire|2|5NMEA0|Hans Tracer|1.000|480
+THENME|missile4|5|1|480|720|HansTracer|Fire|16|5NMEB0|Hans Tracer|1.000|480
+THENME|missile4|17|1|480|720|HansTracer|Fire|16|5NMEC0|Hans Tracer|1.000|480
+THENMEUBER|missile|5|9|240|240|HansTracer|Nazicutless|2|2NMEA0|Hans Tracer|1.000|240
+THENMEUBER|missile|7|1|240|240|HansTracer|Nazicutless|14|2NMEB0|Hans Tracer|1.000|240
+THENMEUBER|missile|17|1|240|240|HansTracer|Nazicutless|12|2NMEC0|Hans Tracer|1.000|240
+THENMEUBER|missile|98|10|480|720|HansTracer|Fire|20|1NMEA1|Hans Tracer|1.000|480
+THENMEUBER|missile4|2|5|480|720|HansTracer|Fire|2|5NMEA0|Hans Tracer|1.000|480
+THENMEUBER|missile4|5|1|480|720|HansTracer|Fire|16|5NMEB0|Hans Tracer|1.000|480
+THENMEUBER|missile4|17|1|480|720|HansTracer|Fire|16|5NMEC0|Hans Tracer|1.000|480
+TRANsGrosse|missile|5|29|400|400|TRANSTRACER|Nazicutless|2|TRANE1|TRANSTRACER|1.000|400
+TRANsGrosse|missile|7|2|400|400|TRANSTRACER|Nazicutless|14|TRANF1|TRANSTRACER|1.000|400
+TRANsGrosse|missile|10|1|400|400|TRANSTRACER|Nazicutless|14|TRANG1|TRANSTRACER|1.000|400
+TRIADGUARD|missile|0|15|8|8|ZombieManTracer|NaziBullet|3|LIGWF0|Zombie Man Tracer|1.000|8
+TRIADGUARD|missile|1|7|8|8|ZombieManTracer|NaziBullet|6|LIGWG0|Zombie Man Tracer|1.000|8
+TRIADGUARD|missile|3|8|8|8|ZombieManTracer|NaziBullet|6|LIGWH0|Zombie Man Tracer|1.000|8
+TrollNME|missile|5|9|240|240|HansTracer|Nazicutless|2|2NMEA0|Hans Tracer|1.000|240
+TrollNME|missile|7|1|240|240|HansTracer|Nazicutless|14|2NMEB0|Hans Tracer|1.000|240
+TrollNME|missile|17|1|240|240|HansTracer|Nazicutless|12|2NMEC0|Hans Tracer|1.000|240
+TrollNME|missile|98|10|480|720|HansTracer|Fire|23|1NMEA1|Hans Tracer|1.000|480
+TrollNME|missile4|2|5|480|720|HansTracer|Fire|2|5NMEA0|Hans Tracer|1.000|480
+TrollNME|missile4|5|1|480|720|HansTracer|Fire|16|5NMEB0|Hans Tracer|1.000|480
+TrollNME|missile4|17|1|480|720|HansTracer|Fire|16|5NMEC0|Hans Tracer|1.000|480
+UberAdolfHitler|missile|1|14|240|330|HansTracer|Nazicutless|2|HTLRE1|Hans Tracer|1.000|240
+UberAdolfHitler|missile|2|1|240|330|HansTracer|Nazicutless|74|HTLRF1|Hans Tracer|1.000|240
+UberAdolfHitler|missile|5|2|240|330|HansTracer|Nazicutless|72|HTLRG1|Hans Tracer|1.000|240
+UberHans|melee|1|10|80|80|HansMelee|KickNazi|24|HNFSA1|Hans Melee|1.000|80
+UberHans|melee|3|6|80|80|HansMelee|KickNazi|24|HNFSB1|Hans Melee|1.000|80
+UberHans|melee|5|1|80|80|HansMelee|KickNazi|36|HNFSC1|Hans Melee|1.000|80
+UberHans|missile|6|14|52|150|HansTracer|Nazicutless|2|HANSE1|Hans Tracer|1.000|52
+UberHans|missile|8|1|52|150|HansTracer|Nazicutless|74|HANSF1|Hans Tracer|1.000|52
+UberHans|missile|11|2|52|150|HansTracer|Nazicutless|72|HANSG1|Hans Tracer|1.000|52
+UberMP40OfficerPatrol|missile|4|3|168|168|MonsterTracer|NaziBullet|44|RPOSF1|Tracer|1.000|168
+UberMP40OfficerPatrol|missile|7|1|168|168|MonsterTracer|NaziBullet|86|RPOSG1|Tracer|1.000|168
+UberMP40OfficerPatrol|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|6|WWHTZ1|Zombie Man Tracer|1.000|8
+UberMP40OfficerPatrol|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|10|GRANA1|Zombie Man Tracer|1.000|8
+UberMP40OfficerPatrol|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+UberMP40OfficerPatrol|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+UberMP40OfficerPatrol|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+UberMP40OfficerPatrol|specialattack|21|2|8|8|ZombieManTracer|NaziBullet|4|WWHTE1|Zombie Man Tracer|1.000|8
+UberMP40OfficerPatrol|specialattack|24|1|8|8|ZombieManTracer|NaziBullet|42|WWHTF1|Zombie Man Tracer|1.000|8
+UberMP40OfficerPatrol|specialattack|34|6|8|8|ZombieManTracer|NaziBullet|20|WWHTG1|Zombie Man Tracer|1.000|8
+UberMechaHitler|missile|1|14|90|210|HansTracer|Nazicutless|2|MHTLE1|Hans Tracer|1.000|90
+UberMechaHitler|missile|2|1|90|210|HansTracer|Nazicutless|74|MHTLF1|Hans Tracer|1.000|90
+UberMechaHitler|missile|5|2|90|210|HansTracer|Nazicutless|72|MHTLG1|Hans Tracer|1.000|90
+UberMutantArmless|missile|1|2|348|348|UberMutantTraCER|NaziBullet|8|2BERE0|Uber Mutant Tra CER|1.000|348
+UberMutantArmless|missile|2|1|348|348|UberMutantTraCER|NaziBullet|14|2BERF0|Uber Mutant Tra CER|1.000|348
+UberMutantArmless|missile|9|1|348|348|UberMutantTraCER|NaziBullet|32|2BERG0|Uber Mutant Tra CER|1.000|348
+UberMutantArmless|missile|25|1|348|348|UberMutantTraCER|NaziBullet|16|2BERH0|Uber Mutant Tra CER|1.000|348
+UberOFF_PATROL|missile|2|2|8|8|ZombieManTracer|NaziBullet|12|WWHTE1|Zombie Man Tracer|1.000|8
+UberOFF_PATROL|missile|5|1|8|8|ZombieManTracer|NaziBullet|26|WWHTF1|Zombie Man Tracer|1.000|8
+UberOFF_PATROL|missile|16|6|8|8|ZombieManTracer|NaziBullet|12|WWHTG1|Zombie Man Tracer|1.000|8
+UberOFF_PATROL|specialattack|1|19|8|24|ZombieManTracer|NaziBullet|4|GRANA1|Zombie Man Tracer|1.000|8
+UberOFF_PATROL|specialattack|4|2|8|24|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+UberOFF_PATROL|specialattack|10|8|8|24|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+UberOFF_PATROL|specialattack|11|5|8|24|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+UberOfficer|missile|2|2|8|8|ZombieManTracer|NaziBullet|12|WWHTE1|Zombie Man Tracer|1.000|8
+UberOfficer|missile|5|1|8|8|ZombieManTracer|NaziBullet|26|WWHTF1|Zombie Man Tracer|1.000|8
+UberOfficer|missile|16|6|8|8|ZombieManTracer|NaziBullet|12|WWHTG1|Zombie Man Tracer|1.000|8
+UberOfficer|missile|44|7|8|8|ZombieManTracer|NaziBullet|8|WWHTA1|Zombie Man Tracer|1.000|8
+UberOfficer|missile|50|4|8|8|ZombieManTracer|NaziBullet|7|WWHTB1|Zombie Man Tracer|1.000|8
+UberOfficer|missile|55|8|8|8|ZombieManTracer|NaziBullet|4|WWHTC1|Zombie Man Tracer|1.000|8
+UberOfficer|missile|61|4|8|8|ZombieManTracer|NaziBullet|4|WWHTD1|Zombie Man Tracer|1.000|8
+UberOfficer|specialattack|1|19|8|28|ZombieManTracer|NaziBullet|4|GRANA1|Zombie Man Tracer|1.000|8
+UberOfficer|specialattack|4|2|8|28|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+UberOfficer|specialattack|10|8|8|28|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+UberOfficer|specialattack|11|5|8|28|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+UberOfficerMP40|missile|4|3|168|168|MonsterTracer|NaziBullet|44|RPOSF1|Tracer|1.000|168
+UberOfficerMP40|missile|7|1|168|168|MonsterTracer|NaziBullet|86|RPOSG1|Tracer|1.000|168
+UberOfficerMP40|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|6|WWHTZ1|Zombie Man Tracer|1.000|8
+UberOfficerMP40|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|10|GRANA1|Zombie Man Tracer|1.000|8
+UberOfficerMP40|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+UberOfficerMP40|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+UberOfficerMP40|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+UberOfficerMP40|specialattack|21|2|8|8|ZombieManTracer|NaziBullet|4|WWHTE1|Zombie Man Tracer|1.000|8
+UberOfficerMP40|specialattack|24|1|8|8|ZombieManTracer|NaziBullet|42|WWHTF1|Zombie Man Tracer|1.000|8
+UberOfficerMP40|specialattack|34|6|8|8|ZombieManTracer|NaziBullet|20|WWHTG1|Zombie Man Tracer|1.000|8
+UberP38OFF_PATROL|missile|2|2|8|8|ZombieManTracer|NaziBullet|12|WWHTE1|Zombie Man Tracer|1.000|8
+UberP38OFF_PATROL|missile|5|1|8|8|ZombieManTracer|NaziBullet|26|WWHTF1|Zombie Man Tracer|1.000|8
+UberP38OFF_PATROL|missile|16|6|8|8|ZombieManTracer|NaziBullet|12|WWHTG1|Zombie Man Tracer|1.000|8
+UberP38OFF_PATROL|specialattack|1|19|8|36|ZombieManTracer|NaziBullet|4|GRANA1|Zombie Man Tracer|1.000|8
+UberP38OFF_PATROL|specialattack|4|2|8|36|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+UberP38OFF_PATROL|specialattack|10|8|8|36|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+UberP38OFF_PATROL|specialattack|11|5|8|36|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+UberP38Officer|missile|2|2|8|8|ZombieManTracer|NaziBullet|12|WWHTE1|Zombie Man Tracer|1.000|8
+UberP38Officer|missile|5|1|8|8|ZombieManTracer|NaziBullet|26|WWHTF1|Zombie Man Tracer|1.000|8
+UberP38Officer|missile|16|6|8|8|ZombieManTracer|NaziBullet|12|WWHTG1|Zombie Man Tracer|1.000|8
+UberP38Officer|missile|44|14|8|8|ZombieManTracer|NaziBullet|8|WWHTA1|Zombie Man Tracer|1.000|8
+UberP38Officer|missile|50|10|8|8|ZombieManTracer|NaziBullet|8|WWHTB1|Zombie Man Tracer|1.000|8
+UberP38Officer|missile|55|6|8|8|ZombieManTracer|NaziBullet|8|WWHTC1|Zombie Man Tracer|1.000|8
+UberP38Officer|missile|61|4|8|8|ZombieManTracer|NaziBullet|5|WWHTD1|Zombie Man Tracer|1.000|8
+UberP38Officer|specialattack|1|19|8|36|ZombieManTracer|NaziBullet|4|GRANA1|Zombie Man Tracer|1.000|8
+UberP38Officer|specialattack|4|2|8|36|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+UberP38Officer|specialattack|10|8|8|36|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+UberP38Officer|specialattack|11|5|8|36|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+UberRifleManPatrol|missile|8|5|25|25|RiflemanTracer|NaziBullet|10|ROSSE1|Rifleman Tracer|1.000|25
+UberRifleManPatrol|missile|16|43|25|25|RiflemanTracer|NaziBullet|1|ROSSF1|Rifleman Tracer|1.000|25
+UberRifleManPatrol|missile|22|27|25|25|RiflemanTracer|NaziBullet|4|RIDLA1|Rifleman Tracer|1.000|25
+UberRifleManPatrol|missile|30|13|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|12|ROSSA1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleManPatrol|missile|38|12|25|25|RiflemanTracer|NaziBullet|11|ROSSB1|Rifleman Tracer|1.000|25
+UberRifleManPatrol|missile|45|12|25|25|RiflemanTracer|NaziBullet|3|ROSSC1|Rifleman Tracer|1.000|25
+UberRifleManPatrol|shootall|3|2|8|8|ZombieManTracer|NaziBullet|20|POSSE1|Zombie Man Tracer|1.000|8
+UberRifleManPatrol|shootall|13|5|8|8|ZombieManTracer|NaziBullet|28|POSSF1|Zombie Man Tracer|1.000|8
+UberRifleManPatrol|specialattack|3|22|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|4|RIDLB1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleManPatrol|specialattack|6|16|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|6|RIDLC1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleManPatrol|specialattack|15|4|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|7|RFHDB1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleManPatrol|specialattack|26|43|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|1|RFHDC1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleManPatrol|specialattack|30|23|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|6|RFHDA1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleman|missile|8|5|25|25|RiflemanTracer|NaziBullet|8|ROSSE1|Rifleman Tracer|1.000|25
+UberRifleman|missile|22|35|25|25|RiflemanTracer|NaziBullet|4|RIDLA1|Rifleman Tracer|1.000|25
+UberRifleman|missile|30|15|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|12|ROSSA1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleman|missile|38|12|25|25|RiflemanTracer|NaziBullet|16|ROSSB1|Rifleman Tracer|1.000|25
+UberRifleman|missile|45|12|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|1|ROSSC1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleman|shootall|3|2|8|8|ZombieManTracer|NaziBullet|20|POSSE1|Zombie Man Tracer|1.000|8
+UberRifleman|shootall|13|5|8|8|ZombieManTracer|NaziBullet|28|POSSF1|Zombie Man Tracer|1.000|8
+UberRifleman|specialattack|3|22|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|4|RIDLB1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleman|specialattack|6|16|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|6|RIDLC1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleman|specialattack|15|4|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|8|RFHDB1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleman|specialattack|26|45|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|1|RFHDC1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberRifleman|specialattack|30|25|37|50|RIFLEMANTRACERHEADSHOT|EnemyHeadShot|6|RFHDA1|RIFLEMANTRACERHEADSHOT|1.000|37
+UberSoldatRed|melee|2|6|60|60|UbersoldatSberla|KickNazi|40|USPNA1|Ubersoldat Sberla|1.000|60
+UberSoldatRed|melee|4|1|60|60|UbersoldatSberla|KickNazi|60|USPNB1|Ubersoldat Sberla|1.000|60
+UberSoldatRed|missile|4|4|240|240|UberSoldatTracer|Nazicutless|8|USWLE1|Uber Soldat Tracer|1.000|240
+UberSoldatRed|missile|12|2|240|240|UberSoldatTracer|Nazicutless|14|USWLF1|Uber Soldat Tracer|1.000|240
+UberSoldatRed|missile|26|1|240|240|UberSoldatTracer|Nazicutless|14|USWLG1|Uber Soldat Tracer|1.000|240
+UberSoldierMutant|missile|2|1|1054|1054|ZombieManTracer|NaziBullet|50|STMUF1|Zombie Man Tracer|1.000|1054
+UberSoldierMutant|missile|31|3|1054|1054|ZombieManTracer|NaziBullet|38|STMUH1|Zombie Man Tracer|1.000|1054
+UberSoldierMutant|missile2|23|5|244|244|MutantStg44|Nazicutless|8|STMUG1|Mutant Stg|1.000|244
+UberSoldierMutant|missile2|113|18|244|244|MutantStg44|Nazicutless|5|STMUB1|Mutant Stg|1.000|244
+UberSoldierMutant|missile2|121|14|244|244|MutantStg44|Nazicutless|2|STMUC1|Mutant Stg|1.000|244
+Ubermutant|melee|0|1|120|120|UberMutantAxeMelee|CutLess|28|5BERA0|Uber Mutant Axe Melee|1.000|120
+Ubermutant|melee|4|10|120|120|UberMutantAxeMelee|CutLess|24|5BERB0|Uber Mutant Axe Melee|1.000|120
+Ubermutant|melee|6|5|120|120|UberMutantAxeMelee|CutLess|36|5BERC0|Uber Mutant Axe Melee|1.000|120
+Ubermutant|missile|1|2|288|288|UberMutantTraCER|NaziBullet|6|UBERE1|Uber Mutant Tra CER|1.000|288
+Ubermutant|missile|3|1|288|288|UberMutantTraCER|NaziBullet|10|UBERF1|Uber Mutant Tra CER|1.000|288
+Ubermutant|missile|10|1|288|288|UberMutantTraCER|NaziBullet|24|UBERG1|Uber Mutant Tra CER|1.000|288
+Ubermutant|missile|26|1|288|288|UberMutantTraCER|NaziBullet|12|UBERH1|Uber Mutant Tra CER|1.000|288
+Ubersoldat|melee|2|6|60|60|UbersoldatSberla|KickNazi|40|USPNA1|Ubersoldat Sberla|1.000|60
+Ubersoldat|melee|4|1|60|60|UbersoldatSberla|KickNazi|60|USPNB1|Ubersoldat Sberla|1.000|60
+Ubersoldat|missile|4|4|240|240|UberSoldatTracer|Nazicutless|8|USWLE1|Uber Soldat Tracer|1.000|240
+Ubersoldat|missile|12|2|240|240|UberSoldatTracer|Nazicutless|14|USWLF1|Uber Soldat Tracer|1.000|240
+Ubersoldat|missile|26|1|240|240|UberSoldatTracer|Nazicutless|14|USWLG1|Uber Soldat Tracer|1.000|240
+UbersoldatBlue|melee|2|6|60|60|UbersoldatSberla|KickNazi|40|USPNA1|Ubersoldat Sberla|1.000|60
+UbersoldatBlue|melee|4|1|60|60|UbersoldatSberla|KickNazi|60|USPNB1|Ubersoldat Sberla|1.000|60
+UbersoldatBlue|missile|4|4|240|240|UberSoldatTracer|Nazicutless|8|USWLE1|Uber Soldat Tracer|1.000|240
+UbersoldatBlue|missile|12|2|240|240|UberSoldatTracer|Nazicutless|14|USWLF1|Uber Soldat Tracer|1.000|240
+UbersoldatBlue|missile|26|1|240|240|UberSoldatTracer|Nazicutless|14|USWLG1|Uber Soldat Tracer|1.000|240
+UbersoldatYellow|melee|2|6|60|60|UbersoldatSberla|KickNazi|40|USPNA1|Ubersoldat Sberla|1.000|60
+UbersoldatYellow|melee|4|1|60|60|UbersoldatSberla|KickNazi|60|USPNB1|Ubersoldat Sberla|1.000|60
+UbersoldatYellow|missile|4|4|240|240|UberSoldatTracer|Nazicutless|8|USWLE1|Uber Soldat Tracer|1.000|240
+UbersoldatYellow|missile|12|2|240|240|UberSoldatTracer|Nazicutless|14|USWLF1|Uber Soldat Tracer|1.000|240
+UbersoldatYellow|missile|26|1|240|240|UberSoldatTracer|Nazicutless|14|USWLG1|Uber Soldat Tracer|1.000|240
+WaffenSS|melee|1|7|127|225|STG44Tracer|NaziBullet|2|PAZIB1|STG44 Tracer|1.000|127
+WaffenSS|melee|4|9|127|225|STG44Tracer|NaziBullet|2|WFKCA1|STG44 Tracer|1.000|127
+WaffenSS|melee|7|1|127|225|STG44Tracer|NaziBullet|58|PAZIE1|STG44 Tracer|1.000|127
+WaffenSS|melee|10|4|127|225|STG44Tracer|NaziBullet|28|PAZIF1|STG44 Tracer|1.000|127
+WolfGuard|missile|5|2|8|8|ZombieManTracer|NaziBullet|32|POSSE1|Zombie Man Tracer|1.000|8
+WolfGuard|missile|18|5|8|8|ZombieManTracer|NaziBullet|28|POSSF1|Zombie Man Tracer|1.000|8
+WolfGuard|missile|29|8|8|8|ZombieManTracer|NaziBullet|12|WBRNA1|Zombie Man Tracer|1.000|8
+WolfGuard|missile|37|6|8|8|ZombieManTracer|NaziBullet|8|WBRNB1|Zombie Man Tracer|1.000|8
+WolfGuard|missile|44|6|8|8|ZombieManTracer|NaziBullet|3|WBRNC1|Zombie Man Tracer|1.000|8
+ZioMutant|melee|2|1|50|50|MutantKnife|CutLess|56|ZMUTA1|Mutant Knife|1.000|50
+ZioMutant|melee|7|2|50|50|MutantKnife|CutLess|48|WMUTG1|Mutant Knife|1.000|50
+ZioMutant|melee|13|5|50|50|MutantKnife|CutLess|48|ZMUTB1|Mutant Knife|1.000|50
+ZioMutant|melee|17|7|30|36|MutantTraCER|NaziBullet|14|WMUTA1|Mutant Tra CER|1.000|30
+ZioMutant|melee|24|7|12|48|MutantTraCER|NaziBullet|21|WMUTB1|Mutant Tra CER|1.000|12
+ZioMutant|melee|31|7|12|48|MutantTraCER|NaziBullet|16|WMUTC1|Mutant Tra CER|1.000|12
+ZioMutant|melee|38|7|12|48|MutantTraCER|NaziBullet|10|WMUTD1|Mutant Tra CER|1.000|12
+ZioMutant|missile|12|7|12|48|MutantTraCER|NaziBullet|18|WMUTH1|Mutant Tra CER|1.000|12
+ZioMutant|missile|27|21|12|48|MutantTraCER|NaziBullet|8|WMUTI1|Mutant Tra CER|1.000|12
+Zombie_Man|missile|5|2|8|8|ZombieManTracer|NaziBullet|64|POSSE1|Zombie Man Tracer|1.000|8
+Zombie_Man|missile|18|5|8|8|ZombieManTracer|NaziBullet|56|POSSF1|Zombie Man Tracer|1.000|8
+Zombie_Man|missile|29|8|8|8|ZombieManTracer|NaziBullet|24|WBRNA1|Zombie Man Tracer|1.000|8
+Zombie_Man|missile|37|6|8|8|ZombieManTracer|NaziBullet|20|WBRNB1|Zombie Man Tracer|1.000|8
+Zombie_Man|missile|44|6|8|8|ZombieManTracer|NaziBullet|12|WBRNC1|Zombie Man Tracer|1.000|8
+Zombie_Man|missile|51|6|8|8|ZombieManTracer|NaziBullet|1|WBRND1|Zombie Man Tracer|1.000|8
+easydamnson|missile|0|4|110|170|HansTracer|Nazicutless|6|BARNE1|Hans Tracer|1.000|110
+easydamnson|missile|1|9|110|170|HansTracer|Nazicutless|4|BARNF1|Hans Tracer|1.000|110
+easydamnson|missile|6|2|110|170|HansTracer|Nazicutless|12|BARNH1|Hans Tracer|1.000|110
+easydamnson|missile|13|1|110|170|HansTracer|Nazicutless|14|BARNG1|Hans Tracer|1.000|110
+easydamnson|missile|18|2|110|170|HansTracer|Nazicutless|2|-|Hans Tracer|1.000|110
+mp40officer|missile|3|1|40|40|MonsterTracer|NaziBullet|24|RPOSG1|Tracer|1.000|40
+mp40officer|missile|7|3|168|168|MonsterTracer|NaziBullet|44|RPOSF1|Tracer|1.000|168
+mp40officer|specialattack|1|38|8|8|ZombieManTracer|NaziBullet|6|WWHTZ1|Zombie Man Tracer|1.000|8
+mp40officer|specialattack|4|28|8|8|ZombieManTracer|NaziBullet|10|GRANA1|Zombie Man Tracer|1.000|8
+mp40officer|specialattack|11|11|8|8|ZombieManTracer|NaziBullet|12|GRANB1|Zombie Man Tracer|1.000|8
+mp40officer|specialattack|17|8|8|8|ZombieManTracer|NaziBullet|2|GRANC1|Zombie Man Tracer|1.000|8
+mp40officer|specialattack|18|5|8|8|ZombieManTracer|NaziBullet|4|GRAND1|Zombie Man Tracer|1.000|8
+mp40officer|specialattack|21|2|8|8|ZombieManTracer|NaziBullet|4|WWHTE1|Zombie Man Tracer|1.000|8
+mp40officer|specialattack|24|1|8|8|ZombieManTracer|NaziBullet|42|WWHTF1|Zombie Man Tracer|1.000|8
+mp40officer|specialattack|34|6|8|8|ZombieManTracer|NaziBullet|20|WWHTG1|Zombie Man Tracer|1.000|8
+p38scientist|missile|4|2|32|381|ZombieManTracer|ToxicOnlyforBJ|12|SCN2E1|Zombie Man Tracer|1.000|32
+p38scientist|missile|6|2|16|32|Poisongrenade|NaziBullet|13|SCN2F1|Poisongrenade|1.000|16
+p38scientist|missile|13|1|32|381|ZombieManTracer|ToxicOnlyforBJ|9|SCN2G1|Zombie Man Tracer|1.000|32
+p38scientist|missile|21|2|16|32|Poisongrenade|NaziBullet|20|SCN2A1|Poisongrenade|1.000|16
+p38scientist|missile|25|1|16|32|Poisongrenade|NaziBullet|15|SCN2B1|Poisongrenade|1.000|16
+p38scientist|missile|29|8|16|32|Poisongrenade|NaziBullet|12|SCN2C1|Poisongrenade|1.000|16
+p38scientist|missile|33|5|16|32|Poisongrenade|NaziBullet|11|SCN2D1|Poisongrenade|1.000|16
+p38scientist|specialattack|2|2|16|32|Poisongrenade|NaziBullet|8|ZSN1A1|Poisongrenade|1.000|16
+p38scientist|specialattack|3|1|32|381|ZombieManTracer|ToxicOnlyforBJ|4|ZSN1B1|Zombie Man Tracer|1.000|32
+p38scientist|specialattack|5|1|32|381|ZombieManTracer|ToxicOnlyforBJ|12|ZSN1C1|Zombie Man Tracer|1.000|32

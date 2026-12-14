@@ -1,0 +1,268 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|215|150
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/siren.merged.log
+# Measured at skill 3, point blank, against a non-player
+# dummy held at full health.
+BabyImp|melee|4|5|14|16|ImpMeleeAttack|Melee|5|CRCRA0|Imp Melee Attack|1.000|14
+BabyImp|melee|7|3|14|16|ImpMeleeAttack|Melee|3|CRCRB0|Imp Melee Attack|1.000|14
+BabyImp|melee|10|2|8|10|ImpMeleeAttack|Melee|12|CROCH1H5|Imp Melee Attack|1.000|8
+BabyImp|melee|12|2|8|10|ImpMeleeAttack|Melee|2|CROLH1|Imp Melee Attack|1.000|8
+BabyImp|melee|16|7|8|10|ImpMeleeAttack|Melee|1|CRAAC1|Imp Melee Attack|1.000|8
+BabyImp|meleecontinue|0|6|8|10|ImpMeleeAttack|Melee|14|CROCF1F5|Imp Melee Attack|1.000|8
+BabyImp|meleecontinue|3|1|14|16|ImpMeleeAttack|Melee|1|CROCG1G5|Imp Melee Attack|1.000|14
+BabyImp|meleecontinue|4|15|10|10|ImpMeleeAttack|Melee|2|CRAAB1|Imp Melee Attack|1.000|10
+BabyImp|meleecontinue|9|21|15|20|ImpMeleeAttack|Melee|4|CROOA1|Imp Melee Attack|1.000|15
+BabyImp|meleecontinue|11|6|8|10|ImpMeleeAttack|Melee|4|CROOB1|Imp Melee Attack|1.000|8
+BabyImp|meleecontinue|13|13|15|20|ImpMeleeAttack|Melee|4|CROOC1|Imp Melee Attack|1.000|15
+BabyImp|meleecontinue|15|9|15|20|ImpMeleeAttack|Melee|4|CROOD1|Imp Melee Attack|1.000|15
+BabyImp|meleeface|4|2|8|10|ImpMeleeAttack|Melee|12|CROCB1B5|Imp Melee Attack|1.000|8
+BabyImp|missile|4|6|14|16|ImpMeleeAttack|Melee|4|CROOE1|Imp Melee Attack|1.000|14
+BabyImp|missile|11|3|16|22|ImpMeleeAttack|Melee|5|CROOF1|Imp Melee Attack|1.000|16
+BabyImp|missile|12|3|16|22|ImpMeleeAttack|Melee|4|CROOG1|Imp Melee Attack|1.000|16
+BlackOpsFemale|missile|1|2|4|4|EnemyBullet|EnemyBullet|8|REELE1|Bullet|1.000|4
+BlackOpsFemale|missile|3|3|4|4|EnemyBullet|EnemyBullet|6|REELF1|Bullet|1.000|4
+BlackOpsMale|missile|1|2|4|4|EnemyBullet|EnemyBullet|8|REELE1|Bullet|1.000|4
+BlackOpsMale|missile|3|3|4|4|EnemyBullet|EnemyBullet|6|REELF1|Bullet|1.000|4
+Bulldog|charge|6|18|23|23|DemonAttack|Melee|12|XARGA1|Demon Attack|1.000|23
+Bulldog|charge|10|16|23|23|DemonAttack|Melee|12|XARGB1|Demon Attack|1.000|23
+Bulldog|charge|12|14|23|23|DemonAttack|Melee|12|XARGC1|Demon Attack|1.000|23
+Bulldog|charge|14|12|23|23|DemonAttack|Melee|12|XARGD1|Demon Attack|1.000|23
+Bulldog|melee|1|11|23|23|DemonAttack|Melee|2|XARGE1|Demon Attack|1.000|23
+Bulldog|melee|2|5|23|23|DemonAttack|Melee|2|XARGF1|Demon Attack|1.000|23
+CeilingImp|Spawn|15|1|22|25|ImpFireball|Flames|37|BROCA1A5|Imp Fireball|1.000|22
+CeilingImp|Spawn|17|30|0|0|ImpMeleeAttack|Melee|2|BROCC1C5|Imp Melee Attack|1.000|0
+CeilingImp|Spawn|18|31|0|0|ImpMeleeAttack|Melee|2|BROCD1D5|Imp Melee Attack|1.000|0
+CeilingImp|Spawn|19|31|22|25|ImpFireball|Flames|1|BROCE1E5|Imp Fireball|1.000|22
+CeilingImp|melee|5|10|0|0|ImpMeleeAttack|Melee|18|BRCRA0|Imp Melee Attack|1.000|0
+CeilingImp|melee|8|7|0|0|ImpMeleeAttack|Melee|16|BRCRB0|Imp Melee Attack|1.000|0
+CeilingImp|melee|11|4|0|0|ImpMeleeAttack|Melee|8|BROCH1H5|Imp Melee Attack|1.000|0
+CeilingImp|melee|13|2|0|0|ImpMeleeAttack|Melee|10|BROLH1|Imp Melee Attack|1.000|0
+CeilingImp|melee|17|3|0|0|ImpMeleeAttack|Melee|4|BRAAC1|Imp Melee Attack|1.000|0
+CeilingImp|meleecontinue|0|28|22|25|ImpFireball|Flames|1|BROCF1F5|Imp Fireball|1.000|22
+CeilingImp|meleecontinue|3|25|22|25|ImpFireball|Flames|1|BROCG1G5|Imp Fireball|1.000|22
+CeilingImp|meleecontinue|4|20|16|26|ImpMeleeAttack|Melee|2|BRAAB1|Imp Melee Attack|1.000|16
+CeilingImp|meleeface|0|7|0|0|ImpMeleeAttack|Melee|2|BRJUB0|Imp Melee Attack|1.000|0
+CeilingImp|meleeface|1|7|0|0|ImpMeleeAttack|Melee|2|BRJUC0|Imp Melee Attack|1.000|0
+CeilingImp|meleeface|2|7|0|0|ImpMeleeAttack|-|18|BRJUD0|Imp Melee Attack|1.000|0
+CeilingImp|meleeface|4|3|0|0|ImpMeleeAttack|-|6|BROCB1B5|Imp Melee Attack|1.000|0
+CeilingImp|meleeloop2|0|8|0|0|ImpMeleeAttack|-|6|BROLH1|Imp Melee Attack|1.000|0
+CeilingImp|missile|4|7|0|0|ImpMeleeAttack|Melee|4|BROOE1|Imp Melee Attack|1.000|0
+CeilingImp|missile|11|3|0|0|ImpMeleeAttack|Melee|2|BROOF1|Imp Melee Attack|1.000|0
+CeilingImp|missile|12|3|0|0|ImpMeleeAttack|Melee|1|BROOG1|Imp Melee Attack|1.000|0
+CeilingQuadropus|melee|0|31|8|14|-|Melee|4|OC2JE0|Melee|1.000|8
+CeilingQuadropus|melee|1|5|8|14|-|Melee|6|OC2JD0|Melee|1.000|8
+CeilingQuadropus|melee|2|7|8|14|-|Melee|8|OC2JA0|Melee|1.000|8
+CeilingQuadropus|melee|5|10|8|14|-|Melee|12|OC2OG0|Melee|1.000|8
+CeilingQuadropus|melee|10|2|8|14|-|Melee|4|OC2JB0|Melee|1.000|8
+CeilingQuadropus|melee|11|13|8|14|-|Melee|2|OC2JC0|Melee|1.000|8
+Child|lunge|1|7|9|9|ZombieMeleeAttack|Melee|4|THNGG1|Zombie Melee Attack|1.000|9
+Child|lunge|2|5|9|9|ZombieMeleeAttack|Melee|2|THNGH1|Zombie Melee Attack|1.000|9
+Child|lunge|5|20|10|11|ZombieMeleeAttack|Melee|4|WITAJ1|Zombie Melee Attack|1.000|10
+Child|lunge|6|18|10|11|ZombieMeleeAttack|Melee|4|WITAK1|Zombie Melee Attack|1.000|10
+Child|lunge|7|16|10|11|ZombieMeleeAttack|Melee|4|WITAL1|Zombie Melee Attack|1.000|10
+Child|lunge|8|14|10|11|ZombieMeleeAttack|Melee|4|WITAM1|Zombie Melee Attack|1.000|10
+Child|lunge|9|12|10|11|ZombieMeleeAttack|Melee|4|WITAN1|Zombie Melee Attack|1.000|10
+Child|lunge|10|10|10|11|ZombieMeleeAttack|Melee|4|WITAO1|Zombie Melee Attack|1.000|10
+Child|lunge|17|12|11|11|ZombieMeleeAttack|Melee|2|MMCBI0|Zombie Melee Attack|1.000|11
+Child|lunge|18|10|11|11|ZombieMeleeAttack|Melee|2|MMCBJ0|Zombie Melee Attack|1.000|11
+Child|lunge|19|18|11|11|ZombieMeleeAttack|Melee|1|MMCBL0|Zombie Melee Attack|1.000|11
+Child|lunge|20|16|11|11|ZombieMeleeAttack|Melee|1|MMCBM0|Zombie Melee Attack|1.000|11
+Child|lunge|21|14|11|11|ZombieMeleeAttack|Melee|1|MMCBN0|Zombie Melee Attack|1.000|11
+Child|lunge|22|12|11|11|ZombieMeleeAttack|Melee|1|MMCBO0|Zombie Melee Attack|1.000|11
+Child|lunge|23|10|11|11|ZombieMeleeAttack|Melee|1|MMCBP0|Zombie Melee Attack|1.000|11
+Child|lunge2|1|17|9|9|ZombieMeleeAttack|Melee|4|MIMRB0|Zombie Melee Attack|1.000|9
+Child|melee|2|2|9|9|ZombieMeleeAttack|Melee|2|THNGI1|Zombie Melee Attack|1.000|9
+DamagedZombie|melee|0|15|10|11|ZombieMeleeAttack|Melee|4|DATTA1|Zombie Melee Attack|1.000|10
+DamagedZombie|melee|3|7|10|11|ZombieMeleeAttack|Melee|4|DATTB1|Zombie Melee Attack|1.000|10
+DamagedZombie|melee|4|3|10|11|ZombieMeleeAttack|Melee|4|DATTC1|Zombie Melee Attack|1.000|10
+DamagedZombie|melee|5|17|10|11|ZombieMeleeAttack|Melee|2|DATTD1|Zombie Melee Attack|1.000|10
+DamagedZombie|melee|7|11|10|11|ZombieMeleeAttack|Melee|2|DAT2A1|Zombie Melee Attack|1.000|10
+DamagedZombie|melee|8|7|10|11|ZombieMeleeAttack|Melee|2|DAT2B1|Zombie Melee Attack|1.000|10
+DamagedZombie|melee|9|3|10|11|ZombieMeleeAttack|Melee|2|DAT2C1|Zombie Melee Attack|1.000|10
+DamagedZombie|melee|10|31|9|11|ZombieMeleeAttack|Melee|2|DAT2D1|Zombie Melee Attack|1.000|9
+DamagedZombie|melee|11|25|9|11|ZombieMeleeAttack|Melee|2|DALKA1|Zombie Melee Attack|1.000|9
+DamagedZombie|melee|13|21|10|11|ZombieMeleeAttack|Melee|2|DALKB1|Zombie Melee Attack|1.000|10
+DamagedZombie|missile|1|23|0|0|ZombieMeleeAttack|-|6|SATTA0|Zombie Melee Attack|1.000|0
+DamagedZombie|missile|2|20|0|0|ZombieMeleeAttack|-|6|SATTB0|Zombie Melee Attack|1.000|0
+DamagedZombie|missile|3|17|0|0|ZombieMeleeAttack|-|6|SATTC0|Zombie Melee Attack|1.000|0
+DamagedZombie|missile|4|14|0|0|ZombieMeleeAttack|-|6|SATTD0|Zombie Melee Attack|1.000|0
+DamagedZombie|missile|5|11|0|0|ZombieMeleeAttack|-|6|SATTE0|Zombie Melee Attack|1.000|0
+DamagedZombie|missile|6|8|0|0|ZombieMeleeAttack|-|6|SATTF0|Zombie Melee Attack|1.000|0
+DamagedZombie|missile|7|5|0|0|ZombieMeleeAttack|-|6|SATTG0|Zombie Melee Attack|1.000|0
+DamagedZombie|missile|8|2|0|0|ZombieMeleeAttack|-|6|SATTH0|Zombie Melee Attack|1.000|0
+DarkInquisitor|missile|1|2|8|80|EnemyBullet|EnemyBullet|88|ROB4G1|Bullet|1.000|8
+DarkInquisitor|missile|4|1|8|80|EnemyBullet|EnemyBullet|88|ROB4F1|Bullet|1.000|8
+Hunter|melee|2|24|4|5|Hunterlick|Lick|4|HUNAA0|Hunterlick|1.000|4
+Hunter|melee|3|23|4|5|Hunterlick|Lick|4|HUNAB0|Hunterlick|1.000|4
+Hunter|melee|4|22|4|5|Hunterlick|Lick|4|HUNAC0|Hunterlick|1.000|4
+Hunter|melee|5|21|4|5|Hunterlick|Lick|4|HUNAD0|Hunterlick|1.000|4
+Hunter|melee|6|20|4|5|Hunterlick|Lick|4|HUNAE0|Hunterlick|1.000|4
+Hunter|melee|7|19|4|5|Hunterlick|Lick|4|HUNAF0|Hunterlick|1.000|4
+Hunter|melee|8|18|4|5|Hunterlick|Lick|4|HUNAG0|Hunterlick|1.000|4
+Hunter|melee|9|17|4|5|Hunterlick|Lick|4|HUNAH0|Hunterlick|1.000|4
+Hunter|melee|10|15|4|5|Hunterlick|Lick|8|HUNZA0|Hunterlick|1.000|4
+Hunter|melee|12|13|4|5|Hunterlick|Lick|4|HUNZB0|Hunterlick|1.000|4
+Hunter|melee|13|11|4|5|Hunterlick|Lick|4|HUNZC0|Hunterlick|1.000|4
+Hunter|melee|14|9|4|5|Hunterlick|Lick|4|HUNZD0|Hunterlick|1.000|4
+Hunter|melee|15|7|4|5|Hunterlick|Lick|4|HUNZE0|Hunterlick|1.000|4
+Hunter|melee|16|5|4|5|Hunterlick|Lick|4|HUNZF0|Hunterlick|1.000|4
+Hunter|melee|17|3|4|5|Hunterlick|Lick|4|HUNZG0|Hunterlick|1.000|4
+Hunter|melee|18|1|4|5|Hunterlick|Lick|4|HUNZH0|Hunterlick|1.000|4
+Hunter|melee|20|32|4|5|Hunterlick|Lick|2|HUNAI0|Hunterlick|1.000|4
+Hunter|melee|21|31|4|5|Hunterlick|Lick|2|HUNAJ0|Hunterlick|1.000|4
+Hunter|melee|22|30|4|5|Hunterlick|Lick|2|HUNAK0|Hunterlick|1.000|4
+Hunter|melee|23|29|4|5|Hunterlick|Lick|2|HUNAL0|Hunterlick|1.000|4
+Hunter|melee|24|28|4|5|Hunterlick|Lick|2|HUNAM0|Hunterlick|1.000|4
+Hunter|melee|25|27|4|5|Hunterlick|Lick|2|HUNAN0|Hunterlick|1.000|4
+Hunter|melee|26|26|4|5|Hunterlick|Lick|2|HUNAO0|Hunterlick|1.000|4
+Hunter|melee|27|25|4|5|Hunterlick|Lick|2|HUNAP0|Hunterlick|1.000|4
+Hunter|missile|0|24|24|24|-|Melee|2|HUXDA0|Missile|1.000|24
+Hunter|missile|1|21|24|24|-|Melee|2|HULEA0|Missile|1.000|24
+Hunter|missile|2|17|24|24|-|Melee|2|HULEB0|Missile|1.000|24
+Hunter|missile|9|5|24|24|-|Melee|14|HULEF0|Missile|1.000|24
+Hunter|missile|17|1|24|24|-|Melee|4|HULEE0|Missile|1.000|24
+Inka|melee|0|7|24|48|-|Melee|14|L01AG1R1|Melee|1.000|24
+Inka|melee|2|3|24|48|-|Melee|14|L01AH1S1|Melee|1.000|24
+Inka|melee|3|11|24|48|-|Melee|12|L01AI1T1|Melee|1.000|24
+Inka|missile|1|7|26|27|RevenantDumbfireMissile|blast|5|INCAJ1|Revenant Dumbfire Missile|1.000|26
+Inka|missile|3|15|26|27|RevenantDumbfireMissile|blast|1|INCAK1|Revenant Dumbfire Missile|1.000|26
+JumpQuadropus|melee|0|31|8|8|-|Melee|6|OC2JE0|Melee|1.000|8
+JumpQuadropus|melee|1|2|6|8|-|Melee|6|OC2JD0|Melee|1.000|6
+JumpQuadropus|melee|2|7|8|8|-|Melee|10|OC2JA0|Melee|1.000|8
+JumpQuadropus|melee|5|10|8|8|-|Melee|12|OC2OG0|Melee|1.000|8
+JumpQuadropus|melee|10|2|8|8|-|Melee|4|OC2JB0|Melee|1.000|8
+JumpQuadropus|melee|11|10|6|8|-|Melee|2|OC2JC0|Melee|1.000|6
+MindlessZombie|melee|1|31|12|12|ZombieMeleeAttack|Melee|2|ZATTA1|Zombie Melee Attack|1.000|12
+MindlessZombie|melee|6|7|9|10|ZombieMeleeAttack|Melee|1|ZATTB1|Zombie Melee Attack|1.000|9
+MindlessZombie|melee|7|3|9|10|ZombieMeleeAttack|Melee|1|ZATTC1|Zombie Melee Attack|1.000|9
+MindlessZombie|melee|14|45|9|10|ZombieMeleeAttack|Melee|1|WALKB1|Zombie Melee Attack|1.000|9
+MindlessZombie|melee|16|40|9|10|ZombieMeleeAttack|Melee|2|WALKC1|Zombie Melee Attack|1.000|9
+MindlessZombie|missile|1|23|12|12|ZombieMeleeAttack|Melee|2|SATTA0|Zombie Melee Attack|1.000|12
+MindlessZombie|missile|2|20|12|12|ZombieMeleeAttack|Melee|2|SATTB0|Zombie Melee Attack|1.000|12
+MindlessZombie|missile|3|17|12|12|ZombieMeleeAttack|Melee|2|SATTC0|Zombie Melee Attack|1.000|12
+MindlessZombie|missile|4|14|12|12|ZombieMeleeAttack|Melee|2|SATTD0|Zombie Melee Attack|1.000|12
+MindlessZombie|missile|5|11|12|12|ZombieMeleeAttack|Melee|2|SATTE0|Zombie Melee Attack|1.000|12
+MindlessZombie|missile|6|8|12|12|ZombieMeleeAttack|Melee|2|SATTF0|Zombie Melee Attack|1.000|12
+MindlessZombie|missile|7|5|12|12|ZombieMeleeAttack|Melee|2|SATTG0|Zombie Melee Attack|1.000|12
+MindlessZombie|missile|8|2|12|12|ZombieMeleeAttack|Melee|2|SATTH0|Zombie Melee Attack|1.000|12
+MotherQueen|bite|0|4|24|24|DemonAttack|Flames|9|MATTF1|Demon Attack|1.000|24
+MotherQueen|bite|1|3|24|24|DemonAttack|Flames|17|MATTE1|Demon Attack|1.000|24
+MotherQueen|bite|5|45|24|24|DemonAttack|Flames|1|MAPAA1|Demon Attack|1.000|24
+MotherQueen|bite|7|37|24|24|FireSeeker|Melee|2|MBOSA1|Fire Seeker|1.000|24
+MotherQueen|bite|9|33|24|24|FireSeeker|Melee|2|MBOSB1|Fire Seeker|1.000|24
+MotherQueen|bite|11|29|24|24|FireSeeker|Melee|4|MBOSC1|Fire Seeker|1.000|24
+MotherQueen|bite|13|25|24|24|FireSeeker|Melee|3|MBOSD1|Fire Seeker|1.000|24
+MotherQueen|bite|15|21|24|24|FireSeeker|Melee|2|MBOSE1|Fire Seeker|1.000|24
+MotherQueen|bite|17|19|24|24|DemonAttack|Flames|4|MBOSF1|Demon Attack|1.000|24
+MotherQueen|bite|19|15|24|24|DemonAttack|Flames|2|MBOSG1|Demon Attack|1.000|24
+MotherQueen|bite|21|11|24|24|DemonAttack|Flames|2|MBOSH1|Demon Attack|1.000|24
+MotherQueen|fireballthrow|2|9|24|24|DemonAttack|Flames|2|MATTD1|Demon Attack|1.000|24
+MotherQueen|fireballthrow|4|4|24|24|DemonAttack|Flames|4|MATTA1|Demon Attack|1.000|24
+NudeFollow|melee|0|16|4|20|-|Melee|6|-|Melee|1.000|4
+NudeFollow|melee|1|6|4|20|-|Melee|6|-|Melee|1.000|4
+NudeFollow|melee|2|28|4|20|-|Melee|4|-|Melee|1.000|4
+PretendingImp|melee|5|17|13|28|ImpMeleeAttack|Melee|4|BRCRA0|Imp Melee Attack|1.000|13
+PretendingImp|melee|8|22|13|28|ImpMeleeAttack|Melee|2|BRCRB0|Imp Melee Attack|1.000|13
+PretendingImp|melee|11|12|17|20|ImpFireball|Flames|2|BROCH1H5|Imp Fireball|1.000|17
+PretendingImp|melee|13|28|14|28|ImpMeleeAttack|Melee|2|BROLH1|Imp Melee Attack|1.000|14
+PretendingImp|melee|17|11|2|6|ImpMeleeAttack|Melee|2|BRAAC1|Imp Melee Attack|1.000|2
+PretendingImp|meleecontinue|0|10|17|20|ImpFireball|Flames|4|BROCF1F5|Imp Fireball|1.000|17
+PretendingImp|meleecontinue|3|14|17|20|ImpFireball|Flames|2|BROCG1G5|Imp Fireball|1.000|17
+PretendingImp|meleecontinue|4|15|2|6|ImpMeleeAttack|Melee|2|BRAAB1|Imp Melee Attack|1.000|2
+PretendingImp|meleecontinue|10|26|14|22|ImpMeleeAttack|Melee|2|BROOA1|Imp Melee Attack|1.000|14
+PretendingImp|meleecontinue|12|22|14|22|ImpMeleeAttack|Melee|2|BROOB1|Imp Melee Attack|1.000|14
+PretendingImp|meleecontinue|14|18|14|22|ImpMeleeAttack|Melee|2|BROOC1|Imp Melee Attack|1.000|14
+PretendingImp|meleecontinue|16|14|14|22|ImpMeleeAttack|Melee|2|BROOD1|Imp Melee Attack|1.000|14
+PretendingImp|meleeface|4|17|17|20|ImpFireball|Flames|4|BROCB1B5|Imp Fireball|1.000|17
+PretendingImp|missile|4|3|17|20|ImpFireball|Flames|12|BROOE1|Imp Fireball|1.000|17
+PretendingImp|missile|11|1|17|20|ImpFireball|Flames|4|BROOF1|Imp Fireball|1.000|17
+PretendingImp|missile|12|3|13|28|ImpMeleeAttack|Melee|4|BROOG1|Imp Melee Attack|1.000|13
+Quadropus|melee|0|31|5|8|-|Melee|6|OC2JE0|Melee|1.000|5
+Quadropus|melee|1|2|9|16|-|Melee|6|OC2JD0|Melee|1.000|9
+Quadropus|melee|2|7|5|8|-|Melee|10|OC2JA0|Melee|1.000|5
+Quadropus|melee|5|10|5|8|-|Melee|12|OC2OG0|Melee|1.000|5
+Quadropus|melee|10|2|5|8|-|Melee|4|OC2JB0|Melee|1.000|5
+Quadropus|melee|11|10|9|16|-|Melee|2|OC2JC0|Melee|1.000|9
+RattleDemon|lunge|2|4|15|15|FireSeekerSmall|None|10|0ZMDJ1|Fire Seeker Small|1.000|15
+RattleDemon|lunge|5|11|15|15|FireSeekerSmall|None|12|0ZMDA1|Fire Seeker Small|1.000|15
+RattleDemon|lunge|7|19|15|15|FireSeekerSmall|None|8|0ZMDB1|Fire Seeker Small|1.000|15
+RattleDemon|lunge|9|15|15|15|FireSeekerSmall|None|10|0ZMDC1|Fire Seeker Small|1.000|15
+RattleDemon|lunge|11|11|15|15|FireSeekerSmall|None|8|0ZMDD1|Fire Seeker Small|1.000|15
+RattleDemon|lunge|13|27|15|15|FireSeekerSmall|None|6|0ZMDE1|Fire Seeker Small|1.000|15
+RattleDemon|lunge|15|23|15|15|FireSeekerSmall|None|4|0ZMDF1|Fire Seeker Small|1.000|15
+RattleDemon|lunge|17|19|15|15|FireSeekerSmall|None|4|0ZMDG1|Fire Seeker Small|1.000|15
+RattleDemon|lunge|19|9|15|15|FireSeekerSmall|None|7|0ZMDH1|Fire Seeker Small|1.000|15
+RattleDemon|missile|1|4|15|15|FireSeekerSmall|None|3|0ZMDI1|Fire Seeker Small|1.000|15
+SectorUnion|missile|2|9|16|16|EnemyBullet|EnemyBullet|3|POSSD1|Bullet|1.000|16
+SectorUnion|missile|3|4|16|16|EnemyBullet|EnemyBullet|4|POSSE1|Bullet|1.000|16
+SectorUnion|missile|17|13|16|16|EnemyBullet|EnemyBullet|7|POSSA1|Bullet|1.000|16
+SectorUnion|missile|26|10|16|16|EnemyBullet|EnemyBullet|3|POSSB1|Bullet|1.000|16
+Siren|Pain|23|42|80|80|SirenMeleeAttack|Smoke|2|SMMOJ0|Siren Melee Attack|1.000|80
+Siren|melee|0|1|80|80|SirenMeleeAttack|Smoke|26|TNT1A0|Siren Melee Attack|1.000|80
+Siren|melee|1|1|80|80|SirenMeleeAttack|Smoke|7|SMMOA0|Siren Melee Attack|1.000|80
+Siren|melee|2|9|80|80|SirenMeleeAttack|Smoke|18|SMBIT0|Siren Melee Attack|1.000|80
+Siren|melee|4|21|125|170|SirenMeleeAttack|Smoke|6|SMMOB0|Siren Melee Attack|1.000|125
+Siren|melee|5|19|125|170|SirenMeleeAttack|Smoke|6|SMMOC0|Siren Melee Attack|1.000|125
+Siren|melee|6|5|120|120|SirenMeleeAttack|Smoke|8|SMMOD0|Siren Melee Attack|1.000|120
+Siren|melee|7|15|125|170|SirenMeleeAttack|Smoke|6|SMMOE0|Siren Melee Attack|1.000|125
+Siren|melee|9|10|125|170|SirenMeleeAttack|Smoke|6|SMMOF0|Siren Melee Attack|1.000|125
+Siren|melee|10|4|120|120|SirenMeleeAttack|Smoke|8|SMMOW0|Siren Melee Attack|1.000|120
+Siren|melee|11|6|125|170|SirenMeleeAttack|Smoke|6|SMMOY0|Siren Melee Attack|1.000|125
+Siren|melee|12|4|125|170|SirenMeleeAttack|Smoke|6|SMMOX0|Siren Melee Attack|1.000|125
+Siren|melee|13|2|125|170|SirenMeleeAttack|Smoke|6|SMMOZ0|Siren Melee Attack|1.000|125
+Siren|missile|2|36|80|80|SirenMeleeAttack|Smoke|9|-|Siren Melee Attack|1.000|80
+Siren|missile|20|18|80|80|SirenMeleeAttack|Smoke|9|SMMOG0|Siren Melee Attack|1.000|80
+Siren|missile|26|12|80|80|SirenMeleeAttack|Smoke|10|SMMOI0|Siren Melee Attack|1.000|80
+Siren|missile|56|3|120|120|SirenMeleeAttack|Smoke|4|SMMOK0|Siren Melee Attack|1.000|120
+Siren|missile|57|40|80|80|SirenMeleeAttack|Smoke|1|SMMOL0|Siren Melee Attack|1.000|80
+SirenImp|melee|5|9|6|28|ImpMeleeAttack|Melee|6|BRCRA0|Imp Melee Attack|1.000|6
+SirenImp|melee|8|7|6|28|ImpMeleeAttack|Melee|4|BRCRB0|Imp Melee Attack|1.000|6
+SirenImp|melee|13|12|6|28|ImpMeleeAttack|Melee|2|BROLH1|Imp Melee Attack|1.000|6
+SirenImp|melee|17|11|21|26|ImpMeleeAttack|Melee|2|BRAAC1|Imp Melee Attack|1.000|21
+SirenImp|meleecontinue|3|5|6|28|ImpMeleeAttack|Melee|2|BROCG1G5|Imp Melee Attack|1.000|6
+SirenImp|meleecontinue|4|15|21|26|ImpMeleeAttack|Melee|2|BRAAB1|Imp Melee Attack|1.000|21
+SirenImp|meleecontinue|10|27|27|40|ImpFireball|Flames|6|BROOA1|Imp Fireball|1.000|27
+SirenImp|meleecontinue|12|11|6|28|ImpMeleeAttack|Melee|2|BROOB1|Imp Melee Attack|1.000|6
+SirenImp|meleecontinue|14|19|27|40|ImpFireball|Flames|6|BROOC1|Imp Fireball|1.000|27
+SirenImp|meleecontinue|16|17|27|40|ImpFireball|Flames|5|BROOD1|Imp Fireball|1.000|27
+SirenImp|missile|4|3|27|40|ImpFireball|Flames|24|BROOE1|Imp Fireball|1.000|27
+SirenImp|missile|11|1|27|40|ImpFireball|Flames|5|BROOF1|Imp Fireball|1.000|27
+SirenImp|missile|12|3|6|28|ImpMeleeAttack|Melee|4|BROOG1|Imp Melee Attack|1.000|6
+SirenNude|lunge|1|18|21|21|-|Melee|12|SLUND0|lunge|1.000|21
+SirenNude|lunge|9|5|21|21|-|Melee|4|SLUNA0|lunge|1.000|21
+SirenNude|lunge|10|1|21|21|-|Melee|4|SLUNB0|lunge|1.000|21
+SirenNude|missile|3|20|32|32|WaterAttack|None|2|SIRAE0|Water Attack|1.000|32
+SirenNude|missile|4|17|32|32|WaterAttack|None|2|SIRAF0|Water Attack|1.000|32
+SirenNude|missile|5|14|32|32|WaterAttack|None|2|SIRAG0|Water Attack|1.000|32
+SirenNude|missile|6|11|32|32|WaterAttack|None|2|SIRAA0|Water Attack|1.000|32
+SirenNude|missile|7|8|32|32|WaterAttack|None|2|SIRAB0|Water Attack|1.000|32
+SirenNude|missile|8|5|32|32|WaterAttack|None|2|SIRAC0|Water Attack|1.000|32
+SirenNude|missile|9|2|32|32|WaterAttack|None|6|SIRAD0|Water Attack|1.000|32
+SpittingZombie|melee|0|15|14|20|ZombieMeleeAttack|Melee|4|PATTA1|Zombie Melee Attack|1.000|14
+SpittingZombie|melee|4|7|14|20|ZombieMeleeAttack|Melee|1|PATTB1|Zombie Melee Attack|1.000|14
+SpittingZombie|melee|5|3|14|20|ZombieMeleeAttack|Melee|1|PATTC1|Zombie Melee Attack|1.000|14
+SpittingZombie|melee|6|32|17|30|ZombieMeleeAttack|Melee|2|PATTD1|Zombie Melee Attack|1.000|17
+SpittingZombie|melee|8|26|17|30|ZombieMeleeAttack|Melee|3|PALKA1|Zombie Melee Attack|1.000|17
+SpittingZombie|melee|10|20|17|30|ZombieMeleeAttack|Melee|3|PALKB1|Zombie Melee Attack|1.000|17
+SpittingZombie|missile|2|11|14|20|ZombieMeleeAttack|Melee|2|PUTTA0|Zombie Melee Attack|1.000|14
+SpittingZombie|missile|3|8|14|20|ZombieMeleeAttack|Melee|2|PUTTB0|Zombie Melee Attack|1.000|14
+SpittingZombie|missile|4|5|14|20|ZombieMeleeAttack|Melee|2|PUTTC0|Zombie Melee Attack|1.000|14
+SpittingZombie|missile|5|2|14|20|ZombieMeleeAttack|Melee|2|PUTTD0|Zombie Melee Attack|1.000|14
+mimicboss|melee|0|5|24|28|-|Melee|6|G3RLE0|Melee|1.000|24
+mimicboss|melee|1|4|24|28|-|Melee|6|G3RLF0|Melee|1.000|24
+mimicboss|melee|2|3|24|28|-|Melee|6|G3RLG0|Melee|1.000|24
+mimicboss|melee|3|2|24|28|-|Melee|6|G3RLH0|Melee|1.000|24
+mimicboss|melee|4|1|24|28|-|Melee|6|G3RLI0|Melee|1.000|24
+mimicboss|melee|5|37|24|28|-|Melee|8|G3RLJ0|Melee|1.000|24
+mimicboss|melee|7|9|24|28|-|Melee|20|GIRLB0|Melee|1.000|24
+mimicboss|missile|7|31|20|32|-|Melee|2|G2RLA0|Missile|1.000|20
+mimicboss|missile|8|29|20|32|-|Melee|2|G3RLA0|Missile|1.000|20
+mimicboss|missile|9|27|20|32|-|Melee|2|G3RLB0|Missile|1.000|20
+mimicboss|missile|10|25|20|32|-|Melee|2|G3RLC0|Missile|1.000|20
+mimicboss|missile|11|23|20|32|-|Melee|2|G3RLD0|Missile|1.000|20

@@ -74,9 +74,12 @@ class CSH_Game
 	}
 
 	// The measured attack table for this game's roster (Addons/CUSTOM/intent_sim). Doom without PB
-	// reads the vanilla and ID24 table, which Plutonia, TNT and Legacy of Rust share.
+	// reads the vanilla and ID24 table, which Plutonia, TNT and Legacy of Rust share; Brutal Doom
+	// Platinum runs as Doom and reads its own.
 	clearscope static String AttackTable()
 	{
+		if(BDP()) return "csh_attacks_bdp.txt";
+
 		switch(Id())
 		{
 			case CSH_GAME_HEXEN:   return "csh_attacks_hexen.txt";
@@ -92,10 +95,10 @@ class CSH_Game
 	}
 
 	// The projectiles measured to deal damage, for the threat panel and the slide dodge. Brutal Doom
-	// Platinum replaces every vanilla projectile, so it reads none and its shots are told by shooter.
+	// Platinum replaces every vanilla projectile and reads its own list.
 	clearscope static String ProjectileTable()
 	{
-		if(BDP()) return "";
+		if(BDP()) return "csh_projectiles_bdp.txt";
 
 		switch(Id())
 		{
