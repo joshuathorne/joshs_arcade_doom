@@ -1,4 +1,4 @@
-"""Generates the callout PNGs: 200x200 RGBA, the word fitted into a ~186x46 band centred at y=100.
+"""Generates the callout PNGs: 200x200 RGBA, the word fitted into a ~186x46 band centered at y=100.
 
 Run (cwd anywhere but E:/tmp; Pillow, plus numpy for the game sets):
   python tools/make_callouts.py                  default set only, into graphics/
@@ -9,7 +9,7 @@ Run (cwd anywhere but E:/tmp; Pillow, plus numpy for the game sets):
   python tools/make_callouts.py --set all        default set and the four other sets
   python tools/make_callouts.py --set all --sheet E:/tmp
                                                  also writes callouts_sheet_<set>.png there: each callout
-                                                 at 1x over mid-grey and over a dark noisy ground, and at
+                                                 at 1x over mid-gray and over a dark noisy ground, and at
                                                  0.65x over the dark ground
 
 Every set writes the same filenames, one per entry of CALLOUTS, so the runtime swaps the folder.
@@ -22,7 +22,7 @@ Every set writes the same filenames, one per entry of CALLOUTS, so the runtime s
 | bloom   | Charnel's CHAHEAD capitals, drawn with a pen from  | Charnel's gore paint: darker towards the foot,  |
 |         | pda_themes/tools/make_fonts.py letters(), plus "!" | lit edge, wear; runs drip off stems and corners |
 |         | and "-"; no font file                              | and go to blood; dark outline, shadow; upright  |
-| ghost   | the PDA GHOST theme's GHOHEAD capitals, from       | a neon arcade HUD: the state's colour, lit at   |
+| ghost   | the PDA GHOST theme's GHOHEAD capitals, from       | a neon arcade HUD: the state's color, lit at   |
 |         | pda/tools/make_fontghost.py head_glyph(), enlarged | the top with a pale core, scanlines, a red and  |
 |         | in whole or half grid-pixel steps; no font file,   | a cyan ghost a pixel aside, a glow, a navy      |
 |         | no anti-aliasing                                   | keyline; on PB's slanted navy plate with a blue |
@@ -34,7 +34,7 @@ Every set writes the same filenames, one per entry of CALLOUTS, so the runtime s
 |         |                                                    | high or low intensity                           |
 
 The default set matches the original Critical.png/Headshot.png layout (fills (34,255,4) and (255,4,4));
-originals are in the 1.2 folder. A game set keeps each state's fill colour, so a callout reads as the same
+originals are in the 1.2 folder. A game set keeps each state's fill color, so a callout reads as the same
 state in every game. Hexen ends a word in one "!", BlooM and GHOST in two; a word without "!" stays without.
 SET_WORDS holds the words a game renames. Each game callout's grain, and GHOST's slipped slice, are seeded
 by its set and lump name, so a rerun writes the same pixels.
@@ -95,7 +95,7 @@ def render(text, fill, outline=(0, 0, 0), stroke=5, band_h=46, max_pt=MAX_PT):
            fill=fill + (255,), anchor="mm",
            stroke_width=stroke * SS, stroke_fill=outline + (255,))
 
-    # Shear about the vertical centre.
+    # Shear about the vertical center.
     cy = big.height / 2
     big = big.transform(big.size, Image.AFFINE,
                         (1, SHEAR, -SHEAR * cy, 0, 1, 0),
@@ -116,7 +116,7 @@ def render(text, fill, outline=(0, 0, 0), stroke=5, band_h=46, max_pt=MAX_PT):
     return out
 
 
-# lump name -> (text, fill colour)
+# lump name -> (text, fill color)
 CALLOUTS = {
     # Cancel art; the lump keeps the name Critical because GetGraphic names it and audit_art_names checks it.
     "Critical":       ("CANCEL!!!",     (34, 255, 4)),
@@ -128,7 +128,7 @@ CALLOUTS = {
     "csh_pointblank": ("POINT BLANK!!", (0, 255, 142)),
     "csh_longshot":   ("LONG SHOT!!!",  (74, 146, 255)),
 
-    # Magnified shots, two tiers. HUD colours: CR_GREEN, CR_TEAL.
+    # Magnified shots, two tiers. HUD colors: CR_GREEN, CR_TEAL.
     "csh_scoped":     ("SCOPED!!!",     (60, 255, 120)),
     "csh_sighted":    ("SIGHTED!!!",    (90, 230, 190)),
 
@@ -154,7 +154,7 @@ CALLOUTS = {
     "csh_shocked":    ("SHOCKED!!!",    (255, 232, 40)),
     "csh_corroded":   ("CORRODED!!!",   (140, 255, 40)),
 
-    # Blast element (PB explosives). Colour matches the pip and the DamBrick damage number.
+    # Blast element (PB explosives). Color matches the pip and the DamBrick damage number.
     "csh_concussed":  ("CONCUSSED!!",   (255, 120, 95)),
 
     # Stylish moves. Kick is a damage type (MELEE.dec:1477); KnifeSwing and PB_Thrown* match by class name;
@@ -298,7 +298,7 @@ def hexen_mask(T, text):
 
 
 def hexen_paint(T, rng, a, col, foot):
-    """A letter cut in stone and lit from the upper left: make_fonts.carved in the state's colour."""
+    """A letter cut in stone and lit from the upper left: make_fonts.carved in the state's color."""
     np, _, blur, light, _ = T
     h, w = a.shape
     hgt = blur(a, 1.4 * WR) / 255 * 7 + noise(np, rng, h, w, 3 * WR, 3) * 0.45
@@ -394,7 +394,7 @@ def bloom_mask(T, text, rng):
 
 
 def bloom_paint(T, rng, a, col, lines):
-    """make_fonts.gore in the state's colour: darker towards the foot, a lit edge, wear; runs go dark and wet."""
+    """make_fonts.gore in the state's color: darker towards the foot, a lit edge, wear; runs go dark and wet."""
     np, _, blur, light, _ = T
     h, w = a.shape
     t0, t1 = lines
@@ -405,7 +405,7 @@ def bloom_paint(T, rng, a, col, lines):
     shade = 1.10 - 0.40 * np.clip(y, 0, 1)
     rgb = c[None, None] * (shade * np.clip(li * worn, 0.40, 1.25))[..., None]
     rgb += (c * 0.3 + 170)[None, None] * (np.clip(li - 1.06, 0, 1) * 0.8 + sp * 0.35)[..., None]
-    # Below the baseline the colour runs into blood.
+    # Below the baseline the color runs into blood.
     run = np.clip((y - 1.0) / 0.25, 0, 1)
     blood = np.array([120, 6, 4.0])
     rgb = rgb * (1 - run * 0.75)[..., None] + (blood * np.clip(li, 0.5, 1.3)[..., None]) * (run * 0.75)[..., None]
@@ -448,7 +448,7 @@ GHOST_COMIC = dict(scales=[(kx / 2, ky / 2) for kx in range(3, 13) for ky in ran
 
 
 def _ghost():
-    """numpy and GHOHEAD's rasteriser from pda/tools/make_fontghost.py, imported on first use."""
+    """numpy and GHOHEAD's rasterizer from pda/tools/make_fontghost.py, imported on first use."""
     # pda/tools is read, never written: no bytecode cache lands there.
     sys.dont_write_bytecode = True
     if PDA_TOOLS not in sys.path:
@@ -512,7 +512,7 @@ def gh_fit(G, text, spec, wmax, hmax):
 
 
 def gh_scale(G, lines, kx, ky):
-    """The lines enlarged to final pixels, each centred on the widest."""
+    """The lines enlarged to final pixels, each centered on the widest."""
     np = G[0]
     cols = max(a.shape[1] for a in lines)
     grid = []
@@ -536,7 +536,7 @@ def gh_grow(np, m, r):
 
 
 def gh_inner(np, m):
-    """The mask's pixels whose four neighbours are all set: the core of a stroke."""
+    """The mask's pixels whose four neighbors are all set: the core of a stroke."""
     out = m.copy()
     for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         out &= np.roll(np.roll(m, dy, 0), dx, 1)
@@ -573,9 +573,9 @@ def render_ghost(G, name, text, col, band_h=BAND_H, spec=GHOST_CALLOUT):
     """The word in GHOHEAD capitals as a neon arcade HUD, on PB's slanted hatched plate.
 
     Each grid pixel is a whole block of final pixels. Layers, from the bottom: the plate (navy glass, faint
-    hatching, a blue frame lit cyan at its notches, a hatched bar under the word in the state's colour), a glow
-    in the state's colour drawn towards cyan, a dark keyline, the red and cyan ghosts, and the letters: the
-    state's colour, lit at the top, pale at the core of each stroke, with a dimmed row every scan period.
+    hatching, a blue frame lit cyan at its notches, a hatched bar under the word in the state's color), a glow
+    in the state's color drawn towards cyan, a dark keyline, the red and cyan ghosts, and the letters: the
+    state's color, lit at the top, pale at the core of each stroke, with a dimmed row every scan period.
     """
     np = G[0]
     c = np.array(col, float)
@@ -639,17 +639,17 @@ def render_ghost(G, name, text, col, band_h=BAND_H, spec=GHOST_CALLOUT):
     rgb = np.zeros((H, W, 3))
     alpha = np.zeros((H, W))
 
-    def put(mask, colour, a=1.0):
-        """Paints colour over the layers so far where mask is set, at opacity a."""
+    def put(mask, color, a=1.0):
+        """Paints color over the layers so far where mask is set, at opacity a."""
         a = mask * a
         total = alpha + a * (1 - alpha)
         k = (a / np.maximum(total, 1e-6))[..., None]
-        rgb[:] = rgb * (1 - k) + np.asarray(colour, float) * k
+        rgb[:] = rgb * (1 - k) + np.asarray(color, float) * k
         alpha[:] = total
 
     put(slab, GH_GLASS, 0.84)
     put(inner & ((xx + yy) % 6 == 0), GH_DEEP, 0.55)
-    # PB's gauge hatching: pale over the colour in the bar's top half, the colour over its shade below.
+    # PB's gauge hatching: pale over the color in the bar's top half, the color over its shade below.
     upper = (by < bar // 2)[..., None]
     put(in_bar, np.where(hatch[..., None], np.where(upper, c * 0.55 + 115, c), np.where(upper, c, c * 0.45)))
     put(edge, GH_RULE)
@@ -687,7 +687,7 @@ def render_ghost(G, name, text, col, band_h=BAND_H, spec=GHOST_CALLOUT):
 
 
 GAMES = {
-    # game: (mask, paint, outline px, outline colour, shadow offset px)
+    # game: (mask, paint, outline px, outline color, shadow offset px)
     "hexen": (lambda T, text, rng: hexen_mask(T, text), hexen_paint, 2.4, (10, 6, 4), 1.5),
     "bloom": (bloom_mask, bloom_paint, 2.2, (14, 2, 2), 1.5),
 }
@@ -767,7 +767,7 @@ def write_game(game):
 # Contact sheets
 
 def sheet(folder, path):
-    """Each callout's band at 1x over mid-grey and over a dark noisy ground, and at 0.65x over the ground."""
+    """Each callout's band at 1x over mid-gray and over a dark noisy ground, and at 0.65x over the ground."""
     import numpy as np
     names = list(CALLOUTS)
     cw, ch, cols = 200, 64, 2

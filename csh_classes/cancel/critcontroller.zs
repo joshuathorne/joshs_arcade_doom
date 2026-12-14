@@ -336,7 +336,7 @@ class Cancel_Controller : inventory
 		return chain.MoveFor(t.intentKey);
 	}
 
-	// At cancel time: records the attack as cancelled and publishes its name to
+	// At cancel time: records the attack as canceled and publishes its name to
 	// csh_cancel_hitmove plus csh_cancel_hitmove_tic. Unnamed attacks leave the stamp unchanged.
 	private void OnCancelLanded()
 	{
@@ -345,7 +345,7 @@ class Cancel_Controller : inventory
 		let chain = Cancel_IntentChain(StaticEventHandler.Find("Cancel_IntentChain"));
 
 		if(t && chain && t.intentTics > 0)
-			chain.NoteCancelled(t.intentKey);
+			chain.NoteCanceled(t.intentKey);
 
 		String mv = IntentMove();
 		if(mv.Length() == 0)
@@ -648,7 +648,7 @@ class Cancel_Controller : inventory
 	}
 
 	// Consumer contract on args[0]: 0 not cancellable, 1 cancellable, 2 perfect.
-	// args[1]: damage the cancelled attack would deal. Read via the FindInventory
+	// args[1]: damage the canceled attack would deal. Read via the FindInventory
 	// pointer, no cast. The fallback window has Amount 0 (13-20% of windows), so
 	// consumers must read the verdict.
 	private void PublishVerdict()

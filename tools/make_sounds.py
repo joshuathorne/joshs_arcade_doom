@@ -1,4 +1,4 @@
-"""Synthesises Arcade Doom's sound effects (stdlib only) into sounds/arcade/.
+"""Synthesizes Arcade Doom's sound effects (stdlib only) into sounds/arcade/.
 Run: python make_sounds.py. Output is 16-bit mono 44.1 kHz WAV.
 """
 import os, math, struct, wave, random

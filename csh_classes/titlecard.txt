@@ -15,8 +15,8 @@ class CSH_TitleCard : EventHandler
 		arrived = level.maptime;
 	}
 
-	// Outlined text centred on cx; the outline reads on both dark and bright floors.
-	ui static void Centred(Font fnt, String text, double cx, double y,
+	// Outlined text centered on cx; the outline reads on both dark and bright floors.
+	ui static void Centered(Font fnt, String text, double cx, double y,
 						   int color, double alpha, double scl)
 	{
 		if(!fnt || text.Length() == 0 || scl <= 0) return;
@@ -85,10 +85,10 @@ class CSH_TitleCard : EventHandler
 
 		// In GHOST the card decodes in from figures; in PHOSPHOR it types in.
 		int age = level.maptime - arrived;
-		Centred(small, CSH_Theme.Decode(numLine, age), cx, y, Font.CR_GOLD, alpha, scl);
+		Centered(small, CSH_Theme.Decode(numLine, age), cx, y, Font.CR_GOLD, alpha, scl);
 		y += hSmall;
 
 		if(hasTitle)
-			Centred(big, CSH_Theme.Decode(title, age - 8), cx, y, own ? Font.CR_WHITE : Font.CR_UNTRANSLATED, alpha, bigScl);
+			Centered(big, CSH_Theme.Decode(title, age - 8), cx, y, own ? Font.CR_WHITE : Font.CR_UNTRANSLATED, alpha, bigScl);
 	}
 }

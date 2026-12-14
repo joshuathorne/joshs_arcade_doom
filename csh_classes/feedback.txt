@@ -85,7 +85,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 
 	String	tagMult;		// upper tag: a champion affix, "N WAYS", "N DMG", "X3 GK"
 	String	tagScore;		// "+450"
-	String	tagName;		// the attack a cancel cancelled, when known
+	String	tagName;		// the attack a cancel canceled, when known
 	int		tagColor;
 	bool	glitch;			// GHOST: the callout jitters in as a signal catching
 	bool	crt;			// PHOSPHOR: the callout switches on and off as a CRT
@@ -199,7 +199,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 								  canvas, Font.CR_GOLD, alpha, 0.70 * total, 2);
 		}
 
-		// Offsets are positions on the 200x200 graphic, band centred at y=100.
+		// Offsets are positions on the 200x200 graphic, band centered at y=100.
 		if(tagName.Length() > 0)
 		{
 			CSH_TextDraw.Outlined(fnt, tagName,
@@ -440,7 +440,7 @@ class CSH_Effect_ElemPip : UIEffect
 
 		double scl = clamp(300.0 / dist, 0.25, 1.0) * csh_elem_pipscale;
 
-		// Columns centred on CSH_EL_COUNT.
+		// Columns centered on CSH_EL_COUNT.
 		double res = Screen.GetWidth() / 1920.0;
 		double step = 46.0 * scl * res;
 		double x = spos.x + (slot - (CSH_EL_COUNT - 1) * 0.5) * step;
@@ -499,7 +499,7 @@ class CSH_Effect_ElemPip : UIEffect
 	}
 }
 
-// Brackets on a cancelled monster. Height from projected feet and head; width from
+// Brackets on a canceled monster. Height from projected feet and head; width from
 // radius times the resulting pixels per unit.
 class CSH_Effect_CancelMark : UIEffect
 {
@@ -596,7 +596,7 @@ class CSH_Effect_CancelMark : UIEffect
 
 		if(!csh_mark_label) return;
 
-		// Name and colour come from the shot-state registry, matching the callout and HUD.
+		// Name and color come from the shot-state registry, matching the callout and HUD.
 		Font fnt = CSH_Theme.Hud();
 		if(!fnt) return;
 
@@ -648,7 +648,7 @@ class CSH_Feedback
 	// and score-card zones.
 	play static vector2 PopupPos()
 	{
-		// Fixed anchor near screen centre; the score card has its own position cvars.
+		// Fixed anchor near screen center; the score card has its own position cvars.
 		double cx = POP_CANVAS_W * 0.5;
 		double cy = POP_CANVAS_H * 0.481;
 
@@ -730,7 +730,7 @@ class CSH_Feedback
 		return (cos(ang) * sx * rad * j, sin(ang) * sy * rad * j);
 	}
 
-	// Colour band for a chain multiplier, extending to x100.
+	// Color band for a chain multiplier, extending to x100.
 	clearscope static int ChainColor(int m)
 	{
 		if(m >= 100) return Font.CR_PURPLE;
@@ -878,7 +878,7 @@ class CSH_Feedback
 		CSH_UIEffects.PushEffect(fx);
 	}
 
-	// Champion kill: CHAMPION graphic with the affix as a coloured text tag; 17 affixes
+	// Champion kill: CHAMPION graphic with the affix as a colored text tag; 17 affixes
 	// x 5 mutations have no per-affix art.
 	play static void ChampionKill(Actor source, Actor victim, String label,
 				  int col, int points, bool elite)
@@ -950,7 +950,7 @@ class CSH_Feedback
 		if(st != "") source.A_StartSound(st, 110, 0, csh_sting_vol);
 	}
 
-	// Composite pair line: both element labels in the incoming element's colour. No art
+	// Composite pair line: both element labels in the incoming element's color. No art
 	// or sting; no csh/<pair> lump exists.
 	play static void ElementPair(Actor source, Actor victim, int incoming,
 								 int other, int points, int facts)

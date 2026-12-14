@@ -12,14 +12,14 @@ Run (cwd anywhere but E:/tmp; numpy, scipy and Pillow):
 | graphics/panels/<set>/cshstrip.png        | 160x64  | threat panel row list         |
 
 | Set   | Icons                                              | Hitmarker                        | Plates                                   |
-| hexen | the glyph as enamel in a raised gilt-bronze cell,  | four bone-silver daggers carved  | carved stone: a rolled moulding, a gilt  |
+| hexen | the glyph as enamel in a raised gilt-bronze cell,  | four bone-silver daggers carved  | carved stone: a rolled molding, a gilt   |
 |       | dark lip; hot: the enamel glows white towards its  | as a V, each with a crossbar;    | groove, corner blocks with iron bosses   |
-|       | core, the bronze brightens, a halo of its colour   | dark lip and shadow              | cut with runes; near-black field         |
-| bloom | the glyph as wet tissue of its colour, veined, in  | four curved knife slashes of wet | an old brass pipe round a rusted steel   |
+|       | core, the bronze brightens, a halo of its color   | dark lip and shadow              | cut with runes; near-black field         |
+| bloom | the glyph as wet tissue of its color, veined, in  | four curved knife slashes of wet | an old brass pipe round a rusted steel   |
 |       | a rim of clotted blood with runs; hot: pale core,  | blood, flung drops; dark lip     | lip, meat between it and a blood gutter, |
-|       | fresh blood rim, a halo of its colour              | and shadow                       | couplings and rot at the corners         |
+|       | fresh blood rim, a halo of its color              | and shadow                       | couplings and rot at the corners         |
 | ghost | the glyph as a hologram: a bright contour of its   | four cyan corner brackets and    | navy glass in a thin blue frame, two     |
-|       | colour over a translucent scanlined fill, a glow;  | cardinal ticks, pixel-crisp, a   | corners cut and lit cyan; card: a        |
+|       | color over a translucent scanlined fill, a glow;  | cardinal ticks, pixel-crisp, a   | corners cut and lit cyan; card: a        |
 |       | hot: white core, stronger glow, amber lock ticks   | navy lip and a faint glow        | scanlined header with a hatched tab and  |
 |       | at the corners                                     |                                  | an amber cursor, ruled and ticked        |
 |       |                                                    |                                  | corners; strip: a lit left rail          |
@@ -28,19 +28,19 @@ Run (cwd anywhere but E:/tmp; numpy, scipy and Pillow):
 |       | honeycomb and grain; hot: burns white, wider       | a bloom and a dark lip           | leaking from its edge, honeycomb; card:  |
 |       | halation, a block cursor in its corner             |                                  | a status line, strip: a prompt chevron   |
 
-Icons keep the default set's glyphs, footprint and centre: the glyph masks come from the PDA's
-tools/make_icons.py (ELEMENTS, glyph_mask) and the fill is each element's pip-bar colour
-(CSH_Elements.GetRGB). The hitmarker keeps the default's 40x40 canvas, diagonal arms and clear centre.
+Icons keep the default set's glyphs, footprint and center: the glyph masks come from the PDA's
+tools/make_icons.py (ELEMENTS, glyph_mask) and the fill is each element's pip-bar color
+(CSH_Elements.GetRGB). The hitmarker keeps the default's 40x40 canvas, diagonal arms and clear center.
 
 Plates are drawn for a stretching nine-slice: between the insets every edge row or column is one copy,
-and the centre is one flat colour, so stretched and tiled draws theme the same. Light text reads on the
-centre. INSETS lists left, top, right, bottom per plate. The csh prefix keeps the plates' 8-character
+and the center is one flat color, so stretched and tiled draws theme the same. Light text reads on the
+center. INSETS lists left, top, right, bottom per plate. The csh prefix keeps the plates' 8-character
 lump names clear of bare source literals ("card" in csh_classes/profiles.txt), which audit_art_names.py
 counts as references. The Font Awesome glyphs need fontawesomefree in E:/tmp/pylibs (see make_icons.py).
 
 GHOST is the PDA's GHOST theme (pda_classes/shell/ghost.txt): Project Brutality's blue HUD over an early
-computer display. Its hatched tab takes the gauge colours from ../../pda/tools/make_artghost.py. The plates'
-header scanlines run only along the top band, where every column is one copy; the centre stays flat.
+computer display. Its hatched tab takes the gauge colors from ../../pda/tools/make_artghost.py. The plates'
+header scanlines run only along the top band, where every column is one copy; the center stays flat.
 
 Helpers come from ../../pda_themes/tools (make_grimoire: noise, light, solid; make_charnel: meat, steel),
 ../../pda/tools/make_icons.py and ../../pda/tools/make_artghost.py, which this script only reads; no
@@ -132,7 +132,7 @@ def glow_under(im, sd_px, col, reach, strength):
 # Element icons
 
 def hexen_icon(fa, name, cp, fill, hot):
-    """Champleve: enamel of the element's colour in a raised cell of gilt bronze, a dark lip round it."""
+    """Champleve: enamel of the element's color in a raised cell of gilt bronze, a dark lip round it."""
     seed("hexen", name, "hot" if hot else "")
     K, n = fa.SS, fa.SIZE
     N = n * K
@@ -198,7 +198,7 @@ def drips(rng, solid_mask, k, count, lo, hi, bottom_limit):
 
 
 def bloom_icon(fa, name, cp, fill, hot):
-    """The glyph as wet tissue of the element's colour, veined, in a rim of clotted blood that runs."""
+    """The glyph as wet tissue of the element's color, veined, in a rim of clotted blood that runs."""
     rng = seed("bloom", name, "hot" if hot else "")
     K, n = fa.SS, fa.SIZE
     N = n * K
@@ -269,7 +269,7 @@ def scan(h, w, period=3, keep=0.55):
 
 
 def ghost_icon(fa, name, cp, fill, hot):
-    """A hologram of the glyph: a bright contour of its colour over a translucent scanlined fill, a navy lip
+    """A hologram of the glyph: a bright contour of its color over a translucent scanlined fill, a navy lip
     and a glow outside. Hot: a white core, a stronger glow, amber lock ticks at the corners."""
     K, n = fa.SS, fa.SIZE
     N = n * K
@@ -356,8 +356,8 @@ def phosphor_icon(fa, name, cp, fill, hot):
 
 
 def phosphor_hit():
-    """Four diagonal arms of soft beam spots round a clear centre, the spot nearest the centre burning
-    brightest, a bloom and a dark lip. Drawn in the top-left quadrant and mirrored, so the centre is exact."""
+    """Four diagonal arms of soft beam spots round a clear center, the spot nearest the center burning
+    brightest, a bloom and a dark lip. Drawn in the top-left quadrant and mirrored, so the center is exact."""
     q = HIT // 2
     spots = np.zeros((q, q))
     for i, d in enumerate(range(q - 7, 1, -3)):
@@ -377,7 +377,7 @@ def phosphor_plate(name, w, h, ins, s):
     """A CRT screen: a soft dark surround, rounded glass that darkens into its corners, a faint green glow
     leaking in from the glass's edge, and the honeycomb over the edges' light. The card adds a dim
     scanlined status line along its top with a block cursor at its left and two status blocks at its right;
-    the strip a prompt chevron. The nine-slice keeps the centre one flat colour."""
+    the strip a prompt chevron. The nine-slice keeps the center one flat color."""
     card = name == "cshcard"
     R, B = (18, 7) if card else (10, 4)     # glass corner radius, surround width
     e, dx, dy = edges(w, h, R)
@@ -434,7 +434,7 @@ def write_icons(game, fa):
 
 # Hitmarker
 
-HIT = 40            # canvas; the default's arms are centred on it
+HIT = 40            # canvas; the default's arms are centered on it
 HIT_K = 8
 
 
@@ -521,8 +521,8 @@ def disc(r):
 
 
 def ghost_hit():
-    """Four cyan corner brackets round a clear centre and a tick on each axis, pixel-crisp, a navy lip and a
-    faint glow. Drawn in the top-left quadrant and mirrored, so the canvas centre (20, 20) is exact."""
+    """Four cyan corner brackets round a clear center and a tick on each axis, pixel-crisp, a navy lip and a
+    faint glow. Drawn in the top-left quadrant and mirrored, so the canvas center (20, 20) is exact."""
     q = HIT // 2
     line = np.zeros((q, q))                 # 1 = cyan line, 2 = pale highlight
     B, ARM, W = 9, 6, 2                     # bracket corner at (B, B) from the canvas corner
@@ -572,10 +572,10 @@ def edges(w, h, R=0.0):
     return e, dx, dy
 
 
-def nine_ready(im, ins, blend, keep_centre=False):
-    """Makes every edge uniform along the way it stretches and the centre one colour; corners ease into
-    the edges over the last `blend` pixels before each inset. `keep_centre` leaves the centre as drawn, to be
-    stretched with the plate: draw it to meet the edges' colour at the inset."""
+def nine_ready(im, ins, blend, keep_center=False):
+    """Makes every edge uniform along the way it stretches and the center one color; corners ease into
+    the edges over the last `blend` pixels before each inset. `keep_center` leaves the center as drawn, to be
+    stretched with the plate: draw it to meet the edges' color at the inset."""
     px = np.asarray(im).astype(float)
     h, w = px.shape[:2]
     l, t, r, b = ins
@@ -603,23 +603,23 @@ def nine_ready(im, ins, blend, keep_centre=False):
         blended = out * (1 - a) + towards_top * a
         blended = blended * (1 - bb) + towards_side * bb
         out = np.where(corner[..., None], blended, out)
-    if keep_centre:
+    if keep_center:
         out[t:h - b, l:w - r] = px[t:h - b, l:w - r]
     res = Image.fromarray(np.clip(np.round(out), 0, 255).astype(np.uint8), "RGBA")
-    check_nine(res, ins, keep_centre)
+    check_nine(res, ins, keep_center)
     return res
 
 
-def check_nine(im, ins, keep_centre=False):
+def check_nine(im, ins, keep_center=False):
     px = np.asarray(im).astype(int)
     h, w = px.shape[:2]
     l, t, r, b = ins
     mid = px[:, l:w - r]
-    if keep_centre:
+    if keep_center:
         mid = np.concatenate([mid[:t], mid[h - b:]])
     assert abs(mid - mid[:, :1]).max() <= 0, "top and bottom edges vary along their length"
     mid = px[t:h - b]
-    if keep_centre:
+    if keep_center:
         mid = np.concatenate([mid[:, :l], mid[:, w - r:]], axis=1)
     assert abs(mid - mid[:1]).max() <= 0, "side edges vary along their length"
 
@@ -633,10 +633,10 @@ RUNES = [
 ]
 
 
-def rune_mask(w, h, centres, rad, width, ss=4):
+def rune_mask(w, h, centers, rad, width, ss=4):
     im = Image.new("L", (w * ss, h * ss), 0)
     d = ImageDraw.Draw(im)
-    for (cx, cy), strokes in zip(centres, RUNES):
+    for (cx, cy), strokes in zip(centers, RUNES):
         for st in strokes:
             pts = [((cx + x * rad) * ss, (cy + y * rad) * ss) for x, y in st]
             d.line(pts, fill=255, width=max(1, int(width * ss)), joint="curve")
@@ -646,7 +646,7 @@ def rune_mask(w, h, centres, rad, width, ss=4):
     return np.asarray(im.resize((w, h), Image.LANCZOS)).astype(float) / 255
 
 
-def corner_centres(w, h, c):
+def corner_centers(w, h, c):
     return [(c, c), (w - c, c), (c, h - c), (w - c, h - c)]
 
 
@@ -674,7 +674,7 @@ def crack(rng, w, h, x, y, ang, steps, step, width, ss=4):
 
 
 def hexen_plate(name, w, h, ins, s):
-    """Carved stone: a bead, a rolled moulding, a gilt fillet and a cove, then a step down to a near-black
+    """Carved stone: a bead, a rolled molding, a gilt fillet and a cove, then a step down to a near-black
     field; at each corner a rough block, cracked and chipped, with an iron boss ringed by rivets and cut
     with a rune on the card."""
     rng = seed("hexen", name)
@@ -700,7 +700,7 @@ def hexen_plate(name, w, h, ins, s):
     rough = (G.noise(h, w, 3, 3) * 0.8 + G.noise(h, w, 10, 3) * 1.4) * s
     top = P(3.6) * np.clip((B - np.maximum(dx, dy)) / P(3.0), 0, 1) * np.clip(e / P(2.0), 0, 1) + rough
     cracks = np.zeros((h, w))
-    for cx, cy in corner_centres(w, h, P(2)):
+    for cx, cy in corner_centers(w, h, P(2)):
         a0 = math.atan2((h / 2 - cy), (w / 2 - cx)) + (rng.random() - 0.5) * 0.9
         cracks = np.maximum(cracks, crack(rng, w, h, cx, cy, a0, 6, P(4.5), max(0.8, P(1.1))))
     top -= cracks * P(2.4)
@@ -719,7 +719,7 @@ def hexen_plate(name, w, h, ins, s):
     rivets *= block
     blockh = np.where(boss, domeh, np.where(rivets > 0, np.maximum(top - seat, P(3.2) + rivets * P(2.4)), top - seat))
     if s >= 0.75:
-        rune = rune_mask(w, h, corner_centres(w, h, cen), P(5.6), 1.7) * boss
+        rune = rune_mask(w, h, corner_centers(w, h, cen), P(5.6), 1.7) * boss
     else:
         rune = ((np.minimum(abs(dx - cen), abs(dy - cen)) < 0.6) & (rb < RB * 0.62)).astype(float) * boss
     blockh -= rune * P(1.2)
@@ -780,16 +780,16 @@ def bloom_plate(name, w, h, ins, s):
     pipe_h = np.maximum(pipe_h, coup * (pr + P(1.4)) * 0.95) + bolt * P(1.2)
     pipe_k = np.maximum(pipe_k, (coup > 0) * 1.0)
 
-    # Muscle: fibres along the band, a pale sinew on its outer side.
+    # Muscle: fibers along the band, a pale sinew on its outer side.
     m0, m1 = P(17.5), P(31)
     meat_k = np.clip((e - m0) * 1.2, 0, 1) * np.clip((m1 - e) * 1.2, 0, 1)
     fib_n = G.noise(h, w, 2, 2)
-    fibre = np.sin(e / P(0.8) * math.pi + fib_n * 3.0) * 0.5 + 0.5
+    fiber = np.sin(e / P(0.8) * math.pi + fib_n * 3.0) * 0.5 + 0.5
     # Three bundles with dark crevices between.
     b1, b2 = m0 + (m1 - m0) / 3, m0 + 2 * (m1 - m0) / 3
     bundles = ridge(e, m0, b1) ** 0.7 * P(2.6) + ridge(e, b1, b2) ** 0.7 * P(3.2) + ridge(e, b2, m1) ** 0.7 * P(2.3)
     crevice = np.exp(-((e - b1) / P(0.7)) ** 2) + np.exp(-((e - b2) / P(0.7)) ** 2)
-    meat_h = bundles + fibre * P(0.35) + G.noise(h, w, 6, 3) * P(0.6)
+    meat_h = bundles + fiber * P(0.35) + G.noise(h, w, 6, 3) * P(0.6)
     sinew = np.exp(-((e - P(19.4)) / P(0.9)) ** 2)
     meat_tex = C.meat(h, w)
 
@@ -837,7 +837,7 @@ def bloom_plate(name, w, h, ins, s):
     pipe = mix(pipe, np.array([150, 140, 120.0])[None, None] * np.clip(li, 0.4, 1.4)[..., None], bolt)
 
     lo, hi_ = np.array([44, 7, 6.0]), np.array([116, 36, 26.0])
-    tone = np.clip(0.2 + 0.6 * fibre * (0.7 + 0.5 * G.noise(h, w, 8, 3)) + G.noise(h, w, 30, 3) * 0.25, 0, 1)
+    tone = np.clip(0.2 + 0.6 * fiber * (0.7 + 0.5 * G.noise(h, w, 8, 3)) + G.noise(h, w, 30, 3) * 0.25, 0, 1)
     tone *= 1 - np.clip(crevice, 0, 1) * 0.8
     muscle = (lo[None, None] * (1 - tone)[..., None] + hi_[None, None] * tone[..., None])
     muscle = mix(muscle, meat_tex * 1.1, over_k * 0.85)
@@ -860,7 +860,7 @@ def bloom_plate(name, w, h, ins, s):
     # Blood thrown about the corners, and runs off the swelling.
     sp_m = Image.new("L", (w * 4, h * 4), 0)
     sd_ = ImageDraw.Draw(sp_m)
-    for cx, cy in corner_centres(w, h, P(18)):
+    for cx, cy in corner_centers(w, h, P(18)):
         for _ in range(int(16 * s) + 4):
             a = rng.random() * 2 * math.pi
             r = P(6) + rng.random() ** 1.5 * P(15)
@@ -1104,7 +1104,7 @@ def strip_text(im, scale):
 
 
 def tint_overlay(im, col):
-    """DTA_ColorOverlay at full alpha: every pixel takes the colour, alpha kept (the kill-shot tint)."""
+    """DTA_ColorOverlay at full alpha: every pixel takes the color, alpha kept (the kill-shot tint)."""
     a = im.getchannel("A")
     out = Image.new("RGBA", im.size, col + (255,))
     out.putalpha(a)
@@ -1116,7 +1116,7 @@ def sheet(game, path, fa):
     out = Image.new("RGBA", (W, 2200), (34, 34, 36, 255))
     d = ImageDraw.Draw(out)
     y = 8
-    label(d, (12, y), "%s  element icons: 1x over a scene and over grey, then 2x, then pip sizes 36 and 24 px; default set on the right" % game.upper(), 16)
+    label(d, (12, y), "%s  element icons: 1x over a scene and over gray, then 2x, then pip sizes 36 and 24 px; default set on the right" % game.upper(), 16)
     y += 26
     names = [nm + suf for nm, _, _ in fa.ELEMENTS for suf in ("", "H")]
     icons = [Image.open(os.path.join(GFX, "cshicon", game, nm + ".png")).convert("RGBA") for nm in names]

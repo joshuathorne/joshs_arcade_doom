@@ -16,10 +16,6 @@ class csh_Brain : inventory
 
 	// WorldThingDied sets only Thing and Inflictor (events.cpp), so the finisher
 	// damage type is recorded from WorldThingDamaged and read at death.
-	// srcIndex: CSH_ScoreHandler per-map source index of the last damager; -1 = none,
-	// set in AttachToOwner because 0 is a valid index.
-	int		srcIndex;
-
 	int		finisherKind;	// -1 none, else CSH_FIN_*
 	int		finisherTic;
 	Actor	finisherBy;
@@ -65,13 +61,12 @@ class csh_Brain : inventory
 		return n;
 	}
 
-	// An uninitialised 0 equals CSH_FIN_EXECUTION and maptime 0; these need sentinels.
+	// An uninitialized 0 equals CSH_FIN_EXECUTION and maptime 0; these need sentinels.
 	override void AttachToOwner(Actor other)
 	{
 		super.AttachToOwner(other);
 		lastCancelTic = -1;
 		finisherKind = CSH_FIN_NONE;
-		srcIndex = -1;
 		lastHurtTic = -1;
 	}
 
@@ -256,7 +251,7 @@ class csh_Brain : inventory
 		dupTic = level.maptime;
 		dupType = damageType;
 
-		// This mod's synthesised damage types must not re-enter.
+		// This mod's synthesized damage types must not re-enter.
 		if(damageType == 'critical' || damageType == 'headshot' ||
 		   damageType == 'backstab') return;
 
@@ -305,10 +300,10 @@ class csh_Brain : inventory
 		String cancelRoute = "";
 
 		let cancel = Cancel_Controller(monster.FindInventory("Cancel_Controller"));
-		bool cancelled = cancel && cancel.landedTic == level.maptime;
+		bool canceled = cancel && cancel.landedTic == level.maptime;
 
 		// One cancel per tic: pellets share a tic.
-		if(cancelled && lastCancelTic != level.maptime)
+		if(canceled && lastCancelTic != level.maptime)
 		{
 			lastCancelTic = level.maptime;
 
@@ -353,14 +348,8 @@ class csh_Brain : inventory
 
 		// Distinct damage sources for the style chain, counted on every hit.
 		if(sc && pnum >= 0)
-		{
-			int si = sc.RegisterStyle(pnum, damageType, inflictor, source,
-									  monster, shotFlags,
-									  load ? load.StyleKey() : "");
-
-			// Kill credit: the death event carries no damage type, so the source is stashed here.
-			if(si >= 0) srcIndex = si;
-		}
+			sc.RegisterStyle(pnum, damageType, inflictor, source, monster, shotFlags,
+							 load ? load.StyleKey() : "");
 
 		// PB's locational verdict arrives as the damage type (see CSH_Zones). Gated on PBRuled:
 		// Brutal Doom Platinum also deals 'Head', 'Leg' and 'Dick' with no locational multiplier.
@@ -530,7 +519,7 @@ class csh_Brain : inventory
 					// separately as CSH_RETURNED; reading Parry_Mark.origin would need a compile-time link.
 					int facts = 1;
 					if(shotFlags & CSH_PARRY) facts++;
-					if(cancelled) facts++;
+					if(canceled) facts++;
 					if(monster.bBOSS) facts++;
 
 					GuardCombo(monster);
@@ -675,7 +664,7 @@ class csh_Brain : inventory
 		return 1.0 + (w * frac);
 	}
 
-	// Attack this cancel cancelled, or empty. The stamped tic must match: 16-19 monsters
+	// Attack this cancel canceled, or empty. The stamped tic must match: 16-19 monsters
 	// can be cancellable at once. Null without the cancel mod (CVar.FindCVar).
 	clearscope static String CancelMoveName()
 	{

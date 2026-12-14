@@ -33,7 +33,7 @@ Runs on Doom with or without Project Brutality, Heretic, Hexen, BlooM, Doom 64: 
 | Results | at the intermission | as the next map opens | at the intermission, or as the next map opens |
 | Monster names | Tags | Tags | BlooM name table |
 
-Screen & Sound -> Arcade Theme, or the PDA's REPLACE UI tab, picks the arcade's theme. Auto wears the theme that matches the PDA's theme, else the one made for the game, else Doom's. A theme dresses the callouts, beatdown words, score card, threat panel, results card, map title, element icons, hitmarker and cancel marks.
+Screen & Sound -> Arcade Theme, or the PDA's UI tab, picks the arcade's theme. Auto wears the theme that matches the PDA's theme, else the one made for the game, else Doom's. A theme dresses the callouts, beatdown words, score card, threat panel, results card, map title, element icons, hitmarker and cancel marks.
 
 In a Hexen hub, banked rewards travel with you between maps. A hub map keeps its own score across visits.
 
@@ -161,7 +161,7 @@ Toggle: Features -> Style & Variety.
 
 ## Cancels
 
-Hit a monster during its attack window and the attack is cancelled: the monster staggers for about 1.4 s and your hit does x1.25 damage. A hit in the last 0.1 s before the blow is a PERFECT CANCEL, x1.15 more.
+Hit a monster during its attack window and the attack is canceled: the monster staggers for about 1.4 s and your hit does x1.25 damage. A hit in the last 0.1 s before the blow is a PERFECT CANCEL, x1.15 more.
 
 The window is a countdown to each attack's blow, timed per attack from a measured table.
 
@@ -184,9 +184,9 @@ With the gate off, any hit in the window cancels.
 Nothing warns you an attack is coming. You get:
 
 - A sound when a cancel lands, with a different one for PERFECT. Screen & Sound -> Cancel Volume.
-- A mark on the crosshair when the monster you aim at can be cancelled now; gold when the hit would be PERFECT. Screen & Sound -> Cancel Mark On The Crosshair.
+- A mark on the crosshair when the monster you aim at can be canceled now; gold when the hit would be PERFECT. Screen & Sound -> Cancel Mark On The Crosshair.
 - Corner brackets on the staggered monster (Screen & Sound -> Mark Staggered Monsters) and a glow (Screen & Sound -> Glow On A Staggered Monster).
-- The callout names the route and the cancelled attack, for example `LOW BLOW  MANCUBUS FLAME`.
+- The callout names the route and the canceled attack, for example `LOW BLOW  MANCUBUS FLAME`.
 
 ### Payouts
 
@@ -247,11 +247,11 @@ With Satan's Recall loaded, big chains and damage bursts are handed to it as rep
 
 ## DamNums
 
-With DamNums loaded, Project Brutality damage types get their own number colours: fire orange, ice cyan, shock yellow, acid green, and so on. Ordinary gunfire keeps your DamNums colour.
+With DamNums loaded, Project Brutality damage types get their own number colors: fire orange, ice cyan, shock yellow, acid green, and so on. Ordinary gunfire keeps your DamNums color.
 
 ## Results screen
 
-At the end of a map: score, grade, kills, headshots, best chain, style count, the weapon that finished the most monsters, a chart of kills per damage source, hits per body zone, damage per element, and every monster you killed with its count. FLAWLESS appears if nothing hurt you.
+At the end of a map: score, grade, kills, headshots, best chain, style count, hits per body zone, damage per element, and every monster you killed with its count. FLAWLESS appears if nothing hurt you.
 
 MONSTERS (shown in "Instead of the level tally" mode) counts every monster that died, infighting and the environment included; KILLS counts yours.
 
@@ -264,7 +264,6 @@ Results & Records menu:
 | Setting | Does |
 |---|---|
 | Results Screen Mode | Where it appears: in place of the level tally (default), after it, or before it |
-| Show The Source Chart | Damage-source chart on or off |
 
 The first key finishes the count-up; the next one moves on.
 
@@ -302,7 +301,7 @@ GZDoom 4.13 and later can draw a monster's head away from its hitbox (ZDoom issu
 
 1. `csh_debug_hitzones 1`, then shoot a few heads. Each hit prints its height and offset.
 2. Head hits reading low: lower `csh_headshot_zbias` (a fraction of monster height; default 0). Reading high: raise it.
-3. Centre hits rejected: raise `csh_headshot_radius` (a multiple of each monster's head width; default 1.0).
+3. Center hits rejected: raise `csh_headshot_radius` (a multiple of each monster's head width; default 1.0).
 4. `csh_debug_hitzones 0`.
 
 Project Brutality weapons use PB's own hit zones and are unaffected.

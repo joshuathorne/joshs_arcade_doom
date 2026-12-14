@@ -74,8 +74,8 @@ class CSH_Theme
 		return Role("title") == "hud" ? Hud() : BigFont;
 	}
 
-	// A text colour in this theme. The neutral colours become the theme's own ranges
-	// (textcolo.txt); colours that carry a meaning (elements, rewards, the chain's
+	// A text color in this theme. The neutral colors become the theme's own ranges
+	// (textcolo.txt); colors that carry a meaning (elements, rewards, the chain's
 	// heat) stay as they are.
 	ui static int Ink(int cr)
 	{
@@ -154,7 +154,7 @@ class CSH_Theme
 		}
 	}
 
-	// Field `i` of a comma list of RRGGBB values as an opaque colour, or `fallback`.
+	// Field `i` of a comma list of RRGGBB values as an opaque color, or `fallback`.
 	clearscope static Color Hex(String list, int i, Color fallback)
 	{
 		Array<String> f;

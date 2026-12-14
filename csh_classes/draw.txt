@@ -13,7 +13,7 @@ class CSH_Layout
 	}
 }
 
-// Framing box for one weapon's art; produced by CSH_Armoury.CropAt.
+// Framing box for one weapon's art; produced by CSH_Armory.CropAt.
 class CSH_Rect ui
 {
 	double x, y, w, h;

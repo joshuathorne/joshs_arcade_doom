@@ -8,7 +8,7 @@ struct CSH_HitProfile
 	double headLow;		// bottom of the head band, as a fraction of Height
 	double headHigh;	// top of the head band, as a fraction of Height
 	double headRadius;	// max offset from the line of fire for a head hit, as a
-						// fraction of Radius (0 = centre, 1 = hitbox edge)
+						// fraction of Radius (0 = center, 1 = hitbox edge)
 	double headScale;	// per-monster trim on headshot damage
 
 	void Set(bool allow, double low, double high, double rad, double scale)

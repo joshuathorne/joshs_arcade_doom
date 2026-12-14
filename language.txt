@@ -1,4 +1,4 @@
-// DamNums colours a damage number by the exact key DAMNUM_TYPECOLOR_<damagetype> (damnum.txt:147); the last LANGUAGE
+// DamNums colors a damage number by the exact key DAMNUM_TYPECOLOR_<damagetype> (damnum.txt:147); the last LANGUAGE
 // lump loaded wins, so load this mod after DamNums.
 
 [enu default]
@@ -11,7 +11,7 @@ DAMNUM_TYPECOLOR_INCINERATE      = "DamOrange";
 DAMNUM_TYPECOLOR_FALLINLAVA      = "DamOrange";
 DAMNUM_TYPECOLOR_FIREEXPLOSION   = "DamOrange";
 
-// CSH_Elements.Classify reads GreenFire as FIRE, so it takes the fire colour.
+// CSH_Elements.Classify reads GreenFire as FIRE, so it takes the fire color.
 DAMNUM_TYPECOLOR_GREENFIRE       = "DamOrange";
 
 // ----------------------------------------------------------------------- ice
@@ -86,7 +86,6 @@ DAMNUM_TYPECOLOR_HELPERMARINEFATALLITY = "DamGold";
 // ---- menu and controls text ----
 CSH_TITLE = "Josh's Arcade Doom";
 
-CSH_HOW_IT_WORKS = "How It Works";
 CSH_SCORING = "Scoring";
 CSH_CALLOUT_POPUPS = "Callout Popups";
 CSH_SCORE_HUD = "Score HUD";
@@ -159,7 +158,6 @@ CSH_BACKGROUND_PANEL = "Background Panel";
 CSH_HUD_SCALE = "HUD Scale";
 CSH_RESULTS_SCREEN_MODE = "Results Screen Mode";
 CSH_RESULTS_MODE_HELP = "Instead: replaces the level tally. Before or After: shows both.";
-CSH_SHOW_THE_SOURCE_CHART = "Show The Source Chart";
 CSH_USE_THEM_AUTOMATICALLY = "Use Them Automatically";
 CSH_WHAT_EACH_CHAIN_TIER_BANKS_SET = "What each chain tier banks. Set one to Nothing to disable it.";
 CSH_X2_TIER = "x2  Tier";
@@ -167,16 +165,6 @@ CSH_X3_TIER = "x3  Tier";
 CSH_X4_TIER = "x4  Tier";
 CSH_X6_TIER = "x6  Tier";
 CSH_X8_TIER = "x8+ Tier";
-CSH_GRADES = "GRADES";
-CSH_GRADES_HELP1 = "Your score against par.";
-CSH_GRADES_HELP2 = "Par comes from the monsters you kill and the skill level.";
-CSH_CANCELS = "CANCELS";
-CSH_BANKING = "BANKING";
-CSH_BANKING_HELP = "Each chain tier banks a powerup. The Spend key uses the best one.";
-CSH_BULLET_TIME = "BULLET TIME";
-CSH_BULLET_TIME_HELP = "A perfect cancel starts slow motion and pays a Crucible charge.";
-CSH_STYLE = "STYLE";
-CSH_STYLE_HELP = "A damage source new to the chain scores.";
 CSH_KEY_POWER = "Spend Banked Powerup";
 CSH_SHOW_LIFETIME_TOTALS = "Show Lifetime Totals";
 CSH_KEY_MAPRECORDS = "Show Map Records";
@@ -224,7 +212,6 @@ CSH_AFTER_THE_LEVEL_TALLY = "After the level tally";
 CSH_INSTEAD_OF_THE_LEVEL_TALLY = "Instead of the level tally";
 
 // ---- the cancel system's menu ----------------------------------------
-// CSH_CANCELS is the How It Works header; the submenu and its first row take title case.
 CSH_CANCELS_MENU = "Cancels";
 CSH_CANCELS_ON = "Cancels";
 CSH_PERFECT_CANCELS = "Perfect Cancels";

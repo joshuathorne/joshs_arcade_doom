@@ -19,9 +19,6 @@ OptionMenu "csh_Menu"
 	{
 	Title "$CSH_TITLE"
 
-	Submenu "$CSH_HOW_IT_WORKS", "csh_About"
-	StaticText " "
-
 	Submenu "$CSH_FEATURES",					"csh_Features"
 	Submenu "$CSH_SHOTS",					"csh_Shots"
 	Submenu "$CSH_BATMAN_BEATDOWNS",			"csh_Batman"
@@ -191,7 +188,6 @@ OptionMenu "csh_Records"
 
 	option "$CSH_RESULTS_SCREEN_MODE",		"csh_tally_page",			"cshResultsPage"
 	StaticText "$CSH_RESULTS_MODE_HELP", "gold"
-	option "$CSH_SHOW_THE_SOURCE_CHART",		"csh_sources_page",			"OnOff"
 	}
 
 // Chain rewards
@@ -204,29 +200,6 @@ OptionMenu "csh_Powers"
 
 	StaticText "$CSH_WHAT_EACH_CHAIN_TIER_BANKS_SET", "gold"
 	Submenu "$CSH_TIERS", "csh_PowerTiers"
-	}
-
-// How it works
-OptionMenu "csh_About"
-	{
-	Title "$CSH_HOW_IT_WORKS"
-
-	StaticText "$CSH_GRADES", "gold"
-	StaticText "$CSH_GRADES_HELP1"
-	StaticText "$CSH_GRADES_HELP2"
-	StaticText " "
-	StaticText "$CSH_CANCELS", "gold"
-	StaticText "$CSH_CANCEL_WHAT_IT_IS"
-	StaticText "$CSH_CANCEL_PERFECT_IS"
-	StaticText " "
-	StaticText "$CSH_BANKING", "gold"
-	StaticText "$CSH_BANKING_HELP"
-	StaticText " "
-	StaticText "$CSH_BULLET_TIME", "gold"
-	StaticText "$CSH_BULLET_TIME_HELP"
-	StaticText " "
-	StaticText "$CSH_STYLE", "gold"
-	StaticText "$CSH_STYLE_HELP"
 	}
 
 OptionMenu "csh_Controls"

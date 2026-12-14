@@ -11,10 +11,10 @@
 //
 // Format: "1|SPRITE;NAME;KILLS|TROOA1;IMP;412" = version | header | rows; fields split on ";".
 // Columns resolve by name at Open(); a missing canonical column is appended empty.
-// An unrecognised version reads as an empty table.
+// An unrecognized version reads as an empty table.
 //
 // Data scope: shared by play-scope writers and ui-scope readers, with no cached instance.
-// Parse is ~1 ms at 10,000 rows; per-frame readers cache the table (see CSH_ArmoryPanel).
+// Parse is ~1 ms at 10,000 rows; per-frame readers cache the table.
 class CSH_Table
 {
 	// Bump only when the meaning of a stored string changes; column changes need no bump.

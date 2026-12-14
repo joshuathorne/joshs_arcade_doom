@@ -22,7 +22,7 @@ other section stays byte for byte. CSH_Theme.Hud (csh_classes/theme.txt) picks t
 | CSHBLOOM  | CSHB  | Voltaire (SIL OFL 1.1), thickened;     | wet and worn: chipped edge, lit edge, glints,   |
 |           |       | tabular figures, whose 1 has a flag    | streaks, darker to the foot; stems of RUNS drip |
 |           |       | and a foot and never reads as I        | below the baseline; figures stay clean          |
-| CSHGHOST  | CSHG  | the PDA GHOST theme's GHOHEAD square-  | LCD cells: each design pixel a 4 px bevelled    |
+| CSHGHOST  | CSHG  | the PDA GHOST theme's GHOHEAD square-  | LCD cells: each design pixel a 4 px beveled     |
 |           |       | pen capitals and figures (GHOTEXT's    | cell and a dark 1 px gap, outside corners       |
 |           |       | 5 by 7 letters where GHOHEAD has none) | rounded, strokes lit on their upper edge, the   |
 |           |       | at 5 px a design pixel; dotted 0,      | whole fading toward the baseline                |
@@ -38,9 +38,9 @@ font.GetHeight() and the HUD's spacing hold in every theme. A game glyph is its 
 KERNING 0, which leaves a 4 px gap for the ring; a GHOST glyph takes 3 px a side, so the gap between glyphs
 stays wider than a cell; a CSHPHOS glyph is one 43 px cell, as is its space, and CSH_Theme.Decode types behind
 its "_", a full-cell block. Glyphs carry no outline: CSH_TextDraw.Outlined (csh_classes/draw.txt) draws the ring
-at runtime. A text colour maps glyph luminance onto its ramp; flat white lands every pixel on the ramp's top.
+at runtime. A text color maps glyph luminance onto its ramp; flat white lands every pixel on the ramp's top.
 The game glyphs keep their luminance between 120 and 255 (GHOST's gaps go to about 110) and declare
-MinLuminosity 0 and MaxLuminosity 255, so a ramp keeps its depth and the relief shows in every colour.
+MinLuminosity 0 and MaxLuminosity 255, so a ramp keeps its depth and the relief shows in every color.
 
 CSHHEXEN and CSHBLOOM need numpy, and read Texturina and Voltaire from PDA_THEMES_FONTS (default
 E:/tmp/grim/fonts; fetch with pda_themes/tools/fetch_fonts.py). They import blur() and light() from
@@ -49,7 +49,7 @@ from ../pda/tools/make_fontghost.py, which this script only reads; GHOST_PATHS a
 changes to them. Each glyph's grain is seeded by its lump name, so a rerun writes the same pixels.
 
 The sheet draws SHEET_TEXT at the HUD's smallest, middle and largest sizes (0.5, 0.85 and 1.5 of 65 px), as
-the engine draws it: each colour through its TEXTCOLO ramp, the 8-way CR_BLACK ring 2 units out, over a dark
+the engine draws it: each color through its TEXTCOLO ramp, the 8-way CR_BLACK ring 2 units out, over a dark
 noisy ground (navy for GHOST). The theme's own ramps (textcolo.txt) join at the smallest size, SHEET_INKS at
 the two smaller ones, and the last row is the smallest figures at 3x.
 """
@@ -109,7 +109,7 @@ def arcade():
     lines = [MARK + " - do not edit by hand.",
              "//",
              "// Glyphs are solid white with no baked outline; the black ring is",
-             "// applied at draw time so it stays pure black under any CR_ colour.",
+             "// applied at draw time so it stays pure black under any CR_ color.",
              "",
              "CSHARCADE",
              "{"] + face.render("CSHF", OUT) + ["}"]
@@ -227,7 +227,7 @@ def band_y(np, h):
 
 
 def hexen_paint(T, rng, a, ch):
-    """Stone cut in light relief: bevelled, lit from the upper left, grained and shallowly pitted,
+    """Stone cut in light relief: beveled, lit from the upper left, grained and shallowly pitted,
     dimming a little to the foot."""
     np, _, blur, light = T
     h, w = a.shape
@@ -330,7 +330,7 @@ def game(name):
              "//",
              "// Glyphs are white with lit relief and no baked outline; the black ring is",
              "// applied at draw time. Luminance runs 120-255 against a fixed 0-255 range,",
-             "// so a CR_ colour keeps its ramp's depth.",
+             "// so a CR_ color keeps its ramp's depth.",
              "",
              font_name,
              "{"] + body + ["\tSPACEWIDTH %d" % space, "\tKERNING %d" % kerning,
@@ -356,7 +356,7 @@ GHOST_SPACE = 18
 GHOST_PATHS = {",": [[(1, 8), (0, 10)]],
                "S": [[(6, 1), (5, 0), (1, 0), (0, 1), (0, 3), (1, 4), (5, 4), (6, 5), (6, 8), (5, 9), (1, 9),
                       (0, 8)]]}
-# Cells added to a GHOHEAD glyph, (column, row): the zero's centre dot, which O lacks.
+# Cells added to a GHOHEAD glyph, (column, row): the zero's center dot, which O lacks.
 GHOST_DOTS = {"0": [(3, 4), (4, 4), (3, 5), (4, 5), (3, 6), (4, 6)]}
 
 # A cell's luminance, as a fraction of white, before the top-to-foot fade.
@@ -408,8 +408,8 @@ def ghost_cells(np, G, ch):
 
 
 def ghost_paint(np, rng, cells):
-    """The cells as an LCD: each a bevelled 4 px cell lit at its top and left, shaded at its foot and right,
-    joined to a lit neighbour by a dark gap; outside corners rounded; each stroke lit on its upper edge and
+    """The cells as an LCD: each a beveled 4 px cell lit at its top and left, shaded at its foot and right,
+    joined to a lit neighbor by a dark gap; outside corners rounded; each stroke lit on its upper edge and
     the whole fading to the baseline."""
     H, W = cells.shape
     top = [TOP]
@@ -469,9 +469,9 @@ def ghost():
 
     lines = [MARK + " --set ghost - do not edit by hand.",
              "//",
-             "// Glyphs are white LCD cells with bevelled relief and dark gaps, and no baked",
+             "// Glyphs are white LCD cells with beveled relief and dark gaps, and no baked",
              "// outline; the black ring is applied at draw time. Against a fixed 0-255",
-             "// range a CR_ colour puts the gaps low on its ramp and the cells high.",
+             "// range a CR_ color puts the gaps low on its ramp and the cells high.",
              "",
              font_name,
              "{"] + body + ["\tSPACEWIDTH %d" % GHOST_SPACE, "\tKERNING 0",
@@ -486,7 +486,7 @@ def ghost():
 PH_DOT_W = 5          # final px per dot column
 PH_PAD = 4            # final px a side: 8 px between glyphs, under two dot columns
 PH_CELL = 2 * PH_PAD + 7 * PH_DOT_W
-PH_FLOOR = 0.47       # luminance of a stroke's faint edge: a ramp keeps its depth in every colour
+PH_FLOOR = 0.47       # luminance of a stroke's faint edge: a ramp keeps its depth in every color
 PH_MESH = 2.4         # honeycomb cell, final px
 PH_WR = 3             # work resolution
 

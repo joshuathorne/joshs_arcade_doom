@@ -548,24 +548,24 @@ class Cancel_IntentChain : StaticEventHandler
 		return leadTics.CheckKey(key) ? leadTics.Get(key) : -1;
 	}
 
-	// Attack keys the player has cancelled this session. Unarchived.
-	private Map<int, int> cancelledKeys;
+	// Attack keys the player has canceled this session. Unarchived.
+	private Map<int, int> canceledKeys;
 
 	// Counted on insert: Map.CountUsed returns uint, which ZScript will not narrow to int.
-	private int cancelledN;
+	private int canceledN;
 
-	void NoteCancelled(int key)
+	void NoteCanceled(int key)
 	{
-		if (key == 0 || cancelledKeys.CheckKey(key))
+		if (key == 0 || canceledKeys.CheckKey(key))
 			return;
 
-		cancelledKeys.Insert(key, 1);
-		cancelledN++;
+		canceledKeys.Insert(key, 1);
+		canceledN++;
 	}
 
-	int CancelledCount() const
+	int CanceledCount() const
 	{
-		return cancelledN;
+		return canceledN;
 	}
 
 	// The next four omit `const`: Map.Get is not flagged readonly (maps.cpp:441,

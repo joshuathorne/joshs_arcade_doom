@@ -18,7 +18,7 @@ Hit accuracy
    right altitude counted regardless of how far out on a wide hitbox it landed -
    a Mancubus shot in the shoulder read as a headshot.
  - Explosion splash no longer produces headshots. Radius damage passes the blast
-   centre as the hit point for every victim, so one rocket near head height used
+   center as the hit point for every victim, so one rocket near head height used
    to hand a headshot to everything caught in it. Toggleable.
  - Head zones are now sized per monster instead of from one global 20% constant,
    keyed on Project Brutality's Species field with a fallback to the original
@@ -51,7 +51,7 @@ New shot states
 Presentation
  - Every shot state now has its own callout graphic. All of them, Critical and
    Headshot included, are generated to one face from the measurements and the
-   sampled colours of the two the mod originally shipped: same 200x200 canvas,
+   sampled colors of the two the mod originally shipped: same 200x200 canvas,
    same band, same heavy black outline over a saturated fill. The untouched
    hand-drawn originals remain in the 1.2 folder. The original art's "HEADSHOOT"
    spelling is corrected to "HEADSHOT". See tools/make_callouts.py.
@@ -60,7 +60,7 @@ Presentation
  - Crossing a chain tier slams a full-screen multiplier graphic (x2 to x8) on
    screen with a rising sting, so climbing a combo is something you see and
    hear rather than something you notice on the HUD afterwards.
- - 15 new sound effects, synthesised from scratch rather than sampled: a sting
+ - 15 new sound effects, synthesized from scratch rather than sampled: a sting
    per shot state, five rising chain tier-ups, a chain-lost cue, a rank-up
    fanfare and a hitmarker tick. Deliberately bright and short so they cut
    through Doom's and Project Brutality's heavier weapon audio instead of
@@ -82,14 +82,14 @@ Presentation
    count and floating numbers are drawn in the same lettering as the popups
    instead of in stock BIGFONT beside them. Glyphs are solid white with no
    baked outline: the black ring is applied at draw time, which keeps it pure
-   black under any colour rather than letting GZDoom's translation tint it to
+   black under any color rather than letting GZDoom's translation tint it to
    dark brown. See tools/make_font.py.
  - Callouts are now a cluster, not a single graphic: a starburst behind the
    word, the damage multiplier the shot actually earned tagged above it, and
    the points it scored tagged below. Scoring is resolved before the callout
    fires so the numbers are real rather than estimated.
  - Grade promotions pop on screen with the same treatment.
- - Much heavier randomisation. Callouts take a wide positional scatter, a
+ - Much heavier randomization. Callouts take a wide positional scatter, a
    random resting tilt, a spin that unwinds as they settle, and a random size
    variance; floating numbers drift sideways as they rise. Repeat hits throw
    their indicators around instead of stacking them on one pixel.
@@ -144,7 +144,7 @@ Scoring
 Fixes
  - Callouts are no longer drawn in the upper-left corner. They were placed at
    (400,350) and (400,250) in a 1920x1080 virtual canvas with no anchor flag;
-   they are now centred and positionable.
+   they are now centered and positionable.
  - Guarded the null ReadyWeapon dereference in the backstab path, which would
    abort the VM for a PlayerPawn with no ready weapon.
  - Guarded out-of-range sound indices, which would abort the VM on an array read.
@@ -173,7 +173,7 @@ Based in Mikk Mini-mod...
 Elemental status icons:
 	Font Awesome 6 Free Solid - fire, snowflake, bolt, biohazard.
 	Icons CC BY 4.0, fonts SIL OFL 1.1. https://fontawesome.com
-	Rasterised from the OTF and recoloured into this mod's flat-fill /
+	Rasterized from the OTF and recolored into this mod's flat-fill /
 	heavy-outline treatment by tools/make_icons.py.
 
 Visual FX:
@@ -205,7 +205,7 @@ Hexen and BlooM callout art:
 
 Hexen and BlooM themes:
 	The comic words reuse the callout lettering (tools/make_comic.py). The HUD
-	fonts CSHHEXEN and CSHBLOOM are rasterised from Texturina and Voltaire (both
+	fonts CSHHEXEN and CSHBLOOM are rasterized from Texturina and Voltaire (both
 	SIL OFL 1.1; The Texturina Project Authors, The Voltaire Project Authors) by
 	tools/make_font.py; no font file ships. Element icons, hitmarkers and panel
 	plates are drawn by tools/make_themeart.py, the icons from the Font Awesome

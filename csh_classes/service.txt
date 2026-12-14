@@ -1,4 +1,4 @@
-// CSH_Service: the arcade's theme choices, for the PDA's REPLACE UI.
+// CSH_Service: the arcade's theme choices, for the PDA's UI tab.
 // Found by name (engine/service.zs:106-126); InitServices instantiates every
 // Service subclass (vmnatives.cpp:72-84), so no registration is needed.
 //

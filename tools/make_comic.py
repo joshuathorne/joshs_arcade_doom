@@ -1,4 +1,4 @@
-"""Writes the punch comic-word PNGs (graphics/comic/, centred grAb) and csh_classes/comic_words.txt.
+"""Writes the punch comic-word PNGs (graphics/comic/, centered grAb) and csh_classes/comic_words.txt.
 
 Run (cwd anywhere but E:/tmp; Pillow, plus numpy for the game sets):
   python tools/make_comic.py                     default set and comic_words.txt
@@ -9,21 +9,21 @@ Run (cwd anywhere but E:/tmp; Pillow, plus numpy for the game sets):
   python tools/make_comic.py --set all           default set and the four other sets
   python tools/make_comic.py --set all --sheet E:/tmp
                                                  also writes comic_sheet_<set>.png there: each word's band
-                                                 at 1x over mid-grey and over a dark noisy ground, and at
+                                                 at 1x over mid-gray and over a dark noisy ground, and at
                                                  0.65x over the ground
 
-Every PNG is a 200x200 RGBA canvas with the word centred on (100, 100) and a grAb chunk naming that
-centre, which is where the runtime places the word. Every set writes the same filenames, one per entry of
+Every PNG is a 200x200 RGBA canvas with the word centered on (100, 100) and a grAb chunk naming that
+center, which is where the runtime places the word. Every set writes the same filenames, one per entry of
 WORDS, and comic_words.txt names the default folder; the runtime swaps the folder for a game set.
 
 | Set     | Lettering                                                                                  |
 | default | make_callouts.render: Impact capitals, sheared, black outline, flat fill                   |
 | hexen   | make_callouts' Hexen set: Manufacturing Consent carved as Grimoire's stone, small letters, |
-|         | one "!", the word's PALETTE colour as the stone's tint                                     |
+|         | one "!", the word's PALETTE color as the stone's tint                                     |
 | bloom   | make_callouts' BlooM set: Charnel's pen-drawn capitals in gore paint, runs off straight    |
-|         | feet, "!!", the word's PALETTE colour as the paint                                         |
+|         | feet, "!!", the word's PALETTE color as the paint                                         |
 | ghost   | make_callouts' GHOST set: GHOHEAD pixel capitals as a neon HUD on PB's hatched plate,      |
-|         | "!!", the word's PALETTE colour as the letters; the plate is skewed, the letters bigger,   |
+|         | "!!", the word's PALETTE color as the letters; the plate is skewed, the letters bigger,   |
 |         | the keyline and the red and cyan ghosts two pixels wide                                    |
 | phosphor| tools/phosphor.py's IBM-style green-screen letters on a patch of glass, "!!"; about one    |
 |         | word in PHOSPHOR_HIGH (by a hash of its name) burns at high intensity                       |
@@ -59,7 +59,7 @@ WORD_MAX_PT = 170
 WORD_STROKE = 8
 
 
-# Word fill colours, RGB.
+# Word fill colors, RGB.
 PALETTE = {
     "yellow":    (255, 222, 0),
     "butter":    (255, 240, 90),
@@ -87,12 +87,12 @@ PALETTE = {
     "sand":      (255, 215, 150),
     "silver":    (190, 200, 215),
     "ice":       (200, 220, 240),
-    "grey":      (170, 190, 210),
+    "gray":      (170, 190, 210),
 }
 
 
-# The 1966 Batman fight-card words, spelled as the cards spell them. Colour
-# follows the sound: metal silver/grey, wet blue/aqua, electric cyan/violet.
+# The 1966 Batman fight-card words, spelled as the cards spell them. Color
+# follows the sound: metal silver/gray, wet blue/aqua, electric cyan/violet.
 # Order is free; the picker is uniform and the switch is regenerated whole.
 WORDS = [
     ("AIEEE!",       "rose"),
@@ -109,9 +109,9 @@ WORDS = [
     ("BOFF!",        "amber"),
     ("BONK!",        "silver"),
     ("CLANK!",       "ice"),
-    ("CLANK-EST!",   "grey"),
+    ("CLANK-EST!",   "gray"),
     ("CLASH!",       "silver"),
-    ("CLUNK!",       "grey"),
+    ("CLUNK!",       "gray"),
     ("CLUNK-ETH!",   "ice"),
     ("CRASH!",       "scarlet"),
     ("CRRAACK!",     "red"),
@@ -199,7 +199,7 @@ def make_word(text, fill):
 
 
 def save_centered(img, path):
-    """Saves a PNG with a grAb chunk at the canvas centre, spliced in before IDAT."""
+    """Saves a PNG with a grAb chunk at the canvas center, spliced in before IDAT."""
     buf = io.BytesIO()
     img.save(buf, "PNG")
     data = buf.getvalue()
@@ -274,7 +274,7 @@ def write_set(game):
 
 
 def sheet(folder, path):
-    """Each word's band at 1x over mid-grey and over a dark noisy ground, and at 0.65x over the ground,
+    """Each word's band at 1x over mid-gray and over a dark noisy ground, and at 0.65x over the ground,
     three words to a row."""
     import numpy as np
     cw, ch, cols = mc.CANVAS, WORD_BAND_H + 16, 3
@@ -386,7 +386,7 @@ def main():
 
     n = write_table()
     print()
-    print("%d words in %d colours written to %s"
+    print("%d words in %d colors written to %s"
           % (len(WORDS), len(set(f for _t, f in WORDS)),
              os.path.normpath(GFX)))
     print("widest word %dpx of a %dpx band" % (widest, 186))

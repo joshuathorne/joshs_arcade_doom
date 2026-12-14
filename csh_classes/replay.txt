@@ -109,7 +109,7 @@ class CSH_Replay : EventHandler
 			if(level.time - lastPush[pnum] < max(1, csh_replay_recheck)) return;
 			if(s.GetInt("ready") != 1) return;			// cooling down
 
-			// The player pawn as seed only centres the capture; Satan's Recall
+			// The player pawn as seed only centers the capture; Satan's Recall
 			// never makes a player the hero.
 			Actor seed = hero;
 			if(!seed) seed = players[pnum].mo;

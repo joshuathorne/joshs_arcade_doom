@@ -222,7 +222,7 @@ for p in SRC:
         line = text[:m.start()].count("\n") + 1
         cvar_violations.append((rel, line, name))
 
-# Static class access: capitalised receivers minus every engine identifier and
+# Static class access: capitalized receivers minus every engine identifier and
 # every name this mod declares. Misses a foreign class whose name is also an
 # engine identifier. The lookbehind excludes field chains (`mo.Pos.X`, `foo().Bar`).
 STATIC_ACCESS = re.compile(r"(?<![\w.)\]])([A-Z]\w*)\s*\.\s*[A-Za-z_]\w*")

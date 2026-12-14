@@ -90,7 +90,7 @@ def count_tabs():
         n += len(re.findall(r'String\s+Label\(\)\s*\{\s*return\s+"[^"]+"', src))
 
     if n == 0:
-        raise SystemExit("found no labelled tabs - the Label() form changed")
+        raise SystemExit("found no labeled tabs - the Label() form changed")
 
     return n
 
@@ -174,7 +174,7 @@ def report(w, h):
 
     rows = []
 
-    def centred(tag, s, scl):
+    def centered(tag, s, scl):
         half_w = sw(s) * scl * u * 0.5
         rows.append((tag, cx - half_w, cx + half_w))
 
@@ -184,13 +184,13 @@ def report(w, h):
 
     rows.append(("scrollbar", right - barW, right - barW + 11 * u + 3 * u))
 
-    centred("heading", SAMPLES["heading"], TITLE_SCL)
-    centred("score", SAMPLES["score"], TOTAL_SCL)
-    centred("grade", SAMPLES["grade"], SUB_SCL)
+    centered("heading", SAMPLES["heading"], TITLE_SCL)
+    centered("score", SAMPLES["score"], TOTAL_SCL)
+    centered("grade", SAMPLES["grade"], SUB_SCL)
     from_left("context", SAMPLES["context"], 0.26)
 
     # Killed grid: cells tile from the column split to the right margin less
-    # the gutter; the name is centred in its cell.
+    # the gutter; the name is centered in its cell.
     lx = cx + 40 * u
     cols = max(1, int((right - lx - barW) / cellW))
     last_mid = lx + (cols - 1) * cellW + cellW * 0.5
@@ -221,7 +221,6 @@ def report(w, h):
     bad += save_panel(u, h, left, right)
     bad += figure_column(u, w, left, right)
     bad += progress_card(u, left, right)
-    bad += armory_chip(u, left, right)
 
     # Card height as DrawSpecies computes it; 300*u is a pessimistic heading.
     bad += bestiary_card(u, max(120 * u, (h - 150 * u) - 300 * u))
@@ -372,47 +371,6 @@ def cell_stack(u):
             bad += 1
         print("   %-10s %7.0f .. %7.0f  (cell %.0f, frame %.0f)%s"
               % (tag, y0, y1, cell_h, frame_bot, flag))
-
-    return bad
-
-
-def armory_chip(u, left, right):
-    """Checks ARMORY's view chip stays inside the content and clear of the heading (mirrors DrawSourceChip)."""
-    label = "S  DAMAGE SOURCES"
-
-    scl = 0.26 * u
-    w = 18 * u + 7 * u + sw(label) * scl
-    x0 = right - w
-
-    head_half = sw("ARMORY") * TITLE_SCL * u * 0.5
-    cx = (left + right) * 0.5
-
-    bad = 0
-    flag = ""
-
-    if x0 < left - 0.5:
-        flag += "  CHIP OVERRUNS CONTENT by %.0fpx" % (left - x0)
-        bad += 1
-
-    if x0 < cx + head_half + 0.5:
-        flag += "  CHIP UNDER HEADING by %.0fpx" % (cx + head_half - x0)
-        bad += 1
-
-    print("   %-10s %7.0f .. %7.0f  (heading ends %.0f)%s"
-          % ("arm chip", x0, right, cx + head_half, flag))
-
-    # Key hint, drawn from `left` at 0.26 without fit scaling.
-    hint = ("ARROWS WHEEL OR CLICK  PICK A WEAPON"
-            "     V  VIEW     S  DAMAGE SOURCES")
-
-    hw = sw(hint) * 0.26 * u
-    flag = ""
-
-    if left + hw > right + 0.5:
-        flag = "  HINT OVERRUNS by %.0fpx" % (left + hw - right)
-        bad += 1
-
-    print("   %-10s %7.0f .. %7.0f%s" % ("arm hint", left, left + hw, flag))
 
     return bad
 

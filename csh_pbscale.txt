@@ -1,7 +1,7 @@
 # PB scaling corpus - GENERATED, do not edit.
 #   Addons/CUSTOM/intent_sim/build_corpus.py
 #
-# Normalised: distinct tuples live in @zoneset / @posset and classes
+# Normalized: distinct tuples live in @zoneset / @posset and classes
 # reference them by id, so no value is written twice.
 #
 # DamageFactors are NOT here: read them live with
@@ -50,10 +50,10 @@ name|pos.head|posHeadHB|fraction|height above which a hit is a head|PBMonster.zs
 name|pos.torso|posTorsoHB|fraction|height above which a hit is upper body|PBMonster.zsc:77, property MonPosHB
 name|pos.dick|posDickHB|fraction|lower bound of the groin band|PBMonster.zsc:78, property MonPosHB
 name|pos.leg|posLegHB|fraction|height below which a hit is lower body|PBMonster.zsc:79, property MonPosHB
-name|ignore.head|ignoreHeadDamage|flag|head hits take NO multiplier and stay unlabelled|PBMonster.zsc:92
-name|ignore.arm|ignoreArmDamage|flag|arm hits are not recognised|PBMonster.zsc:91
-name|ignore.dick|ignoreDickDamage|flag|groin hits are not recognised|PBMonster.zsc:93
-name|ignore.leg|ignoreLegDamage|flag|leg hits are not recognised|PBMonster.zsc:94
+name|ignore.head|ignoreHeadDamage|flag|head hits take NO multiplier and stay unlabeled|PBMonster.zsc:92
+name|ignore.arm|ignoreArmDamage|flag|arm hits are not recognized|PBMonster.zsc:91
+name|ignore.dick|ignoreDickDamage|flag|groin hits are not recognized|PBMonster.zsc:93
+name|ignore.leg|ignoreLegDamage|flag|leg hits are not recognized|PBMonster.zsc:94
 name|factor.zone|DamageFactor|multiplier|applied AFTER the zone multiplier, keyed on the zone NAME|MathNMixins.zsc:513, via GetModifiedDamage
 name|head.size|HeadSizeMultiplier|divisor|divides posHeadHB, so a larger value WIDENS the head band|BulletProjectile.zsc:523
 name|pen.decay|truedamage|multiplier|a penetrating bullet keeps this share of its damage per body passed|BulletProjectile.zsc:170
@@ -358,8 +358,8 @@ const|arm.angle.min|64.000|arm zone needs the hit angle in this range|MathNMixin
 const|arm.angle.max|128.000|as above|MathNMixins.zsc:487
 @quirk
 # id|what will go wrong if you do not know this|source
-quirk|torso.unlabelled|A torso or low-torso hit carries NO damage type: GetLimbDamage sets it for Head, Arm, Dick and Leg only. An unlabelled hit is therefore torso, low torso, or an IGNORED zone - three different multipliers.|MathNMixins.zsc:491,510
-quirk|ignored.silent|An ignored zone returns unscaled AND unlabelled, so it is indistinguishable from a low-torso hit by label alone.|MathNMixins.zsc:482,496,500
+quirk|torso.unlabeled|A torso or low-torso hit carries NO damage type: GetLimbDamage sets it for Head, Arm, Dick and Leg only. An unlabeled hit is therefore torso, low torso, or an IGNORED zone - three different multipliers.|MathNMixins.zsc:491,510
+quirk|ignored.silent|An ignored zone returns unscaled AND unlabeled, so it is indistinguishable from a low-torso hit by label alone.|MathNMixins.zsc:482,496,500
 quirk|factor.after|DamageFactor is applied AFTER the zone multiplier and keyed on the zone name, so a 'Head' factor scales headshots specifically. Measured: both Aracnorb Queens read 1.50x against an authored 2.00x because damagefactor "Head", 0.75 is declared.|MathNMixins.zsc:513
 quirk|arm.swap|The non-PB_Monster fallback and PB_Monster's own declaration DISAGREE on arm and leg: fallback is arm 0.80 / leg 0.70, PB_Monster is arm 0.70 / leg 0.80. Reproduced as authored, not reconciled.|MathNMixins.zsc:470-472 vs PBMonster.zsc:1925
 quirk|lsoul.zero|PB_LSoul does `damage *= 1/2` with integer literals, which is integer division and evaluates to 0 - an orbiting Lost Soul takes NO damage. Almost certainly a PB bug; do not calibrate a 0.5 from it.|PB_LSoul.zc:37

@@ -5,8 +5,8 @@
 // zoneMult comes from csh_pbscale.txt (intent_sim/build_corpus.py): it is a PB_Monster property and a
 // cast to read it fails tools/audit_dependencies.py. 8 declarations, 4 sets, 193 monsters, plus a fallback.
 // PB replaces the damage type with the zone name (MathNMixins.zsc:483-511) for
-// Head, Arm, Dick and Leg only; torso, low torso and ignored zones arrive unlabelled.
-// Loaded at WorldLoaded: actor defaults are uninitialised at OnRegister.
+// Head, Arm, Dick and Leg only; torso, low torso and ignored zones arrive unlabeled.
+// Loaded at WorldLoaded: actor defaults are uninitialized at OnRegister.
 
 class csh_PBScale : StaticEventHandler
 {
@@ -29,7 +29,7 @@ class csh_PBScale : StaticEventHandler
 	private bool loaded;
 
 	// Table size and lookup counters, read by the developer module's pbscale check.
-	int rows, nsets, lookups, resolved, unlabelled;
+	int rows, nsets, lookups, resolved, unlabeled;
 	int loadMS;
 
 	static csh_PBScale Get()
@@ -150,7 +150,7 @@ class csh_PBScale : StaticEventHandler
 		return -1;
 	}
 
-	// Zone from PB's substituted damage type; 'none' for unlabelled hits.
+	// Zone from PB's substituted damage type; 'none' for unlabeled hits.
 	static Name ZoneOf(Name damageType)
 	{
 		// Name -> String by assignment; ZScript has no String() conversion.
@@ -188,7 +188,7 @@ class csh_PBScale : StaticEventHandler
 	}
 
 	// PB's total multiplier: zone multiplier times the live DamageFactor.
-	// 1.0 for unlabelled hits (torso 1.50 and low torso 1.00 are indistinguishable).
+	// 1.0 for unlabeled hits (torso 1.50 and low torso 1.00 are indistinguishable).
 	double PBShare(Actor victim, Name damageType)
 	{
 		if (!victim)
@@ -198,7 +198,7 @@ class csh_PBScale : StaticEventHandler
 
 		if (zone == 'none')
 		{
-			unlabelled++;
+			unlabeled++;
 			return 1.0;
 		}
 

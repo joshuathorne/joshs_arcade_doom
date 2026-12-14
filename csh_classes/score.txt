@@ -317,9 +317,6 @@ class CSH_ScoreHandler : EventHandler
 	Array<int> bankedTallyCount;
 	Array<int> bankedTallyTook;
 
-	// Same banking for the ARMORY and SKILLS tables.
-	Array<int> bankedStyleKills;
-
 	// The map this run is on (ReadRecord). At OnUnregister `level` already names the next one.
 	String runMap;
 
@@ -375,9 +372,7 @@ class CSH_ScoreHandler : EventHandler
 	int		bankedSighted;
 
 	// Every damage source used this map, for STYLE on the results screen.
-	// styleKills holds one kill count per source.
 	Array<String> styleMap;
-	Array<int> styleKills;
 
 	// Whether the player has taken damage this map.
 	bool mapFlawless;
@@ -561,7 +556,7 @@ class CSH_ScoreHandler : EventHandler
 		return false;
 	}
 
-	// The champion affix token, or null. Subclass search covers every colour
+	// The champion affix token, or null. Subclass search covers every color
 	// (tokens.txt:71-88).
 	clearscope Inventory ChampTokenOf(Actor mo) const
 	{
@@ -1342,7 +1337,6 @@ class CSH_ScoreHandler : EventHandler
 			sc.kills++;
 			AddTally(e.Thing, brain);
 
-			if(brain) NoteStyleKill(brain.srcIndex);
 		}
 
 		// Finishers (executions, brutalities, Crucible, Blood Punch) arrive as
@@ -1809,19 +1803,18 @@ class CSH_ScoreHandler : EventHandler
 		}
 	}
 
-	// Count a distinct damage source once per chain; returns its per-map index
-	// for kill attribution, or -1. The key is damage type plus inflictor class;
-	// fire modes sharing a projectile collide (Deagle.zs:131,711). `gearKey` (fire
-	// mode) counts toward variety only, so DEADLIEST stays per weapon.
-	int RegisterStyle(int pnum, Name damageType, Actor inflictor,
-					  Actor source, Actor victim, int moveBits,
-					  String gearKey = "")
+	// Count a distinct damage source once per chain, and once per map for STYLE. The key is damage type plus
+	// inflictor class; fire modes sharing a projectile collide (Deagle.zs:131,711). `gearKey` (fire mode) counts
+	// toward variety only.
+	void RegisterStyle(int pnum, Name damageType, Actor inflictor,
+					   Actor source, Actor victim, int moveBits,
+					   String gearKey = "")
 	{
-		if(!csh_score_enabled) return -1;
-		if(pnum < 0 || pnum >= MAXPLAYERS) return -1;
+		if(!csh_score_enabled) return;
+		if(pnum < 0 || pnum >= MAXPLAYERS) return;
 
 		let sc = GetScore(pnum);
-		if(!sc) return -1;
+		if(!sc) return;
 
 		String key = "";
 
@@ -1846,19 +1839,13 @@ class CSH_ScoreHandler : EventHandler
 			}
 		}
 
-		// The chain key includes the fire mode; the map index excludes it.
+		// The chain key includes the fire mode; the map's count excludes it.
 		String varKey = key .. gearKey;
 
-		// The source chart and ARMORY credit every source; only variety pays.
-		if(!csh_style_enabled) return StyleIndex(key);
+		NoteMapStyle(key);
 
-		// Already counted this chain; the index still returns for attribution.
-		if(sc.HasStyle(varKey)) return StyleIndex(key);
-
-		// Console-settable cap; this grows per damage event.
-		if(sc.StyleSize() >= clamp(csh_style_max, 1, 64)) return StyleIndex(key);
-
-		int idx = StyleIndex(key);
+		// Only variety pays: a source new to this chain, under the console-settable cap.
+		if(!csh_style_enabled || sc.HasStyle(varKey) || sc.StyleSize() >= clamp(csh_style_max, 1, 64)) return;
 
 		sc.NoteStyle(varKey);
 
@@ -1870,7 +1857,7 @@ class CSH_ScoreHandler : EventHandler
 						   varKey, n, styleMap.Size());
 
 		// Variety pays from the second source in a chain.
-		if(n < 2) return idx;
+		if(n < 2) return;
 
 		int gained = max(0, csh_style_value) * ComboMult(sc.combo);
 		sc.score += gained;
@@ -1880,74 +1867,18 @@ class CSH_ScoreHandler : EventHandler
 
 		if(csh_style_callouts && players[pnum].mo)
 			CSH_Feedback.StyleProc(players[pnum].mo, victim, n, gained);
-
-		return idx;
 	}
 
-	// One entry per distinct source for the whole map. Returns its index, so a
-	// kill can be attributed to it later; -1 only if the list is full.
-	private int StyleIndex(String key)
+	// One entry per distinct source for the whole map, up to 256.
+	private void NoteMapStyle(String key)
 	{
-		for(int i = 0; i < styleMap.Size(); i++)
-			if(styleMap[i] == key) return i;
-
-		if(styleMap.Size() >= 256) return -1;
-
-		styleMap.Push(key);
-		styleKills.Push(0);
-
-		return styleMap.Size() - 1;
-	}
-
-	// Credited at the kill: counts what finished the monster.
-	void NoteStyleKill(int idx)
-	{
-		if(idx >= 0 && idx < styleKills.Size()) styleKills[idx]++;
+		if(styleMap.Size() < 256 && styleMap.Find(key) == styleMap.Size()) styleMap.Push(key);
 	}
 
 	// Called from csh_Brain.ModifyDamage, which runs only for PlayerPawn sources.
 	void NoteZone(int z)
 	{
 		if(z >= 0 && z < CSH_ZONE_COUNT) zoneTotal[z]++;
-	}
-
-	// A style key tidied for display: text after the slash, minus a pb_ prefix
-	// and puff/attack/swing suffixes, uppercased. Shared by DEADLIEST and the
-	// breakdown.
-	clearscope static String SourceName(String k)
-	{
-		String orig = k;
-
-		int slash = k.IndexOf("/");
-		if(slash >= 0) k = k.Mid(slash + 1);
-
-		if(k.IndexOf("pb_") == 0) k = k.Mid(3);
-
-		for(int pass = 0; pass < 3; pass++)
-		{
-			int n = int(k.Length());
-			if(n > 4 && k.Mid(n - 4) == "puff") { k = k.Left(n - 4); continue; }
-			if(n > 6 && k.Mid(n - 6) == "attack") { k = k.Left(n - 6); continue; }
-			if(n > 5 && k.Mid(n - 5) == "swing") { k = k.Left(n - 5); continue; }
-			break;
-		}
-
-		if(k.Length() == 0) k = orig;
-
-		return k.MakeUpper();
-	}
-
-	// The source with the most kills this map, as a display name and a count.
-	clearscope String, int TopSource() const
-	{
-		int best = -1;
-
-		for(int i = 0; i < styleKills.Size(); i++)
-			if(best < 0 || styleKills[i] > styleKills[best]) best = i;
-
-		if(best < 0 || styleKills[best] <= 0) return "", 0;
-
-		return SourceName(styleMap[best]), styleKills[best];
 	}
 
 	// A champion died. Paid as an explicit bonus (see champions.txt). Called on
@@ -2361,7 +2292,6 @@ class CSH_ScoreHandler : EventHandler
 		tallyResist.Clear();
 		bankedTallyCount.Clear();
 		bankedTallyTook.Clear();
-		bankedStyleKills.Clear();
 		for(int i = 0; i < CSH_EL_COUNT; i++) elemTotal[i] = 0;
 		for(int i = 0; i < CSH_ZONE_COUNT; i++) zoneTotal[i] = 0;
 		mapChampions = 0;
@@ -2379,7 +2309,6 @@ class CSH_ScoreHandler : EventHandler
 		bankedSighted = 0;
 
 		styleMap.Clear();
-		styleKills.Clear();
 		mapFlawless = true;
 
 		for(int i = 0; i < MAXPLAYERS; i++)
@@ -2447,7 +2376,6 @@ class CSH_ScoreHandler : EventHandler
 	{
 		ClearCVar('csh_last_summary');
 		ClearCVar('csh_last_tally');
-		ClearCVar('csh_last_sources');
 		ClearCVar('csh_last_zones');
 		ClearCVar('csh_last_elements');
 	}
@@ -2762,7 +2690,7 @@ class CSH_ScoreHandler : EventHandler
 		}
 
 		let t = CSH_Table.Open('csh_map_tally',
-							   "MAP;SPECIES;SUMMARY;ZONES;ELEMENTS;SOURCES");
+							   "MAP;SPECIES;SUMMARY;ZONES;ELEMENTS");
 
 		int cMap = t.ColOf("MAP");
 		int r = t.FindOrAdd(cMap, RunKey());
@@ -2774,7 +2702,6 @@ class CSH_ScoreHandler : EventHandler
 		t.Set(r, t.ColOf("SUMMARY"),  Depipe(csh_last_summary));
 		t.Set(r, t.ColOf("ZONES"),    Depipe(csh_last_zones));
 		t.Set(r, t.ColOf("ELEMENTS"), Depipe(csh_last_elements));
-		t.Set(r, t.ColOf("SOURCES"),  Depipe(csh_last_sources));
 
 		// Over the cap, rows whose record was evicted go.
 		if(t.Rows() > clamp(csh_records_max, 1, 2000)) CSH_Records.DropUnrecorded(t, cMap);
@@ -2852,69 +2779,6 @@ class CSH_ScoreHandler : EventHandler
 		t.Save();
 	}
 
-	// Damage-source breakdown, "SHOTGUN;23|ROCKET;11", from styleMap/styleKills.
-	// Kills credit csh_Brain's srcIndex (last player hit). Rows merge by display
-	// name.
-	private void CaptureSources()
-	{
-		let c = CVar.FindCVar('csh_last_sources');
-		if(!c) return;
-
-		if(!csh_sources_page || styleMap.Size() == 0)
-		{
-			c.SetString("");
-			return;
-		}
-
-		Array<String> sname;
-		Array<int> skills;
-
-		for(int i = 0; i < styleMap.Size(); i++)
-		{
-			if(styleKills[i] <= 0) continue;
-
-			String nm = SourceName(styleMap[i]);
-			if(nm.Length() == 0) continue;
-			if(nm.Length() > 18) nm = nm.Left(18);
-
-			int at = -1;
-			for(int j = 0; j < sname.Size(); j++)
-				if(sname[j] == nm) { at = j; break; }
-
-			if(at >= 0) skills[at] = skills[at] + styleKills[i];
-			else { sname.Push(nm); skills.Push(styleKills[i]); }
-		}
-
-		if(sname.Size() == 0) { c.SetString(""); return; }
-
-		int rows = clamp(csh_sources_rows, 1, 12);
-
-		Array<bool> taken;
-		for(int i = 0; i < sname.Size(); i++) taken.Push(false);
-
-		String packed = "";
-
-		// Selection sort by count: a dozen picks from a few dozen, once a map.
-		for(int r = 0; r < rows; r++)
-		{
-			int best = -1;
-
-			for(int i = 0; i < sname.Size(); i++)
-			{
-				if(taken[i]) continue;
-				if(best < 0 || skills[i] > skills[best]) best = i;
-			}
-
-			if(best < 0) break;
-			taken[best] = true;
-
-			if(packed.Length() > 0) packed = packed .. "|";
-			packed = packed .. sname[best] .. ";" .. skills[best];
-		}
-
-		c.SetString(packed);
-	}
-
 	// Hit zones, "HEAD=41|ARM=12|LEG=28"; empty zones omitted. PB names only the
 	// head and limbs, so there is no torso row.
 	private void CaptureZones()
@@ -2972,14 +2836,10 @@ class CSH_ScoreHandler : EventHandler
 		let c = CVar.FindCVar('csh_last_summary');
 		if(!c) return;
 
-		String top;
-		int topKills;
-		[top, topKills] = TopSource();
-
 		// Fields, 0-indexed: 0 map, 1 score, 2 par, 3 grade, 4 kills, 5 headshots,
 		// 6 specials, 7 best chain, 8 gk best, 9 record beaten (unread, kept for
 		// position), 10-13 set key/total/scored/maps, 14 styles, 15 flawless,
-		// 16-17 top source/kills, 18-19 set best/mean grade, 20 cleared %,
+		// 16-17 empty (kept for position), 18-19 set best/mean grade, 20 cleared %,
 		// 21-22 denied/biggest, 23-24 scoped/sighted, 25 infights, 26 map deaths,
 		// 27 engine total_monsters. Append only; readers check Size().
 		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d",
@@ -2990,7 +2850,7 @@ class CSH_ScoreHandler : EventHandler
 								  setKey.Length() > 0 ? setKey : "-",
 								  setTotal, setScored, setMapCount,
 								  csh_style_enabled ? styleMap.Size() : 0,
-								  mapFlawless ? 1 : 0, top, topKills,
+								  mapFlawless ? 1 : 0, "", 0,
 								  setBest, setScored > 0 ? setRankSum / setScored : 0,
 								  int(round(Cleared(pnum) * 100)),
 								  sc.denied, sc.deniedBest,
@@ -3220,14 +3080,12 @@ class CSH_ScoreHandler : EventHandler
 		CaptureResults(pnum);
 		CaptureTally();
 		CaptureElements();
-		CaptureSources();
 		CaptureZones();
 
 		// Reads the csh_last_* cvars the captures write.
 		if(holdsRecord) BankMapDetail();
 
 		MergeBestiary();
-		MergeArmory();
 
 		MarkBanked(sc);
 	}
@@ -3246,44 +3104,6 @@ class CSH_ScoreHandler : EventHandler
 
 		bankedTallyCount.Copy(tallyCount);
 		bankedTallyTook.Copy(tallyTook);
-		bankedStyleKills.Copy(styleKills);
-	}
-
-	// Lifetime tables. Each banks deltas, since SaveProgress runs on a clock.
-
-	// Lifetime kills per damage source (csh_armory), via CSH_Table. Row cap: a
-	// long-lived profile collects a few hundred sources.
-	const ARMORY_ROWS = 200;
-
-	private void MergeArmory()
-	{
-		if(styleMap.Size() == 0) return;
-
-		while(bankedStyleKills.Size() < styleMap.Size())
-			bankedStyleKills.Push(0);
-
-		let t = CSH_Table.Open('csh_armory', "NAME;KILLS");
-
-		// Columns resolved once; ColOf is a string compare.
-		int cName = t.ColOf("NAME");
-		int cKills = t.ColOf("KILLS");
-
-		for(int i = 0; i < styleMap.Size(); i++)
-		{
-			int add = styleKills[i] - bankedStyleKills[i];
-
-			if(add <= 0) continue;
-
-			String nm = SourceName(styleMap[i]);
-			if(nm.Length() == 0) continue;
-			if(nm.Length() > 18) nm = nm.Left(18);
-
-			t.Bump(t.FindOrAdd(cName, nm), cKills, add);
-		}
-
-		t.SortByInt(cKills);
-		t.Trim(ARMORY_ROWS);
-		t.Save();
 	}
 
 	// Writes the record a dirty run owes; true when this run now holds it.

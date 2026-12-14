@@ -20,7 +20,7 @@ ARCADE = {
     "csh_powers_enabled", "csh_champ_enabled", "csh_gk_enabled",
     "csh_parry_enabled", "csh_range_enabled",
     "csh_replay_enabled",
-    # which shots are recognised
+    # which shots are recognized
     "csh_headshots_enabled", "csh_backstab_enabled", "csh_airshot_enabled",
     "csh_overkill_enabled", "csh_revenge_enabled", "csh_scoped_enabled",
     # loadout
@@ -44,7 +44,7 @@ ARCADE = {
     "csh_score_hudpanel",
     "csh_score_hudscale",
     # results and records
-    "csh_tally_page", "csh_sources_page",
+    "csh_tally_page",
     # chain rewards
     "csh_powers_autouse", "csh_pwr_tier2", "csh_pwr_tier3", "csh_pwr_tier4",
     "csh_pwr_tier6", "csh_pwr_tier8",
@@ -52,8 +52,8 @@ ARCADE = {
 }
 
 PDA = {
-    # device appearance and behaviour
-    "pda_skin", "pda_nav", "pda_chrome_on", "pda_mainmenu", "pda_reveal",
+    # device appearance and behavior
+    "pda_skin", "pda_nav", "pda_bar_edge", "pda_chrome_on", "pda_mainmenu", "pda_reveal",
     "pda_cc_bridge", "pda_title_quiet", "pda_unlock_all",
     # automap overlay
     "pda_map_overlay", "pda_map_overlay_view", "pda_map_style", "pda_map_markscale",
@@ -63,12 +63,16 @@ PDA = {
 }
 
 # Mod folder name -> (cvar prefixes it declares, player-settings set name, set).
+# pda_themes: none; its themes follow the PDA's Navigation and Bar Position.
+PDA_THEMES = set()
+
 MODS = {
     "joshs_arcade_doom": (("csh_",), "ARCADE", ARCADE),
     "pda": (("pda_", "temporal_"), "PDA", PDA),
+    "pda_themes": (("pda_themes_",), "PDA_THEMES", PDA_THEMES),
 }
 
-# Option menu items whose second argument is a command, a menu or a colour (optionmenuitems.zs:111-627).
+# Option menu items whose second argument is a command, a menu or a color (optionmenuitems.zs:111-627).
 NOT_A_CVAR = {"command", "safecommand", "submenu", "statictext",
               "statictextswitchable", "control", "mapcontrol"}
 
@@ -76,7 +80,10 @@ ITEM = re.compile(r'^\s*(\w+)\s+"[^"]*"\s*,\s*"?([A-Za-z_]\w*)"?', re.M)
 
 
 def read(name):
+    """The file's text; "" for a mod without it (a mod with no MENUDEF has no menu)."""
     p = os.path.join(ROOT, name)
+    if not os.path.exists(p):
+        return ""
     for enc in ("utf-8-sig", "latin-1"):
         try:
             return io.open(p, encoding=enc).read()

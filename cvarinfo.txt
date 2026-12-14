@@ -12,7 +12,7 @@ server noarchive bool		csh_debug_threat		= false;
 server noarchive bool		csh_debug_elements		= false;
 // Slow motion: every perfect cancel runs it for csh_slowmo_time.
 server bool		csh_slowmo_enabled		= true;
-// Cancelled-target marker: brackets on the cancelled monster, which the stagger freezes
+// Canceled-target marker: brackets on the canceled monster, which the stagger freezes
 // (Cancel_Controller.initStun sets tics = -1). csh_mark_glow adds the light.
 server bool		csh_mark_enabled		= true;
 // Threat panel: rows naming incoming attack types and time to contact, over an aimed-at-you bar.
@@ -27,10 +27,10 @@ nosave float		csh_threat_scale		= 1.0;
 nosave int		csh_threat_x			= 960;
 nosave int		csh_threat_y			= 26;
 
-// 0 banner (centred rows, wide bars), 1 column (narrow stack). A column past screen centre right-aligns.
+// 0 banner (centered rows, wide bars), 1 column (narrow stack). A column past screen center right-aligns.
 nosave int		csh_threat_mode			= 0;
 
-// Crosshair brackets when the target under it can be cancelled now; gold when a hit would score PERFECT.
+// Crosshair brackets when the target under it can be canceled now; gold when a hit would score PERFECT.
 server bool		csh_cancel_reticle		= true;
 server float		csh_cancel_reticle_scale = 1.0;
 
@@ -42,13 +42,10 @@ server bool		csh_comic_enabled		= true;
 server bool		csh_style_enabled		= true;
 // Champions (Mikk-'s Champions): a champion kill scores a flat bonus. Inert without the mod.
 server bool		csh_champ_enabled		= true;
-// Per-map damage-source breakdown on the results screen.
-server bool		csh_sources_page		= true;
 // Play-to-UI channels written every ~20 s. `nosave` drops CVAR_SERVERINFO (d_main.cpp:1698-1702); a `server` write
 // sends the whole string (MAX_MSGLEN 14000, i_net.h:23); overflow is I_FatalError (i_net.cpp:231), and co-op clients' writes drop.
 nosave string	csh_last_tally			= "";
 nosave string	csh_map_tally			= "";
-nosave string	csh_last_sources		= "";
 server bool		csh_style_callouts		= true;
 server bool		csh_airshot_enabled		= true;
 server bool		csh_range_enabled		= true;
@@ -128,8 +125,6 @@ nosave cheat string	csh_bestiary			= "";
 // Kills per weapon in hand, as "CLASS;KILLS" rows, for the PDA ARMORY. A table written before 2026-12-12 also
 // carries a HELD column, which nothing reads. Measured roster: 36 weapons (29 PB, 7 CorruptionCards).
 nosave cheat string	csh_weapons			= "";
-// Lifetime kills per damage source for the PDA ARMORY tab: ";NAME;count" rows joined by "|" (roster row format).
-nosave cheat string	csh_armory				= "";
 
 // Map identity, set by CSH_MapIdent on WorldLoaded and cached for per-frame readers. Readable by any mod
 // through CVar.FindCVar.
@@ -334,19 +329,19 @@ server noarchive int	csh_elem_comboguard = 14;
 // Tracks per-element damage for the combo callout and the level-end breakdown.
 server noarchive bool	csh_elem_damage = true;
 
-// Weights a cancel's score by the cancelled attack's cost (0 = off), as a square root (csh_Brain.DeniedWeight).
+// Weights a cancel's score by the canceled attack's cost (0 = off), as a square root (csh_Brain.DeniedWeight).
 // Cap 200 is the p90 of 1453 attack damage rows (p50 30, p99 1344, max 3485).
 // Live melee-range samples peak at 20 and 11, so cancels sit well under the cap.
 server noarchive float	csh_cancel_denied_weight = 0.5;
 server noarchive int	csh_cancel_denied_cap = 200;
-// Names the cancelled attack above the callout, from the cancel system's per-event channel.
+// Names the canceled attack above the callout, from the cancel system's per-event channel.
 server noarchive bool	csh_cancel_name = true;
 // Cancel payouts; 0 disables each, and each is inert without its mod. Seconds off GK belch and bomb cooldowns.
 server noarchive float	csh_cancel_equip = 1.5;
 server noarchive float	csh_cancel_equip_perfect = 4.0;
 // Crucible charges per perfect cancel; GK caps the count at 3 (Crucible.txt:3).
 server noarchive int	csh_cancel_crucible = 1;
-// Cancelled-target marker.
+// Canceled-target marker.
 server noarchive float	csh_mark_time = 2.0;
 server noarchive float	csh_mark_scale = 1.0;
 server noarchive bool	csh_mark_label = true;
@@ -368,7 +363,7 @@ server noarchive bool	csh_tag_points = true;
 // Champion kill bonus, paid directly because the token attaches in PostBeginPlay, after
 // WorldThingSpawned has counted the monster into par.
 server noarchive int	csh_champ_score = 300;
-// Gold, Silver and Bronze spawn at weights 1-3 against 10 for other colours.
+// Gold, Silver and Bronze spawn at weights 1-3 against 10 for other colors.
 server noarchive int	csh_champ_elite = 750;
 // Glory kills. Windows in tics.
 server noarchive int	csh_gk_window = 245;
@@ -406,7 +401,6 @@ server noarchive float	csh_hitmarker_vol = 0.45;
 server noarchive bool	csh_rank_sting = true;
 
 // Presentation and the results screen.
-server noarchive int	csh_sources_rows = 8;
 // Total cap on screen effects, under the per-kind caps; excludes the two effects attached to a monster.
 server noarchive int	csh_fx_max = 8;
 server noarchive int	csh_burst_window = 6;
@@ -425,7 +419,7 @@ server noarchive int	csh_comic_guard = 12;
 server noarchive float	csh_comic_depth = 20.0;
 // Word width as a multiple of the victim's height.
 server noarchive float	csh_comic_size = 2.2;
-// Height of the word's centre as a fraction of the victim's height; above 1.0 is over its head.
+// Height of the word's center as a fraction of the victim's height; above 1.0 is over its head.
 server noarchive float	csh_comic_rise = 0.95;
 // Smallest fraction the word shrinks to when traces find little room; below it the ends enter the wall.
 // Unlimited shrink measured 40% on a MAP01 Mancubus.
@@ -518,7 +512,7 @@ server noarchive float  csh_cancel_close    = 128.0;
 server float csh_cancel_vol         = 0.75;
 // Light on a staggered monster.
 server bool		csh_mark_glow			= true;
-// Stagger length in tics, and the radius of the light csh_mark_glow puts on the cancelled monster.
+// Stagger length in tics, and the radius of the light csh_mark_glow puts on the canceled monster.
 server noarchive int    csh_critical_stuntime     = 50;
 server noarchive int    csh_mark_glowsize         = 112;
 // Reports what the intent chain has learned and what it costs per tic.
@@ -538,7 +532,7 @@ server noarchive int    csh_cancel_heavy         = 100;
 // string only when the tic equals level.maptime.
 nosave noarchive string csh_cancel_route     = "";
 nosave noarchive int    csh_cancel_route_tic = -1;
-// The attack the last cancel cancelled, and its tic (-1 for none; maptime 0 is real), written once per
+// The attack the last cancel canceled, and its tic (-1 for none; maptime 0 is real), written once per
 // event. Readers require the tic to equal level.maptime. Same-tic cancels share one name.
 // Per-event because 16-19 monsters are cancelable at once (153 samples).
 nosave noarchive string csh_cancel_hitmove = "";

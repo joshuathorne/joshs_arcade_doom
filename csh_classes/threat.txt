@@ -260,7 +260,7 @@ class CSH_ThreatPanel : EventHandler
 				   max(1, int(s.x)), max(1, int(s.y)));
 	}
 
-	// Row colour by time to contact, in tics.
+	// Row color by time to contact, in tics.
 	ui static Color Urgency(double tics)
 	{
 		if(tics <= 10) return Color(255,  70,  60);
@@ -291,7 +291,7 @@ class CSH_ThreatPanel : EventHandler
 		Bar((cx - th * 0.5, cy + gap),       (th, len), col, a);
 	}
 
-	// Alignment: -1 left, 0 centred, 1 right; `x` is the matching edge or centre.
+	// Alignment: -1 left, 0 centered, 1 right; `x` is the matching edge or center.
 	// Returns the left edge of a bar of width w.
 	ui static double BarX(double x, double w, int align)
 	{
@@ -344,7 +344,7 @@ class CSH_ThreatPanel : EventHandler
 		double px = clamp(csh_threat_x, 0.0, CSH_Layout.DESIGN_W);
 		double y  = clamp(csh_threat_y, 0.0, CSH_Layout.DESIGN_H);
 
-		// Column mode aligns to the nearer screen edge; banner mode centres.
+		// Column mode aligns to the nearer screen edge; banner mode centers.
 		int align = column
 				  ? (px > CSH_Layout.DESIGN_W * 0.5 ? 1 : -1)
 				  : 0;

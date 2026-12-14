@@ -1,6 +1,6 @@
 """Conditions the comic-card sting MP3s in tools/stings-src into light and heavy WAVs and the CSH_ComicStings table.
 Run from E:/M.Doom: PYTHONPATH=E:/tmp/pylibs python Addons/CUSTOM/joshs_arcade_doom/tools/make_stings.py
-Sources measure peak 0.92-0.98 at rms -20 to -21 dBFS; the set is normalised on RMS and soft-limited with tanh.
+Sources measure peak 0.92-0.98 at rms -20 to -21 dBFS; the set is normalized on RMS and soft-limited with tanh.
 Output is 16-bit mono 44.1 kHz WAV; the port ships no mpg123.dll, so MP3 effects are unreliable.
 """
 import math
@@ -78,7 +78,7 @@ def condition(path):
     return buf, before, after, gain
 
 
-def normalise(buf):
+def normalize(buf):
     """Scale to PEAK_CEIL."""
     peak = max((abs(v) for v in buf), default=0.0)
     return [v * (PEAK_CEIL / max(peak, 1e-9)) for v in buf]
@@ -93,7 +93,7 @@ def make_light(buf):
     for i in range(max(0, n - f), n):
         out[i] *= (n - i) / max(1, f)
 
-    return normalise(out)
+    return normalize(out)
 
 
 def make_heavy(buf):
@@ -108,7 +108,7 @@ def make_heavy(buf):
             out[i] += v
 
     # The thud can push the attack past full scale; tanh soft-clips it.
-    return normalise([math.tanh(v) for v in out])
+    return normalize([math.tanh(v) for v in out])
 
 
 def write(buf, name):

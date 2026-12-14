@@ -1,6 +1,6 @@
 # Josh's Arcade Doom: working rules
 
-Architecture, hooks, state and open items: [AGENTS.md](AGENTS.md). Player-facing behaviour: [README.md](README.md).
+Architecture, hooks, state and open items: [AGENTS.md](AGENTS.md). Player-facing behavior: [README.md](README.md).
 
 Sections Pre-implementation gate through Working principles are shared by the CLAUDE.md files of `joshs_arcade_doom`, `parry`, `pda`, `satans_recall` and `thermal`; change them in all five.
 
@@ -21,7 +21,7 @@ Both engine repos approximate UZDoom 5.0.3 and lack its own APIs, such as `AllEp
 
 Skip the gate only for edits confined to this mod's own logic that touch no engine or cross-mod surface.
 
-Behaviour the name does not predict:
+Behavior the name does not predict:
 
 - `WorldThingDied` sets only `Thing` and `Inflictor`; `e.DamageType` is always empty there (`events.cpp:1756-1767`).
 - A bullet puff spawns at `trace.HitPos`, on the hitbox cylinder (VkDoom `p_map.cpp:4906-4927`).
@@ -32,7 +32,7 @@ Behaviour the name does not predict:
 
 A clean compile proves only that the archive loads. Ship every change with one of these proofs, stated to the user:
 
-1. Citation: the source line that settles the behaviour.
+1. Citation: the source line that settles the behavior.
 2. Measurement: numbers from a script or a live run, with a control.
 3. Readout: a debug cvar that prints what the code sees. Add one whenever a feature depends on another mod's data.
 
@@ -101,8 +101,8 @@ Environment:
 - Tune in cvars: every tunable number lives once in `cvarinfo.txt`. A hardcoded balance number or a literal fallback beside a cvar read is a defect.
 - A player setting is whether a feature runs, where it sits on screen, how loud it is, and which reward the player picks; it gets a menu entry. Every other number is a design constant and stays out of the menu. `joshs_arcade_doom/tools/audit_dials.py` enforces the split both ways.
 - Express player-facing values in player terms: seconds (35 tics = 1 s), percent, map units with a sense of scale.
-- Treat presentation feedback ("unreadable", "too noisy") as a defect report; look for the cause in layout or effect caps before changing sizes or colours.
-- Re-measure a catalogued number before relying on it.
+- Treat presentation feedback ("unreadable", "too noisy") as a defect report; look for the cause in layout or effect caps before changing sizes or colors.
+- Re-measure a cataloged number before relying on it.
 
 ## Arcade prohibitions
 
@@ -113,7 +113,7 @@ Engine and scope:
 - Never use `InStateSequence` as an is-attacking test; it walks only states adjacent in memory and flickers on `goto`/`A_Jump` attacks (`p_mobj.cpp:469`).
 - Never call `GetMissileDamage`; a `DamageFunction` consumes playsim RNG (`p_mobj.cpp:3274-3305`).
 - Roll gameplay RNG only in play-scope gameplay code (`Cancel_Controller.ModifyDamage`, `random[CshGroin]`). Self-tests call the `clearscope static` helpers (`CancelRoute`, `GroinTakes`) and roll nothing.
-- Initialise an int field in `AttachToOwner` when 0 is a valid enum value or index (`csh_Brain.AttachToOwner` sets `srcIndex = -1`).
+- Initialize an int field in `AttachToOwner` when 0 is a valid enum value or index (`csh_Brain.AttachToOwner` sets `finisherKind = CSH_FIN_NONE`).
 - Never name a class after a cvar, or a local `out`; identifiers are case-insensitive (`CSH_TitleCard` beside `csh_mapcard`, `CSH_Diagnostics` beside `csh_selftest`). `tools/audit_name_collisions.py` checks members.
 
 Dependencies:
@@ -190,7 +190,7 @@ Run each as `python $A/tools/<script>` from `E:/M.Doom`. Exit 1 is a violation u
 | `audit_strings.py` | Every menu `$CSH_` id exists in `language.txt`, and none is unreferenced; exit 2 on a missing lump |
 | `audit_csh_owner.py` | Each `csh_` cvar is declared by exactly one mod (arcade, its developer module or parry); exit 2 on a missing file |
 | `audit_comments.py` | Essay-comment lines per mod stay within `BUDGET`; to trim, shorten a header and lower its number |
-| `audit_damagetypes.py` | Every PB damage type is classified by `CSH_Elements.Classify` and coloured consistently in `language.txt` |
+| `audit_damagetypes.py` | Every PB damage type is classified by `CSH_Elements.Classify` and colored consistently in `language.txt` |
 | `audit_attack_table.py` | `csh_attacks.txt` schema, bounds, duplicates, sprite identity and coverage |
 | `audit_pbscale.py` | `csh_pbscale.txt` schema, references, ranges, duplicates and coverage |
 | `audit_loadout.py` | Every GEAR mode row is a latch PB sets and reads; prints `WeaponWord` per PB tag |
@@ -212,7 +212,7 @@ Paths are under `csh_classes/` unless shown otherwise.
 | Task | Use | Location |
 |---|---|---|
 | Behave differently in another game | `CSH_Game` (`Id`, `PB`, the fist, swing, kick and throw tests, the attack and projectile tables); keep Doom and PB paths unchanged | `game.txt` |
-| Draw anything that should follow the theme | `CSH_Theme`: `Art` for a graphic, `Hud` for the font, `Ink` for a text colour, `Panel`/`Plate` for a backing | `theme.txt` |
+| Draw anything that should follow the theme | `CSH_Theme`: `Art` for a graphic, `Hud` for the font, `Ink` for a text color, `Panel`/`Plate` for a backing | `theme.txt` |
 | Add a theme or a game | The checklists in AGENTS.md, "Adding a theme" and "Adding a game" | `AGENTS.md` |
 | React to damage on a monster | `csh_Brain.ModifyDamage`; fires twice per PB pellet and the duplicate guard (`dupInflictor`/`dupTic`) keeps one pass | `core.txt` |
 | Keep per-monster state | Fields on `csh_Brain`, decayed in `DoEffect` | `core.txt` |

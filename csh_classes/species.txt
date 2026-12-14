@@ -228,7 +228,7 @@ class CSH_Species
 	private static void RekeyMapTallies(CSH_SpeciesKeys moves)
 	{
 		let t = CSH_Table.Open('csh_map_tally',
-							   "MAP;SPECIES;SUMMARY;ZONES;ELEMENTS;SOURCES");
+							   "MAP;SPECIES;SUMMARY;ZONES;ELEMENTS");
 
 		int cSpecies = t.ColOf("SPECIES");
 		bool touched = false;

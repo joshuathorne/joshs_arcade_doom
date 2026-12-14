@@ -34,7 +34,7 @@ DOOM = {
 }
 DOOM_COPIES = "actors/doom_monsters.txt"
 
-# Robe colour is the cultist's rank; BlooM's obituaries (OB_BROCUL, OB_GREYCUL, ...) name each one.
+# Robe color is the cultist's rank; BlooM's obituaries (OB_BROCUL, OB_GREYCUL, ...) name each one.
 CLASS_NAMES = {
     "browncultist": "CULTIST",
     "greycultist": "FANATIC",
@@ -55,8 +55,8 @@ VARIANT_WORDS = {"ALT", "VARIANT", "BURIED", "FAST", "TERRAIN", "SHIELDED"}
 VARIANT_QUALIFIERS = {"BROWN", "BLACK", "GREY", "GRAY", "WHITE", "BURIED", "ARMOURED", "ARMORED",
                       "NO", "ARMOR", "ARMOUR", "WALKING", "FRIENDLY", "SHOOTABLE"}
 
-# A trailing colour in a class name ("HellroseBrambleRed") marks a recolour of the same creature.
-COLOURS = {"RED", "GREEN", "BLUE", "YELLOW", "PURPLE", "CYAN", "BLACK", "WHITE", "GREY", "GRAY", "BROWN"}
+# A trailing color in a class name ("HellroseBrambleRed") marks a recolor of the same creature.
+COLORS = {"RED", "GREEN", "BLUE", "YELLOW", "PURPLE", "CYAN", "BLACK", "WHITE", "GREY", "GRAY", "BROWN"}
 
 # CamelCase splits that break one word.
 JOIN = {"WERE WOLF": "WEREWOLF", "ZOMB IMP": "ZOMBIMP", "ROMERO TRON": "ROMEROTRON",
@@ -231,7 +231,7 @@ def monster_line(actors, key):
 
 
 def raw_name(actors, key):
-    """The unnormalised name and where it came from. A Tag is inherited, as in the engine, and outranks titles."""
+    """The unnormalized name and where it came from. A Tag is inherited, as in the engine, and outranks titles."""
     chain = ancestors(actors, key)[0]
     tag = next(((actors[k]["tag"], k) for k in chain if actors[k]["tag"]), None)
     for k in chain:
@@ -254,7 +254,7 @@ def split_camel(s):
     return re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", " ", s)
 
 
-def normalise(raw, source):
+def normalize(raw, source):
     s = re.sub(r"\([^)]*\)", " ", raw)
     s = re.sub(r"\bwith\b.*$", " ", s, flags=re.I)
     if "," in s:
@@ -267,7 +267,7 @@ def normalise(raw, source):
         w = re.sub(r"\d+$", "", w)
         if w and w not in VARIANT_WORDS:
             words.append(w)
-    if source == "class" and len(words) > 1 and words[-1] in COLOURS:
+    if source == "class" and len(words) > 1 and words[-1] in COLORS:
         words.pop()
     s = " ".join(words)
     for a, b in JOIN.items():
@@ -301,7 +301,7 @@ def main():
                 or flag(actors, key, "FRIENDLY") or flag(actors, key, "NOINTERACTION")):
             continue
         raw, source = raw_name(actors, key)
-        name = normalise(raw, source)
+        name = normalize(raw, source)
         if not name:
             sys.exit("empty name for " + a["name"])
         ck = "" if flag(actors, key, "COUNTKILL") else " nocount"

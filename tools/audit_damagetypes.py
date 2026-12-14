@@ -1,6 +1,6 @@
-"""Checks every PB damage type (DamageType props, Death.* labels, DamageMobj/A_Die args) against CSH_Elements.Classify and language.txt DamNums colours.
+"""Checks every PB damage type (DamageType props, Death.* labels, DamageMobj/A_Die args) against CSH_Elements.Classify and language.txt DamNums colors.
 Run: python tools/audit_damagetypes.py [path-to-Project_Brutality]
-Exit 0 when clean, 1 on a colour mismatch or an uncoloured element.
+Exit 0 when clean, 1 on a color mismatch or an uncolored element.
 """
 import os
 import re
@@ -93,7 +93,7 @@ def classify(d, exact, stems):
     return None
 
 
-def parse_colours(path):
+def parse_colors(path):
     out = {}
     for line in open(path, encoding="utf-8", errors="replace"):
         m = re.match(r'\s*DAMNUM_TYPECOLOR_([A-Za-z_]+)\s*=\s*"([^"]+)"', line)
@@ -102,7 +102,7 @@ def parse_colours(path):
     return out
 
 
-def parse_pip_colours(path):
+def parse_pip_colors(path):
     """CSH_Elements.GetColor mapped to DamNums translation names."""
     text = open(path, encoding="utf-8").read()
     parts = text.split("clearscope static int GetColor(int e)", 1)
@@ -136,8 +136,8 @@ def main():
 
     types = pb_damage_types(pb)
     exact, stems = parse_classify(ELEMENTS)
-    colours = parse_colours(LANGUAGE)
-    pips = parse_pip_colours(ELEMENTS)
+    colors = parse_colors(LANGUAGE)
+    pips = parse_pip_colors(ELEMENTS)
 
     rows = []
     for d in types:
@@ -145,7 +145,7 @@ def main():
         rows.append({
             "type": d,
             "el": el,
-            "colour": colours.get(d),
+            "color": colors.get(d),
             "pip": pips.get(el) if el else None,
             "exact": d in exact,
         })
@@ -162,17 +162,17 @@ def main():
                 str(r[c] if r[c] not in (None, False) else "-").ljust(w[c])
                 for c in cols))
 
-    bad = [r for r in rows if r["el"] and r["colour"] and r["colour"] != r["pip"]]
+    bad = [r for r in rows if r["el"] and r["color"] and r["color"] != r["pip"]]
     table("MISMATCH - the damage number will not match the element pip", bad,
-          ("type", "el", "colour", "pip"))
+          ("type", "el", "color", "pip"))
 
-    uncoloured = [r for r in rows if r["el"] and not r["colour"]]
-    table("CLASSIFIED AS AN ELEMENT BUT LEFT UNCOLOURED", uncoloured,
+    uncolored = [r for r in rows if r["el"] and not r["color"]]
+    table("CLASSIFIED AS AN ELEMENT BUT LEFT UNCOLORED", uncolored,
           ("type", "el", "pip"))
 
     slow = [r for r in rows if r["el"] and not r["exact"]]
     table("MATCHED ONLY BY THE SUBSTRING FALLBACK (the slow path)", slow,
-          ("type", "el", "colour"))
+          ("type", "el", "color"))
 
     print("\n%s\nTOTALS\n%s" % ("=" * 76, "=" * 76))
     print("  PB damage-type spellings found        : %d" % len(rows))
@@ -180,12 +180,12 @@ def main():
           % sum(1 for r in rows if r["el"]))
     print("    of those, matched on the fast path  : %d"
           % sum(1 for r in rows if r["el"] and r["exact"]))
-    print("  carrying a colour from language.txt   : %d"
-          % sum(1 for r in rows if r["colour"]))
-    print("  element / colour mismatches           : %d" % len(bad))
-    print("  elements left uncoloured              : %d" % len(uncoloured))
+    print("  carrying a color from language.txt   : %d"
+          % sum(1 for r in rows if r["color"]))
+    print("  element / color mismatches           : %d" % len(bad))
+    print("  elements left uncolored              : %d" % len(uncolored))
 
-    return 1 if (bad or uncoloured) else 0
+    return 1 if (bad or uncolored) else 0
 
 
 if __name__ == "__main__":

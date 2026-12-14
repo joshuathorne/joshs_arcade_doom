@@ -2,13 +2,13 @@
 the palette of its green phosphor, and the lo-fi CRT renderer make_callouts.py, make_comic.py, make_font.py
 and make_themeart.py draw with.
 
-A lit dot is a soft beam spot, wider than it is tall, so neighbours in a row melt into one stroke and the
+A lit dot is a soft beam spot, wider than it is tall, so neighbors in a row melt into one stroke and the
 rows show faint scanlines. Light leaks: a tight bloom round every stroke, a wide halation across the
 glass, and a smear to the right where the phosphor trails the beam. The glass sits behind a honeycomb
 anti-glare mesh, darkens towards its edges and carries grain. Words have no frame: the screen fades out at
 its edges.
 
-Every word is one colour: the display is monochrome. Emphasis is intensity, as on the IBM displays: HIGH
+Every word is one color: the display is monochrome. Emphasis is intensity, as on the IBM displays: HIGH
 words burn whiter with a wider halation. The glyphs are original to this mod.
 """
 import zlib
@@ -110,7 +110,7 @@ SCAN = 0.16                   # depth of the scanlines inside a stroke
 
 
 def beam(dots, kx, ky, H, W, ox=0.0, oy=0.0):
-    """The stroke brightness 0-1 on an H by W grid: each lit dot a gaussian spot centred on its cell,
+    """The stroke brightness 0-1 on an H by W grid: each lit dot a gaussian spot centered on its cell,
     kx by ky pixels, the grid's top left at (ox, oy); two scanlines a dot row."""
     imp = np.zeros((H, W))
     for r, c in zip(*np.nonzero(dots)):
@@ -130,13 +130,13 @@ def beam(dots, kx, ky, H, W, ox=0.0, oy=0.0):
 
 
 def honeycomb(H, W, cell, seed=0):
-    """The anti-glare mesh: 0 at the centre of each hexagonal cell, 1 on its walls."""
+    """The anti-glare mesh: 0 at the center of each hexagonal cell, 1 on its walls."""
     yy, xx = np.mgrid[0:H, 0:W].astype(float)
     xx = xx + seed * 1.7
     a = cell
     h = a * np.sqrt(3) / 2
     best = np.full((H, W), np.inf)
-    # The two interleaved rectangular lattices of hexagon centres.
+    # The two interleaved rectangular lattices of hexagon centers.
     for ox, oy in ((0.0, 0.0), (a * 1.5, h)):
         cx = np.round((xx - ox) / (3 * a)) * 3 * a + ox
         cy = np.round((yy - oy) / (2 * h)) * 2 * h + oy

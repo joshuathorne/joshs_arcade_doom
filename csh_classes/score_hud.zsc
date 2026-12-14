@@ -65,13 +65,13 @@ class CSH_ScoreHUD : EventHandler
 	}
 
 	// Combo cooldown ring: 64 line segments, clockwise from twelve o'clock.
-	ui static void Ring(vector2 centre, double radius, double frac,
+	ui static void Ring(vector2 center, double radius, double frac,
 						Color col, double alpha, double thickness)
 	{
 		if(frac <= 0.0) return;
 
 		double k = Screen.GetWidth() / CSH_Layout.DESIGN_W;
-		vector2 c = ToReal(centre);
+		vector2 c = ToReal(center);
 		double r = radius * k;
 		double th = max(1.0, thickness * k);
 
@@ -97,13 +97,13 @@ class CSH_ScoreHUD : EventHandler
 		return fnt ? (fnt.GetHeight() * scl * 1.04) : (20.0 * scl);
 	}
 
-	// View centre above the status bar.
-	ui static vector2 ViewCentre()
+	// View center above the status bar.
+	ui static vector2 ViewCenter()
 	{
 		return (CSH_Layout.DESIGN_W * 0.5, (CSH_Layout.DESIGN_H * CSHSBS.GetStatusBarHeightRatio()) * 0.5);
 	}
 
-	ui static void Centre(Font fnt, String text, double cx, double y, int col,
+	ui static void Center(Font fnt, String text, double cx, double y, int col,
 						  double alpha, double scl, int thickness = 2)
 	{
 		if(!fnt || text.Length() == 0) return;
@@ -190,7 +190,7 @@ class CSH_ScoreHUD : EventHandler
 
 		// In GHOST the card decodes in, in PHOSPHOR it types in: title first, then each row a
 		// little later.
-		Centre(fnt, CSH_Theme.Decode(sc.resTitle, age), cx, y, Font.CR_GOLD, alpha, szTitle, 3);
+		Center(fnt, CSH_Theme.Decode(sc.resTitle, age), cx, y, Font.CR_GOLD, alpha, szTitle, 3);
 		double ry = y + Adv(fnt, szTitle);
 
 		for(int i = 0; i < rows.Size(); i++)
@@ -430,10 +430,10 @@ class CSH_ScoreHUD : EventHandler
 				else if(rm >= 4)  ringc = Color(255, 255, 170, 40);
 			}
 
-			// Mode 1: view centre. Otherwise centred on the card block, which
+			// Mode 1: view center. Otherwise centered on the card block, which
 			// extends left of `x` when right-aligned.
 			vector2 ringAt = (csh_combo_ring == 1)
-							 ? ViewCentre()
+							 ? ViewCenter()
 							 : (right ? (x - blockW * 0.5) : (x + blockW * 0.5),
 								y + 30.0 * scl);
 

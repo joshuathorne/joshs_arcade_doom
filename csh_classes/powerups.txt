@@ -1,7 +1,7 @@
 // Chain rewards: crossing a multiplier tier banks a charge, spent by a key
 // (keyconf.txt -> netevent). Durations are in seconds (negative Powerup.Duration).
 
-// Reward catalogue; each tier's choice comes from the menu. Pickups use vanilla
+// Reward catalog; each tier's choice comes from the menu. Pickups use vanilla
 // class names: PB replaces only map-placed items; PB_*Spawner classes cannot be given as pickups.
 enum CSH_PowerType
 {

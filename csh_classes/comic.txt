@@ -182,7 +182,7 @@ class CSH_Comic
 
 		// Headroom: slide the word out of the ceiling. Measured on the ink,
 		// which make_comic.py keeps within 0.24 of canvas height either side of
-		// centre (96px band in a 200px square). ZScript rejects a local `const`.
+		// center (96px band in a 200px square). ZScript rejects a local `const`.
 		double inkFrac = 0.25;
 
 		let sec = Level.PointInSector(at.xy);
