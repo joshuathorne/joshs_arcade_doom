@@ -140,8 +140,8 @@ Lives in `csh_classes/cancel/` and names nothing from parry. `Cancel_Attach` giv
 
 | Fact | Detail |
 |---|---|
-| Contents | 1736 rows over 223 classes, measured on a 636-monster / 443-countkill roster: PB 11-1-26, the 06-Oct-26 monster pack, GK 11-1-26 and its patch |
-| Per game | `CSH_Game.AttackTable`: `csh_attacks_hexen.txt` (72 rows, 20 of 22 classes; Death Wyvern and Heresiarch unmeasured) and `csh_attacks_bloom.txt` (735 rows, 162 of 173 classes; 601 apply, 134 are idle frames), measured 2026-12-09 with `--no-corpus`. `CSH_Game.ProjectileTable` likewise: `csh_projectiles_hexen.txt` (7), `csh_projectiles_bloom.txt` (32); Doom without PB has none. Regeneration: `intent_sim/README.md`, Hexen and BlooM |
+| Contents | 2097 rows over 223 classes, measured at the stand-off placement on a 636-monster / 443-countkill roster: PB 11-1-26, the 06-Oct-26 monster pack, GK 11-1-26 and its patch |
+| Per game | `CSH_Game.AttackTable` and `ProjectileTable` name one pair per game, all measured at the stand-off placement with `--no-corpus` (PB with the corpus). Rows / classes / damaging projectiles: Doom 82/22/10, Heretic 66/16/9, Hexen 100/21/11, BlooM 955/161/39, Doom 64 101/24/13, Total Chaos 420/8/2, Ashes 2063 92/16/7, Ashes Afterglow 254/50/15, Brutal Wolfenstein 971/159/32, Siren 257/24/11, Brutal Doom Platinum 614/83/33 (`BDP` is tested first, since it runs as Doom), PB 2097/223/111. Regeneration: `intent_sim/README.md`, The batch |
 | Generator | `Addons/CUSTOM/intent_sim/make_table.py` (also writes `csh_projectiles.txt`); `intent_sim/build_corpus.py` writes `csh_pbscale.txt` |
 | Separate mod | `intent_sim` stays a separate mod: the engine parses every CVARINFO lump loaded (VkDoom `d_main.cpp:1639`) and a duplicate declaration is fatal |
 | Schema | `class\|label\|index\|lead\|dmg_med\|dmg_max\|projectile\|damagetype\|samples\|sprite\|move\|pfactor\|dmg_nominal`. `dmg_med` includes the player's DamageFactor; `pfactor` `-` marks an attack harmless to the player |
@@ -199,7 +199,7 @@ Questions that decide the work, answered from the game's own DECORATE/ZScript be
 | Which theme it wears on Auto | a theme's `theme.for` naming its `CSH_Game.Label()` |
 | A cvar it declares that the arcade also declares | rename the arcade's (a duplicate is a fatal load error) |
 
-Measured tables come from `intent_sim`: stage a folder, `build_manifest.py --only`, `run_sim.sh` with `IWAD`/`PACKS`/`MOD` (and `EXE` for another engine), `make_table.py --no-corpus --projectiles <file>`. `E:/tmp/sim_stage.sh` and `E:/tmp/sim_all.sh` hold every game's commands. Add the files to `CSH_Game.AttackTable`/`ProjectileTable`.
+Measured tables come from `intent_sim`: stage a folder, `build_manifest.py --only`, `run_sim.sh` with `IWAD`/`PACKS`/`MOD` (and `EXE` for another engine), `make_table.py --no-corpus --projectiles <file>`. `intent_sim/run_batch.sh /e/tmp/sim_batch/all.txt` runs every game's sweep. Add the files to `CSH_Game.AttackTable`/`ProjectileTable`.
 
 Live proof: `E:/tmp/gameprobe_run.ps1 -Iwad <wad> -Extra <pk3;...> -Pawn <class>` loads `E:/tmp/gameprobe` (a probe that spawns monsters from `gp_pool` and prints scoring lines). Its `csh_selftest 1` runs only with `Addons/CUSTOM/joshs_arcade_doom_dev` loaded after the arcade. Compile every game with `E:/tmp/arc_compile.sh all`.
 
@@ -433,7 +433,7 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 | Content | Up to `csh_threat_rows` (3) damaging projectiles closing in, soonest first; aimed-at-you bar, full at 32 monsters aiming at the player; crosshair cancel reticle (`csh_cancel_reticle`) from `csh_cancel_aim` |
 | Sweep | Every `csh_threat_rate` 3 tics (0.09 s) within `csh_threat_range` 1400 map units (about 44 player widths); rows arriving in under `csh_threat_minlead` 7 tics (0.2 s) dropped |
 | Placement | Stacks down from `csh_threat_y`, sliding up to end `EDGE` (8) design units above the bottom of the screen; text and bars are sized at 1080p and scale with the screen |
-| Filter | `IsDamaging` reads the game's measured list (`CSH_Game.ProjectileTable`; PB's 105 classes, Hexen 7, BlooM 32); without one, and under Brutal Doom Platinum (whose projectiles replace the vanilla list's), it uses "fired by a monster/countkill". Name-based category tests misclassify (ten tracer/bullet classes deal median 144) |
+| Filter | `IsDamaging` reads the game's measured list (`CSH_Game.ProjectileTable`; PB 111 classes, Brutal Doom Platinum 33 including its spawned melee actors, BlooM 39); without one it uses "fired by a monster/countkill". Name-based category tests misclassify (ten tracer/bullet classes deal median 144) |
 | Row name | `ShotName`: the projectile class under PB, the shooter's `CSH_Species.NameOf` elsewhere |
 | Measured basis | 133 aggroed monsters on MAP01 had at most 3 distinct damaging kinds in flight; the attack tier dealing 77% of damage lands a median 3 tics after windup |
 
