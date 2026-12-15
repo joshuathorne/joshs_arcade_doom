@@ -1,5 +1,4 @@
 axe_hud	AXE	1
-axe_hud_razor	AXE	1
 smallaxe_hud	SMALL AXE	1
 knife_hud	KNIFE	1
 butcherknife_hud	BUTCHER KNIFE	1
@@ -7,29 +6,23 @@ shivmetal_hud	METAL SHIV	1
 shivglass_hud	GLASS SHIV	1
 scissors_hud	SCISSORS	1
 meathook_hud	MEATHOOK	1
-pickaxe_hud	PICKAXE	1
-pickaxe_hud_razor	PICKAXE	1
 weapon_pickaxe_hud	PICKAXE	1
 weapon_pickaxe_hudending	PICKAXE	1
 spade_hud	SPADE	1
-spade_hud_razor	SPADE	1
 smallspade_hud	SMALL SPADE	1
 sledgehammer_hud	SLEDGEHAMMER	1
-sledgehammer_hud_razor	SLEDGEHAMMER	1
 smallsledgehammer_hud	SMALL SLEDGEHAMMER	1
 hammer_hud	HAMMER	1
 wrench_hud	WRENCH	1
-tireiron_hud	TIRE IRON	1
-tireiron_hud_razor	TIRE IRON	1
-nailclub_hud	NAIL CLUB	1
+tireiron_hud	PIPE	1
+nailclub_hud	NAILCLUB	1
 bat_hud	BAT	1
 nailbat_hud	NAIL BAT	1
 pole_hud	POLE	1
-pole_hud_razor	POLE	1
 polenailed_hud	NAILED POLE	1
 pistol_hud	P08 PISTOL	2
 revolver_hud	REVOLVER	2
-smg_hud	SMG	3
+smg_hud	SMG C1	3
 remmington_hud	SHOTGUN	4
 ssg_hud	SUPER SHOTGUN	4
 nailgun_hud	NAILGUN	5

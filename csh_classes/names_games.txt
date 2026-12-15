@@ -33,7 +33,7 @@ class CSH_GameNames
 	{
 		switch(CSH_Game.Id())
 		{
-			case CSH_GAME_CHAOS: return "axe_hud:1:AXE|axe_hud_razor:1:AXE|smallaxe_hud:1:SMALL AXE|knife_hud:1:KNIFE|butcherknife_hud:1:BUTCHER KNIFE|shivmetal_hud:1:METAL SHIV|shivglass_hud:1:GLASS SHIV|scissors_hud:1:SCISSORS|meathook_hud:1:MEATHOOK|pickaxe_hud:1:PICKAXE|pickaxe_hud_razor:1:PICKAXE|weapon_pickaxe_hud:1:PICKAXE|weapon_pickaxe_hudending:1:PICKAXE|spade_hud:1:SPADE|spade_hud_razor:1:SPADE|smallspade_hud:1:SMALL SPADE|sledgehammer_hud:1:SLEDGEHAMMER|sledgehammer_hud_razor:1:SLEDGEHAMMER|smallsledgehammer_hud:1:SMALL SLEDGEHAMMER|hammer_hud:1:HAMMER|wrench_hud:1:WRENCH|tireiron_hud:1:TIRE IRON|tireiron_hud_razor:1:TIRE IRON|nailclub_hud:1:NAIL CLUB|bat_hud:1:BAT|nailbat_hud:1:NAIL BAT|pole_hud:1:POLE|pole_hud_razor:1:POLE|polenailed_hud:1:NAILED POLE|pistol_hud:2:P08 PISTOL|revolver_hud:2:REVOLVER|smg_hud:3:SMG|remmington_hud:4:SHOTGUN|ssg_hud:4:SUPER SHOTGUN|nailgun_hud:5:NAILGUN|harpoongun_hud:6:HARPOON GUN";
+			case CSH_GAME_CHAOS: return "axe_hud:1:AXE|smallaxe_hud:1:SMALL AXE|knife_hud:1:KNIFE|butcherknife_hud:1:BUTCHER KNIFE|shivmetal_hud:1:METAL SHIV|shivglass_hud:1:GLASS SHIV|scissors_hud:1:SCISSORS|meathook_hud:1:MEATHOOK|weapon_pickaxe_hud:1:PICKAXE|weapon_pickaxe_hudending:1:PICKAXE|spade_hud:1:SPADE|smallspade_hud:1:SMALL SPADE|sledgehammer_hud:1:SLEDGEHAMMER|smallsledgehammer_hud:1:SMALL SLEDGEHAMMER|hammer_hud:1:HAMMER|wrench_hud:1:WRENCH|tireiron_hud:1:PIPE|nailclub_hud:1:NAILCLUB|bat_hud:1:BAT|nailbat_hud:1:NAIL BAT|pole_hud:1:POLE|polenailed_hud:1:NAILED POLE|pistol_hud:2:P08 PISTOL|revolver_hud:2:REVOLVER|smg_hud:3:SMG C1|remmington_hud:4:SHOTGUN|ssg_hud:4:SUPER SHOTGUN|nailgun_hud:5:NAILGUN|harpoongun_hud:6:HARPOON GUN";
 		}
 		return "";
 	}
@@ -362,7 +362,6 @@ class CSH_GameNames
 		switch(cls)
 		{
 			case 'axe_hud': return "AXE";
-			case 'axe_hud_razor': return "AXE";
 			case 'bat_hud': return "BAT";
 			case 'butcherknife_hud': return "BUTCHER KNIFE";
 			case 'shivglass_hud': return "GLASS SHIV";
@@ -372,32 +371,26 @@ class CSH_GameNames
 			case 'meathook_hud': return "MEATHOOK";
 			case 'shivmetal_hud': return "METAL SHIV";
 			case 'nailbat_hud': return "NAIL BAT";
-			case 'nailclub_hud': return "NAIL CLUB";
+			case 'nailclub_hud': return "NAILCLUB";
 			case 'polenailed_hud': return "NAILED POLE";
 			case 'nailgun_hud': return "NAILGUN";
 			case 'pistol_hud': return "P08 PISTOL";
-			case 'pickaxe_hud': return "PICKAXE";
-			case 'pickaxe_hud_razor': return "PICKAXE";
 			case 'weapon_pickaxe_hud': return "PICKAXE";
 			case 'weapon_pickaxe_hudending': return "PICKAXE";
+			case 'tireiron_hud': return "PIPE";
 			case 'pole_hud': return "POLE";
-			case 'pole_hud_razor': return "POLE";
 			case 'walkie_hud': return "RADIO";
 			case 'revolver_hud': return "REVOLVER";
 			case 'scissors_hud': return "SCISSORS";
 			case 'remmington_hud': return "SHOTGUN";
 			case 'sledgehammer_hud': return "SLEDGEHAMMER";
-			case 'sledgehammer_hud_razor': return "SLEDGEHAMMER";
 			case 'smallaxe_hud': return "SMALL AXE";
 			case 'smallsledgehammer_hud': return "SMALL SLEDGEHAMMER";
 			case 'smallspade_hud': return "SMALL SPADE";
-			case 'smg_hud': return "SMG";
+			case 'smg_hud': return "SMG C1";
 			case 'spade_hud': return "SPADE";
-			case 'spade_hud_razor': return "SPADE";
 			case 'ssg_hud': return "SUPER SHOTGUN";
 			case 'throw_hud': return "THROW";
-			case 'tireiron_hud': return "TIRE IRON";
-			case 'tireiron_hud_razor': return "TIRE IRON";
 			case 'wrench_hud': return "WRENCH";
 		}
 		return "";
