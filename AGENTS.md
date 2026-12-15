@@ -62,7 +62,7 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 | Loadout snapshot | `loadout.txt`, `acsmodes.txt`, `acs/CSHMODES.o` | `CSH_Loadout`, `CSH_LoadoutInfo`, `CSH_Gear`, `CSH_AcsModes` |
 | On-screen effects | `feedback.txt`, `handler_HUDEffects.zsc` | `CSH_Feedback`, `CSH_TimedEffect`, `CSH_Effect_*`, `CSH_UIEffects` |
 | HUD projection (vendored, Lewisk3) | `SBS/sbs_base.zsc`, `SBS/sbs_3D.zsc`; `UIEffect`, `Effect_HitCombo` in `handler_HUDEffects.zsc` | `CSHSBS` |
-| Score HUD | `score_hud.zsc` | `CSH_ScoreHUD` (`Label`, `Adv`) |
+| Score HUD | `score_hud.zsc` | `CSH_ScoreHUD` (`Label`, `Adv`; `Figure` abbreviates from `csh_score_abbrev`) |
 | Drawing primitives | `draw.txt` | `CSH_Layout`, `CSH_Rect`, `CSH_TextDraw` |
 | Comic words and stings | `comic.txt`, `comic_words.txt`, `comic_stings.txt` | `CSH_Comic`, `CSH_ComicWord` (VisualThinker), `CSH_ComicWords`, `CSH_ComicStings` |
 | Incoming threat panel | `threat.txt` | `CSH_ThreatPanel` |
@@ -196,7 +196,7 @@ Questions that decide the work, answered from the game's own DECORATE/ZScript be
 | Powerups to bank | `CSH_Powers.OwnItem`; a menu list under `IfGame` for an IWAD game |
 | Light amp and weapon tags | `CSH_Game.NightPower`, `CSH_Loadout.WeaponWord` |
 | Player copy | `skillsguide.txt` (`MoveNames`, `MoveSources`, `Fists`, `CancelKeys`) |
-| Which theme it wears on Auto | a theme's `theme.for` naming its `CSH_Game.Label()` |
+| Which theme it wears on Follows Theme | a theme's `theme.for` naming its `CSH_Game.Label()` |
 | A cvar it declares that the arcade also declares | rename the arcade's (a duplicate is a fatal load error) |
 
 Measured tables come from `intent_sim`: stage a folder, `build_manifest.py --only`, `run_sim.sh` with `IWAD`/`PACKS`/`MOD` (and `EXE` for another engine), `make_table.py --no-corpus --projectiles <file>`. `intent_sim/run_batch.sh /e/tmp/sim_batch/all.txt` runs every game's sweep. Add the files to `CSH_Game.AttackTable`/`ProjectileTable`.
@@ -216,7 +216,7 @@ Plutonia, TNT and Legacy of Rust run as Doom; on UZDoom 5 Legacy of Rust's monst
 
 ## Themes
 
-A theme is a Service (`csh_classes/themeservice.txt`): any Service that answers `GetStringUI("theme.name")` offers one, the arcade's own included (`CSH_ThemeGrimoire` "Grimoire", `CSH_ThemeCharnel` "Charnel"); Ghost and Phosphor ship in `../arcade_themes` (`arcade_themes.pk3`), the authors' example module. Services answer in ui scope only (`engine/service.zs`), so `CSH_ThemeHandler.UiTick` resolves the worn theme when the choice, `pda_skin` or the game changes and publishes its roles to `csh_theme_active`; every `CSH_Theme` reader parses that cvar (`CSH_Theme.Role`), in any scope. Choice: `csh_theme_choice` by name, set by the `CshTheme` menu row (`OptionMenuItemCshTheme`) or the PDA's UI tab (`CSH_Service` answers `"themes"`). Auto (`""`): the theme whose `theme.skin` names `pda_skin`, then the one whose `theme.for` names `CSH_Game.Label()`, else Doom. Themes list sorted by name.
+A theme is a Service (`csh_classes/themeservice.txt`): any Service that answers `GetStringUI("theme.name")` offers one, the arcade's own included (`CSH_ThemeGrimoire` "Grimoire", `CSH_ThemeCharnel` "Charnel"); Ghost and Phosphor ship in `../arcade_themes` (`arcade_themes.pk3`), the authors' example module. Services answer in ui scope only (`engine/service.zs`), so `CSH_ThemeHandler.UiTick` resolves the worn theme when the choice, `pda_skin` or the game changes and publishes its roles to `csh_theme_active`; every `CSH_Theme` reader parses that cvar (`CSH_Theme.Role`), in any scope. Choice: `csh_theme_choice` by name, set by the `CshTheme` menu row (`OptionMenuItemCshTheme`) or the PDA's UI tab (`CSH_Service` answers `"themes"`). Follows Theme (`""`, `CSH_ThemeRegistry.Follows`): the theme whose `theme.skin` names `pda_skin` while a loaded Service offers that skin (`SkinOffered`: a stale `pda_skin` leaves the PDA on its default), then the one whose `theme.for` names `CSH_Game.Label()`, else Doom. A `csh_theme_choice` no loaded theme answers to follows the same way. Themes list sorted by name.
 
 The contract for authors (requests, roles, art names, rules): `../arcade_themes/DEVELOPING.md`; a change to a request or role changes there in the same edit. Where the arcade reads each role:
 
@@ -234,7 +234,7 @@ The contract for authors (requests, roles, art names, rules): `../arcade_themes/
 | `bracket` | `perfect,cancel` as RRGGBB | `Bracket` |
 | `panels` | `1` when the set ships `cshcard.png` and `cshstrip.png` | `Panel` |
 
-The game themes in `../arcade_themes`, each worn on Auto by its game's `theme.for`, are drawn by renderers under its `tools/themes/` (`theme_plugin.py`): Castle (Brutal Wolfenstein), Wasteland (Ashes), Lost Levels (Doom 64), Codec (Siren), Decay (Total Chaos).
+The game themes in `../arcade_themes`, each worn on Follows Theme by its game's `theme.for`, are drawn by renderers under its `tools/themes/` (`theme_plugin.py`): Castle (Brutal Wolfenstein), Wasteland (Ashes), Lost Levels (Doom 64), Codec (Siren), Decay (Total Chaos).
 
 The themes so far (Ghost and Phosphor in `../arcade_themes`):
 
@@ -297,13 +297,14 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 
 | Element | Damage types (`CSH_Elements.Classify`) |
 |---|---|
-| Fire | Fire, Flames, Burn, Incinerate, GreenFire, FallInLava, FireExplosion |
+| Fire | Fire, Flames, Burn, Incinerate, GreenFire, FallInLava, FireExplosion, Flare (BlooM's flare gun) |
 | Ice | Ice, Freeze, Frost, IceExplosion |
 | Electric | Plasma, SuperPlasma, Railgun, Electric, Stun |
-| Acid | Disintegrate, Slime (PB has no Acid type); Hexen and BlooM PoisonCloud by stem |
+| Acid | Disintegrate, Desintegrate (Brutal Doom Platinum's spelling), Slime (PB has no Acid type); Hexen and BlooM PoisonCloud by stem |
 | Blast | ExplosiveImpact, Explosive, Explosives, Blast, QuadBlast, Shrapnel, Landmine, Kamikaze; BlooM Dynamite and CultistTNT by stem |
 | By inflictor | `ByInflictor`: Hexen's `LightningZap` hits as `'None'` and is Electric |
 | Other | Substring stem scan; Name compare is case-insensitive, so the String pass serves stems only |
+| Species factors | `ProbeResist` at a species' first kill each map: per element the lowest and highest `ApplyDamageFactor` over `CSH_Elements.WeaponTypes`, the types that element's weapons deal in the game played (PB, Platinum, BlooM, Hexen, Heretic; else two spellings). A type no weapon there deals would read the monster's normal factor, so the lists are per game. RESIST is `LO/HI` per element, or one figure when they agree, `:`-joined (`ResistField`); `MergeBestiary` rewrites it from each map's kill |
 
 | Fact | Detail |
 |---|---|
@@ -372,9 +373,9 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 | Arrival card | `ShowsTally` mirrors `ShouldDoIntermission` (`g_level.cpp:690-708`). A map left without one writes `TITLE\|BODY` to `csh_arrival_card` (`KeepArrivalCard`, at `WorldUnloaded`); the next `WorldLoaded`, fresh or reopened, shows it as the key C card (`ShowArrivalCard`). Every Hexen map is nointermission (`g_mapinfo.cpp:2223-2238`) |
 | `csh_tally_page` | 0 off, 1 replaces the engine tally (default), 2 after it, 3 before it |
 | `csh_results_time` | How long the key C card (`ShowLiveResults`) stays up |
-| Summary | `csh_last_summary`: 28 pipe-joined fields (0-27), append-only, field 9 dead. Cleared with every `csh_last_*` at map start; readers require field 0 to name the map that ended. 15 FLAWLESS, 18-19 set best/mean, 25 infights, 26 environment, 27 total monsters |
+| Summary | `csh_last_summary`: 29 pipe-joined fields (0-28), append-only, field 9 dead, 16-17 and 21-22 empty. Cleared with every `csh_last_*` at map start; readers require field 0 to name the map that ended. 15 FLAWLESS, 18-19 set best/mean, 25 infights, 26 environment, 27 total monsters, 28 attacks canceled (`RewardCancel`; banked maps before it lack the field) |
 | Kill filing | `SlayerOf`: lethal source stashed this tic in `csh_Brain`, else inflictor if player/monster, else `inflictor.target`, else finisher stash within `csh_gk_stale`. KILLS + INFIGHTING + ENVIRONMENT = monsters dead. Melee infight branch is derived from source, unobserved |
-| Tally | Player kills of a real enemy (`AddTally`; `CSH_Species.Counts` gates KILLS, INFIGHTING, ENVIRONMENT and ARMORY kills); `CSH_Table` columns `SPRITE;NAME;KILLS;HP;TOOK;RESIST;CLASS`, sorted, `TALLY_ROWS` 200 |
+| Tally | Player kills of a real enemy (`AddTally`; `CSH_Species.Counts` gates KILLS, INFIGHTING, ENVIRONMENT and ARMORY kills); `CSH_Table` columns `SPRITE;NAME;KILLS;HP;TOOK;RESIST;CLASS` (RESIST: Elements, Species factors), sorted, `TALLY_ROWS` 200 |
 | Species key | `CSH_Species.NameOf`: `CSH_BloomNames.Of` (174 BlooM classes, 105 names, `tools/make_bloom_names.py`), then `CSH_GameNames.Of` (the conversions, `tools/make_game_names.py`), else default Tag or class name, strip `PB_` and a GK suffix, split CamelCase, uppercase. `CSH_Species.Rekey` migrates old 18-char keys (`OLD_CAP`). `CSH_Roster.Build` skips a class another replaces |
 | Bestiary | `csh_bestiary`, `BESTIARY_ROWS` 400 (312 species loaded); `MergeBestiary` on `SaveProgress` |
 | Tally art | `CSH_TallyArt.FromLive` (first frame a brain saw), else `FromClass` walking Spawn/See/Missile/Melee/Pain/Raise/Death (24 states each); rejects `TNT1A0` and frames failing `ValidateSpriteFrame`. Measured on 443 countkill classes: Spawn frame 307, Spawn chain 362, +See 363. `csh_debug_tallyart` 1/2 (developer module) |
@@ -448,7 +449,7 @@ It also watches every player's Speed (`ReportSpeed`): an exact 0 is restored to 
 | Project Brutality | `FindOptionalActor('PB_Projectile')`; damage-type names | Zone types Head/Arm/Leg/Dick; `Disintegrate` acid; fire mode via ACS fields |
 | GloryKills | `FindOptionalInv` | `FlameBelchReady`, `IceBombReady`, `CoolFlameBelch`, `CoolIceBomb`, `CrucibleEnergy`; damage type `Execution` |
 | Parry (`../parry`) | Class-name match; Name-variable cast | Arcade reads `Parry_Mark`, `Parry_Flash` args[0-2], `Parry_Impact` args[3]. Parry writes `Cancel_Controller.args[2]` and reads `args[0]`; parry declares and writes `csh_cancel_aim` (`parry/CVARINFO`, `parry.zs` `PublishAim`), read by `CSH_ThreatPanel` |
-| PDA (`../pda`) | Cvars, `CSH_Table`, Services | PDA reads `csh_last_*`, `csh_bestiary`, `csh_weapons`, `csh_score_table` through `PDA_ArcData`/`PDA_Table.Open`; THIS MAP and PROGRESS are listed, BESTIARY adds kills and unlocks, and ARMORY adds kills, when `PDA_Presence.Arcade()` finds `csh_set_records`. Device screens (19 files) live in `pda/pda_classes/integrations/arcade/` and keep the `CSH_` prefix. Arcade names no PDA class |
+| PDA (`../pda`) | Cvars, `CSH_Table`, Services | PDA reads `csh_last_*`, `csh_bestiary`, `csh_weapons`, `csh_score_table` through `PDA_ArcData`/`PDA_Table.Open`; THIS MAP and PROGRESS are listed, BESTIARY adds kills and unlocks, and ARMORY adds kills, when `PDA_Presence.Arcade()` finds `csh_set_records`. Device screens (19 files) live in `pda/pda_classes/integrations/arcade/` and keep the `CSH_` prefix. Arcade names no PDA class; it reads `pda_watching` by name and draws its score card and threat panel while SETTINGS WATCH shows the game (`CSH_Art.Previewing`) |
 | HUD Arranger (`../hud_arranger`) | Cvars | Arcade reads `hud_arranger_preview` and shows its threat panel and score card under the layout menu. HUD Arranger reads and writes the threat panel's and score card's position and size cvars |
 | PDA SKILLS tab | Service `CSH_SkillsGuide`, `guide.*` protocol | `guide.for` = `skills`, `guide.entries`, `guide.page`; group ARCADE (SCORING, COMBOS, BANKING POWERUPS, STYLE, ELEMENTS, BEATDOWNS, CANCELS, REASONING, DEVELOPERS) and, under PB, GLORY KILLS: a group of GloryKills' moves (EXECUTIONS, BLOOD PUNCH, CRUCIBLE, FLAME BELCH, ICE BOMB, read from its `be_*`/`sv_*` cvars and item classes by name, each with a LINK to its `Glorykills` menu) plus SCORING while GloryKills is loaded, else the SCORING page alone at top level; pages for disabled systems are omitted; figures read live from cvars. CANCELS plays the training range's `clips/cancel.ivf`, DEVELOPERS the arcade's `clips/arcade_developers.ivf`, a placeholder cut from the `E:/tmp/demo` arcade fight recordings with `../pda/tools/make_clip.py -o clips`. `CSH_TabSkills` in the PDA supplies no pages |
 | PDA bestiary | Service `CSH_RosterService` | `GetStringUI("roster")`: `1\|SPRITE;NAME;CLASS;HAZARD;BAND\|rows`, built per call (2 ms) |

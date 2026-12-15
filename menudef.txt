@@ -175,7 +175,6 @@ OptionMenu "csh_ScoreHUD"
 	option "$CSH_SCORE_HUD",					"csh_score_hud",			"OnOff"
 	option "$CSH_BACKGROUND_PANEL",			"csh_score_hudpanel",		"OnOff",		"csh_score_hud"
 	Slider "$CSH_HUD_SCALE",					"csh_score_hudscale",	0.4, 2.0, 0.05, 2,	"csh_score_hud"
-	Option "$CSH_HUD_SIDE",					"csh_score_hudside",	"cshHudSide",	"csh_score_hud"
 	Slider "$CSH_HUD_X",					"csh_score_x",		0, 1920, 10, 0,		"csh_score_hud"
 	Slider "$CSH_HUD_Y",					"csh_score_y",		0, 1080, 10, 0,		"csh_score_hud"
 	StaticText "$CSH_HUD_PLACE_NOTE", "gray"
@@ -284,12 +283,6 @@ optionValue "cshRingPos"
 	0, "$CSH_OFF"
 	1, "$CSH_AT_CROSSHAIR"
 	2, "$CSH_ON_HUD_BLOCK"
-}
-
-optionValue "cshHudSide"
-{
-	0, "$CSH_SIDE_RIGHT"
-	1, "$CSH_SIDE_LEFT"
 }
 
 optionValue "cshResultsPage"

@@ -237,7 +237,7 @@ def figure_column(u, w, left, right):
     col_split = cx - 40 * u
     scl = 0.34 * u          # rowScl before leftFit squeezes it
 
-    label = sw("DAMAGE DENIED") * scl
+    label = sw("ATTACKS CANCELED") * scl
     value = sw("556X45MM 199") * scl
     need = label + value + 20 * u
 

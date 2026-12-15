@@ -76,8 +76,9 @@ class CSH_Elements
 
 		switch(damageType)
 		{
+			// BlooM's flare gun: Flare (Blood_Weapons.txt, FlareFire and FlareExplosion).
 			case 'Fire': case 'Flames': case 'Burn': case 'Incinerate':
-			case 'GreenFire': case 'FallInLava': case 'FireExplosion':
+			case 'GreenFire': case 'FallInLava': case 'FireExplosion': case 'Flare':
 				return CSH_EL_FIRE;
 
 			case 'Ice': case 'Freeze': case 'Frost': case 'IceExplosion':
@@ -87,7 +88,8 @@ class CSH_Elements
 			case 'Electric': case 'Stun':
 				return CSH_EL_ELEC;
 
-			case 'Disintegrate': case 'Slime':
+			// Brutal Doom Platinum's acid weapons spell it Desintegrate.
+			case 'Disintegrate': case 'Desintegrate': case 'Slime':
 				return CSH_EL_ACID;
 
 			// PB explosives. Both spellings occur: BulletDef.Explosives.zsc:8,
@@ -140,6 +142,80 @@ class CSH_Elements
 			return CSH_EL_BLAST;
 
 		return -1;
+	}
+
+	// The damage types element `el`'s weapons deal in the game being played, "|"-joined, for the kill-time probe
+	// of a species' factors (score.txt, ProbeResist): a monster takes its own factor from each, and its normal
+	// one from a type it does not list, so a type no weapon here deals would read as a false normal. Measured
+	// from the weapons' DamageType properties and damage calls. PB on any IWAD, and Platinum, which runs as
+	// Doom, come before the game. Another game (Doom itself, the conversions) keeps the two spellings of each.
+	clearscope static String WeaponTypes(int el)
+	{
+		int game = CSH_Game.Id();
+
+		if(CSH_Game.PB())
+		{
+			switch(el)
+			{
+				case CSH_EL_FIRE:  return "Fire|Flames|Incinerate|GreenFire";
+				case CSH_EL_ICE:   return "Ice|Freeze";
+				case CSH_EL_ELEC:  return "Plasma|SuperPlasma";
+				case CSH_EL_ACID:  return "Disintegrate";
+				case CSH_EL_BLAST: return "ExplosiveImpact|Explosive|Blast|Shrapnel";
+			}
+			return "";
+		}
+
+		if(CSH_Game.BDP())
+		{
+			switch(el)
+			{
+				case CSH_EL_FIRE:  return "Fire|Flames";
+				case CSH_EL_ICE:   return "Ice|Freeze";
+				case CSH_EL_ELEC:  return "Plasma|Railgun";
+				case CSH_EL_ACID:  return "Desintegrate";
+				case CSH_EL_BLAST: return "ExplosiveImpact|Explosive|Shrapnel";
+			}
+			return "";
+		}
+
+		// BlooM: Blood_Weapons.txt, Bloom_Weapons.txt, ThrownStuff.txt; Shock is the Tesla rifle.
+		if(game == CSH_GAME_BLOOM)
+		{
+			switch(el)
+			{
+				case CSH_EL_FIRE:  return "Fire|SpecialFire|Napalm|Flare|LifeLeechFlame";
+				case CSH_EL_ELEC:  return "Shock";
+				case CSH_EL_BLAST: return "Dynamite";
+			}
+			return "";
+		}
+
+		// Hexen: the flame and fire weapons, the Frost Shards (magecone.zs), the Arc of Death
+		// (magelightning.zs:145), the poison flechette (flechette.zs). Heretic: the Phoenix Rod.
+		if(game == CSH_GAME_HEXEN)
+		{
+			switch(el)
+			{
+				case CSH_EL_FIRE: return "Fire";
+				case CSH_EL_ICE:  return "Ice";
+				case CSH_EL_ELEC: return "Electric";
+				case CSH_EL_ACID: return "PoisonCloud";
+			}
+			return "";
+		}
+
+		if(game == CSH_GAME_HERETIC) return el == CSH_EL_FIRE ? "Fire" : "";
+
+		switch(el)
+		{
+			case CSH_EL_FIRE:  return "Fire|Flames";
+			case CSH_EL_ICE:   return "Ice|Freeze";
+			case CSH_EL_ELEC:  return "Plasma|Electric";
+			case CSH_EL_ACID:  return "Disintegrate|Slime";
+			case CSH_EL_BLAST: return "ExplosiveImpact|Explosive";
+		}
+		return "";
 	}
 
 	// The element of a hit whose damage type names none. Hexen's LightningZap, the

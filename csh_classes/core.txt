@@ -321,7 +321,6 @@ class csh_Brain : inventory
 			if(sc && pnum >= 0)
 			{
 				sc.RewardCancel(pnum, perfect);
-				sc.NoteDenied(pnum, denied);
 			}
 
 			Actor.Spawn("csh_visual_SharpBlueFlash",

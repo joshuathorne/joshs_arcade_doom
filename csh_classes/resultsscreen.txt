@@ -11,8 +11,9 @@ class CSH_ResultsScreen : DoomStatusScreen
 	//   6 specials   7 best chain   8 gk best   9 (dead)   10 set key
 	//   11 set total   12 set scored   13 set maps   14 style
 	//   15 flawless   16-17 (empty)   18 set best
-	//   19 set mean rank   20 cleared%   21 denied   22 denied best
+	//   19 set mean rank   20 cleared%   21-22 (empty)
 	//   23 scoped   24 sighted   25 infights   26 environment   27 monsters
+	//   28 attacks canceled
 	private Array<String> sum;
 
 	private bool deviceHere;	// PDA installed; this card showing means a load-order problem

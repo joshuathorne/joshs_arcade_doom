@@ -133,7 +133,7 @@ SNAKE = re.compile(r"\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b")
 
 BUILTIN_TYPES = (
     "int|uint|int8|uint8|int16|uint16|double|float|bool|string|name|sound|"
-    "color|vector2|vector3|textureid|spriteid|statelabel|state|void|let|"
+    "color|vector2|vector3|textureid|spriteid|translationid|statelabel|state|void|let|"
     "array|map|maticonst|class|actor|readonly|meta|transient"
 )
 

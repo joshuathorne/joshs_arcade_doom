@@ -40,7 +40,7 @@ ARCADE = {
     "csh_cancel_reticle", "csh_cancel_reticle_scale",
     "csh_elem_pipscale", "csh_sting_vol",
     # the HUD
-    "csh_score_hud", "csh_score_hudside", "csh_score_x", "csh_score_y",
+    "csh_score_hud", "csh_score_x", "csh_score_y",
     "csh_score_hudpanel",
     "csh_score_hudscale",
     # results and records
@@ -53,7 +53,7 @@ ARCADE = {
 
 PDA = {
     # device appearance and behavior
-    "pda_skin", "pda_nav", "pda_bar_edge", "pda_chrome_on", "pda_mainmenu", "pda_reveal",
+    "pda_skin", "pda_nav", "pda_nav_side", "pda_bar_edge", "pda_chrome_on", "pda_mainmenu", "pda_reveal",
     "pda_cc_bridge", "pda_title_quiet", "pda_unlock_all",
     # automap overlay
     "pda_map_overlay", "pda_map_overlay_view", "pda_map_style", "pda_map_markscale",

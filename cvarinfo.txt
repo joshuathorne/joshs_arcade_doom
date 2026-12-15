@@ -66,15 +66,14 @@ server bool		csh_revenge_enabled		= true;
 server bool		csh_score_enabled		= true;
 server bool		csh_score_floaters		= true;
 server bool		csh_score_hud			= true;
-// Score card side: 0 right, 1 left.
-server int		csh_score_hudside		= 0;
-// Score card position in design units on the 1920x1080 canvas; it extends away from the nearer edge.
+// Score card position in design units on the 1920x1080 canvas; it extends away from the nearer edge:
+// right of mid-screen x is its right edge, below mid-screen y its bottom edge.
 // `nosave` for the reason given at csh_threat_x.
 nosave int		csh_score_x				= 1876;
 nosave int		csh_score_y				= 44;
 server float	csh_score_hudscale		= 1.0;
 server bool		csh_score_hudpanel		= true;
-// The arcade theme by name: "" Auto (the theme that follows the PDA skin, else the one made for the game),
+// The arcade theme by name: "" Follows Theme (the theme that follows the PDA skin, else the one made for the game),
 // "Doom", or any theme a Service offers (themeservice.txt). Written by the menu row and the PDA.
 nosave string	csh_theme_choice			= "";
 // The worn theme's roles, published by CSH_ThemeHandler for every scope to read (CSH_Theme.Role).
@@ -401,6 +400,8 @@ server noarchive float	csh_hitmarker_vol = 0.45;
 server noarchive bool	csh_rank_sting = true;
 
 // Presentation and the results screen.
+// The score card shows scores from this value up as three figures and K, M or B (CSH_ScoreHUD.Figure).
+server noarchive int	csh_score_abbrev = 1000000;
 // Total cap on screen effects, under the per-kind caps; excludes the two effects attached to a monster.
 server noarchive int	csh_fx_max = 8;
 server noarchive int	csh_burst_window = 6;

@@ -153,10 +153,8 @@ class CSH_PlayerScore
 	int		scoped;
 	int		sighted;
 
-	// Damage prevented by this run's cancels, and the largest single amount.
-	// Display only.
-	int		denied;
-	int		deniedBest;
+	// Attacks this run's cancels stopped. Display only.
+	int		cancels;
 
 	Actor	lastAttacker;	// for REVENGE
 	int		lastAttackerTime;
@@ -241,8 +239,7 @@ class CSH_PlayerScore
 		parEarned = 0;
 		scoped = 0;
 		sighted = 0;
-		denied = 0;
-		deniedBest = 0;
+		cancels = 0;
 		lastAttacker = null;
 		lastAttackerTime = 0;
 		impactFlags = 0;
@@ -331,9 +328,9 @@ class CSH_ScoreHandler : EventHandler
 	double	runSkill;
 
 
-	// Element damage factors in percent, CSH_EL_COUNT per species: species i
-	// owns [i * CSH_EL_COUNT, (i + 1) * CSH_EL_COUNT).
-	Array<int> tallyResist;
+	// Element damage factors in percent, lowest and highest over the element's weapon types, CSH_EL_COUNT per
+	// species: species i owns [i * CSH_EL_COUNT, (i + 1) * CSH_EL_COUNT).
+	Array<int> tallyResist, tallyResistHi;
 
 	// Damage dealt by each element this map.
 	int		elemTotal[CSH_EL_COUNT];
@@ -1614,19 +1611,6 @@ class CSH_ScoreHandler : EventHandler
 		CSH_Feedback.PowerSpent(mo, t);
 	}
 
-	// Damage a cancel prevented, from the intent chain; 0 when the attack is
-	// unlearned.
-	void NoteDenied(int pnum, int amount)
-	{
-		if(amount <= 0) return;
-
-		let sc = GetScore(pnum);
-		if(!sc) return;
-
-		sc.denied += amount;
-		sc.deniedBest = max(sc.deniedBest, amount);
-	}
-
 	// Takes secs off a GK cooldown and returns the part-second still owed: GK counts whole seconds.
 	// Only while cooling; cooldown added while Ready is held is banked.
 	private double PayCooldown(Actor mo, class<Inventory> cool, class<Inventory> ready,
@@ -1650,6 +1634,8 @@ class CSH_ScoreHandler : EventHandler
 		let mo = players[pnum].mo;
 		let sc = GetScore(pnum);
 		if(!mo || !sc) return;
+
+		sc.cancels++;
 
 		// Logged for every cancel.
 		if(csh_debug_slowmo)
@@ -2290,6 +2276,7 @@ class CSH_ScoreHandler : EventHandler
 		tallyHealth.Clear();
 		tallyTook.Clear();
 		tallyResist.Clear();
+		tallyResistHi.Clear();
 		bankedTallyCount.Clear();
 		bankedTallyTook.Clear();
 		for(int i = 0; i < CSH_EL_COUNT; i++) elemTotal[i] = 0;
@@ -2481,29 +2468,51 @@ class CSH_ScoreHandler : EventHandler
 		return CSH_TallyArt.Portrait(mo.GetClass());
 	}
 
-	// Element resistance in percent, via ApplyDamageFactor (actor.zs:761), which
-	// needs an instance, so it is taken at the kill. Two spellings per element,
-	// keeping the one further from 1.0: PB uses 'Fire' on some monsters, 'Flames'
-	// on others.
-	private static int ResistPct(Actor mo, Name primary, Name alt)
-	{
-		if(!mo) return 100;
-
-		// 1000 in, so an integer return keeps one decimal place of the factor.
-		int a = mo.ApplyDamageFactor(primary, 1000);
-		int b = mo.ApplyDamageFactor(alt, 1000);
-
-		return (abs(a - 1000) >= abs(b - 1000)) ? a / 10 : b / 10;
-	}
-
+	// Each element's damage factor in percent, lowest and highest over the damage types its weapons deal
+	// (CSH_Elements.WeaponTypes), via ApplyDamageFactor (actor.zs:761), which needs an instance, so it is taken
+	// at the kill. One element differs by weapon: PB's zombies take +120% from rockets (ExplosiveImpact) and
+	// -60% from grenade fragments (Shrapnel). 1000 in, so the integer return keeps a decimal of the factor.
 	private void ProbeResist(Actor mo, int base)
 	{
-		tallyResist[base + CSH_EL_FIRE]  = ResistPct(mo, 'Fire', 'Flames');
-		tallyResist[base + CSH_EL_ICE]   = ResistPct(mo, 'Ice', 'Freeze');
-		tallyResist[base + CSH_EL_ELEC]  = ResistPct(mo, 'Plasma', 'Electric');
-		tallyResist[base + CSH_EL_ACID]  = ResistPct(mo, 'Disintegrate', 'Slime');
-		tallyResist[base + CSH_EL_BLAST] = ResistPct(mo, 'ExplosiveImpact',
-													 'Explosive');
+		for(int e = 0; e < CSH_EL_COUNT; e++)
+		{
+			Array<String> types;
+			CSH_Elements.WeaponTypes(e).Split(types, "|");
+
+			for(int k = 0; k < types.Size(); k++)
+			{
+				Name dt = types[k];
+				int pct = mo.ApplyDamageFactor(dt, 1000) / 10;
+
+				if(k == 0 || pct < tallyResist[base + e])   tallyResist[base + e] = pct;
+				if(k == 0 || pct > tallyResistHi[base + e]) tallyResistHi[base + e] = pct;
+			}
+		}
+	}
+
+	// tallyResistHi as long as tallyResist: a save from before it holds only the single figure, which stands for
+	// both. The handler is saved with the level.
+	private void PadResistHi()
+	{
+		while(tallyResistHi.Size() < tallyResist.Size()) tallyResistHi.Push(tallyResist[tallyResistHi.Size()]);
+	}
+
+	// Species i's RESIST field: each element's lowest and highest factor as "LO/HI", or one figure when they
+	// agree, ":"-joined in CSH_EL order (read by the PDA's PDA_GridTab.ResistRange).
+	private String ResistField(int i)
+	{
+		PadResistHi();
+
+		String res = "";
+		int base = i * CSH_EL_COUNT;
+
+		for(int e = 0; e < CSH_EL_COUNT; e++)
+		{
+			int lo = tallyResist[base + e], hi = tallyResistHi[base + e];
+			res = res .. (e > 0 ? ":" : "") .. (lo == hi ? String.Format("%d", lo) : String.Format("%d/%d", lo, hi));
+		}
+
+		return res;
 	}
 
 	// Moves stored bestiary/map tallies (CSH_Species.Rekey) and this map's rows
@@ -2512,6 +2521,8 @@ class CSH_ScoreHandler : EventHandler
 	private void FoldKeys()
 	{
 		let moves = CSH_Species.Rekey();
+
+		PadResistHi();
 
 		while(bankedTallyCount.Size() < tallyName.Size())
 		{
@@ -2546,6 +2557,7 @@ class CSH_ScoreHandler : EventHandler
 			tallyHealth.Delete(i);
 			tallyTook.Delete(i);
 			tallyResist.Delete(i * CSH_EL_COUNT, CSH_EL_COUNT);
+			tallyResistHi.Delete(i * CSH_EL_COUNT, CSH_EL_COUNT);
 			bankedTallyCount.Delete(i);
 			bankedTallyTook.Delete(i);
 		}
@@ -2587,13 +2599,19 @@ class CSH_ScoreHandler : EventHandler
 
 		// Grown with the row so species i owns the slice at i * CSH_EL_COUNT.
 		int base = (tallyName.Size() - 1) * CSH_EL_COUNT;
-		for(int e = 0; e < CSH_EL_COUNT; e++) tallyResist.Push(100);
+		PadResistHi();
+
+		for(int e = 0; e < CSH_EL_COUNT; e++)
+		{
+			tallyResist.Push(100);
+			tallyResistHi.Push(100);
+		}
 
 		ProbeResist(mo, base);
 	}
 
 	// Lifetime bestiary: every species killed, merged each SaveProgress. Rows use
-	// the tally format "SPRITE;NAME;count;HP;TOOK;f:f:f:f:f" so one renderer
+	// the tally format "SPRITE;NAME;count;HP;TOOK;RESIST" (ResistField) so one renderer
 	// serves both. Stored nosave (archived, kept out of savegames).
 	// Row cap; the loaded stack has 312 distinct species.
 	const BESTIARY_ROWS = 400;
@@ -2644,19 +2662,8 @@ class CSH_ScoreHandler : EventHandler
 
 			if(t.GetInt(r, cHP) <= 0) t.SetInt(r, cHP, tallyHealth[i]);
 
-			if(t.Get(r, cRes).Length() == 0)
-			{
-				String res = "";
-				int base = i * CSH_EL_COUNT;
-
-				for(int e = 0; e < CSH_EL_COUNT; e++)
-				{
-					if(e > 0) res = res .. ":";
-					res = res .. tallyResist[base + e];
-				}
-
-				t.Set(r, cRes, res);
-			}
+			// Factors from this map's kill, so a row from an older record format takes the current one.
+			if(dCount > 0 || t.Get(r, cRes).Length() == 0) t.Set(r, cRes, ResistField(i));
 		}
 
 		// Sorted by kills so Trim keeps the most fought.
@@ -2761,17 +2768,7 @@ class CSH_ScoreHandler : EventHandler
 			t.SetInt(r, cKills, tallyCount[i]);
 			t.SetInt(r, cHP, tallyHealth[i]);
 			t.SetInt(r, cTook, tallyTook[i]);
-
-			String res = "";
-			int base = i * CSH_EL_COUNT;
-
-			for(int e = 0; e < CSH_EL_COUNT; e++)
-			{
-				if(e > 0) res = res .. ":";
-				res = res .. tallyResist[base + e];
-			}
-
-			t.Set(r, cRes, res);
+			t.Set(r, cRes, ResistField(i));
 		}
 
 		t.SortByInt(cKills);
@@ -2840,9 +2837,10 @@ class CSH_ScoreHandler : EventHandler
 		// 6 specials, 7 best chain, 8 gk best, 9 record beaten (unread, kept for
 		// position), 10-13 set key/total/scored/maps, 14 styles, 15 flawless,
 		// 16-17 empty (kept for position), 18-19 set best/mean grade, 20 cleared %,
-		// 21-22 denied/biggest, 23-24 scoped/sighted, 25 infights, 26 map deaths,
-		// 27 engine total_monsters. Append only; readers check Size().
-		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d",
+		// 21-22 empty (kept for position), 23-24 scoped/sighted, 25 infights,
+		// 26 map deaths, 27 engine total_monsters, 28 attacks canceled. Append only;
+		// readers check Size().
+		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%s|%s|%d|%d|%d|%d|%d|%d",
 								  runMap, sc.score, int(EffectivePar()),
 								  GradeFor(pnum),
 								  sc.kills, sc.headshots, sc.specials,
@@ -2853,9 +2851,9 @@ class CSH_ScoreHandler : EventHandler
 								  mapFlawless ? 1 : 0, "", 0,
 								  setBest, setScored > 0 ? setRankSum / setScored : 0,
 								  int(round(Cleared(pnum) * 100)),
-								  sc.denied, sc.deniedBest,
+								  "", "",
 								  sc.scoped, sc.sighted,
-								  mapInfights, mapOther, runMonsters));
+								  mapInfights, mapOther, runMonsters, sc.cancels));
 	}
 
 	// One "LABEL<tab>VALUE" line; the HUD splits them.

@@ -97,6 +97,43 @@ class CSH_ScoreHUD : EventHandler
 		return fnt ? (fnt.GetHeight() * scl * 1.04) : (20.0 * scl);
 	}
 
+	// A score as the card shows it: whole below csh_score_abbrev, above it three figures and K, M or B,
+	// rounded down (1.23M, 12.3M, 123M). Below 1000 no unit fits, so those stay whole.
+	clearscope static String Figure(int v)
+	{
+		if(v < 1000 || v < csh_score_abbrev) return String.Format("%d", v);
+
+		int unit = 1000;
+		String suffix = "K";
+
+		if(v >= 1000000000)   { unit = 1000000000; suffix = "B"; }
+		else if(v >= 1000000) { unit = 1000000;    suffix = "M"; }
+
+		int whole = v / unit;
+
+		if(whole >= 100) return String.Format("%d%s", whole, suffix);
+		if(whole >= 10)  return String.Format("%d.%d%s", whole, (v % unit) / (unit / 10), suffix);
+		return String.Format("%d.%02d%s", whole, (v % unit) / (unit / 100), suffix);
+	}
+
+	// Width of `text` with every digit at the face's widest, so the card steps when the figure count
+	// changes and holds still while digits roll.
+	ui static double FigureWidth(Font fnt, String text)
+	{
+		int wide = 0x30;
+		for(int c = 0x31; c <= 0x39; c++)
+			if(fnt.GetCharWidth(c) > fnt.GetCharWidth(wide)) wide = c;
+
+		String mask = "";
+		for(int i = 0; i < int(text.Length()); i++)
+		{
+			int c = text.ByteAt(i);
+			mask.AppendCharacter((c >= 0x30 && c <= 0x39) ? wide : c);
+		}
+
+		return fnt.StringWidth(mask);
+	}
+
 	// View center above the status bar.
 	ui static vector2 ViewCenter()
 	{
@@ -259,16 +296,20 @@ class CSH_ScoreHUD : EventHandler
 		double szChain = 0.55 * scl;
 		double hMeter  = 16.0 * scl;
 
-		double blockW = 300.0 * scl;
+		int shown = int(floor(ps.displayScore + 0.5));
+		String scoreText = Figure(shown);
+
+		// The card widens inward to hold the score at full size; Figure caps it at six figures.
+		double blockW = max(300.0 * scl, FigureWidth(big, scoreText) * szScore);
 		double blockH = Adv(big, szScore) + Adv(small, szGain) + Adv(big, szRank)
 					  + (showBest ? Adv(small, szBest) : 0)
 					  + (showGK ? Adv(small, szGK) : 0)
 					  + (showPwr ? Adv(small, szPwr) : 0)
 					  + (showCombo ? (Adv(big, szMult) + Adv(small, szChain) + hMeter) : 0);
 
-		// csh_score_hudside 0 right-aligns rows to x. A card anchored below
-		// mid-screen grows upward to stay on screen.
-		bool right = (csh_score_hudside == 0);
+		// The card hugs the nearer screen edge. Right of mid-screen x is its right edge, its rows
+		// right-align and it widens leftward; below mid-screen y is its bottom edge.
+		bool right = (csh_score_x > CSH_Layout.DESIGN_W * 0.5);
 
 		double x = right ? clamp(csh_score_x, blockW, CSH_Layout.DESIGN_W)
 						 : clamp(csh_score_x, 0.0, CSH_Layout.DESIGN_W - blockW);
@@ -295,21 +336,20 @@ class CSH_ScoreHUD : EventHandler
 				Bar((px - pad, y - pad), (blockW + pad * 2, blockH + pad * 2),
 					0xFF000000, 0.42);
 
-				// Yellow edge on the aligned side.
-				double ex = right ? (px - pad) : (px + blockW + pad - 3.0 * scl);
+				// Yellow edge on the screen-edge side.
+				double ex = right ? (px + blockW + pad - 3.0 * scl) : (px - pad);
 				Bar((ex, y - pad), (3.0 * scl, blockH + pad * 2), 0xFFFFC000, 0.55);
 			}
 		}
 
-		// Score
-		int shown = int(floor(ps.displayScore + 0.5));
-
+		// Score. The punch swells it past the card inward, never off screen.
 		double punch = clamp(ps.scorePunch, 0.0, 1.0);
-		double sscale = szScore * (1.0 + 0.18 * punch);
+		double swell = 1.0 + 0.18 * punch;
 		int scol = (punch > 0.55) ? Font.CR_WHITE : Font.CR_GOLD;
+		double room = right ? x : (CSH_Layout.DESIGN_W - x);
 
-		Row(big, String.Format("%d", shown), (x, y), scol, 1.0, sscale,
-			right, 3, blockW);
+		Row(big, scoreText, (x, y), scol, 1.0, szScore * swell,
+			right, 3, min(room, blockW * swell));
 
 		y += Adv(big, szScore);
 
@@ -321,7 +361,7 @@ class CSH_ScoreHUD : EventHandler
 			{
 				double f = age / 30.0;
 
-				Row(small, String.Format("+%d", ps.lastGain),
+				Row(small, "+" .. Figure(ps.lastGain),
 					(x, y - (f * 14.0 * scl)),
 					Font.CR_YELLOW, 1.0 - f, szGain, right, 2, blockW);
 			}
@@ -356,18 +396,14 @@ class CSH_ScoreHUD : EventHandler
 
 			String btxt;
 
+			String best = "BEST " .. Figure(sc.mapPrevBest);
+
 			if(ahead)
-			{
-				btxt = String.Format("BEST %d  +%d", sc.mapPrevBest,
-									 ps.score - sc.mapPrevBest);
-			}
+				btxt = best .. "  +" .. Figure(ps.score - sc.mapPrevBest);
+			else if(sc.mapPrevRank.Length() > 0)
+				btxt = best .. "  " .. sc.mapPrevRank;
 			else
-			{
-				btxt = (sc.mapPrevRank.Length() > 0)
-					   ? String.Format("BEST %d  %s", sc.mapPrevBest,
-									   sc.mapPrevRank)
-					   : String.Format("BEST %d", sc.mapPrevBest);
-			}
+				btxt = best;
 
 			Row(small, btxt, (x, y), ahead ? Font.CR_GOLD : Font.CR_GRAY,
 				1.0, szBest, right, 2, blockW);

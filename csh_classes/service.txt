@@ -9,8 +9,8 @@
 // Unknown requests return "".
 class CSH_Service : Service
 {
-	// ui: "themes", every arcade theme choice in menu order joined by "|" ("Auto", "Doom", then the
-	// offered themes); the choice is stored by name in csh_theme_choice, "" for Auto.
+	// ui: "themes", every arcade theme choice in menu order joined by "|" (Follows Theme, "Doom", then the
+	// offered themes); the choice is stored by name in csh_theme_choice, "" for Follows Theme.
 	override String GetStringUI(String request, String stringArg, int intArg,
 		double doubleArg, Object objectArg, Name nameArg)
 	{

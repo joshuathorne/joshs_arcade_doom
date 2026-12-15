@@ -16,11 +16,16 @@ class CSH_Art
 		return Menu.GetCurrentMenu() != null;
 	}
 
-	// HUD Arranger positions overlays from a menu, over the real ones. Read by name;
-	// HUD Arranger is optional.
+	// A menu that shows the game behind it: HUD Arranger's layout mode, or the PDA's WATCH strip
+	// (pda_watching, set by PDA_Page while its tab is bare). Both optional, read by name.
 	ui static bool Previewing()
 	{
-		let c = CVar.FindCVar("hud_arranger_preview");
+		return CvarOn("hud_arranger_preview") || CvarOn("pda_watching");
+	}
+
+	private ui static bool CvarOn(String cv)
+	{
+		let c = CVar.FindCVar(cv);
 		return c && c.GetBool();
 	}
 
@@ -711,7 +716,7 @@ class CSH_Feedback
 		double w = 486.0 * scl;
 		double h = 486.0 * scl;
 
-		double x0 = (csh_score_hudside == 0) ? hx - w : hx;
+		double x0 = (hx > POP_CANVAS_W * 0.5) ? hx - w : hx;
 		double y0 = (hy > POP_CANVAS_H * 0.5) ? hy - h : hy;
 
 		return px > x0 && px < x0 + w && py > y0 && py < y0 + h;

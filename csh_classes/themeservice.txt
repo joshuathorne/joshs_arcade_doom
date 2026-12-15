@@ -1,6 +1,6 @@
 // Arcade themes as Services. Any Service, the arcade's own included, offers a theme by answering
-// GetStringUI("theme.name"); "theme.for" lists the games it dresses on Auto (CSH_Game.Label values,
-// comma-separated), "theme.skin" the PDA skins it follows on Auto, and "theme.roles" its roles as
+// GetStringUI("theme.name"); "theme.for" lists the games it dresses on Follows Theme (CSH_Game.Label values,
+// comma-separated), "theme.skin" the PDA skins it follows, and "theme.roles" its roles as
 // "role=value|...". The roles and their values: CSH_Theme. Services answer in ui scope only
 // (engine/service.zs), so CSH_ThemeHandler resolves the theme the player wears and publishes its roles
 // to the cvar csh_theme_active, which every CSH_Theme reader parses in any scope.
@@ -23,7 +23,7 @@ class CSH_ThemeRegistry ui
 		while(s = it.Next())
 		{
 			String n = s.GetStringUI("theme.name");
-			if(n.Length() == 0 || n.Length() > NAME_MAX || n ~== "Doom" || n ~== "Auto") continue;
+			if(n.Length() == 0 || n.Length() > NAME_MAX || n ~== "Doom" || n ~== Follows()) continue;
 
 			int at = 0;
 			while(at < names.Size() && names[at] < n) at++;
@@ -32,17 +32,21 @@ class CSH_ThemeRegistry ui
 		}
 	}
 
-	// Every choice in menu order: "Auto", "Doom", then the offered themes.
+	// The first choice, stored as "": the theme that follows the PDA's.
+	static String Follows() { return StringTable.Localize("$CSH_THEME_FOLLOWS"); }
+
+	// Every choice in menu order: Follows Theme, "Doom", then the offered themes.
 	static void Choices(out Array<String> names)
 	{
 		Array<Service> mods;
 		Collect(names, mods);
 		names.Insert(0, "Doom");
-		names.Insert(0, "Auto");
+		names.Insert(0, Follows());
 	}
 
-	// The roles of the theme the player wears: csh_theme_choice by name, or on Auto the theme that follows the
-	// PDA skin, then the one made for this game; "" for Doom's.
+	// The roles of the theme the player wears: csh_theme_choice by name, or on Follows Theme the theme that
+	// follows the PDA skin, then the one made for this game; "" for Doom's. A choice whose theme no loaded mod
+	// offers follows too, as the menu row and the PDA's UI tab show it (OptionMenuItemCshTheme.Current).
 	static String Active()
 	{
 		Array<String> names;
@@ -52,16 +56,14 @@ class CSH_ThemeRegistry ui
 		String want = csh_theme_choice;
 		if(want ~== "Doom") return "";
 
-		if(want.Length() > 0 && !(want ~== "Auto"))
-		{
+		if(want.Length() > 0 && !(want ~== Follows()))
 			for(int i = 0; i < names.Size(); i++)
 				if(names[i] ~== want) return Roles(mods[i], names[i]);
-			return "";
-		}
 
+		// pda_skin can name a theme no loaded mod offers; the PDA then wears its default, so nothing follows it.
 		let skin = CVar.FindCVar('pda_skin');
 		String worn = skin ? skin.GetString() : "";
-		if(worn.Length() > 0)
+		if(worn.Length() > 0 && SkinOffered(worn))
 			for(int i = 0; i < names.Size(); i++)
 				if(Listed(mods[i].GetStringUI("theme.skin"), worn)) return Roles(mods[i], names[i]);
 
@@ -75,6 +77,19 @@ class CSH_ThemeRegistry ui
 	private static String Roles(Service s, String name)
 	{
 		return "name=" .. name .. "|" .. s.GetStringUI("theme.roles");
+	}
+
+	// A loaded Service offers PDA skin `name` (its "skin.name"; the PDA's docs/themes.md, Requests).
+	private static bool SkinOffered(String name)
+	{
+		ServiceIterator it = ServiceIterator.Find("");
+		if(!it) return false;
+
+		Service s;
+		while(s = it.Next())
+			if(s && s.GetStringUI("skin.name") ~== name) return true;
+
+		return false;
 	}
 
 	// `item` is one of the comma-separated entries of `list`, ignoring case and spaces.
@@ -149,7 +164,7 @@ class CSH_ThemeCharnel : Service
 	}
 }
 
-// The Arcade Theme row: cycles Auto, Doom and every offered theme, and stores the name in csh_theme_choice.
+// The Arcade Theme row: cycles Follows Theme, Doom and every offered theme, and stores the name in csh_theme_choice.
 class OptionMenuItemCshTheme : OptionMenuItem
 {
 	private CVar mCvar;

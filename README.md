@@ -33,7 +33,7 @@ Runs on Doom with or without Project Brutality, Heretic, Hexen, BlooM, Doom 64: 
 | Results | at the intermission | as the next map opens | at the intermission, or as the next map opens |
 | Monster names | Tags | Tags | BlooM name table |
 
-Screen & Sound -> Arcade Theme, or the PDA's UI tab, picks the arcade's theme. Auto wears the theme that matches the PDA's theme, else the one made for the game, else Doom's. A theme dresses the callouts, beatdown words, score card, threat panel, results card, map title, element icons, hitmarker and cancel marks.
+Screen & Sound -> Arcade Theme, or the PDA's UI tab, picks the arcade's theme. Follows Theme wears the theme that matches the PDA's theme, else the one made for the game, else Doom's. A chosen theme whose mod is not loaded follows the same way. A theme dresses the callouts, beatdown words, score card, threat panel, results card, map title, element icons, hitmarker and cancel marks.
 
 In a Hexen hub, banked rewards travel with you between maps. A hub map keeps its own score across visits.
 
