@@ -74,8 +74,7 @@ all_text = "\n".join(io.open(p, encoding="utf-8", errors="replace").read()
 OURS = declared(all_text)
 
 # Mod -> the mods it requires, whose classes, inherited methods and cvars it may name at compile time.
-REQUIRES = {"hud_arranger": ["pda"],
-            "joshs_arcade_doom_dev": ["joshs_arcade_doom"]}.get(os.path.basename(MOD), [])
+REQUIRES = {"joshs_arcade_doom_dev": ["joshs_arcade_doom"]}.get(os.path.basename(MOD), [])
 
 
 def required_text():

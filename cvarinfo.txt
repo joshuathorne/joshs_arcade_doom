@@ -22,8 +22,8 @@ server bool		csh_threat_panel		= true;
 server bool		csh_threat_aimed		= true;
 nosave float		csh_threat_scale		= 1.0;
 
-// Panel position in design units on the 1920x1080 canvas. `nosave` because a CVAR_SERVERINFO write
-// applies on a world tic (c_cvars.cpp:291-293) and HUD Arranger is a menu, which pauses the ticker.
+// Panel position in design units on the 1920x1080 canvas. `nosave`: a CVAR_SERVERINFO write is queued for the next
+// tic (d_netinfo.cpp:654) and rides in savegames, so a load would move the panel back.
 nosave int		csh_threat_x			= 960;
 nosave int		csh_threat_y			= 26;
 
@@ -68,10 +68,10 @@ server bool		csh_score_floaters		= true;
 server bool		csh_score_hud			= true;
 // Score card position in design units on the 1920x1080 canvas; it extends away from the nearer edge:
 // right of mid-screen x is its right edge, below mid-screen y its bottom edge.
-// `nosave` for the reason given at csh_threat_x.
+// It and its scale are `nosave` for the reason given at csh_threat_x.
 nosave int		csh_score_x				= 1876;
 nosave int		csh_score_y				= 44;
-server float	csh_score_hudscale		= 1.0;
+nosave float	csh_score_hudscale		= 1.0;
 server bool		csh_score_hudpanel		= true;
 // The arcade theme by name: "" Follows Theme (the theme that follows the PDA skin, else the one made for the game),
 // "Doom", or any theme a Service offers (themeservice.txt). Written by the menu row and the PDA.

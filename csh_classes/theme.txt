@@ -201,10 +201,10 @@ class CSH_Theme
 		return kind == CSH_PANEL_CARD ? 40 : 20;
 	}
 
-	// Plate corners at 1080 lines are image-sized; this keeps them in proportion on any screen.
+	// Plate corners are image-sized on a 1920x1080 screen; this keeps them in proportion on any screen.
 	ui static double PlateScale()
 	{
-		return Screen.GetHeight() / CSH_Layout.DESIGN_H;
+		return CSH_Layout.Fit();
 	}
 
 	// Draws a nine-slice plate over the real-pixel rectangle; corners keep their size up to

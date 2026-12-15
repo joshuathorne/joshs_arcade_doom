@@ -6,6 +6,8 @@
 
 class CSH_ThreatPanel : EventHandler
 {
+	// The panel's box as last drawn, in screen fractions, for the PDA's LAYOUT (CSH_Service, layout.box).
+	ui double boxX, boxY, boxW, boxH;
 	const EDGE = 8.0;					// design units kept clear at the bottom
 
 	// Parallel arrays: play-written, ui-read.
@@ -243,10 +245,11 @@ class CSH_ThreatPanel : EventHandler
 		}
 	}
 
+	// Design canvas (CSH_Layout.CanvasW/CanvasH) -> real pixels.
 	ui static vector2 ToReal(vector2 v)
 	{
-		return (v.x * (Screen.GetWidth() / CSH_Layout.DESIGN_W),
-				v.y * (Screen.GetHeight() / CSH_Layout.DESIGN_H));
+		double f = CSH_Layout.Fit();
+		return (v.x * f, v.y * f);
 	}
 
 	ui static void Bar(vector2 pos, vector2 size, Color col, double alpha)
@@ -275,7 +278,7 @@ class CSH_ThreatPanel : EventHandler
 		if(!csh_cancel_reticle || aimVerdict <= 0) return;
 
 		double sc = clamp(csh_cancel_reticle_scale, 0.4, 3.0);
-		double cx = CSH_Layout.DESIGN_W * 0.5, cy = CSH_Layout.DESIGN_H * 0.5;
+		double cx = CSH_Layout.CanvasW() * 0.5, cy = CSH_Layout.CanvasH() * 0.5;
 
 		// PERFECT gold, cancelable green.
 		Color col = (aimVerdict >= 2) ? Color(255, 208, 96)
@@ -341,21 +344,20 @@ class CSH_ThreatPanel : EventHandler
 
 		bool column = (csh_threat_mode == 1);
 
-		double px = clamp(csh_threat_x, 0.0, CSH_Layout.DESIGN_W);
-		double y  = clamp(csh_threat_y, 0.0, CSH_Layout.DESIGN_H);
+		double cw = CSH_Layout.CanvasW(), ch = CSH_Layout.CanvasH();
+		double px = clamp(csh_threat_x * cw / CSH_Layout.DESIGN_W, 0.0, cw);
+		double y  = clamp(csh_threat_y * ch / CSH_Layout.DESIGN_H, 0.0, ch);
 
 		// Column mode aligns to the nearer screen edge; banner mode centers.
 		int align = column
-				  ? (px > CSH_Layout.DESIGN_W * 0.5 ? 1 : -1)
+				  ? (px > cw * 0.5 ? 1 : -1)
 				  : 0;
 
 		// Font height floors the row spacing so tall faces do not overlap.
-		// `design` is a 1080p text pixel in design units; 1 unless the screen is narrower than 16:9.
-		double design = CSH_Layout.Fit() * CSH_Layout.DESIGN_H / Screen.GetHeight();
-		double lineH = fnt.GetHeight() * 0.55 * sc * design;
+		double lineH = fnt.GetHeight() * 0.55 * sc;
 
 		// The aimed bar's label sits 12 below the bar.
-		double footH = fnt.GetHeight() * 0.38 * sc * design;
+		double footH = fnt.GetHeight() * 0.38 * sc;
 
 		double barY = max((column ? 22.0 : 30.0) * sc, lineH + 4.0 * sc);
 		double rowH = max((column ? 34.0 : 46.0) * sc, barY + 12.0 * sc);
@@ -405,7 +407,12 @@ class CSH_ThreatPanel : EventHandler
 		double tall = showAimed
 					? n * rowH + 22.0 * sc + footH
 					: (n - 1) * rowH + barY + 5.0 * sc;
-		y = min(y, max(0.0, CSH_Layout.DESIGN_H - EDGE - tall));
+		y = min(y, max(0.0, ch - EDGE - tall));
+
+		boxX = BarX(px, barW, align) / cw;
+		boxY = y / ch;
+		boxW = barW / cw;
+		boxH = tall / ch;
 
 		// The theme's plate behind the rows; its border is 20 image pixels at the panel's size.
 		String plate = CSH_Theme.Panel(CSH_PANEL_STRIP);

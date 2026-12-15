@@ -23,8 +23,8 @@ class CSH_ResultsScreen : DoomStatusScreen
 	// Modes 2 and 3: 0 shows what the mode leads with, 1 the other half.
 	private int phase;
 
-	// 1920x1080 design space. ScaleOverrider changes only the clean factors
-	// (v_draw.h:315-327), so Screen.GetWidth/GetHeight stay real pixels.
+	// The card's 1920x1080 frame, centered on the design canvas (Frame). ScaleOverrider changes only the clean
+	// factors (v_draw.h:315-327), so Screen.GetWidth/GetHeight stay real pixels.
 	const W = CSH_Layout.DESIGN_W;
 	const H = CSH_Layout.DESIGN_H;
 
@@ -204,8 +204,7 @@ class CSH_ResultsScreen : DoomStatusScreen
 		if(line.Length() > 0)
 			Mid(f, line, 78.0, Font.CR_GRAY, 0.38);
 
-		Screen.Dim(0x404040, 0.9, int(W * 0.18 * Sx()), int(132 * Sy()),
-				   int(W * 0.64 * Sx()), max(1, int(2 * Sy())));
+		Rule(132.0);
 	}
 
 	private void DrawScore(Font f)
@@ -264,7 +263,7 @@ class CSH_ResultsScreen : DoomStatusScreen
 
 		double x = (W - f.StringWidth(s) * scl) * 0.5;
 
-		CSH_ScoreHUD.Label(f, s, (x, y), col, 1.0, scl, false);
+		CSH_ScoreHUD.Label(f, s, Frame((x, y)), col, 1.0, scl, false);
 	}
 
 	private void Row(Font f, int col, double y, String lab, String val, int c)
@@ -272,8 +271,8 @@ class CSH_ResultsScreen : DoomStatusScreen
 		double lx = col == 0 ? COL_L_LAB : COL_R_LAB;
 		double vx = col == 0 ? COL_L_VAL : COL_R_VAL;
 
-		CSH_ScoreHUD.Label(f, lab, (lx, y), Font.CR_GRAY, 1.0, 0.40, false);
-		CSH_ScoreHUD.Label(f, val, (vx, y), c, 1.0, 0.48, true);
+		CSH_ScoreHUD.Label(f, lab, Frame((lx, y)), Font.CR_GRAY, 1.0, 0.40, false);
+		CSH_ScoreHUD.Label(f, val, Frame((vx, y)), c, 1.0, 0.48, true);
 	}
 
 	// Tics to m:ss; stime and wbs.partime are tics (statscreen_sp.zs).
@@ -289,8 +288,7 @@ class CSH_ResultsScreen : DoomStatusScreen
 	{
 		double y = 700.0;
 
-		Screen.Dim(0x404040, 0.9, int(W * 0.18 * Sx()), int(672 * Sy()),
-				   int(W * 0.64 * Sx()), max(1, int(2 * Sy())));
+		Rule(672.0);
 
 		if(Num(15) != 0)
 		{
@@ -314,9 +312,20 @@ class CSH_ResultsScreen : DoomStatusScreen
 			Font.CR_BRICK, 0.30);
 	}
 
-	// Design space to real pixels for Screen.Dim.
-	private double Sx() const { return Screen.GetWidth() / W; }
-	private double Sy() const { return Screen.GetHeight() / H; }
+	// A point of the card's frame on the design canvas.
+	private vector2 Frame(vector2 v) const
+	{
+		return (v.x + (CSH_Layout.CanvasW() - W) * 0.5, v.y + (CSH_Layout.CanvasH() - H) * 0.5);
+	}
+
+	// The gray rule across the card's middle at frame height y.
+	private void Rule(double y)
+	{
+		double f = CSH_Layout.Fit();
+		vector2 p = CSH_ScoreHUD.ToReal(Frame((W * 0.18, y)));
+
+		Screen.Dim(0x404040, 0.9, int(p.x), int(p.y), int(W * 0.64 * f), max(1, int(2 * f)));
+	}
 
 	// Console warning once per intermission when the PDA is installed and this card shows.
 	private void Diagnose()

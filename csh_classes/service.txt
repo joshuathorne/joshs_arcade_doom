@@ -1,4 +1,5 @@
-// CSH_Service: the arcade's theme choices, for the PDA's UI tab.
+// CSH_Service: the arcade's answers to the PDA: its theme choices for the UI tab, and the threat panel and the
+// score card for LAYOUT.
 // Found by name (engine/service.zs:106-126); InitServices instantiates every
 // Service subclass (vmnatives.cpp:72-84), so no registration is needed.
 //
@@ -11,9 +12,19 @@ class CSH_Service : Service
 {
 	// ui: "themes", every arcade theme choice in menu order joined by "|" (Follows Theme, "Doom", then the
 	// offered themes); the choice is stored by name in csh_theme_choice, "" for Follows Theme.
+	// "layout.hud" and "layout.box": the threat panel and the score card for the PDA's LAYOUT (pda_themes
+	// docs/layout.md). Both draw over a bare PDA tab through pda_watching (CSH_Art.Previewing).
 	override String GetStringUI(String request, String stringArg, int intArg,
 		double doubleArg, Object objectArg, Name nameArg)
 	{
+		if(request == "layout.hud")
+			return String.Format("%s;csh_threat_x,%d;csh_threat_y,%d;csh_threat_scale;csh_Threat;|"
+								 .. "%s;csh_score_x,%d;csh_score_y,%d;csh_score_hudscale;CSH_ScoreHUD;",
+								 THREAT, int(CSH_Layout.DESIGN_W), int(CSH_Layout.DESIGN_H),
+								 SCORE, int(CSH_Layout.DESIGN_W), int(CSH_Layout.DESIGN_H));
+
+		if(request == "layout.box") return Box(stringArg);
+
 		if(request != "themes") return "";
 
 		Array<String> names;
@@ -22,5 +33,30 @@ class CSH_Service : Service
 		String all = "";
 		for(int i = 0; i < names.Size(); i++) all = all .. (i ? "|" : "") .. names[i];
 		return all;
+	}
+
+	const THREAT = "Threat Panel";
+	const SCORE = "Score Card";
+
+	// The element's box as its renderer last drew it, "x,y,w,h" in screen fractions; "" before it has drawn.
+	private ui String Box(String which)
+	{
+		double x, y, w, h;
+
+		if(which == THREAT)
+		{
+			let p = CSH_ThreatPanel(EventHandler.Find("CSH_ThreatPanel"));
+			if(!p || !csh_threat_panel) return "";
+			x = p.boxX; y = p.boxY; w = p.boxW; h = p.boxH;
+		}
+		else if(which == SCORE)
+		{
+			let c = CSH_ScoreHUD(EventHandler.Find("CSH_ScoreHUD"));
+			if(!c || !csh_score_enabled || !csh_score_hud) return "";
+			x = c.boxX; y = c.boxY; w = c.boxW; h = c.boxH;
+		}
+		else return "";
+
+		return w > 0 ? String.Format("%.4f,%.4f,%.4f,%.4f", x, y, w, h) : "";
 	}
 }

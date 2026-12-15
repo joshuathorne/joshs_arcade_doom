@@ -1,15 +1,17 @@
-// Score HUD: score, grade, chain multiplier and decay meter on the 1920x1080
-// design canvas. One element per line, aligned to one edge. ui scope: reads the
-// handler, never writes it.
+// Score HUD: score, grade, chain multiplier and decay meter on the design canvas
+// (CSH_Layout.CanvasW/CanvasH). One element per line, aligned to one edge. ui scope:
+// reads the handler, never writes it.
 
 class CSH_ScoreHUD : EventHandler
 {
+	// The card's box as last drawn, in screen fractions, for the PDA's LAYOUT (CSH_Service, layout.box).
+	ui double boxX, boxY, boxW, boxH;
 
-	// Virtual -> real pixels.
+	// Design canvas -> real pixels.
 	ui static vector2 ToReal(vector2 v)
 	{
-		return (v.x * (Screen.GetWidth() / CSH_Layout.DESIGN_W),
-				v.y * (Screen.GetHeight() / CSH_Layout.DESIGN_H));
+		double f = CSH_Layout.Fit();
+		return (v.x * f, v.y * f);
 	}
 
 	ui static void Bar(vector2 pos, vector2 size, Color col, double alpha)
@@ -28,8 +30,8 @@ class CSH_ScoreHUD : EventHandler
 	{
 		if(!fnt || text.Length() == 0 || scl <= 0) return;
 
-		double vw = CSH_Layout.DESIGN_W / scl;
-		double vh = CSH_Layout.DESIGN_H / scl;
+		double vw = CSH_Layout.CanvasW() / scl;
+		double vh = CSH_Layout.CanvasH() / scl;
 		double x  = pos.x / scl;
 		double y  = pos.y / scl;
 
@@ -70,7 +72,7 @@ class CSH_ScoreHUD : EventHandler
 	{
 		if(frac <= 0.0) return;
 
-		double k = Screen.GetWidth() / CSH_Layout.DESIGN_W;
+		double k = CSH_Layout.Fit();
 		vector2 c = ToReal(center);
 		double r = radius * k;
 		double th = max(1.0, thickness * k);
@@ -137,7 +139,7 @@ class CSH_ScoreHUD : EventHandler
 	// View center above the status bar.
 	ui static vector2 ViewCenter()
 	{
-		return (CSH_Layout.DESIGN_W * 0.5, (CSH_Layout.DESIGN_H * CSHSBS.GetStatusBarHeightRatio()) * 0.5);
+		return (CSH_Layout.CanvasW() * 0.5, (CSH_Layout.CanvasH() * CSHSBS.GetStatusBarHeightRatio()) * 0.5);
 	}
 
 	ui static void Center(Font fnt, String text, double cx, double y, int col,
@@ -192,9 +194,9 @@ class CSH_ScoreHUD : EventHandler
 		double panelW = 640.0;
 		double panelH = Adv(fnt, szTitle) + (live * rowH);
 
-		double x = (CSH_Layout.DESIGN_W - panelW) * 0.5;
-		double y = (CSH_Layout.DESIGN_H - panelH) * 0.42;
-		double cx = CSH_Layout.DESIGN_W * 0.5;
+		double x = (CSH_Layout.CanvasW() - panelW) * 0.5;
+		double y = (CSH_Layout.CanvasH() - panelH) * 0.42;
+		double cx = CSH_Layout.CanvasW() * 0.5;
 
 		int life = max(35, csh_results_time);
 		int age = life - sc.resTimer;
@@ -311,11 +313,17 @@ class CSH_ScoreHUD : EventHandler
 		// right-align and it widens leftward; below mid-screen y is its bottom edge.
 		bool right = (csh_score_x > CSH_Layout.DESIGN_W * 0.5);
 
-		double x = right ? clamp(csh_score_x, blockW, CSH_Layout.DESIGN_W)
-						 : clamp(csh_score_x, 0.0, CSH_Layout.DESIGN_W - blockW);
-		double y = clamp(csh_score_y, 0.0, CSH_Layout.DESIGN_H);
+		double cw = CSH_Layout.CanvasW(), ch = CSH_Layout.CanvasH();
+		double ax = csh_score_x * cw / CSH_Layout.DESIGN_W;
+		double x = right ? clamp(ax, blockW, cw) : clamp(ax, 0.0, cw - blockW);
+		double y = clamp(csh_score_y * ch / CSH_Layout.DESIGN_H, 0.0, ch);
 
-		if(y > CSH_Layout.DESIGN_H * 0.5) y -= blockH;
+		if(y > ch * 0.5) y -= blockH;
+
+		boxX = (right ? x - blockW : x) / cw;
+		boxY = y / ch;
+		boxW = blockW / cw;
+		boxH = blockH / ch;
 
 		if(csh_score_hudpanel)
 		{
@@ -346,7 +354,7 @@ class CSH_ScoreHUD : EventHandler
 		double punch = clamp(ps.scorePunch, 0.0, 1.0);
 		double swell = 1.0 + 0.18 * punch;
 		int scol = (punch > 0.55) ? Font.CR_WHITE : Font.CR_GOLD;
-		double room = right ? x : (CSH_Layout.DESIGN_W - x);
+		double room = right ? x : (cw - x);
 
 		Row(big, scoreText, (x, y), scol, 1.0, szScore * swell,
 			right, 3, min(room, blockW * swell));

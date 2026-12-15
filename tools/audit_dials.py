@@ -53,13 +53,31 @@ ARCADE = {
 
 PDA = {
     # device appearance and behavior
-    "pda_skin", "pda_nav", "pda_nav_side", "pda_bar_edge", "pda_chrome_on", "pda_mainmenu", "pda_reveal",
+    "pda_skin", "pda_nav", "pda_nav_edge", "pda_rail_names", "pda_layout_side", "pda_chrome_on", "pda_mainmenu",
+    "pda_key_icons", "pda_pad_style",
+    "pda_reveal",
     "pda_cc_bridge", "pda_title_quiet", "pda_unlock_all",
     # automap overlay
     "pda_map_overlay", "pda_map_overlay_view", "pda_map_style", "pda_map_markscale",
     # autosave: off or one of three presets
     "temporal_autosave",
     # pda_dev and temporal_dev are console-only readouts.
+}
+
+COOK_GRENADES = {
+    "cookgren_cook", "cookgren_fuse",
+    # the countdown
+    "cookgren_countdown", "cookgren_color", "cookgren_x", "cookgren_y", "cookgren_size",
+    # cookgren_debug is a console-only readout.
+}
+
+METEOR_SMASH = {
+    "meteor_enabled", "meteor_element",
+    # controls
+    "meteor_crouch", "meteor_aim", "meteor_bullettime",
+    # the look
+    "meteor_fists", "meteor_dip", "meteor_lines", "meteor_boost", "meteor_gauge", "meteor_wave", "meteor_shake",
+    # meteor_debug is a console-only readout.
 }
 
 # Mod folder name -> (cvar prefixes it declares, player-settings set name, set).
@@ -70,6 +88,8 @@ MODS = {
     "joshs_arcade_doom": (("csh_",), "ARCADE", ARCADE),
     "pda": (("pda_", "temporal_"), "PDA", PDA),
     "pda_themes": (("pda_themes_",), "PDA_THEMES", PDA_THEMES),
+    "cook_grenades": (("cookgren_",), "COOK_GRENADES", COOK_GRENADES),
+    "meteor_smash": (("meteor_",), "METEOR_SMASH", METEOR_SMASH),
 }
 
 # Option menu items whose second argument is a command, a menu or a color (optionmenuitems.zs:111-627).

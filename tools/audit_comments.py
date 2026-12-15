@@ -16,7 +16,8 @@ BUDGET = {
     "parry":   ("parry",             15),
     "pda":     ("pda",               15),
     "recall":  ("satans_recall",     16),
-    "hudarr":  ("hud_arranger",       0),
+    "cook":    ("cook_grenades",      0),
+    "meteor":  ("meteor_smash",       0),
 }
 
 RUN = 15        # consecutive // lines that count as an essay

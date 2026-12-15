@@ -64,7 +64,7 @@ Run from `E:/M.Doom`; relative paths resolve only there.
 
 ZScript:
 
-- Never use a reserved word as a variable or method name. Keywords match case-insensitively: `Case()`, `States`, `Class`, `Const`, `Replaces`, `until` and a local `stop` break the parse (measured).
+- Never use a reserved word as a variable or method name. Keywords match case-insensitively: `Case()`, `States`, `Class`, `Const`, `Replaces`, `until`, `Play()` and a local `stop` or `play` break the parse (measured).
 - Never assign to a variable named after a type (`name`, `color`, `sound`, `state`, `vector2`, `class`). `name = x;` parses as a declaration and fails with `Unexpected '='`; declaring and reading it compile clean.
 - Never give a method and a field, or a local and a `static const` array, names that differ only in case. The error points at the other declaration.
 - Never read a `static const` array inside a `static` function; it fails with `Unknown identifier` or `Numeric type expected`. Use a `switch` that returns each element.
@@ -224,6 +224,7 @@ Paths are under `csh_classes/` unless shown otherwise.
 | Change cancel windows, stagger or routes | `Cancel_Controller`, `Cancel_IntentChain` | `cancel/` |
 | Show anything on screen | A `CSH_TimedEffect` through `CSH_UIEffects.PushEffect`, where the caps apply | `feedback.txt`, `handler_HUDEffects.zsc` |
 | Place a popup | `CSH_Feedback.PopupPos` | `feedback.txt` |
+| Place anything on screen | The design canvas `CSH_Layout.CanvasW()` x `CanvasH()`, `Fit()` real pixels per unit on both axes; a position setting is a 1920x1080 fraction of the screen, scaled by `CanvasW() / DESIGN_W` and `CanvasH() / DESIGN_H`. `DTA_KeepRatio` stretches a virtual canvas to the screen's shape (`v_draw.cpp:752` passes it as `!handleaspect`), so give text a canvas of the screen's shape | `draw.txt` |
 | Draw HUD text | `Label()`, spaced with `Adv()` | `score_hud.zsc` |
 | Persist across sessions | A `nosave` `CSH_Table` cvar, written through the `CommitRecord` throttle | `store.txt`, `records.txt`, `score.txt` |
 | Use another mod's class optionally | `FindOptionalInv` / `FindOptionalActor` (runtime `AllClasses` walk) | `score.txt` |

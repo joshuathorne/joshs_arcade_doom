@@ -7,9 +7,23 @@ class CSH_Layout
 	const DESIGN_W = 1920.0;
 	const DESIGN_H = 1080.0;
 
+	// Real pixels per design unit, the same on both axes.
 	ui static double Fit()
 	{
 		return min(Screen.GetHeight() / DESIGN_H, Screen.GetWidth() / DESIGN_W);
+	}
+
+	// The design canvas in the screen's shape: 1080 tall on 16:9 and wider screens, 1920 wide on narrower ones.
+	// A position setting is a 1920x1080 fraction of the screen; scale it by CanvasW() / DESIGN_W and
+	// CanvasH() / DESIGN_H.
+	ui static double CanvasW()
+	{
+		return Screen.GetWidth() / Fit();
+	}
+
+	ui static double CanvasH()
+	{
+		return Screen.GetHeight() / Fit();
 	}
 }
 

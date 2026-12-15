@@ -3,9 +3,6 @@
 // Named to avoid csh_mapcard: identifiers are case-insensitive and the cvar would shadow the class (codegen.cpp:6754).
 class CSH_TitleCard : EventHandler
 {
-	const CARD_W = 1920.0;
-	const CARD_H = 1080.0;
-
 	// The tic the player arrived. A Hexen hub map keeps its maptime across visits,
 	// and WorldLoaded fires on each return (events.cpp:658-664).
 	int arrived;
@@ -15,14 +12,15 @@ class CSH_TitleCard : EventHandler
 		arrived = level.maptime;
 	}
 
-	// Outlined text centered on cx; the outline reads on both dark and bright floors.
+	// Outlined text centered on cx, on the design canvas (CSH_Layout.CanvasW/CanvasH); the outline reads on both
+	// dark and bright floors.
 	ui static void Centered(Font fnt, String text, double cx, double y,
 						   int color, double alpha, double scl)
 	{
 		if(!fnt || text.Length() == 0 || scl <= 0) return;
 
-		double vw = CARD_W / scl;
-		double vh = CARD_H / scl;
+		double vw = CSH_Layout.CanvasW() / scl;
+		double vh = CSH_Layout.CanvasH() / scl;
 		double x = (cx / scl) - (fnt.StringWidth(text) * 0.5);
 		double yy = y / scl;
 
@@ -62,7 +60,7 @@ class CSH_TitleCard : EventHandler
 		if(!big || !small) return;
 
 		double scl = max(0.3, csh_mapcard_scale);
-		double cx = CARD_W * 0.5;
+		double cx = CSH_Layout.CanvasW() * 0.5;
 
 		String lump = CSH_MapName.Lump();
 		String title = CSH_MapName.Title();
@@ -77,7 +75,8 @@ class CSH_TitleCard : EventHandler
 
 		double blockH = hSmall + (hasTitle ? hBig : 0);
 
-		double y = (pos == 1) ? (CARD_H * 0.10) : (CARD_H * 0.80 - blockH);
+		double ch = CSH_Layout.CanvasH();
+		double y = (pos == 1) ? (ch * 0.10) : (ch * 0.80 - blockH);
 
 		String numLine = lump;
 		if(level.levelnum > 0)
