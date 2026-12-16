@@ -187,6 +187,10 @@ Fonts:
 	Callout and comic words: whole words rendered in Impact (Monotype) by
 	tools/make_callouts.py and make_comic.py; only the images ship.
 
+Clips:
+	clips/arcade_developers.ivf is recorded in play and shows the art of
+	Doom II, Project Brutality, Hexen and Brutal Wolfenstein.
+
 Elemental status icons:
 	Font Awesome 6 Free Solid - fire, snowflake, bolt, biohazard, burst.
 	Icons CC BY 4.0, fonts SIL OFL 1.1. https://fontawesome.com
