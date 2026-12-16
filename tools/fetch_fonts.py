@@ -1,4 +1,4 @@
-"""Download the typefaces the arcade's font renderers draw from, from github.com/google/fonts.
+"""Download the typefaces the arcade's own theme renderers (tools/themes/) draw from, from github.com/google/fonts.
 Run: python tools/fetch_fonts.py
 Writes to ARCADE_FONTS (default E:/tmp/grim/fonts). All are SIL OFL 1.1 (OFL.txt, credits.txt).
 """
@@ -8,8 +8,6 @@ import urllib.request
 OUT = os.environ.get("ARCADE_FONTS", "E:/tmp/grim/fonts")
 BASE = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 FONTS = {
-    "Anton-Regular.ttf": "anton/Anton-Regular.ttf",   # CSHARCADE, the default HUD face (make_font.py)
-    "Anton-OFL.txt": "anton/OFL.txt",
     "ChakraPetch-SemiBold.ttf": "chakrapetch/ChakraPetch-SemiBold.ttf",   # Ghost callouts and HUD face
     "Jura.ttf": "jura/Jura%5Bwght%5D.ttf",   # Facet callouts and HUD face
     "Michroma-Regular.ttf": "michroma/Michroma-Regular.ttf",   # Praetor callouts

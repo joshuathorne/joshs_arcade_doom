@@ -543,7 +543,7 @@ Edit the generator and rerun; Python libs at `E:/tmp/pylibs` (`pip install --tar
 | `make_bloom_names.py` | `csh_classes/names_bloom.txt` from `Bloom.pk3`'s DECORATE |
 | `make_game_names.py` | `csh_classes/names_games.txt` from the curated `tools/names/*.tsv` |
 | `make_icons.py` | 5 element icons + hot variants (`graphics/cshicon`); Font Awesome geometry, rendered by `pda/tools/make_icons.py` (read only) |
-| `make_font.py` | CSHARCADE (46 glyphs, `graphics/cshfont`, `fontdefs.txt`): Anton fitted to Impact's metrics (`ANTON_WIDTH`, `ANTON_FIT`), rendered by `pda/tools/make_font.py` (read only); `--set ghost\|facet\|praetor\|all` writes CSHGHOST (`graphics/cshfont/ghost/`, lumps CSHG*), ATFACET (`graphics/cshfont/facet/`, ATFC*) and ATPRAE (`graphics/cshfont/praetor/`, ATPR*): plain white glyphs, so TEXTCOLO ramps give them their colors; `--sheet DIR` |
+| `make_font.py` | CSHARCADE (46 glyphs, `graphics/cshfont`, `fontdefs.txt`): Anton fitted to Impact's metrics, rendered by `pda/tools/make_font.py` (read only); `--set ghost\|facet\|praetor\|all` writes CSHGHOST (`graphics/cshfont/ghost/`, lumps CSHG*), ATFACET (`graphics/cshfont/facet/`, ATFC*) and ATPRAE (`graphics/cshfont/praetor/`, ATPR*): plain white glyphs, so TEXTCOLO ramps give them their colors; `--sheet DIR` |
 | `make_themeart.py` | `--set ghost\|facet\|praetor\|all`: element icons (`graphics/cshicon/<set>/`), plates `cshcard.png` 256x256 inset 40 and `cshstrip.png` 160x64 inset 20 (`graphics/panels/<set>/`); `--sheet DIR` |
 | `make_sounds.py` | 27 WAVs in `sounds/arcade` (22 patches + 5 combos); `arcade_ding.ogg`, `arcade_headshot.ogg` are not generated |
 | `make_hitfx.py` | The headshot and backstab flash of `csh_classes/visuals.txt` (`sprites/BCKSA0`-`BCKSL0`) |
