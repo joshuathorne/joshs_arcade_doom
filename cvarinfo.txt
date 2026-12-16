@@ -255,12 +255,15 @@ server noarchive int	csh_style_dodge = 400;
 server noarchive int	csh_style_dodge_max = 3;
 server noarchive int	csh_style_slidesmash = 800;
 server noarchive int	csh_style_slowmo = 200;
-// Elemental kills (CSH_ElemKill), per kill, one callout a kind a tic: the blast of an object another's blast set
-// off; a kill while electrically stunned or shorted out; fire passed on from a burning monster; acid that melts.
+// Elemental kills (CSH_ElemKill), per kill, one callout a kind a tic: a punctured lithium-ion bank going up; the blast of an
+// object another's blast set off; a kill while electrically stunned or shorted out; fire passed on from a burning
+// monster; acid that melts; the blast of an object set off by anything else.
+server noarchive int	csh_style_liion = 350;
 server noarchive int	csh_style_chainreaction = 400;
 server noarchive int	csh_style_shortcircuit = 300;
 server noarchive int	csh_style_spreadfire = 250;
 server noarchive int	csh_style_melted = 150;
+server noarchive int	csh_style_scenery = 100;
 server noarchive bool	csh_combo_enabled = true;
 // Chain timeout in tics. The window grows with the built multiplier, capped at csh_combo_window_max.
 server noarchive int	csh_combo_window = 50;
@@ -277,8 +280,15 @@ server noarchive int	csh_callout_max = 3;
 server noarchive int	csh_chain_guard = 10;
 server noarchive int	csh_floater_max = 6;
 server noarchive bool	csh_rankpop_enabled = true;
+// Score for each named elemental combo (CSH_Elements.ComboScore), before the chain multiplier.
+server noarchive int	csh_val_prism = 400;
+server noarchive int	csh_val_meltdown = 260;
+server noarchive int	csh_val_firestorm = 250;
+server noarchive int	csh_val_overload = 240;
+server noarchive int	csh_val_shatter = 220;
+server noarchive int	csh_val_inferno = 180;
 // Score for an element pair no named combo covers (about 20 of 25 ordered pairs). Each extra true fact
-// (parried, mid-windup, boss) adds csh_elem_pair_escalate. Kept below INFERNO (180).
+// (parried, mid-windup, boss) adds csh_elem_pair_escalate. Kept below csh_val_inferno.
 server noarchive int	csh_val_elempair = 90;
 server noarchive float	csh_elem_pair_escalate = 0.5;
 // Chain rungs.

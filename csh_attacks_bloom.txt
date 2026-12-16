@@ -6,7 +6,7 @@
 # hurt the player at all.
 # roster|377|305
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/bloom.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/bloom_b.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 AberrationMoron|melee|1|1|144|144|-|Melee|24|MOR2K1|Melee|1.000|144
@@ -351,6 +351,14 @@ DoomImp_|melee|7|27|7|12|DoomImpBall_|Fire|4|TROOC1|Doom Imp Ball|1.000|7
 DoomImp_|melee|9|21|7|12|DoomImpBall_|Fire|5|TROOD1|Doom Imp Ball|1.000|7
 Eelcubus|missile.setup|0|4|48|48|FatFish|None|6|FW2WF1|Fat Fish|1.000|48
 Eelcubus|missile.setup|1|14|48|48|FatFish|None|4|FW2WG1|Fat Fish|1.000|48
+Eeldercubus|ground.beamsetup|0|4|109|150|HellHoundFire|SpecialFire|4|ANTTD1|Hell Hound Fire|1.000|109
+Eeldercubus|ground.flamethrowersetup|0|1|109|150|HellHoundFire|SpecialFire|38|ANTTH1|Hell Hound Fire|1.000|109
+Eeldercubus|ground.melee|8|40|109|150|HellHoundFire|SpecialFire|1|ANTBD1|Hell Hound Fire|1.000|109
+Eeldercubus|ground.seesetup|1|28|109|150|HellHoundFire|SpecialFire|4|ANTTA1|Hell Hound Fire|1.000|109
+Eeldercubus|ground.seesetup|3|20|109|150|HellHoundFire|SpecialFire|4|ANTTB1|Hell Hound Fire|1.000|109
+Eeldercubus|ground.seesetup|5|12|109|150|HellHoundFire|SpecialFire|4|ANTTC1|Hell Hound Fire|1.000|109
+Eeldercubus|ground.seesetup|9|4|108|108|HellHoundFire|SpecialFire|3|ANTTE1|Hell Hound Fire|1.000|108
+Eeldercubus|ground.seesetup|11|4|109|150|HellHoundFire|SpecialFire|1|ANTTF1|Hell Hound Fire|1.000|109
 Fanatic_Chaingunner|missile|0|4|12|30|-|ZBloodBullet|14|FCOSE1|Gunfire|1.000|12
 Fanatic_Chaingunner|missile|1|3|12|30|-|ZBloodBullet|22|FCOSF1|Gunfire|1.000|12
 Fanatic_ChaingunnerAlt|melee|0|9|81|90|-|Melee|4|BUOKA1|Melee|1.000|81
@@ -426,7 +434,7 @@ GhostRevenantTerrainAlt|melee|2|5|36|48|-|Melee|6|SKT2H1|Melee|1.000|36
 GhostRevenantTerrainAlt|melee|3|17|36|48|-|Melee|4|SKT2I1|Melee|1.000|36
 GhostRevenantTerrainAlt|missile|0|9|40|40|RevenantTracer|None|2|SKT2J1|Revenant Tracer|1.000|40
 Ghost_Revenant|chargee|0|13|22|22|PhantasmProjectile|InsaneBleed|16|SKWSA1|Phantasm|1.000|22
-Ghost_Revenant|chargee|3|18|22|22|PhantasmProjectile|InsaneBleed|2|TNT1A0|Phantasm|1.000|22
+Ghost_Revenant|chargee|3|18|22|22|PhantasmProjectile|InsaneBleed|2|-|Phantasm|1.000|22
 Ghost_Revenant|chargee|16|15|22|22|PhantasmProjectile|InsaneBleed|10|SKWSB1|Phantasm|1.000|22
 Ghost_Revenant|chargee|28|13|22|22|PhantasmProjectile|InsaneBleed|5|SKWSC1|Phantasm|1.000|22
 Ghost_Revenant|chargee|43|18|22|22|PhantasmProjectile|InsaneBleed|1|SKWSD1|Phantasm|1.000|22
@@ -438,7 +446,7 @@ Ghost_Revenant|melee|7|4|22|22|PhantasmProjectile|InsaneBleed|4|SKWSH1|Phantasm|
 Ghost_Revenant|melee|8|3|22|22|PhantasmProjectile|InsaneBleed|5|SKWSI1|Phantasm|1.000|22
 Ghost_Revenant|melee|11|22|22|22|PhantasmProjectile|InsaneBleed|2|SKWSJ1|Phantasm|1.000|22
 Ghost_Revenant_Alt|chargee|0|19|74|77|PhantasmProjectile|InsaneBleed|13|SKW2A1|Phantasm|1.000|74
-Ghost_Revenant_Alt|chargee|3|18|74|77|PhantasmProjectile|InsaneBleed|2|TNT1A0|Phantasm|1.000|74
+Ghost_Revenant_Alt|chargee|3|18|74|77|PhantasmProjectile|InsaneBleed|2|-|Phantasm|1.000|74
 Ghost_Revenant_Alt|chargee|16|16|74|77|PhantasmProjectile|InsaneBleed|8|SKW2B1|Phantasm|1.000|74
 Ghost_Revenant_Alt|chargee|28|13|74|77|PhantasmProjectile|InsaneBleed|4|SKW2C1|Phantasm|1.000|74
 Ghost_Revenant_Alt|chargee|71|16|67|77|-|InsaneBleed|3|SKW2K1|Insane Bleed|1.000|67
@@ -633,6 +641,11 @@ Ice_Arachnopod|missile|4|3|49|49|IceGuyFX2|Ice|2|IPODH1|Ice Guy|1.000|49
 Ice_Arachnopod|missile|5|1|49|49|IceGuyFX2|Ice|5|IPODI1|Ice Guy|1.000|49
 Ice_Arachnopod|missile|6|1|49|49|IceGuyFX2|Ice|4|IPODJ1|Ice Guy|1.000|49
 Ice_Arachnopod|missile|7|2|49|49|IceGuyFX2|Ice|2|IPODK1|Ice Guy|1.000|49
+Jojo|melee|4|29|114|114|-|ZBloodBullet|2|JO2AA1|Gunfire|1.000|114
+Jojo|melee|6|1|114|114|-|ZBloodBullet|8|JO2AB1|Gunfire|1.000|114
+Jojo|melee|8|1|114|114|-|ZBloodBullet|8|JO2AC1|Gunfire|1.000|114
+Jojo|melee|10|1|114|114|-|ZBloodBullet|6|JO2AD1|Gunfire|1.000|114
+Jojo|melee|12|1|114|114|-|ZBloodBullet|6|JO2AE1|Gunfire|1.000|114
 KingCacoyle|missile|2|4|21|21|IceGuyFX2|Ice|10|CHEOD1|Ice Guy|1.000|21
 KingCacoyle|missile|3|4|44|44|IceGuyFX2|Ice|1|CHEOE1|Ice Guy|1.000|44
 KingCacoyle|missile|5|2|44|44|IceGuyFX2|Ice|1|CHEOF1|Ice Guy|1.000|44
@@ -667,7 +680,7 @@ NewSpiderRed|melee|10|8|0|0|-|Turner|14|SHIAC1|Turner|1.000|0
 NewSpiderRed|melee|17|3|0|0|-|Turner|12|SHIAD1|Turner|1.000|0
 NewSpiderRed|melee|24|18|0|0|-|Turner|11|SHIAE1|Turner|1.000|0
 Phantasm|chargee|0|13|48|49|PhantasmProjectile|InsaneBleed|31|PHANA1|Phantasm|1.000|48
-Phantasm|chargee|3|16|48|49|PhantasmProjectile|InsaneBleed|3|TNT1A0|Phantasm|1.000|48
+Phantasm|chargee|3|16|48|49|PhantasmProjectile|InsaneBleed|3|-|Phantasm|1.000|48
 Phantasm|chargee|16|14|48|49|PhantasmProjectile|InsaneBleed|18|PHANB1|Phantasm|1.000|48
 Phantasm|chargee|28|13|48|49|PhantasmProjectile|InsaneBleed|6|PHANC1|Phantasm|1.000|48
 Phantasm|chargee|43|36|48|49|PhantasmProjectile|InsaneBleed|2|PHAND1|Phantasm|1.000|48
@@ -840,6 +853,9 @@ SpiderCyan|melee|9|23|4|4|-|Numbness|14|SHIAC1|Numbness|1.000|4
 SpiderCyan|melee|14|18|4|4|-|Numbness|9|SHIAD1|Numbness|1.000|4
 SpiderGreen|melee|0|2|4|4|-|BlindingPoison|10|SHIAA1|Blinding Poison|1.000|4
 SpiderGreen|melee|1|16|4|4|-|BlindingPoison|4|SHIAG1|Blinding Poison|1.000|4
+SpiderMastermind_|missile|0|32|15|54|-|ZBloodBullet|1|SPIDA1D1|Gunfire|1.000|15
+SpiderMastermind_|missile|1|3|15|54|-|ZBloodBullet|15|SPIDG1|Gunfire|1.000|15
+SpiderMastermind_|missile|2|4|15|54|-|ZBloodBullet|26|SPIDH1|Gunfire|1.000|15
 SpiderMother|melee|0|19|48|48|SpiderSpit|PoisonCloud|5|SPDFA1|Spider Spit|1.000|48
 SpiderMother|melee|2|27|30|30|SpiderSpit|PoisonCloud|3|SPDWA1|Spider Spit|1.000|30
 SpiderMother|melee|4|26|30|30|SpiderSpit|PoisonCloud|4|SPDWB1|Spider Spit|1.000|30

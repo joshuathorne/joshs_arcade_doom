@@ -15,10 +15,12 @@ CyberBalls
 CyberKnightCryoRifle
 CyberStomp
 DaedFire
+DamnedOneBall
 DarkDiscipleDoomSeeker
 DarkFast
 DarkNormal
 DarkSeeker
+DarklordFireSpawner
 Demonicbullet
 DirectorMicroMissileProjectile
 Directorplasmablast

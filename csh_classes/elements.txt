@@ -415,12 +415,12 @@ class CSH_Elements
 	{
 		switch(c)
 		{
-			case CSH_CB_PRISM:    return 400;
-			case CSH_CB_MELTDOWN: return 260;
-			case CSH_CB_FIRESTORM: return 250;
-			case CSH_CB_OVERLOAD: return 240;
-			case CSH_CB_SHATTER:  return 220;
-			case CSH_CB_INFERNO:  return 180;
+			case CSH_CB_PRISM:    return max(0, csh_val_prism);
+			case CSH_CB_MELTDOWN: return max(0, csh_val_meltdown);
+			case CSH_CB_FIRESTORM: return max(0, csh_val_firestorm);
+			case CSH_CB_OVERLOAD: return max(0, csh_val_overload);
+			case CSH_CB_SHATTER:  return max(0, csh_val_shatter);
+			case CSH_CB_INFERNO:  return max(0, csh_val_inferno);
 		}
 		return 0;
 	}
@@ -460,10 +460,12 @@ class CSH_Elements
 // (partners.txt CSH_ElementsAsk).
 enum CSH_ElemKillKind
 {
+	CSH_EK_LIION,	// a punctured lithium-ion bank going up: its blast, fragments, fire (Elements' answer alone)
 	CSH_EK_CHAIN,	// an exploding object's blast, the object set off by another's blast
 	CSH_EK_SHORT,	// the victim electrically stunned or shorted out
 	CSH_EK_SPREAD,	// fire passed on from a burning monster
 	CSH_EK_MELTED,	// acid, and the victim melts
+	CSH_EK_SCENERY,	// an exploding object's blast, the object set off by anything else
 
 	CSH_EK_COUNT
 }
@@ -487,10 +489,13 @@ class CSH_ElemKill
 	play static int Classify(Actor victim, Actor inflictor)
 	{
 		if(!victim) return -1;
-		if(Blast(inflictor) == 2) return CSH_EK_CHAIN;
+		if(inflictor && CSH_ElementsAsk.Ask("elements.lithium", inflictor) > 0) return CSH_EK_LIION;
+		int blast = Blast(inflictor);
+		if(blast == 2) return CSH_EK_CHAIN;
 		if(Stunned(victim) || CSH_ElementsAsk.Ask("elements.shorted", victim) > 0) return CSH_EK_SHORT;
 		if(CSH_ElementsAsk.Ask("elements.spread", inflictor) > 0) return CSH_EK_SPREAD;
 		if(Melts(victim) || CSH_ElementsAsk.Ask("elements.melted", victim) > 0) return CSH_EK_MELTED;
+		if(blast == 1) return CSH_EK_SCENERY;
 		return -1;
 	}
 
@@ -538,10 +543,12 @@ class CSH_ElemKill
 	{
 		switch(k)
 		{
+			case CSH_EK_LIION:  return CSH_EL_FIRE;
 			case CSH_EK_CHAIN:  return CSH_EL_BLAST;
 			case CSH_EK_SHORT:  return CSH_EL_ELEC;
 			case CSH_EK_SPREAD: return CSH_EL_FIRE;
 			case CSH_EK_MELTED: return CSH_EL_ACID;
+			case CSH_EK_SCENERY:  return CSH_EL_BLAST;
 		}
 		return -1;
 	}
@@ -550,10 +557,12 @@ class CSH_ElemKill
 	{
 		switch(k)
 		{
+			case CSH_EK_LIION:  return max(0, csh_style_liion);
 			case CSH_EK_CHAIN:  return max(0, csh_style_chainreaction);
 			case CSH_EK_SHORT:  return max(0, csh_style_shortcircuit);
 			case CSH_EK_SPREAD: return max(0, csh_style_spreadfire);
 			case CSH_EK_MELTED: return max(0, csh_style_melted);
+			case CSH_EK_SCENERY:  return max(0, csh_style_scenery);
 		}
 		return 0;
 	}
@@ -562,10 +571,12 @@ class CSH_ElemKill
 	{
 		switch(k)
 		{
+			case CSH_EK_LIION:  return "LI-ION PUNCTURE";
 			case CSH_EK_CHAIN:  return "CHAIN REACTION";
 			case CSH_EK_SHORT:  return "SHORT CIRCUIT";
 			case CSH_EK_SPREAD: return "SPREAD FIRE";
 			case CSH_EK_MELTED: return "MELTED";
+			case CSH_EK_SCENERY:  return "SCENERY";
 		}
 		return "";
 	}
@@ -575,10 +586,12 @@ class CSH_ElemKill
 	{
 		switch(k)
 		{
+			case CSH_EK_LIION:  return "Graphics/csh_liion.png";
 			case CSH_EK_CHAIN:  return "Graphics/csh_chainreaction.png";
 			case CSH_EK_SHORT:  return "Graphics/csh_shortcircuit.png";
 			case CSH_EK_SPREAD: return "Graphics/csh_spreadfire.png";
 			case CSH_EK_MELTED: return "Graphics/csh_melted.png";
+			case CSH_EK_SCENERY:  return "Graphics/csh_scenery.png";
 		}
 		return "";
 	}
@@ -588,10 +601,12 @@ class CSH_ElemKill
 	{
 		switch(k)
 		{
+			case CSH_EK_LIION:  return "csh/overkill";
 			case CSH_EK_CHAIN:  return "csh/overkill";
 			case CSH_EK_SHORT:  return "csh/airshot";
 			case CSH_EK_SPREAD: return "csh/overkill";
 			case CSH_EK_MELTED: return "csh/backstab";
+			case CSH_EK_SCENERY:  return "csh/overkill";
 		}
 		return "";
 	}

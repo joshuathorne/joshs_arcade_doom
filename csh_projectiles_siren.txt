@@ -7,6 +7,7 @@ FireSeekerSmall
 Hunterlick
 ImpFireball
 ImpMeleeAttack
+RailBotBeam
 RevenantDumbfireMissile
 SirenMeleeAttack
 WaterAttack

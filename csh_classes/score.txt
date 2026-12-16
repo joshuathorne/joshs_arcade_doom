@@ -444,6 +444,11 @@ class CSH_ScoreHandler : EventHandler
 	// GloryKills equipment ready tokens, resolved once; null without the add-on.
 	class<Inventory>	gkFlameReady;
 	class<Inventory>	gkIceReady;
+	// Embers Eternal's equipment cooldowns, given only as the flame belch or ice bomb fires
+	// (EOA-Eternal.pk3 Decorate/Weapons/BaseWeapon.txt:474, :507-511; Decorate/ShoulderCannon.dec:192, :207);
+	// null in every other game.
+	class<Inventory>	eoaFlameCool;
+	class<Inventory>	eoaIceCool;
 
 	// Cancel payouts into other mods; null without them.
 	class<Inventory>	gkFlameCool;
@@ -484,6 +489,8 @@ class CSH_ScoreHandler : EventHandler
 	int					btPnum;
 	int					prevFlameReady[MAXPLAYERS];
 	int					prevIceReady[MAXPLAYERS];
+	int					prevFlameCool[MAXPLAYERS];
+	int					prevIceCool[MAXPLAYERS];
 
 	// This map keeps no records; set by ReadRecord.
 	private transient bool practice;
@@ -520,6 +527,8 @@ class CSH_ScoreHandler : EventHandler
 		// Resolved by name, so an absent add-on leaves these null.
 		gkFlameReady = FindOptionalInv('FlameBelchReady');
 		gkIceReady = FindOptionalInv('IceBombReady');
+		eoaFlameCool = FindOptionalInv('FlameThrowerCooldownToken');
+		eoaIceCool = FindOptionalInv('IceBombCooldownToken');
 
 		// GK raises this cooldown item once a second up to sv_Flamebelch_Cool
 		// (EquipmentLanucher.acs:36-57); giving N units skips N seconds.
@@ -683,8 +692,9 @@ class CSH_ScoreHandler : EventHandler
 		return null;
 	}
 
-	// Flame Belch and Ice Bomb both work by taking a readiness token when
-	// fired, so the moment of use is that token going from present to absent.
+	// GloryKills' Flame Belch and Ice Bomb take a readiness token when fired, so the moment of use
+	// is that token going from present to absent; Embers Eternal's give a cooldown when fired, so
+	// there it is the cooldown going from absent to present.
 	private void CheckEquipment(int i, Actor mo)
 	{
 		if(!csh_equip_callouts || !mo) return;
@@ -693,7 +703,7 @@ class CSH_ScoreHandler : EventHandler
 		{
 			int now = mo.CountInv(gkFlameReady);
 			if(prevFlameReady[i] > 0 && now == 0)
-				CSH_Feedback.Equipment(mo, 0);
+				EquipmentUsed(mo, 0, gkFlameReady, now);
 			prevFlameReady[i] = now;
 		}
 
@@ -701,9 +711,33 @@ class CSH_ScoreHandler : EventHandler
 		{
 			int now = mo.CountInv(gkIceReady);
 			if(prevIceReady[i] > 0 && now == 0)
-				CSH_Feedback.Equipment(mo, 1);
+				EquipmentUsed(mo, 1, gkIceReady, now);
 			prevIceReady[i] = now;
 		}
+
+		if(eoaFlameCool)
+		{
+			int now = mo.CountInv(eoaFlameCool);
+			if(prevFlameCool[i] == 0 && now > 0)
+				EquipmentUsed(mo, 0, eoaFlameCool, now);
+			prevFlameCool[i] = now;
+		}
+
+		if(eoaIceCool)
+		{
+			int now = mo.CountInv(eoaIceCool);
+			if(prevIceCool[i] == 0 && now > 0)
+				EquipmentUsed(mo, 1, eoaIceCool, now);
+			prevIceCool[i] = now;
+		}
+	}
+
+	// kind 0 the flame belch, 1 the ice bomb; csh_debug_finishers names the token that showed it.
+	private void EquipmentUsed(Actor mo, int kind, class<Inventory> by, int now)
+	{
+		if(csh_debug_finishers)
+			Console.Printf("csh equipment: %s, %s now %d", kind == 1 ? "ice bomb" : "flame belch", by.GetClassName(), now);
+		CSH_Feedback.Equipment(mo, kind);
 	}
 
 	// Damage-type memos in front of the string classifiers. PB bullets carry zone

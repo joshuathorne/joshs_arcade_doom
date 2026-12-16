@@ -76,6 +76,10 @@ def main():
                        % (n, dmed, dmax, f[0], f[1]))
         if samples < 1:
             bad.append("line %d: %d samples (%s|%s)" % (n, samples, f[0], f[1]))
+        # Cancel_Art.FromState reads TNT1A0 as no sprite, so the loader can never find a row named by it
+        # and counts the row as drifted; such a row carries "-" and resolves by position.
+        if len(f) > 9 and f[9].upper() == "TNT1A0":
+            bad.append("line %d: sprite TNT1A0 never resolves; write - (%s|%s)" % (n, f[0], f[1]))
 
         rows.append((f[0], f[1], idx, lead, f[9] if len(f) > 9 else "-"))
         raw.append(f)

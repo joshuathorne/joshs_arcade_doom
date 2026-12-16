@@ -218,8 +218,13 @@ class CSH_SkillsGuide : Service
 
 		// score.txt ElemKill, elements.txt CSH_ElemKill: Doom's barrels, PB's stun and acid, the Elements mod.
 		bool elements = CSH_Game.Loaded('Elem_ElementsService');
+		doc = doc .. "|TEXT;" .. String.Format("Scenery: a kill by a barrel's blast, %d.",
+			CvInt('csh_style_scenery'));
 		doc = doc .. "|TEXT;" .. String.Format("Chain reaction: a kill by a barrel another blast set off, %d.",
 			CvInt('csh_style_chainreaction'));
+		if (elements)
+			doc = doc .. "|TEXT;" .. String.Format("Li-ion puncture: a kill by a punctured lithium-ion bank going up, %d.",
+				CvInt('csh_style_liion'));
 		if (CSH_Game.PB() || elements)
 			doc = doc .. "|TEXT;" .. String.Format("Short circuit: a kill on a monster stunned by electricity, %d.",
 				CvInt('csh_style_shortcircuit'));

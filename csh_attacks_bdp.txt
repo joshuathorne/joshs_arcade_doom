@@ -6,7 +6,7 @@
 # hurt the player at all.
 # roster|499|238
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/bdp.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/bdp.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 Arachnotron1|missile|1|27|15|17|EnemyPlasmaBall|Plasma|2|BSPIA1D1|Plasma Ball|1.000|15
@@ -180,7 +180,7 @@ EvilMarineRifle|missileleft|3|4|30|42|ZombieManTracer|MonsterBullet|14|MARNC1|Zo
 Experiment|melee|0|11|30|42|-|Melee|12|ZKELG1|Melee|1.000|30
 Experiment|melee|3|5|30|42|-|Melee|6|ZKELH1|Melee|1.000|30
 Experiment|melee|4|18|30|42|-|Melee|4|ZKELI1|Melee|1.000|30
-GateKeeper|fireballs|0|17|88|88|GAtekeeperFireball|Extreme|6|TNT1A0|Gatekeeper Fireball|1.000|88
+GateKeeper|fireballs|0|17|88|88|GAtekeeperFireball|Extreme|6|-|Gatekeeper Fireball|1.000|88
 GateKeeper|fireballs|1|13|88|88|GAtekeeperFireball|Extreme|6|-|Gatekeeper Fireball|1.000|88
 GateKeeper|fireballs|2|9|88|88|GAtekeeperFireball|Extreme|6|-|Gatekeeper Fireball|1.000|88
 GateKeeper|fireballs|3|5|88|88|GAtekeeperFireball|Extreme|6|-|Gatekeeper Fireball|1.000|88
@@ -580,6 +580,9 @@ VanillaSpectre|bite|5|11|30|40|DemonAttack|Melee|2|SARGE1|Demon Attack|1.000|30
 VanillaSpectre|bite|6|5|30|40|DemonAttack|Melee|2|SARGF1|Demon Attack|1.000|30
 VanillaSpectre|meleedown|0|11|24|40|DemonAttack|Eat|2|PDEVA1|Demon Attack|1.000|24
 VanillaSpectre|meleedown|1|5|24|40|DemonAttack|Eat|2|PDEVB1|Demon Attack|1.000|24
+VanillaSpiderMastermind|missile|0|19|25|57|-|Bullet|2|SPIDA1D1|Gunfire|1.000|25
+VanillaSpiderMastermind|missile|1|3|25|57|-|Bullet|14|SPIDG1|Gunfire|1.000|25
+VanillaSpiderMastermind|missile|2|4|25|57|-|Bullet|26|SPIDH1|Gunfire|1.000|25
 VanillaZombieman|missile|3|9|13|15|-|Bullet|4|POSSE1|Gunfire|1.000|13
 VanillaZombieman|missile|8|41|13|15|-|Bullet|1|POSSF1|Gunfire|1.000|13
 VanillaZombieman|missile|15|19|13|15|-|Bullet|4|POSSA1|Gunfire|1.000|13

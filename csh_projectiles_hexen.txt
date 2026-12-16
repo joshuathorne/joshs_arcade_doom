@@ -10,4 +10,5 @@ HolySpirit
 IceGuyFX2
 MageStaffFX2
 SerpentFX
+SorcFX4
 WraithFX1

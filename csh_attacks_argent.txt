@@ -6,7 +6,7 @@
 # hurt the player at all.
 # roster|188|134
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_argent.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/argent.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 ArgArachnotron|missile|0|19|25|40|ArachnotronPlasma|None|2|BSPIA1D1|Arachnotron Plasma|1.000|25
@@ -54,6 +54,9 @@ ArgRevenant|melee|0|11|30|42|-|Melee|6|SKELG1|Melee|1.000|30
 ArgRevenant|melee|2|5|30|42|-|Melee|6|SKELH1|Melee|1.000|30
 ArgRevenant|melee|3|17|30|42|-|Melee|4|SKELI1|Melee|1.000|30
 ArgRevenant|missile|0|9|70|70|RevenantTracer|None|2|SKELJ1|Revenant Tracer|1.000|70
+ArgSPIDARS_AAAH_KILL_IT_WITH_FIRE|missile|0|23|21|24|-|Hitscan|2|SPIDA1D1|Gunfire|1.000|21
+ArgSPIDARS_AAAH_KILL_IT_WITH_FIRE|missile|1|3|21|24|-|Hitscan|16|SPIDG1|Gunfire|1.000|21
+ArgSPIDARS_AAAH_KILL_IT_WITH_FIRE|missile|2|4|21|24|-|Hitscan|28|SPIDH1|Gunfire|1.000|21
 ArgShotgunGuy|missile|0|9|12|12|-|Hitscan|4|SPOSE1|Gunfire|1.000|12
 ArgShotgunGuy|missile|3|30|12|12|-|Hitscan|2|SPOSA1|Gunfire|1.000|12
 ArgShotgunGuy|missile|5|24|12|12|-|Hitscan|2|SPOSB1|Gunfire|1.000|12

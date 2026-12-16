@@ -95,6 +95,8 @@ ELEMENTS = {
 PDA_THEMES = set()
 # haptics: none; the engine's haptics_* settings apply.
 HAPTICS = set()
+# intent_sim: none; a measuring harness driven from the console, shipped in no profile.
+INTENT_SIM = set()
 
 MODS = {
     "joshs_arcade_doom": (("csh_",), "ARCADE", ARCADE),
@@ -104,6 +106,7 @@ MODS = {
     "meteor_smash": (("meteor_",), "METEOR_SMASH", METEOR_SMASH),
     "elements": (("elements_",), "ELEMENTS", ELEMENTS),
     "haptics": (("haptics_hpt_",), "HAPTICS", HAPTICS),
+    "intent_sim": (("sim_",), "INTENT_SIM", INTENT_SIM),
 }
 
 # Option menu items whose second argument is a command, a menu or a color (optionmenuitems.zs:111-627).

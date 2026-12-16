@@ -4,6 +4,7 @@ BurnParticles
 CacodemonBite
 DemonAttack
 DogBite
+FTFire
 FTFire3
 FireBall_
 GIUSEPPESIMONE

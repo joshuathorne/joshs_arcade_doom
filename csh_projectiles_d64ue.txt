@@ -9,6 +9,7 @@ D64UE_NightmareImpBall
 D64UE_Ninja_ErmacProjectile
 D64UE_Ninja_RainProjectile
 D64UE_Ninja_ReptileProjectile
+D64UE_Ninja_ScorpDart
 D64UE_Ninja_SubZeroProjectile
 D64UE_PlasmaBall
 D64UE_Rocket

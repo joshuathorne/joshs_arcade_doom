@@ -5,6 +5,12 @@ class CSH_GameNames
 	// The running game's name for a monster class; "" when its table lacks the class.
 	clearscope static String Of(Name cls)
 	{
+		if(CSH_Game.BDP())
+		{
+			String own = BdpMonster(cls);
+			if(own.Length() > 0) return own;
+		}
+
 		switch(CSH_Game.Id())
 		{
 			case CSH_GAME_D64UE: return D64Monster(cls);
@@ -73,6 +79,9 @@ class CSH_GameNames
 		switch(cls)
 		{
 			case 'AngelOfDeath': return "ANGEL OF DEATH";
+			case 'BWArchvile': return "ARCH-VILE";
+			case 'EasyArchvile': return "ARCH-VILE";
+			case 'HardArchvile': return "ARCH-VILE";
 			case 'CommonDAMNSON': return "BARNACLE WILHELM";
 			case 'DAMNSON': return "BARNACLE WILHELM";
 			case 'DAMNSON2JafarRevenge': return "BARNACLE WILHELM";
@@ -80,6 +89,8 @@ class CSH_GameNames
 			case 'GIANTDAMNSON': return "BARNACLE WILHELM";
 			case 'BWBaronOfHell': return "BARON OF HELL";
 			case 'EasyBaron': return "BARON OF HELL";
+			case 'BWCaco': return "CACODEMON";
+			case 'EasyCaco': return "CACODEMON";
 			case 'BonusMapKnight': return "DEATH KNIGHT";
 			case 'DeathKnight': return "DEATH KNIGHT";
 			case 'EasyDeathKnight': return "DEATH KNIGHT";
@@ -127,6 +138,7 @@ class CSH_GameNames
 			case 'IrkenGoliath': return "IRKEN GOLIATH";
 			case 'BW_Kamikaze': return "KAMIKAZE";
 			case 'KamikazeKnight': return "KNIGHT";
+			case 'BWLOSTSOUL': return "LOST SOUL";
 			case 'MechaHitler': return "MECHA HITLER";
 			case 'UberMechaHitler': return "MECHA HITLER";
 			case 'EasyMP40Officer': return "MP40 OFFICER";
@@ -174,6 +186,9 @@ class CSH_GameNames
 			case 'P_GHOST': return "PAC-MAN GHOST";
 			case 'PANTHERV': return "PANZER V";
 			case 'StillPANTHERV': return "PANZER V";
+			case 'ArmlessDemon': return "PINKY DEMON";
+			case 'BWPinky': return "PINKY DEMON";
+			case 'PoorPinkyLostHisArm': return "PINKY DEMON";
 			case 'RoguePak_': return "ROGUE PAK";
 			case 'EasyBrownguard': return "SA GUARD";
 			case 'Easyp38Brownguard': return "SA GUARD";
@@ -531,6 +546,24 @@ class CSH_GameNames
 		switch(cls)
 		{
 			case 'ArgSpectre': return "SPECTRE";
+		}
+		return "";
+	}
+
+	private clearscope static String BdpMonster(Name cls)
+	{
+		switch(cls)
+		{
+			case 'Epic2Alien': return "ALIEN";
+			case 'ZombieArtilleryTank': return "ARTILLERY TANK";
+			case 'ZombieArtilleryTankBody1': return "ARTILLERY TANK";
+			case 'EasyMarineRifleAlive': return "EVIL MARINE";
+			case 'EvilMarinePlasma': return "EVIL MARINE";
+			case 'EvilMarineRifle': return "EVIL MARINE";
+			case 'MrX': return "MR. X";
+			case 'RevenantU': return "REVENANT";
+			case 'ZombieMainBattleTank': return "ZOMBIE TANK";
+			case 'ZombieMainBattleTankBody1': return "ZOMBIE TANK";
 		}
 		return "";
 	}

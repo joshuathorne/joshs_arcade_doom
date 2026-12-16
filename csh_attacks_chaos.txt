@@ -6,7 +6,7 @@
 # hurt the player at all.
 # roster|233|179
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/chaos_v2.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/chaos_b.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 Drainer|melee|1|1|156|156|-|Drainer|4|0000A0|Drainer|1.000|156
@@ -589,6 +589,91 @@ brute_ambush|melee|28|4|7|7|-|Melee|1|0010S0|Melee|1.000|7
 brute_ambush|melee|29|3|7|7|-|Melee|1|0010T0|Melee|1.000|7
 brute_ambush|melee|30|2|7|7|-|Melee|1|0010U0|Melee|1.000|7
 brute_ambush|melee|31|1|7|7|-|Melee|1|0010V0|Melee|1.000|7
+charred|melee|0|22|45|45|charred_MELEE_1|None|7|AITEA0|Charred Melee|1.000|45
+charred|melee|5|21|45|45|charred_MELEE_1|None|2|0002K0|Charred Melee|1.000|45
+charred|melee|6|20|45|45|charred_MELEE_1|None|2|0002L0|Charred Melee|1.000|45
+charred|melee|7|19|45|45|charred_MELEE_1|None|2|0002M0|Charred Melee|1.000|45
+charred|melee|8|18|45|45|charred_MELEE_1|None|2|0002N0|Charred Melee|1.000|45
+charred|melee|9|17|45|45|charred_MELEE_1|None|2|0002O0|Charred Melee|1.000|45
+charred|melee|10|16|45|45|charred_MELEE_1|None|2|0002P0|Charred Melee|1.000|45
+charred|melee|11|15|45|45|charred_MELEE_1|None|2|0002Q0|Charred Melee|1.000|45
+charred|melee|12|14|45|45|charred_MELEE_1|None|2|0002R0|Charred Melee|1.000|45
+charred|melee|13|13|45|45|charred_MELEE_1|None|2|0002S0|Charred Melee|1.000|45
+charred|melee|14|12|45|45|charred_MELEE_1|None|2|0002T0|Charred Melee|1.000|45
+charred|melee|15|11|45|45|charred_MELEE_1|None|2|0002U0|Charred Melee|1.000|45
+charred|melee|16|10|45|45|charred_MELEE_1|None|2|0002V0|Charred Melee|1.000|45
+charred|melee|17|9|45|45|charred_MELEE_1|None|2|0002W0|Charred Melee|1.000|45
+charred|melee|18|8|45|45|charred_MELEE_1|None|2|0002X0|Charred Melee|1.000|45
+charred|melee|19|7|45|45|charred_MELEE_1|None|2|0002Y0|Charred Melee|1.000|45
+charred|melee|20|6|45|45|charred_MELEE_1|None|2|0002Z0|Charred Melee|1.000|45
+charred|melee|21|5|45|45|charred_MELEE_1|None|2|0003A0|Charred Melee|1.000|45
+charred|melee|22|4|45|45|charred_MELEE_1|None|2|0003B0|Charred Melee|1.000|45
+charred|melee|23|3|45|45|charred_MELEE_1|None|2|0003C0|Charred Melee|1.000|45
+charred|melee|24|2|45|45|charred_MELEE_1|None|2|0003D0|Charred Melee|1.000|45
+charred|melee|25|1|45|45|charred_MELEE_1|None|2|0003E0|Charred Melee|1.000|45
+charred|melee|39|45|45|45|charred_MELEE_1|None|1|0003R0|Charred Melee|1.000|45
+charred|melee|40|44|45|45|charred_MELEE_1|None|1|0003S0|Charred Melee|1.000|45
+charred|melee|41|43|45|45|charred_MELEE_1|None|1|0003T0|Charred Melee|1.000|45
+charred|melee|42|42|45|45|charred_MELEE_1|None|1|0003U0|Charred Melee|1.000|45
+charred|melee|43|41|45|45|charred_MELEE_1|None|1|0003V0|Charred Melee|1.000|45
+charred|melee|44|40|45|45|charred_MELEE_1|None|1|0003W0|Charred Melee|1.000|45
+charred|melee|45|39|45|45|charred_MELEE_1|None|1|0003X0|Charred Melee|1.000|45
+charred|melee|46|38|45|45|charred_MELEE_1|None|1|0003Y0|Charred Melee|1.000|45
+charred|melee|47|37|45|45|charred_MELEE_1|None|1|0003Z0|Charred Melee|1.000|45
+charred|melee|48|36|45|45|charred_MELEE_1|None|1|0004A0|Charred Melee|1.000|45
+charred|melee|49|35|45|45|charred_MELEE_1|None|1|0004B0|Charred Melee|1.000|45
+charred|melee|50|34|45|45|charred_MELEE_1|None|1|0004C0|Charred Melee|1.000|45
+charred|melee|51|33|45|45|charred_MELEE_1|None|1|0004D0|Charred Melee|1.000|45
+charred|melee|52|32|45|45|charred_MELEE_1|None|1|0004E0|Charred Melee|1.000|45
+charred|melee|53|31|45|45|charred_MELEE_1|None|1|0004F0|Charred Melee|1.000|45
+charred|melee|54|30|45|45|charred_MELEE_1|None|1|0004G0|Charred Melee|1.000|45
+charred|melee|55|29|45|45|charred_MELEE_1|None|1|0004H0|Charred Melee|1.000|45
+charred|melee|56|28|45|45|charred_MELEE_1|None|1|0004I0|Charred Melee|1.000|45
+charred|melee|57|27|45|45|charred_MELEE_1|None|1|0004J0|Charred Melee|1.000|45
+charred|melee|58|26|45|45|charred_MELEE_1|None|1|0004K0|Charred Melee|1.000|45
+charred|melee|59|25|45|45|charred_MELEE_1|None|1|0004L0|Charred Melee|1.000|45
+charred|melee2|3|42|45|45|charred_MELEE_1|None|1|0004M0|Charred Melee|1.000|45
+charred|melee2|4|41|45|45|charred_MELEE_1|None|1|0004N0|Charred Melee|1.000|45
+charred|melee2|5|40|45|45|charred_MELEE_1|None|1|0004O0|Charred Melee|1.000|45
+charred|melee2|6|39|45|45|charred_MELEE_1|None|1|0004P0|Charred Melee|1.000|45
+charred|melee2|7|38|45|45|charred_MELEE_1|None|1|0004Q0|Charred Melee|1.000|45
+charred|melee2|8|37|45|45|charred_MELEE_1|None|1|0004R0|Charred Melee|1.000|45
+charred|melee2|9|36|45|45|charred_MELEE_1|None|1|0004S0|Charred Melee|1.000|45
+charred|melee2|10|35|45|45|charred_MELEE_1|None|1|0004T0|Charred Melee|1.000|45
+charred|melee2|11|34|45|45|charred_MELEE_1|None|1|0004U0|Charred Melee|1.000|45
+charred|melee2|12|33|45|45|charred_MELEE_1|None|1|0004V0|Charred Melee|1.000|45
+charred|melee2|13|32|45|45|charred_MELEE_1|None|1|0004W0|Charred Melee|1.000|45
+charred|melee2|14|31|45|45|charred_MELEE_1|None|1|0004X0|Charred Melee|1.000|45
+charred|melee2|15|30|45|45|charred_MELEE_1|None|1|0004Y0|Charred Melee|1.000|45
+charred|melee2|16|29|45|45|charred_MELEE_1|None|1|0004Z0|Charred Melee|1.000|45
+charred|melee2|17|28|45|45|charred_MELEE_1|None|1|0005A0|Charred Melee|1.000|45
+charred|melee2|18|27|45|45|charred_MELEE_1|None|1|0005B0|Charred Melee|1.000|45
+charred|melee2|19|26|45|45|charred_MELEE_1|None|1|0005C0|Charred Melee|1.000|45
+charred|melee2|20|25|45|45|charred_MELEE_1|None|1|0005D0|Charred Melee|1.000|45
+charred|melee2|21|24|45|45|charred_MELEE_1|None|1|0005E0|Charred Melee|1.000|45
+charred|melee2|22|23|45|45|charred_MELEE_1|None|1|0005F0|Charred Melee|1.000|45
+charred|melee2|23|22|45|45|charred_MELEE_1|None|1|0005G0|Charred Melee|1.000|45
+charred|melee2|24|21|45|45|charred_MELEE_1|None|1|0005H0|Charred Melee|1.000|45
+charred|melee2|25|20|45|45|charred_MELEE_1|None|1|0005I0|Charred Melee|1.000|45
+charred|melee2|26|19|45|45|charred_MELEE_1|None|1|0005J0|Charred Melee|1.000|45
+charred|melee2|27|18|45|45|charred_MELEE_1|None|1|0005K0|Charred Melee|1.000|45
+charred|melee2|28|17|45|45|charred_MELEE_1|None|1|0005L0|Charred Melee|1.000|45
+charred|melee2|29|16|45|45|charred_MELEE_1|None|1|0005M0|Charred Melee|1.000|45
+charred|melee2|30|15|45|45|charred_MELEE_1|None|1|0005N0|Charred Melee|1.000|45
+charred|melee2|31|14|45|45|charred_MELEE_1|None|1|0005O0|Charred Melee|1.000|45
+charred|melee2|32|13|45|45|charred_MELEE_1|None|1|0005P0|Charred Melee|1.000|45
+charred|melee2|33|12|45|45|charred_MELEE_1|None|1|0005Q0|Charred Melee|1.000|45
+charred|melee2|34|11|45|45|charred_MELEE_1|None|1|0005R0|Charred Melee|1.000|45
+charred|melee2|35|10|45|45|charred_MELEE_1|None|1|0005S0|Charred Melee|1.000|45
+charred|melee2|36|9|45|45|charred_MELEE_1|None|1|0005T0|Charred Melee|1.000|45
+charred|melee2|37|8|45|45|charred_MELEE_1|None|1|0005U0|Charred Melee|1.000|45
+charred|melee2|38|7|45|45|charred_MELEE_1|None|1|0005V0|Charred Melee|1.000|45
+charred|melee2|39|6|45|45|charred_MELEE_1|None|1|0005W0|Charred Melee|1.000|45
+charred|melee2|40|5|45|45|charred_MELEE_1|None|1|0005X0|Charred Melee|1.000|45
+charred|melee2|41|4|45|45|charred_MELEE_1|None|1|0005Y0|Charred Melee|1.000|45
+charred|melee2|42|3|45|45|charred_MELEE_1|None|1|0005Z0|Charred Melee|1.000|45
+charred|melee2|43|2|45|45|charred_MELEE_1|None|1|0006A0|Charred Melee|1.000|45
+charred|melee2|44|1|45|45|charred_MELEE_1|None|1|0006B0|Charred Melee|1.000|45
 controller|melee|0|19|42|50|-|Melee|4|AITEA0|Melee|1.000|42
 controller|melee|5|18|42|50|-|Melee|3|0005A0|Melee|1.000|42
 controller|melee|6|17|42|50|-|Melee|3|0005B0|Melee|1.000|42
@@ -846,6 +931,35 @@ drifter_ambush|attackclose|54|16|7|7|-|Melee|1|0019K0|Attack Close|1.000|7
 drifter_ambush|attackclose|55|15|7|7|-|Melee|1|0019L0|Attack Close|1.000|7
 drifter_ambush|attackclose|56|14|7|7|-|Melee|1|0019M0|Attack Close|1.000|7
 drifter_ambush|attackclose|57|13|7|7|-|Melee|1|0019N0|Attack Close|1.000|7
+headtick|attack|0|14|10|10|-|Melee|28|AITEA0|Attack|1.000|10
+headtick|attack|2|13|10|10|-|Melee|6|0000U0|Attack|1.000|10
+headtick|attack|3|12|10|10|-|Melee|6|0000V0|Attack|1.000|10
+headtick|attack|4|11|10|10|-|Melee|6|0000W0|Attack|1.000|10
+headtick|attack|5|10|10|10|-|Melee|6|0000X0|Attack|1.000|10
+headtick|attack|6|9|10|10|-|Melee|6|0000Y0|Attack|1.000|10
+headtick|attack|7|8|10|10|-|Melee|6|0000Z0|Attack|1.000|10
+headtick|attack|8|7|10|10|-|Melee|6|0001A0|Attack|1.000|10
+headtick|attack|9|6|10|10|-|Melee|6|0001B0|Attack|1.000|10
+headtick|attack|10|5|10|10|-|Melee|6|0001C0|Attack|1.000|10
+headtick|attack|11|4|10|10|-|Melee|6|0001D0|Attack|1.000|10
+headtick|attack|12|3|10|10|-|Melee|6|0001E0|Attack|1.000|10
+headtick|attack|13|2|10|10|-|Melee|6|0001F0|Attack|1.000|10
+headtick|attack|14|1|10|10|-|Melee|6|0001G0|Attack|1.000|10
+headtick|attack|15|30|10|10|-|Melee|4|0001H0|Attack|1.000|10
+headtick|attack|16|29|10|10|-|Melee|4|0001I0|Attack|1.000|10
+headtick|attack|17|28|10|10|-|Melee|4|0001J0|Attack|1.000|10
+headtick|attack|18|27|10|10|-|Melee|4|0001K0|Attack|1.000|10
+headtick|attack|19|26|10|10|-|Melee|4|0001L0|Attack|1.000|10
+headtick|attack|20|25|10|10|-|Melee|4|0001M0|Attack|1.000|10
+headtick|attack|21|24|10|10|-|Melee|4|0001N0|Attack|1.000|10
+headtick|attack|22|23|10|10|-|Melee|4|0001O0|Attack|1.000|10
+headtick|attack|23|22|10|10|-|Melee|4|0001P0|Attack|1.000|10
+headtick|attack|24|21|10|10|-|Melee|4|0001Q0|Attack|1.000|10
+headtick|attack|25|20|10|10|-|Melee|4|0001R0|Attack|1.000|10
+headtick|attack|26|19|10|10|-|Melee|4|0001S0|Attack|1.000|10
+headtick|attack|27|18|10|10|-|Melee|4|0001T0|Attack|1.000|10
+headtick|attack|28|17|10|10|-|Melee|4|0001U0|Attack|1.000|10
+headtick|attack|29|16|10|10|-|Melee|4|0001V0|Attack|1.000|10
 hunter|melee|0|12|700|700|-|Melee|5|AITEA0|Melee|1.000|700
 hunter|melee|3|11|700|700|-|Melee|3|0001J0|Melee|1.000|700
 hunter|melee|4|10|700|700|-|Melee|3|0001K0|Melee|1.000|700

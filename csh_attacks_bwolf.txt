@@ -6,7 +6,7 @@
 # hurt the player at all.
 # roster|409|294
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/bwolf.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/bwolf.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 AdolfHitler|missile|1|14|750|750|HansTracer|Nazicutless|2|HTLRE1|Hans Tracer|1.000|750
@@ -64,6 +64,8 @@ BonusMapKnight|missile|9|2|560|560|HansTracer|Nazicutless|4|DTKNF0|Hans Tracer|1
 BonusMapKnight|missile|14|2|560|560|HansTracer|Nazicutless|6|DTKNG0|Hans Tracer|1.000|560
 BonusMapKnight|missile|18|2|560|560|HansTracer|Nazicutless|4|DTKNI0|Hans Tracer|1.000|560
 BonusMapKnight|missile|22|1|560|560|HansTracer|Nazicutless|8|DTKNH0|Hans Tracer|1.000|560
+BringemonFlameSoldier|lanciamerda|2|1|810|810|FTFire|Fire|60|LAZIE0|Flamethrower|1.000|810
+BringemonFlameSoldier|lanciamerda|4|2|810|810|FTFire|Fire|58|LAZIF0|Flamethrower|1.000|810
 BrutalDoomImp|melee|1|3|20|20|FireBall_|ImpFire|21|TROOE1|Fireball|1.000|20
 BrutalDoomImp|melee|4|1|20|20|FireBall_|ImpFire|4|TROOF1|Fireball|1.000|20
 BrutalDoomImp|melee|6|19|20|20|ImpAttack|ImpClaw|8|TROOG1|Imp Attack|1.000|20
@@ -236,6 +238,10 @@ FatFace|missile|6|9|110|170|HansTracer|Nazicutless|4|FETGF1|Hans Tracer|1.000|11
 FatFace|missile|13|2|110|170|HansTracer|Nazicutless|12|FETGH1|Hans Tracer|1.000|110
 FatFace|missile|20|1|110|170|HansTracer|Nazicutless|14|FETGG1|Hans Tracer|1.000|110
 FatFace|missile|25|2|110|170|HansTracer|Nazicutless|2|-|Hans Tracer|1.000|110
+FlameSoldier|lanciamerda|2|1|810|810|FTFire|Fire|60|LAZIE0|Flamethrower|1.000|810
+FlameSoldier|lanciamerda|4|2|810|810|FTFire|Fire|58|LAZIF0|Flamethrower|1.000|810
+FlameSoldierBastardo|lanciamerda|2|1|810|810|FTFire|Fire|60|LAZIE0|Flamethrower|1.000|810
+FlameSoldierBastardo|lanciamerda|4|2|810|810|FTFire|Fire|58|LAZIF0|Flamethrower|1.000|810
 GIANTDAMNSON|missile|0|4|110|170|HansTracer|Nazicutless|6|BARNE1|Hans Tracer|1.000|110
 GIANTDAMNSON|missile|1|9|110|170|HansTracer|Nazicutless|4|BARNF1|Hans Tracer|1.000|110
 GIANTDAMNSON|missile|6|2|110|170|HansTracer|Nazicutless|12|BARNH1|Hans Tracer|1.000|110
@@ -514,11 +520,11 @@ HeadlessMutant|melee|38|7|0|0|MutantKnife|CutLess|9|HMWLD1|Mutant Knife|1.000|0
 HeadlessMutant|melee|46|19|0|0|MutantKnife|CutLess|8|HMWLE1|Mutant Knife|1.000|0
 HeadlessMutant|missile2|1|2|18|24|MutantTraCER|NaziBullet|6|WMUTG1|Mutant Tracer|1.000|18
 HeadlessMutant|missile2|17|7|18|24|MutantTraCER|NaziBullet|4|WMUTH1|Mutant Tracer|1.000|18
-HitlerGhost|missile|1|2|150|150|FTFire3|Fire|31|ADLFA1|FT Fire|1.000|150
-HitlerGhost|missile|3|1|150|150|FTFire3|Fire|35|ADLFE1|FT Fire|1.000|150
-HitlerGhost|missile|18|2|150|150|FTFire3|Fire|16|ADLFB1|FT Fire|1.000|150
-HitlerGhost|missile|19|2|150|150|FTFire3|Fire|14|ADLFC1|FT Fire|1.000|150
-HitlerGhost|missile|20|2|150|150|FTFire3|Fire|13|ADLFD1|FT Fire|1.000|150
+HitlerGhost|missile|1|2|150|150|FTFire3|Fire|31|ADLFA1|Flamethrower|1.000|150
+HitlerGhost|missile|3|1|150|150|FTFire3|Fire|35|ADLFE1|Flamethrower|1.000|150
+HitlerGhost|missile|18|2|150|150|FTFire3|Fire|16|ADLFB1|Flamethrower|1.000|150
+HitlerGhost|missile|19|2|150|150|FTFire3|Fire|14|ADLFC1|Flamethrower|1.000|150
+HitlerGhost|missile|20|2|150|150|FTFire3|Fire|13|ADLFD1|Flamethrower|1.000|150
 IrkenCommander|missile|3|1|15|43|IrkenTraCER|Irkenlasers|24|IKECE0|Irken Tracer|1.000|15
 IrkenCommander|missile|9|6|15|43|IrkenTraCER|Irkenlasers|10|IKECF0|Irken Tracer|1.000|15
 IrkenCommander|missile|26|24|15|43|IrkenTraCER|Irkenlasers|8|IKECB1|Irken Tracer|1.000|15

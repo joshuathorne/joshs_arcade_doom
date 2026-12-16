@@ -6,7 +6,7 @@
 # hurt the player at all.
 # roster|636|443
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/pb.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/pb_c.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 ARZombiemanLastStand1|missile|2|9|3|3|PB_PistolBullet|None|21|ZCLSA1|Pistol Bullet|1.000|3
@@ -290,6 +290,9 @@ DNImpVariant3GK|melee2|2|1|14|16|LargeImpBall|Burn|9|TRO4F1|Large Imp Ball|0.875
 DNImpVariant3GK|melee2|4|3|40|60|LargeImpBall|Burn|6|TRO4G1|Large Imp Ball|0.875|46
 DNImpVariant3GK|melee3|0|8|20|20|-|Rip|4|TROOE1|Rend|1.000|20
 DNImpVariant3GK|missile|35|1|14|16|LargeImpBall|Burn|3|TROOF1|Large Imp Ball|0.875|16
+DamnedOneGK|melee|8|1|306|306|DamnedOneBall|Incinerate|14|FALNB1|Damned One Ball|1.000|306
+DamnedOneGK|melee|10|1|306|306|DamnedOneBall|Incinerate|20|FALNC1|Damned One Ball|1.000|306
+DamnedOneGK|melee|12|1|306|306|DamnedOneBall|Incinerate|20|FALND1|Damned One Ball|1.000|306
 DarkDiscipleGK|melee|2|7|98|103|DarkDiscipleDoomSeeker|Fire|12|BOS8E1I1|Dark Disciple Doom Seeker|0.875|112
 DarkDiscipleGK|melee|3|3|98|103|DarkDiscipleDoomSeeker|Fire|12|BOS8F1J1|Dark Disciple Doom Seeker|0.875|112
 DarkDiscipleGK|melee|5|21|160|224|-|BHFT|6|BOS8G1K1|Melee|1.000|160
@@ -317,6 +320,14 @@ DarkImpDyingOfBloodLoss|melee|53|16|28|28|DarkSeeker|Plasma|8|DRKID1|Dark Seeker
 DarkImpDyingOfBloodLoss|melee2|2|8|28|28|DarkSeeker|Plasma|16|DRKIE1|Dark Seeker|1.000|28
 DarkImpDyingOfBloodLoss|melee2|5|2|28|28|DarkSeeker|Plasma|12|DRKIF1|Dark Seeker|1.000|28
 DarkImpDyingOfBloodLoss|melee2|8|17|10|10|-|Rip|4|DRKIG1|Rend|1.000|10
+DarkLordGK|Pain|4|1|219|219|DarklordFireSpawner|Incinerate|10|CBEPG1|Incinerate|1.000|219
+DarkLordGK|floorstomp|5|2|219|219|DarklordFireSpawner|Incinerate|30|CBE3G1|Incinerate|1.000|219
+DarkLordGK|floorstomp|18|4|415|623|DarklordFireSpawner|Incinerate|1|CBE3A1|Incinerate|1.000|415
+DarkLordGK|floorstomp|21|1|415|623|DarklordFireSpawner|Incinerate|4|CBE3B1|Incinerate|1.000|415
+DarkLordGK|missile|3|1|415|623|DarklordFireSpawner|Incinerate|23|CBEPE1|Incinerate|1.000|415
+DarkLordGK|missile|26|41|219|219|DarklordFireSpawner|Incinerate|3|CBEPA1|Incinerate|1.000|219
+DarkLordGK|missile|36|45|219|219|DarklordFireSpawner|Incinerate|1|CBEPC1|Incinerate|1.000|219
+DarkLordGK|missile|42|41|219|219|DarklordFireSpawner|Incinerate|2|CBEPD1|Incinerate|1.000|219
 DirectorGK|See|10|17|1563|1563|CyberStomp|Explosive|6|DIREC1F1|Cyber Stomp|1.000|1563
 DirectorGK|See|16|33|1563|1563|CyberStomp|Explosive|6|DIREA1D1|Cyber Stomp|1.000|1563
 DirectorGK|See|24|27|1563|1563|CyberStomp|Explosive|3|DIREC1F1|Cyber Stomp|1.000|1563
@@ -556,7 +567,7 @@ HSSoulSpirit|missile1|1|22|88|134|Argentshockblast|SuperPlasma|2|HSMIJ1|Argent S
 HSSoulSpirit|missile1|2|10|88|134|Argentshockblast|SuperPlasma|2|HSMIK1|Argent Shock Blast|1.000|88
 HSSoulSpirit|missile2|0|3|131|135|HellsmithStreamRocket|Explosive|22|HSMIE1|Hellsmith Stream Rocket|1.000|131
 HSSoulSpirit|missile2|7|7|131|135|HellsmithStreamRocket|Explosive|10|HSMIF1|Hellsmith Stream Rocket|1.000|131
-HelementalGK|melee|0|1|92|111|HelementaldemonBall|Plasma|6|TNT1A0|Helementaldemon Ball|1.000|92
+HelementalGK|melee|0|1|92|111|HelementaldemonBall|Plasma|6|-|Helementaldemon Ball|1.000|92
 HelementalGK|melee|2|7|88|88|-|HKFT|28|HELEB1|Melee|1.000|88
 HelementalGK|melee|3|3|88|88|-|HKFT|28|HELEC1|Melee|1.000|88
 HelementalGK|melee|5|11|88|88|-|HKFT|24|HELED1|Melee|1.000|88
@@ -918,7 +929,7 @@ ObsidianRavagerGK|melee|0|1|50|96|ChaosBarrage|BHFT|9|VSTLL1|Chaos Barrage|1.000
 ObsidianRavagerGK|melee|3|1|50|96|ChaosBarrage|BHFT|3|VSTLM1|Chaos Barrage|1.000|50
 ObsidianRavagerGK|melee|4|1|50|96|ChaosBarrage|BHFT|6|VSTLN1|Chaos Barrage|1.000|50
 ObsidianRavagerGK|melee|7|3|50|96|ChaosBarrage|BHFT|1|VSTLO1|Chaos Barrage|1.000|50
-OverLordGK|melee|0|3|26|26|StormShot1|Incinerate|32|TNT1A0|Storm Shot|1.000|26
+OverLordGK|melee|0|3|26|26|StormShot1|Incinerate|32|-|Storm Shot|1.000|26
 OverLordGK|melee|2|1|69|168|HadesBall|Plasma|7|OVERA1|Hades Ball|1.000|69
 OverLordGK|melee|3|1|69|168|HadesBall|Plasma|3|OVERD1|Hades Ball|1.000|69
 OverLordGK|melee|4|1|26|26|StormShot1|Incinerate|2|OVERF1|Storm Shot|1.000|26
@@ -1622,7 +1633,7 @@ PB_PyroSergeant|attack4|1|4|8|8|PB_ShotSlug12|None|4|SP1CA1|Shot Slug|1.000|8
 PB_PyroSergeant|melee|8|1|18|29|EnemyFlamethrowerMissileNew|Fire|14|SFV1E1|Flamethrower Missile New|0.875|21
 PB_PyroSergeant|melee|38|30|27|27|EnemyFlamethrowerMissileNew|Fire|1|SFV1A1|Flamethrower Missile New|0.875|31
 PB_PyroSergeant|missile2|6|1|8|8|PB_ShotSlug12|None|4|SFV1F1|Shot Slug|1.000|8
-PB_QSGDreadTrooperGK|melee|0|1|51|93|DreadTrooperFlameMissileCheap|Fire|5|TNT1A0|Dread Trooper Flame Missile Cheap|0.875|58
+PB_QSGDreadTrooperGK|melee|0|1|51|93|DreadTrooperFlameMissileCheap|Fire|5|-|Dread Trooper Flame Missile Cheap|0.875|58
 PB_QSGDreadTrooperGK|melee|4|1|51|93|DreadTrooperFlameMissileCheap|Fire|2|QDMEA1|Dread Trooper Flame Missile Cheap|0.875|58
 PB_QSGDreadTrooperGK|melee|9|1|51|93|DreadTrooperFlameMissileCheap|Fire|1|QDMEB1|Dread Trooper Flame Missile Cheap|0.875|58
 PB_QSGDreadTrooperGK|melee|15|1|53|53|DreadTrooperFlameMissileCheap|Fire|6|QDTMD1|Dread Trooper Flame Missile Cheap|0.875|61

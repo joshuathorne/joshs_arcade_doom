@@ -6,7 +6,7 @@
 # hurt the player at all.
 # roster|266|186
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/foretold.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/foretold.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 D4Arachnotron|missile|0|21|100|100|ArachnoPlasma|None|2|ARACA1D1|Arachno Plasma|1.000|100
@@ -141,6 +141,12 @@ D4LostSoulGN|attack|0|11|30|30|LostSoulExploder|None|2|PSULB1|Lost Soul Exploder
 D4LostSoulGN|attack|1|41|30|30|LostSoulExploder|None|2|PSULA1|Lost Soul Exploder|1.000|30
 D4LostSoulNoDrop|attack|0|11|30|30|LostSoulExploder|None|2|PSULB1|Lost Soul Exploder|1.000|30
 D4LostSoulNoDrop|attack|1|41|30|30|LostSoulExploder|None|2|PSULA1|Lost Soul Exploder|1.000|30
+D4PossessedScientist|five|0|4|2|3|SCPistolTracer|None|9|PSDSE1|Pistol|1.000|2
+D4PossessedScientist|five|1|9|2|3|SCPistolTracer|None|3|PSDSF1|Pistol|1.000|2
+D4PossessedScientist|missile|2|12|2|3|SCPistolTracer|None|7|PSDSA1|Pistol|1.000|2
+D4PossessedScientist|missile|4|21|2|3|SCPistolTracer|None|4|PSDSB1|Pistol|1.000|2
+D4PossessedScientist|missile|6|15|2|3|SCPistolTracer|None|4|PSDSC1|Pistol|1.000|2
+D4PossessedScientist|missile|8|12|2|3|SCPistolTracer|None|3|PSDSD1|Pistol|1.000|2
 D4PossessedScientist2|melee|1|15|9|9|-|Melee|2|PSSSE1|Melee|1.000|9
 D4PossessedSecurity|melee|1|11|27|27|ShieldGuyTracer|None|2|RPZMA1|Shield Guy Tracer|1.000|27
 D4PossessedSecurity|melee|3|5|27|27|ShieldGuyTracer|None|2|RPZMB1|Shield Guy Tracer|1.000|27

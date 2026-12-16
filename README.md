@@ -162,10 +162,12 @@ Elemental kills, each kill once, the loudest kind first:
 
 | Kill | Points | Callout | Comes from |
 |---|---|---|---|
+| By a punctured lithium-ion bank going up: its blast, fragments and fire | 350 | LI-ION PUNCTURE! | Elements' lithium-ion banks |
 | By a barrel's blast, the barrel set off by another blast | 400 | CHAIN REACTION! | Any barrel or pod; Elements' barrels and props |
 | On a monster stunned by electricity | 300 | SHORT CIRCUIT! | Project Brutality's stun grenade; Elements' EMP |
 | By fire caught from a burning monster | 250 | SPREAD FIRE! | Elements' fire |
 | By acid that melts the body | 150 | MELTED!!! | Project Brutality's acid; Elements' toxic bursts |
+| By a barrel's blast, the barrel set off any other way | 100 | SCENERY!!! | Any barrel or pod; Elements' barrels and props |
 
 Kills of one kind in the same instant share one callout, the count above it.
 

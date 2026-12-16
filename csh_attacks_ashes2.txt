@@ -6,7 +6,7 @@
 # hurt the player at all.
 # roster|303|175
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_ashes2.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/ashes2_b.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 BanditTalkative|missile|0|9|23|23|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|23
@@ -262,4 +262,11 @@ Vinaya|missile|7|2|146|146|PsychicBallSmall|None|13|PSYBP1|Psychic Ball Small|1.
 Vinaya|missile|10|2|146|146|PsychicBallSmall|None|12|PSYBQ1|Psychic Ball Small|1.000|146
 Vinaya|missile|13|2|146|146|PsychicBallSmall|None|12|PSYBR1|Psychic Ball Small|1.000|146
 Vinaya|missile|16|2|146|146|PsychicBallSmall|None|12|PSYBS1|Psychic Ball Small|1.000|146
+ZManslayer|shieldmelee|0|5|25|25|-|Melee|6|SLYRW0|Shield Melee|1.000|25
+ZManslayer|shieldmelee|2|17|25|25|-|Melee|4|SLYRX0|Shield Melee|1.000|25
+ZManslayer|shieldmelee|4|13|25|25|-|Melee|4|SLYRY0|Shield Melee|1.000|25
+ZManslayer|shieldmissile|0|35|31|31|RJBulletTracerSmall|None|2|SLYRE1|Gunfire|1.000|31
+ZManslayer|shieldmissile|2|17|31|31|RJBulletTracerSmall|None|6|SLYRF1|Gunfire|1.000|31
+ZManslayer|shieldmissile|6|21|31|31|RJBulletTracerSmall|None|4|SLYRG1|Gunfire|1.000|31
+ZManslayer|shieldmissile|11|5|31|31|RJBulletTracerSmall|None|6|SLYRH1|Gunfire|1.000|31
 shotgunthug|missile|0|9|7|7|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|7

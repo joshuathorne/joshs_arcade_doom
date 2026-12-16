@@ -40,6 +40,8 @@ class CSH_CookGrenadesListener : Service
 // GetInt(request, "", 0, 0, actor). "elements.blast", the inflictor: 1 an exploding object's blast, 2 one another's
 // blast set off. "elements.spread", the inflictor: 1 fire passed on from a burning monster. "elements.shorted", the
 // victim: 1 held or shorted out by an EMP. "elements.melted", the victim: 1 melting in a toxic burst.
+// "elements.lithium", the inflictor: 1 a lithium-ion bank going up (its blast, fragments, fire and jets, and burning
+// they lit directly).
 class CSH_ElementsAsk
 {
 	play static int Ask(String request, Actor a)

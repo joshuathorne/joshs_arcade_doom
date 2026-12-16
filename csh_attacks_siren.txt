@@ -6,7 +6,7 @@
 # hurt the player at all.
 # roster|215|150
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/siren.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/siren_c.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 BabyImp|melee|4|5|14|16|ImpMeleeAttack|Melee|5|CRCRA0|Imp Melee Attack|1.000|14
@@ -189,6 +189,9 @@ Quadropus|melee|2|7|5|8|-|Melee|10|OC2JA0|Melee|1.000|5
 Quadropus|melee|5|10|5|8|-|Melee|12|OC2OG0|Melee|1.000|5
 Quadropus|melee|10|2|5|8|-|Melee|4|OC2JB0|Melee|1.000|5
 Quadropus|melee|11|10|9|16|-|Melee|2|OC2JC0|Melee|1.000|9
+RailBot|missile|0|5|21|21|RailBotBeam|None|6|AGUNA1|Rail Bot Beam|1.000|21
+RailBot|missile|1|1|21|21|RailBotBeam|None|6|AGUNC1|Rail Bot Beam|1.000|21
+RailBot|missile|4|7|21|21|RailBotBeam|None|4|AGUNB1|Rail Bot Beam|1.000|21
 RattleDemon|lunge|2|4|15|15|FireSeekerSmall|None|10|0ZMDJ1|Fire Seeker Small|1.000|15
 RattleDemon|lunge|5|11|15|15|FireSeekerSmall|None|12|0ZMDA1|Fire Seeker Small|1.000|15
 RattleDemon|lunge|7|19|15|15|FireSeekerSmall|None|8|0ZMDB1|Fire Seeker Small|1.000|15
@@ -204,7 +207,7 @@ SectorUnion|missile|3|4|16|16|EnemyBullet|EnemyBullet|4|POSSE1|Bullet|1.000|16
 SectorUnion|missile|17|13|16|16|EnemyBullet|EnemyBullet|7|POSSA1|Bullet|1.000|16
 SectorUnion|missile|26|10|16|16|EnemyBullet|EnemyBullet|3|POSSB1|Bullet|1.000|16
 Siren|Pain|23|42|80|80|SirenMeleeAttack|Smoke|2|SMMOJ0|Siren Melee Attack|1.000|80
-Siren|melee|0|1|80|80|SirenMeleeAttack|Smoke|26|TNT1A0|Siren Melee Attack|1.000|80
+Siren|melee|0|1|80|80|SirenMeleeAttack|Smoke|26|-|Siren Melee Attack|1.000|80
 Siren|melee|1|1|80|80|SirenMeleeAttack|Smoke|7|SMMOA0|Siren Melee Attack|1.000|80
 Siren|melee|2|9|80|80|SirenMeleeAttack|Smoke|18|SMBIT0|Siren Melee Attack|1.000|80
 Siren|melee|4|21|125|170|SirenMeleeAttack|Smoke|6|SMMOB0|Siren Melee Attack|1.000|125

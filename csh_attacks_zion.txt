@@ -6,7 +6,7 @@
 # hurt the player at all.
 # roster|190|135
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_zion.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/zion.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 4ChaingunGuy|missile|0|3|8|8|ChaingunPellet|CutLess|11|CPOSE1|Chaingun Pellet|1.000|8
@@ -64,6 +64,9 @@ D4Revenant|missile|2|2|96|96|RevieRocket|None|10|SKELK1|Revie Rocket|1.000|96
 D4Spectre|melee|0|15|16|36|-|Melee|6|SARGE1|Melee|1.000|16
 D4Spectre|melee|1|7|16|36|-|Melee|6|SARGF1|Melee|1.000|16
 D4Spectre|melee|2|23|16|36|-|Melee|4|SARGG1|Melee|1.000|16
+D4SpiderMastermind|missile|0|19|18|57|-|Bullet|2|SPIDA1D1|Gunfire|1.000|18
+D4SpiderMastermind|missile|1|3|18|57|-|Bullet|15|SPIDG1|Gunfire|1.000|18
+D4SpiderMastermind|missile|2|4|18|57|-|Bullet|26|SPIDH1|Gunfire|1.000|18
 HellKnight4|melee|0|15|40|60|-|Melee|6|BOS2E1|Melee|1.000|40
 HellKnight4|melee|1|7|40|60|-|Melee|6|BOS2F1|Melee|1.000|40
 HellKnight4|melee|2|7|40|56|HellKnightBall|None|1|BOS2G1|Hell Knight Ball|1.000|40

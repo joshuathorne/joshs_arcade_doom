@@ -167,11 +167,14 @@ CALLOUTS = {
     "csh_slidekill":  ("SLIDE KILL!",   (255, 150, 50)),
     "csh_slidedodge": ("SLIDE DODGE!",  (110, 200, 255)),
 
-    # Elemental kills (CSH_ElemKill), each in its element's fill: Blast, Electric, Fire, Acid.
+    # Elemental kills (CSH_ElemKill), each in its element's fill: Blast, Electric, Fire, Acid; LI-ION in the
+    # lithium-ion bank's white-hot thermite.
+    "csh_liion":         ("LI-ION PUNCTURE!", (255, 200, 90)),
     "csh_chainreaction": ("CHAIN REACTION!", (255, 120, 95)),
     "csh_shortcircuit":  ("SHORT CIRCUIT!",  (255, 232, 40)),
     "csh_spreadfire":    ("SPREAD FIRE!",    (255, 118, 10)),
     "csh_melted":        ("MELTED!!!",       (140, 255, 40)),
+    "csh_scenery":       ("SCENERY!!!",      (255, 120, 95)),
 
     "csh_shatter":    ("SHATTER!!!",    (190, 245, 255)),
     "csh_inferno":    ("INFERNO!!!",    (255, 70, 0)),

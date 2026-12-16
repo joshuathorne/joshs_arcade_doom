@@ -16,6 +16,7 @@ HKLunge3
 LostSoulExploder
 RevenantRocketSpinning
 RifleBullet
+SCPistolTracer
 SMMPlasmaBurstFast
 ShieldGuyTracer
 ShotgunnerPlasmaBall
