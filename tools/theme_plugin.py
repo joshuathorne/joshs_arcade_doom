@@ -1,13 +1,17 @@
-"""A theme module's renderer: <root>/tools/themes/<set>.py, loaded by the four art generators when a run names
---root and a set they do not draw themselves. Every hook takes G, the calling generator module, for its
-constants and helpers (CANVAS, BAND_W, BAND_H, noise, dilate, rgba, _themes).
+"""A theme's renderer: a module with the hooks below, which the four art generators draw every set through. The
+arcade's own sets (BUILTIN) have theirs in tools/themes/ beside this file and write into the arcade, or into --root
+when a run names one; a theme module's sets have theirs in <root>/tools/themes/<set>.py and write into <root>. Every
+hook takes G, the calling generator module, for its constants and helpers: CANVAS, BAND_W, BAND_H (make_callouts);
+mc, the make_callouts module, and WORD_BAND_H (make_comic); SUFFIX, char -> lump suffix (make_font); HIT, signed,
+cover, nine_ready (make_themeart).
 
     WORDS = {"csh_knife": "BLADE!"}             callout words the theme renames (optional)
     BANGS = 2                                     "!" count on a word that has one (optional, default 2)
     def callout(G, name, word, col)            -> RGBA image, G.CANVAS square, the word inside the band
-    def comic(G, text, fill, name)             -> RGBA image, G.mc.CANVAS square, the word inside the band (G: make_comic;
-                                                  G.mc is make_callouts, G.WORD_BAND_H the band height)
+    def comic(G, text, fill, name)             -> RGBA image, G.mc.CANVAS square, the word inside the band
     FACE = ("FONTNAME", "PFX4"); SPACE = 30       FONTDEFS face and its 4-letter lump prefix; space width
+    KERNING = 0; CURSOR = False                   FONTDEFS kerning; CURSOR adds "_", the decode=type cursor (optional)
+    INKS = ("RangeA", "RangeB")                   textcolo.txt ranges the font sheet also draws in (optional)
     def glyph(G, ch)                           -> (L, A) numpy arrays: luminance and alpha, 65 pixels tall
     def icon(G, fa, name, cp, fill, hot)       -> RGBA image of an element icon (fa: Font Awesome geometry)
     def hit(G)                                 -> RGBA image, G.HIT square
@@ -16,14 +20,19 @@ constants and helpers (CANVAS, BAND_W, BAND_H, noise, dilate, rgba, _themes).
 import importlib.util
 import os
 
-BUILTIN = ("hexen", "bloom", "ghost", "phosphor")
+# The arcade's own sets, drawn by the renderers in OWN.
+BUILTIN = ("facet", "ghost", "praetor")
+OWN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "themes")
 
 
 def load(root, name):
-    """The renderer module for set `name` under `root`, or None."""
-    if not root or name in BUILTIN:
+    """The renderer module for set `name`: the arcade's own, or one under `root`; None when there is none."""
+    if name in BUILTIN:
+        path = os.path.join(OWN, name + ".py")
+    elif root:
+        path = os.path.join(root, "tools", "themes", name + ".py")
+    else:
         return None
-    path = os.path.join(root, "tools", "themes", name + ".py")
     if not os.path.isfile(path):
         return None
     spec = importlib.util.spec_from_file_location("arcade_theme_" + name, path)
@@ -41,27 +50,19 @@ def names(root):
 
 
 def need(root, name):
-    """Exit with a message when `name` is neither built in nor a renderer under `root`."""
-    if name in BUILTIN or name == "all" or load(root, name):
+    """Exit with a message when `name` is neither the arcade's own nor a renderer under `root`."""
+    if name == "all" or load(root, name):
         return
-    raise SystemExit("no set %r: not built in, and no %s" % (
-        name, os.path.join(root or "<--root>", "tools", "themes", name + ".py")))
-
-
-# The sets the arcade's own tree carries; Ghost and Phosphor are drawn here but live in ../arcade_themes.
-ARCADE_SETS = ("hexen", "bloom")
-MODULE_SETS = ("ghost", "phosphor")
+    raise SystemExit("no set %r: not one of %s, and no %s" % (
+        name, ", ".join(BUILTIN), os.path.join(root or "<--root>", "tools", "themes", name + ".py")))
 
 
 def sets(root, choice):
-    """The sets a run writes: one by name, or for "all" the arcade's own (no --root) or a module's
-    (--root: Ghost and Phosphor when it is arcade_themes, then every renderer under its tools/themes/)."""
+    """The sets a run writes: one by name, or for "all" the arcade's own (no --root) or every renderer
+    under --root's tools/themes/."""
     if not choice:
         return ()
     if choice != "all":
         need(root, choice)
         return (choice,)
-    if not root:
-        return ARCADE_SETS
-    own = MODULE_SETS if os.path.basename(os.path.normpath(root)) == "arcade_themes" else ()
-    return own + names(root)
+    return names(root) if root else BUILTIN

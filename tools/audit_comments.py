@@ -15,7 +15,7 @@ BUDGET = {
     "thermal": ("thermal",           16),
     "parry":   ("parry",             15),
     "pda":     ("pda",               15),
-    "recall":  ("satans_recall",     16),
+    "recall":  ("satans_recall",      0),
     "cook":    ("cook_grenades",      0),
     "meteor":  ("meteor_smash",       0),
 }

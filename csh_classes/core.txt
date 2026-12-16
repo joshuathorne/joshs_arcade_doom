@@ -278,11 +278,16 @@ class csh_Brain : inventory
 		if(load) shotFlags |= load.flags;
 
 		// Meteor Smash's blast: a SMASH, and no headshot, backstab or alt-fire shot, whatever the hand holds.
+		// A smash launched from a slide is a SLIDE too (CSH_ScoreHandler.SmashStart).
 		bool smash = sc && sc.SmashHit(inflictor);
 		if(smash)
 		{
 			shotFlags &= ~CSH_ALTFIRE;
-			if(csh_style_moves) shotFlags |= CSH_SMASH;
+			if(csh_style_moves)
+			{
+				shotFlags |= CSH_SMASH;
+				if(sc.SmashSlid(pnum)) shotFlags |= CSH_SLIDE;
+			}
 		}
 
 		CSH_HitInfo hit;

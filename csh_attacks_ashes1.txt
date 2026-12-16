@@ -61,12 +61,12 @@ Pitfiend|melee|3|17|6|9|FiendSpit|None|8|TROOA1|Fiend Spit|1.000|6
 Pitfiend|melee|6|17|6|9|FiendSpit|None|6|TROOB1|Fiend Spit|1.000|6
 Pitfiend|melee|8|25|6|9|FiendSpit|None|5|TROOC1|Fiend Spit|1.000|6
 Pitfiend|melee|10|21|6|9|FiendSpit|None|6|TROOD1|Fiend Spit|1.000|6
-RJFREEDOM|missile|0|19|8|8|-|Hitscan|4|WASHE1|Hitscan|1.000|8
-RJFREEDOM|missile|1|9|8|8|-|Hitscan|4|WASHW1|Hitscan|1.000|8
-RJFREEDOM|missile|5|22|8|8|-|Hitscan|4|WASHA1|Hitscan|1.000|8
-RJFREEDOM|missile|8|37|8|8|-|Hitscan|4|WASHB1|Hitscan|1.000|8
-RJFREEDOM|missile|10|31|8|8|-|Hitscan|4|WASHC1|Hitscan|1.000|8
-RJFREEDOM|missile|12|25|8|8|-|Hitscan|4|WASHD1|Hitscan|1.000|8
+RJFREEDOM|missile|0|19|8|8|-|Hitscan|4|WASHE1|Gunfire|1.000|8
+RJFREEDOM|missile|1|9|8|8|-|Hitscan|4|WASHW1|Gunfire|1.000|8
+RJFREEDOM|missile|5|22|8|8|-|Hitscan|4|WASHA1|Gunfire|1.000|8
+RJFREEDOM|missile|8|37|8|8|-|Hitscan|4|WASHB1|Gunfire|1.000|8
+RJFREEDOM|missile|10|31|8|8|-|Hitscan|4|WASHC1|Gunfire|1.000|8
+RJFREEDOM|missile|12|25|8|8|-|Hitscan|4|WASHD1|Gunfire|1.000|8
 RevolverThug|missile|0|14|8|8|BulletTracerLarge|None|6|VUL2W1|Bullet Tracer Large|1.000|8
 RevolverThug|missile|1|4|8|8|BulletTracerLarge|None|4|VUL2E1|Bullet Tracer Large|1.000|8
 RevolverThug|missile|2|43|8|8|BulletTracerLarge|None|2|VUL2F1|Bullet Tracer Large|1.000|8

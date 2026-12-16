@@ -32,22 +32,22 @@ HereticImpLeader|missile|2|44|3|4|HereticImpBall|None|1|IMPXF1|Heretic Imp Ball|
 HereticImpLeader|missile|3|14|3|4|HereticImpBall|None|6|IMPXA1|Heretic Imp Ball|1.000|3
 HereticImpLeader|missile|5|14|3|4|HereticImpBall|None|10|IMPXB1|Heretic Imp Ball|1.000|3
 HereticImpLeader|missile|7|23|3|4|HereticImpBall|None|4|IMPXC1|Heretic Imp Ball|1.000|3
-Ironlich|missile|0|4|35|35|HeadFX3|Melee|3|LICHA1|Head FX|1.000|35
-Ironlich|missile|1|28|35|35|HeadFX3|Melee|1|LICHB1|Head FX|1.000|35
+Ironlich|missile|0|4|35|35|HeadFX3|Melee|3|LICHA1|Lich Fireball|1.000|35
+Ironlich|missile|1|28|35|35|HeadFX3|Melee|1|LICHB1|Lich Fireball|1.000|35
 Knight|melee|0|17|15|15|-|Melee|6|KNIGE1|Melee|1.000|15
 Knight|melee|1|7|15|15|-|Melee|6|KNIGF1|Melee|1.000|15
 Knight|melee|2|25|15|15|-|Melee|4|KNIGG1|Melee|1.000|15
 KnightGhost|melee|0|17|12|15|-|Melee|6|KNIGE1|Melee|1.000|12
 KnightGhost|melee|1|7|12|15|-|Melee|6|KNIGF1|Melee|1.000|12
 KnightGhost|melee|2|25|12|15|-|Melee|4|KNIGG1|Melee|1.000|12
-Minotaur|charge|0|37|187|187|MinotaurFX3|Fire|1|MNTRU1|Minotaur FX|1.000|187
-Minotaur|melee|0|2|187|187|MinotaurFX3|Fire|4|MNTRV1|Minotaur FX|1.000|187
-Minotaur|melee|1|6|34|34|MinotaurFX3|Fire|2|MNTRW1|Minotaur FX|1.000|34
-Minotaur|melee|2|2|34|34|MinotaurFX3|Fire|2|MNTRX1|Minotaur FX|1.000|34
-Minotaur|melee|3|26|34|34|MinotaurFX3|Fire|2|MNTRA1|Minotaur FX|1.000|34
-Minotaur|melee|4|21|34|34|MinotaurFX3|Fire|3|MNTRB1|Minotaur FX|1.000|34
-Minotaur|melee|5|26|34|34|MinotaurFX3|Fire|2|MNTRC1|Minotaur FX|1.000|34
-Minotaur|melee|6|21|34|34|MinotaurFX3|Fire|3|MNTRD1|Minotaur FX|1.000|34
+Minotaur|charge|0|37|187|187|MinotaurFX3|Fire|1|MNTRU1|Minotaur|1.000|187
+Minotaur|melee|0|2|187|187|MinotaurFX3|Fire|4|MNTRV1|Minotaur|1.000|187
+Minotaur|melee|1|6|34|34|MinotaurFX3|Fire|2|MNTRW1|Minotaur|1.000|34
+Minotaur|melee|2|2|34|34|MinotaurFX3|Fire|2|MNTRX1|Minotaur|1.000|34
+Minotaur|melee|3|26|34|34|MinotaurFX3|Fire|2|MNTRA1|Minotaur|1.000|34
+Minotaur|melee|4|21|34|34|MinotaurFX3|Fire|3|MNTRB1|Minotaur|1.000|34
+Minotaur|melee|5|26|34|34|MinotaurFX3|Fire|2|MNTRC1|Minotaur|1.000|34
+Minotaur|melee|6|21|34|34|MinotaurFX3|Fire|3|MNTRD1|Minotaur|1.000|34
 Mummy|melee|0|5|4|4|-|Melee|6|MUMME1|Melee|1.000|4
 Mummy|melee|1|17|4|4|-|Melee|4|MUMMF1|Melee|1.000|4
 Mummy|melee|2|11|4|4|-|Melee|4|MUMMG1|Melee|1.000|4
@@ -57,21 +57,21 @@ MummyGhost|melee|2|11|14|14|-|Melee|4|MUMMG1|Melee|1.000|14
 MummyLeader|melee|0|5|12|16|-|Melee|6|MUMME1|Melee|1.000|12
 MummyLeader|melee|1|17|12|16|-|Melee|4|MUMMF1|Melee|1.000|12
 MummyLeader|melee|2|11|12|16|-|Melee|4|MUMMG1|Melee|1.000|12
-MummyLeader|missile|0|4|16|16|MummyFX1|None|6|MUMMX1|Mummy FX|1.000|16
-MummyLeader|missile|1|9|16|16|MummyFX1|None|4|MUMMY1|Mummy FX|1.000|16
+MummyLeader|missile|0|4|16|16|MummyFX1|None|6|MUMMX1|Mummy|1.000|16
+MummyLeader|missile|1|9|16|16|MummyFX1|None|4|MUMMY1|Mummy|1.000|16
 MummyLeaderGhost|melee|0|5|8|14|-|Melee|6|MUMME1|Melee|1.000|8
 MummyLeaderGhost|melee|1|17|8|14|-|Melee|4|MUMMF1|Melee|1.000|8
 MummyLeaderGhost|melee|2|11|8|14|-|Melee|4|MUMMG1|Melee|1.000|8
-MummyLeaderGhost|missile|0|4|12|12|MummyFX1|None|6|MUMMX1|Mummy FX|1.000|12
-MummyLeaderGhost|missile|1|9|12|12|MummyFX1|None|4|MUMMY1|Mummy FX|1.000|12
-Snake|missile|0|3|16|21|SnakeProjA|None|16|SNKEF1|Snake Proj A|1.000|16
-Sorcerer1|missile|0|12|70|70|SorcererFX1|Fire|3|SRCRQ1|Sorcerer FX|1.000|70
-Sorcerer1|missile|1|5|70|70|SorcererFX1|Fire|3|SRCRR1|Sorcerer FX|1.000|70
-Sorcerer1|missile|2|22|30|30|SorcererFX1|Fire|2|SRCRS1|Sorcerer FX|1.000|30
-Sorcerer1|missile|3|22|70|70|SorcererFX1|Fire|2|SRCRA1|Sorcerer FX|1.000|70
-Sorcerer1|missile|4|17|70|70|SorcererFX1|Fire|2|SRCRB1|Sorcerer FX|1.000|70
-Sorcerer1|missile|5|32|70|70|SorcererFX1|Fire|1|SRCRC1|Sorcerer FX|1.000|70
-Sorcerer1|missile|6|27|70|70|SorcererFX1|Fire|1|SRCRD1|Sorcerer FX|1.000|70
-Sorcerer2|missile|0|17|77|77|Sorcerer2FX1|None|2|SOR2R1|Sorcerer2 FX|1.000|77
-Sorcerer2|missile|1|8|77|77|Sorcerer2FX1|None|2|SOR2S1|Sorcerer2 FX|1.000|77
-Wizard|missile|0|3|27|27|WizardFX1|None|16|WZRDC1|Wizard FX|1.000|27
+MummyLeaderGhost|missile|0|4|12|12|MummyFX1|None|6|MUMMX1|Mummy|1.000|12
+MummyLeaderGhost|missile|1|9|12|12|MummyFX1|None|4|MUMMY1|Mummy|1.000|12
+Snake|missile|0|3|16|21|SnakeProjA|None|16|SNKEF1|Snake|1.000|16
+Sorcerer1|missile|0|12|70|70|SorcererFX1|Fire|3|SRCRQ1|Sorcerer|1.000|70
+Sorcerer1|missile|1|5|70|70|SorcererFX1|Fire|3|SRCRR1|Sorcerer|1.000|70
+Sorcerer1|missile|2|22|30|30|SorcererFX1|Fire|2|SRCRS1|Sorcerer|1.000|30
+Sorcerer1|missile|3|22|70|70|SorcererFX1|Fire|2|SRCRA1|Sorcerer|1.000|70
+Sorcerer1|missile|4|17|70|70|SorcererFX1|Fire|2|SRCRB1|Sorcerer|1.000|70
+Sorcerer1|missile|5|32|70|70|SorcererFX1|Fire|1|SRCRC1|Sorcerer|1.000|70
+Sorcerer1|missile|6|27|70|70|SorcererFX1|Fire|1|SRCRD1|Sorcerer|1.000|70
+Sorcerer2|missile|0|17|77|77|Sorcerer2FX1|None|2|SOR2R1|Sorcerer|1.000|77
+Sorcerer2|missile|1|8|77|77|Sorcerer2FX1|None|2|SOR2S1|Sorcerer|1.000|77
+Wizard|missile|0|3|27|27|WizardFX1|None|16|WZRDC1|Wizard|1.000|27

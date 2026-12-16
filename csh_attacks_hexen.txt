@@ -27,34 +27,34 @@ CentaurMash|melee|2|15|6|6|-|Melee|4|CENTJ1|Melee|1.000|6
 ClericBoss|melee|0|15|213|213|HolySpirit|None|2|CLERE1|Holy Spirit|1.000|213
 ClericBoss|melee|1|7|213|213|HolySpirit|None|2|CLERF1|Holy Spirit|1.000|213
 ClericBoss|melee|2|7|259|259|HolySpirit|None|2|CLERG1|Holy Spirit|1.000|259
-Demon1|melee|0|10|30|30|Demon1FX1|Fire|4|DEMNE1|Demon1 FX|1.000|30
-Demon1|melee|1|5|30|30|Demon1FX1|Fire|4|DEMNF1|Demon1 FX|1.000|30
+Demon1|melee|0|10|30|30|Demon1FX1|Fire|4|DEMNE1|Demon|1.000|30
+Demon1|melee|1|5|30|30|Demon1FX1|Fire|4|DEMNF1|Demon|1.000|30
 Demon1|melee|2|19|4|16|-|Melee|4|DEMNG1|Melee|1.000|4
-Demon1|melee|3|22|30|30|Demon1FX1|Fire|4|DEMNA1|Demon1 FX|1.000|30
-Demon1|melee|4|18|30|30|Demon1FX1|Fire|4|DEMNB1|Demon1 FX|1.000|30
-Demon1|melee|5|14|30|30|Demon1FX1|Fire|4|DEMNC1|Demon1 FX|1.000|30
-Demon1|melee|6|26|30|30|Demon1FX1|Fire|4|DEMND1|Demon1 FX|1.000|30
-Demon1Mash|melee|0|10|27|30|Demon1FX1|Fire|4|DEMNE1|Demon1 FX|1.000|27
-Demon1Mash|melee|1|5|27|30|Demon1FX1|Fire|4|DEMNF1|Demon1 FX|1.000|27
+Demon1|melee|3|22|30|30|Demon1FX1|Fire|4|DEMNA1|Demon|1.000|30
+Demon1|melee|4|18|30|30|Demon1FX1|Fire|4|DEMNB1|Demon|1.000|30
+Demon1|melee|5|14|30|30|Demon1FX1|Fire|4|DEMNC1|Demon|1.000|30
+Demon1|melee|6|26|30|30|Demon1FX1|Fire|4|DEMND1|Demon|1.000|30
+Demon1Mash|melee|0|10|27|30|Demon1FX1|Fire|4|DEMNE1|Demon|1.000|27
+Demon1Mash|melee|1|5|27|30|Demon1FX1|Fire|4|DEMNF1|Demon|1.000|27
 Demon1Mash|melee|2|19|14|14|-|Melee|4|DEMNG1|Melee|1.000|14
-Demon1Mash|melee|3|14|27|30|Demon1FX1|Fire|4|DEMNA1|Demon1 FX|1.000|27
-Demon1Mash|melee|4|22|27|30|Demon1FX1|Fire|4|DEMNB1|Demon1 FX|1.000|27
-Demon1Mash|melee|5|18|27|30|Demon1FX1|Fire|4|DEMNC1|Demon1 FX|1.000|27
-Demon1Mash|melee|6|14|27|30|Demon1FX1|Fire|4|DEMND1|Demon1 FX|1.000|27
-Demon2|melee|0|10|30|35|Demon2FX1|Fire|4|DEM2E1|Demon2 FX|1.000|30
-Demon2|melee|1|5|30|35|Demon2FX1|Fire|4|DEM2F1|Demon2 FX|1.000|30
+Demon1Mash|melee|3|14|27|30|Demon1FX1|Fire|4|DEMNA1|Demon|1.000|27
+Demon1Mash|melee|4|22|27|30|Demon1FX1|Fire|4|DEMNB1|Demon|1.000|27
+Demon1Mash|melee|5|18|27|30|Demon1FX1|Fire|4|DEMNC1|Demon|1.000|27
+Demon1Mash|melee|6|14|27|30|Demon1FX1|Fire|4|DEMND1|Demon|1.000|27
+Demon2|melee|0|10|30|35|Demon2FX1|Fire|4|DEM2E1|Demon|1.000|30
+Demon2|melee|1|5|30|35|Demon2FX1|Fire|4|DEM2F1|Demon|1.000|30
 Demon2|melee|2|19|6|10|-|Melee|4|DEM2G1|Melee|1.000|6
-Demon2|melee|3|18|30|35|Demon2FX1|Fire|4|DEM2A1|Demon2 FX|1.000|30
-Demon2|melee|4|14|30|35|Demon2FX1|Fire|4|DEM2B1|Demon2 FX|1.000|30
-Demon2|melee|5|18|30|35|Demon2FX1|Fire|4|DEM2C1|Demon2 FX|1.000|30
-Demon2|melee|6|14|30|35|Demon2FX1|Fire|4|DEM2D1|Demon2 FX|1.000|30
-Demon2Mash|melee|0|10|22|35|Demon2FX1|Fire|3|DEM2E1|Demon2 FX|1.000|22
-Demon2Mash|melee|1|5|22|35|Demon2FX1|Fire|3|DEM2F1|Demon2 FX|1.000|22
+Demon2|melee|3|18|30|35|Demon2FX1|Fire|4|DEM2A1|Demon|1.000|30
+Demon2|melee|4|14|30|35|Demon2FX1|Fire|4|DEM2B1|Demon|1.000|30
+Demon2|melee|5|18|30|35|Demon2FX1|Fire|4|DEM2C1|Demon|1.000|30
+Demon2|melee|6|14|30|35|Demon2FX1|Fire|4|DEM2D1|Demon|1.000|30
+Demon2Mash|melee|0|10|22|35|Demon2FX1|Fire|3|DEM2E1|Demon|1.000|22
+Demon2Mash|melee|1|5|22|35|Demon2FX1|Fire|3|DEM2F1|Demon|1.000|22
 Demon2Mash|melee|2|19|4|6|-|Melee|4|DEM2G1|Melee|1.000|4
-Demon2Mash|melee|3|18|22|35|Demon2FX1|Fire|2|DEM2A1|Demon2 FX|1.000|22
-Demon2Mash|melee|4|14|22|35|Demon2FX1|Fire|2|DEM2B1|Demon2 FX|1.000|22
-Demon2Mash|melee|5|26|22|35|Demon2FX1|Fire|2|DEM2C1|Demon2 FX|1.000|22
-Demon2Mash|melee|6|22|22|35|Demon2FX1|Fire|2|DEM2D1|Demon2 FX|1.000|22
+Demon2Mash|melee|3|18|22|35|Demon2FX1|Fire|2|DEM2A1|Demon|1.000|22
+Demon2Mash|melee|4|14|22|35|Demon2FX1|Fire|2|DEM2B1|Demon|1.000|22
+Demon2Mash|melee|5|26|22|35|Demon2FX1|Fire|2|DEM2C1|Demon|1.000|22
+Demon2Mash|melee|6|22|22|35|Demon2FX1|Fire|2|DEM2D1|Demon|1.000|22
 Dragon|missile|0|7|6|48|DragonFireball|Fire|2|DRAGE1|Dragon Fireball|1.000|6
 Ettin|melee|0|11|10|14|-|Melee|6|ETTNE1|Melee|1.000|10
 Ettin|melee|1|5|10|14|-|Melee|6|ETTNF1|Melee|1.000|10
@@ -64,20 +64,20 @@ EttinMash|melee|1|5|12|14|-|Melee|6|ETTNF1|Melee|1.000|12
 EttinMash|melee|2|19|12|14|-|Melee|4|ETTNG1|Melee|1.000|12
 FighterBoss|melee|0|7|208|208|-|None|2|PLAYE1|Melee|1.000|208
 FireDemon|missile|0|2|11|11|FireDemonMissile|Fire|6|FDMNK1|Fire Demon Missile|1.000|11
-IceGuy|missile|0|5|21|21|IceGuyFX2|Ice|4|ICEYE1|Ice Guy FX|1.000|21
-IceGuy|missile|1|2|21|21|IceGuyFX2|Ice|6|ICEYF1|Ice Guy FX|1.000|21
-IceGuy|missile|2|21|21|21|IceGuyFX2|Ice|2|ICEYG1|Ice Guy FX|1.000|21
-IceGuy|missile|4|9|21|21|IceGuyFX2|Ice|6|ICEYA1|Ice Guy FX|1.000|21
-IceGuy|missile|5|5|21|21|IceGuyFX2|Ice|7|ICEYB1|Ice Guy FX|1.000|21
-IceGuy|missile|6|1|21|21|IceGuyFX2|Ice|8|ICEYC1|Ice Guy FX|1.000|21
-IceGuy|missile|7|9|21|21|IceGuyFX2|Ice|5|ICEYD1|Ice Guy FX|1.000|21
+IceGuy|missile|0|5|21|21|IceGuyFX2|Ice|4|ICEYE1|Ice Guy|1.000|21
+IceGuy|missile|1|2|21|21|IceGuyFX2|Ice|6|ICEYF1|Ice Guy|1.000|21
+IceGuy|missile|2|21|21|21|IceGuyFX2|Ice|2|ICEYG1|Ice Guy|1.000|21
+IceGuy|missile|4|9|21|21|IceGuyFX2|Ice|6|ICEYA1|Ice Guy|1.000|21
+IceGuy|missile|5|5|21|21|IceGuyFX2|Ice|7|ICEYB1|Ice Guy|1.000|21
+IceGuy|missile|6|1|21|21|IceGuyFX2|Ice|8|ICEYC1|Ice Guy|1.000|21
+IceGuy|missile|7|9|21|21|IceGuyFX2|Ice|5|ICEYD1|Ice Guy|1.000|21
 Korax|attack|0|3|100|100|CentaurFX|None|4|KORXE1|Centaur|1.000|100
-Korax|attack|1|24|125|125|WraithFX1|Fire|1|KORXF1|Wraith FX|1.000|125
-Korax|attack|3|8|125|125|WraithFX1|Fire|1|KORXA1|Wraith FX|1.000|125
+Korax|attack|1|24|125|125|WraithFX1|Fire|1|KORXF1|Wraith|1.000|125
+Korax|attack|3|8|125|125|WraithFX1|Fire|1|KORXA1|Wraith|1.000|125
 Korax|attack|6|23|100|100|CentaurFX|None|4|KORXB1|Centaur|1.000|100
 Korax|attack|10|11|100|100|CentaurFX|None|4|KORXC1|Centaur|1.000|100
 Korax|attack|14|8|100|100|CentaurFX|None|1|KORXD1|Centaur|1.000|100
-MageBoss|melee|0|7|150|150|MageStaffFX2|Fire|2|MAGEE1|Mage Staff FX|1.000|150
+MageBoss|melee|0|7|150|150|MageStaffFX2|Fire|2|MAGEE1|Mage Staff|1.000|150
 Serpent|attack|0|10|17|25|-|Melee|5|SSPTK1|Attack|1.000|17
 Serpent|attack|1|4|17|25|-|Melee|5|SSPTL1|Attack|1.000|17
 Serpent|attack|6|42|17|25|-|Melee|2|SSDVD0|Attack|1.000|17

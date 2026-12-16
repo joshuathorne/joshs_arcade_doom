@@ -30,10 +30,6 @@ nosave int		csh_threat_y			= 26;
 // 0 banner (centered rows, wide bars), 1 column (narrow stack). A column past screen center right-aligns.
 nosave int		csh_threat_mode			= 0;
 
-// Crosshair brackets when the target under it can be canceled now; gold when a hit would score PERFECT.
-server bool		csh_cancel_reticle		= true;
-server float		csh_cancel_reticle_scale = 1.0;
-
 // Comic card: a punch hangs a fight-card word as a world sprite behind the monster it hit.
 // Off also disables the CSH_PUNCH shot state.
 server bool		csh_comic_enabled		= true;
@@ -147,7 +143,8 @@ server noarchive bool		csh_debug_finishers		= false;
 // Prints what a perfect cancel did with its slowdown, and why.
 server noarchive bool		csh_debug_slowmo		= false;
 server noarchive bool		csh_debug_style			= false;
-// Prints each slide's start and stop with the player's height, slide hits, slide kills and dodges.
+// Prints each slide's start and stop with the player's height, slide hits, slide kills, dodges and whether
+// each Meteor Smash launched from a slide.
 server noarchive bool		csh_debug_slide			= false;
 // Prints when one monster gets more than one passive ModifyDamage pass in a tic. A PB bullet may produce
 // two (MathNMixins.zsc:513, p_interaction.cpp:1179), applying every bonus twice.
@@ -229,17 +226,16 @@ server noarchive int	csh_val_meteor = 240;
 server noarchive int	csh_val_backstab = 200;
 server noarchive int	csh_val_overkill = 150;
 server noarchive int	csh_val_thrown = 140;
-// Meteor Smash, per monster its blast hits; the impact's callout sums them. Hits more than csh_smash_tally
-// tics before an impact belong to a dive that never landed.
+// Meteor Smash, per monster its blast hits; the impact's callout sums them. A smash launched from a slide
+// (CSH_ScoreHandler.SmashStart) also scores SLIDE on every hit and csh_style_slidesmash at its impact.
 server noarchive int	csh_val_smash = 240;
-server noarchive int	csh_smash_tally = 210;
 // A grenade Cook Grenades reports cooked past csh_cook_share of its fuse, on top of THROWN.
 server noarchive int	csh_val_cooked = 120;
 server noarchive float	csh_cook_share = 0.5;
 server noarchive int	csh_val_knife = 130;
 server noarchive int	csh_val_critical = 120;
 server noarchive int	csh_val_punch = 115;
-server noarchive int	csh_val_slide = 130;
+server noarchive int	csh_val_slide = 260;
 server noarchive int	csh_val_kick = 110;
 server noarchive int	csh_val_headshot = 100;
 server noarchive int	csh_val_airshot = 90;
@@ -253,10 +249,11 @@ server noarchive int	csh_val_ads = 30;
 server noarchive int	csh_style_window = 70;
 server noarchive int	csh_style_taunt = 300;
 server noarchive int	csh_style_dash = 150;
-server noarchive int	csh_style_slide = 150;
+server noarchive int	csh_style_slide = 300;
 // Slide dodge: a monster's shot passing over the sliding player, one payout a tic, up to csh_style_dodge_max a slide.
-server noarchive int	csh_style_dodge = 200;
+server noarchive int	csh_style_dodge = 400;
 server noarchive int	csh_style_dodge_max = 3;
+server noarchive int	csh_style_slidesmash = 800;
 server noarchive int	csh_style_slowmo = 200;
 server noarchive bool	csh_combo_enabled = true;
 // Chain timeout in tics. The window grows with the built multiplier, capped at csh_combo_window_max.
@@ -465,11 +462,6 @@ server noarchive int	csh_replay_window = 70;		// tics the burst is measured over
 server noarchive int	csh_replay_interest = 8;	// interest sent per tier crossed
 server noarchive int	csh_replay_recheck = 70;	// tics between attempts to arm a capture
 server noarchive bool	csh_replay_debug = false;
-
-
-
-// Prints what the results card parsed from csh_last_summary, its mode and the face it found.
-server noarchive bool	csh_debug_results = false;
 
 // Cancel system. Declared only here; a duplicate cvar declaration is a fatal startup error.
 // One block across both halves; tools/audit_dials.py enforces the menu split.

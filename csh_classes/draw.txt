@@ -80,8 +80,6 @@ class CSH_TextDraw
 			);
 		}
 
-		CSH_Theme.Leak(fnt, text, color, x, y, vw, vh, alpha);
-
 		if(tint != 0)
 		{
 			Screen.DrawText(fnt, CSH_Theme.Ink(color), x, y, text,

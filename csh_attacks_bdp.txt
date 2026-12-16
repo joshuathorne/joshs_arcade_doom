@@ -18,11 +18,11 @@ Arachnotron2|missile|11|6|20|20|PurplePlasmaBall|BlackHole|8|ARACH1|Purple Plasm
 ArachnotronDamaged|missile|1|27|18|19|EnemyPlasmaBall|Plasma|2|BSPIA1D1|Plasma Ball|1.000|18
 ArachnotronDamaged|missile|11|4|18|19|EnemyPlasmaBall|Plasma|8|BSPIG1|Plasma Ball|1.000|18
 ArachnotronDamaged|missile|13|6|18|19|EnemyPlasmaBall|Plasma|8|BSPIH1|Plasma Ball|1.000|18
-BaronBoss1|charge|0|13|0|0|BaronAttackOnBarrel|-|12|BRCGS1|Baron Attack On Barrel|1.000|0
+BaronBoss1|charge|0|13|0|0|BaronAttackOnBarrel|-|12|BRCGS1|Baron Attack|1.000|0
 BaronBoss1|charge|5|10|0|0|KnightSlam|-|48|BRCGT1|Knight Slam|1.000|0
-BaronBoss1|melee|6|11|30|55|-|BHFTOnBarrel|4|BAROE1|Bhft On Barrel|1.000|30
-BaronBoss1|melee|11|5|30|55|-|BHFTOnBarrel|2|BAROF1|Bhft On Barrel|1.000|30
-BaronBoss1|melee|13|5|30|55|-|BHFTOnBarrel|2|BAROG1|Bhft On Barrel|1.000|30
+BaronBoss1|melee|6|11|30|55|-|BHFTOnBarrel|4|BAROE1|Melee|1.000|30
+BaronBoss1|melee|11|5|30|55|-|BHFTOnBarrel|2|BAROF1|Melee|1.000|30
+BaronBoss1|melee|13|5|30|55|-|BHFTOnBarrel|2|BAROG1|Melee|1.000|30
 BaronBoss1|melee|26|16|25|25|GreenPlasmaBall|GreenFire|14|BAROA1|Green Plasma Ball|1.000|25
 BaronBoss1|melee|34|18|25|25|GreenPlasmaBall|GreenFire|6|BAROB1|Green Plasma Ball|1.000|25
 BaronBoss1|melee|38|18|25|25|GreenPlasmaBall|GreenFire|5|BAROC1|Green Plasma Ball|1.000|25
@@ -34,11 +34,11 @@ BaronBoss1|specialattack|3|23|25|25|GreenPlasmaBall|GreenFire|2|BAROQ1|Green Pla
 BaronBoss1|specialattack|5|17|25|25|GreenPlasmaBall|GreenFire|2|BAROP1|Green Plasma Ball|1.000|25
 BaronBoss1|specialattack|10|9|25|25|GreenPlasmaBall|GreenFire|8|BAROS1|Green Plasma Ball|1.000|25
 BaronBoss1|specialattack|28|3|25|25|GreenPlasmaBall|GreenFire|4|BAROT1|Green Plasma Ball|1.000|25
-BaronBoss2|charge|0|13|0|0|BaronAttackOnBarrel|-|6|BRCGS1|Baron Attack On Barrel|1.000|0
+BaronBoss2|charge|0|13|0|0|BaronAttackOnBarrel|-|6|BRCGS1|Baron Attack|1.000|0
 BaronBoss2|charge|5|10|0|0|KnightSlam|-|24|BRCGT1|Knight Slam|1.000|0
-BaronBoss2|melee|6|11|28|55|-|BHFTOnBarrel|4|BAROE1|Bhft On Barrel|1.000|28
-BaronBoss2|melee|11|5|28|55|-|BHFTOnBarrel|2|BAROF1|Bhft On Barrel|1.000|28
-BaronBoss2|melee|13|5|28|55|-|BHFTOnBarrel|2|BAROG1|Bhft On Barrel|1.000|28
+BaronBoss2|melee|6|11|28|55|-|BHFTOnBarrel|4|BAROE1|Melee|1.000|28
+BaronBoss2|melee|11|5|28|55|-|BHFTOnBarrel|2|BAROF1|Melee|1.000|28
+BaronBoss2|melee|13|5|28|55|-|BHFTOnBarrel|2|BAROG1|Melee|1.000|28
 BaronBoss2|melee|26|3|25|50|GreenPlasmaBall|GreenFire|18|BAROA1|Green Plasma Ball|1.000|25
 BaronBoss2|melee|34|1|25|50|GreenPlasmaBall|GreenFire|7|BAROB1|Green Plasma Ball|1.000|25
 BaronBoss2|melee|38|18|25|50|GreenPlasmaBall|GreenFire|6|BAROC1|Green Plasma Ball|1.000|25
@@ -50,11 +50,11 @@ BaronBoss2|specialattack|3|23|25|50|GreenPlasmaBall|GreenFire|1|BAROQ1|Green Pla
 BaronBoss2|specialattack|5|17|25|50|GreenPlasmaBall|GreenFire|1|BAROP1|Green Plasma Ball|1.000|25
 BaronBoss2|specialattack|10|9|25|50|GreenPlasmaBall|GreenFire|4|BAROS1|Green Plasma Ball|1.000|25
 BaronBoss2|specialattack|28|3|25|50|GreenPlasmaBall|GreenFire|2|BAROT1|Green Plasma Ball|1.000|25
-BaronOfHellDamaged|charge|0|13|0|0|BaronAttackOnBarrel|-|6|BRCGS1|Baron Attack On Barrel|1.000|0
+BaronOfHellDamaged|charge|0|13|0|0|BaronAttackOnBarrel|-|6|BRCGS1|Baron Attack|1.000|0
 BaronOfHellDamaged|charge|5|10|0|0|KnightSlam|-|24|BRCGT1|Knight Slam|1.000|0
-BaronOfHellDamaged|melee|6|11|30|52|-|BHFTOnBarrel|4|BAROE1|Bhft On Barrel|1.000|30
-BaronOfHellDamaged|melee|11|5|30|52|-|BHFTOnBarrel|2|BAROF1|Bhft On Barrel|1.000|30
-BaronOfHellDamaged|melee|13|5|30|52|-|BHFTOnBarrel|2|BAROG1|Bhft On Barrel|1.000|30
+BaronOfHellDamaged|melee|6|11|30|52|-|BHFTOnBarrel|4|BAROE1|Melee|1.000|30
+BaronOfHellDamaged|melee|11|5|30|52|-|BHFTOnBarrel|2|BAROF1|Melee|1.000|30
+BaronOfHellDamaged|melee|13|5|30|52|-|BHFTOnBarrel|2|BAROG1|Melee|1.000|30
 BaronOfHellDamaged|melee|26|16|25|25|GreenPlasmaBall|GreenFire|8|BAROA1|Green Plasma Ball|1.000|25
 BaronOfHellDamaged|melee|34|18|25|25|GreenPlasmaBall|GreenFire|3|BAROB1|Green Plasma Ball|1.000|25
 BaronOfHellDamaged|melee|38|40|25|25|GreenPlasmaBall|GreenFire|3|BAROC1|Green Plasma Ball|1.000|25
@@ -66,9 +66,9 @@ BaronOfHellDamaged|specialattack|3|23|25|25|GreenPlasmaBall|GreenFire|3|BAROQ1|G
 BaronOfHellDamaged|specialattack|5|17|25|25|GreenPlasmaBall|GreenFire|3|BAROP1|Green Plasma Ball|1.000|25
 BaronOfHellDamaged|specialattack|10|9|25|25|GreenPlasmaBall|GreenFire|12|BAROS1|Green Plasma Ball|1.000|25
 BaronOfHellDamaged|specialattack|28|3|25|25|GreenPlasmaBall|GreenFire|6|BAROT1|Green Plasma Ball|1.000|25
-BaronofHell2|melee|6|11|32|58|-|BHFTOnBarrel|4|BAROE1|Bhft On Barrel|1.000|32
-BaronofHell2|melee|11|5|32|58|-|BHFTOnBarrel|2|BAROF1|Bhft On Barrel|1.000|32
-BaronofHell2|melee|13|5|32|58|-|BHFTOnBarrel|2|BAROG1|Bhft On Barrel|1.000|32
+BaronofHell2|melee|6|11|32|58|-|BHFTOnBarrel|4|BAROE1|Melee|1.000|32
+BaronofHell2|melee|11|5|32|58|-|BHFTOnBarrel|2|BAROF1|Melee|1.000|32
+BaronofHell2|melee|13|5|32|58|-|BHFTOnBarrel|2|BAROG1|Melee|1.000|32
 BaronofHell2|melee|26|16|25|25|GreenPlasmaBall|GreenFire|13|BAROA1|Green Plasma Ball|1.000|25
 BaronofHell2|melee|34|18|25|25|GreenPlasmaBall|GreenFire|2|BAROB1|Green Plasma Ball|1.000|25
 BaronofHell2|melee|38|32|25|25|GreenPlasmaBall|GreenFire|3|BAROC1|Green Plasma Ball|1.000|25
@@ -180,11 +180,11 @@ EvilMarineRifle|missileleft|3|4|30|42|ZombieManTracer|MonsterBullet|14|MARNC1|Zo
 Experiment|melee|0|11|30|42|-|Melee|12|ZKELG1|Melee|1.000|30
 Experiment|melee|3|5|30|42|-|Melee|6|ZKELH1|Melee|1.000|30
 Experiment|melee|4|18|30|42|-|Melee|4|ZKELI1|Melee|1.000|30
-GateKeeper|fireballs|0|17|88|88|GAtekeeperFireball|Extreme|6|TNT1A0|G Atekeeper Fireball|1.000|88
-GateKeeper|fireballs|1|13|88|88|GAtekeeperFireball|Extreme|6|-|G Atekeeper Fireball|1.000|88
-GateKeeper|fireballs|2|9|88|88|GAtekeeperFireball|Extreme|6|-|G Atekeeper Fireball|1.000|88
-GateKeeper|fireballs|3|5|88|88|GAtekeeperFireball|Extreme|6|-|G Atekeeper Fireball|1.000|88
-GateKeeper|fireballs|5|1|88|88|GAtekeeperFireball|Extreme|6|-|G Atekeeper Fireball|1.000|88
+GateKeeper|fireballs|0|17|88|88|GAtekeeperFireball|Extreme|6|TNT1A0|Gatekeeper Fireball|1.000|88
+GateKeeper|fireballs|1|13|88|88|GAtekeeperFireball|Extreme|6|-|Gatekeeper Fireball|1.000|88
+GateKeeper|fireballs|2|9|88|88|GAtekeeperFireball|Extreme|6|-|Gatekeeper Fireball|1.000|88
+GateKeeper|fireballs|3|5|88|88|GAtekeeperFireball|Extreme|6|-|Gatekeeper Fireball|1.000|88
+GateKeeper|fireballs|5|1|88|88|GAtekeeperFireball|Extreme|6|-|Gatekeeper Fireball|1.000|88
 HellKnight2|charge|0|19|36|36|KnightSlam|ExplosiveImpact|8|BSCGA1|Knight Slam|1.000|36
 HellKnight2|charge|5|15|36|36|KnightSlam|ExplosiveImpact|8|BSCGB1|Knight Slam|1.000|36
 HellKnight2|melee|1|11|30|30|-|HKFT|6|BOS2E1|Melee|1.000|30
@@ -216,40 +216,40 @@ HelmetRifleZombie|missile|18|4|30|30|ZombieManTracer|MonsterBullet|8|ZMV1F1|Zomb
 HelmetRifleZombie|missilecrouched|8|2|30|30|ZombieManTracer|MonsterBullet|10|ZRO2Z1|Zombie Man Tracer|1.000|30
 HelmetRifleZombie|missilecrouched|12|4|30|30|ZombieManTracer|MonsterBullet|8|ZRO2[1|Zombie Man Tracer|1.000|30
 Imp|fireballattack|2|7|20|20|ImpAttack|Rip|18|TROOE1|Imp Attack|1.000|20
-Imp|fireballattack|7|3|20|20|FireBall_|Burn|20|TRO1A1|Fire Ball|1.000|20
-Imp|fireballattack|26|1|20|20|FireBall_|Burn|4|TRO1B1|Fire Ball|1.000|20
-Imp|fireballattack|29|11|20|20|FireBall_|Burn|3|TROOG1|Fire Ball|1.000|20
-Imp|fireballattack|30|1|20|20|FireBall_|Burn|5|TROOF1|Fire Ball|1.000|20
-Imp|fireballattack|41|18|20|20|FireBall_|Burn|11|TROOA1|Fire Ball|1.000|20
-Imp|fireballattack|54|18|20|20|FireBall_|Burn|7|TROOB1|Fire Ball|1.000|20
-Imp|fireballattack|63|18|20|20|FireBall_|Burn|6|TROOC1|Fire Ball|1.000|20
-Imp|fireballattack|74|18|20|20|FireBall_|Burn|3|TROOD1|Fire Ball|1.000|20
-Imp|specialattack|7|1|20|20|FireBall_|Burn|4|TROOI1|Fire Ball|1.000|20
-Imp|specialattack|10|40|20|20|FireBall_|Burn|1|TROAH1|Fire Ball|1.000|20
+Imp|fireballattack|7|3|20|20|FireBall_|Burn|20|TRO1A1|Fireball|1.000|20
+Imp|fireballattack|26|1|20|20|FireBall_|Burn|4|TRO1B1|Fireball|1.000|20
+Imp|fireballattack|29|11|20|20|FireBall_|Burn|3|TROOG1|Fireball|1.000|20
+Imp|fireballattack|30|1|20|20|FireBall_|Burn|5|TROOF1|Fireball|1.000|20
+Imp|fireballattack|41|18|20|20|FireBall_|Burn|11|TROOA1|Fireball|1.000|20
+Imp|fireballattack|54|18|20|20|FireBall_|Burn|7|TROOB1|Fireball|1.000|20
+Imp|fireballattack|63|18|20|20|FireBall_|Burn|6|TROOC1|Fireball|1.000|20
+Imp|fireballattack|74|18|20|20|FireBall_|Burn|3|TROOD1|Fireball|1.000|20
+Imp|specialattack|7|1|20|20|FireBall_|Burn|4|TROOI1|Fireball|1.000|20
+Imp|specialattack|10|40|20|20|FireBall_|Burn|1|TROAH1|Fireball|1.000|20
 ImpDamaged|fireballattack|2|7|20|20|ImpAttack|Rip|18|TROOE1|Imp Attack|1.000|20
-ImpDamaged|fireballattack|7|3|20|20|FireBall_|Burn|15|TRO1A1|Fire Ball|1.000|20
-ImpDamaged|fireballattack|26|1|20|20|FireBall_|Burn|3|TRO1B1|Fire Ball|1.000|20
-ImpDamaged|fireballattack|29|11|20|20|FireBall_|Burn|2|TROOG1|Fire Ball|1.000|20
-ImpDamaged|fireballattack|30|1|20|20|FireBall_|Burn|4|TROOF1|Fire Ball|1.000|20
-ImpDamaged|fireballattack|41|28|20|20|FireBall_|Burn|4|TROOA1|Fire Ball|1.000|20
-ImpDamaged|fireballattack|54|20|20|20|FireBall_|Burn|4|TROOB1|Fire Ball|1.000|20
-ImpDamaged|fireballattack|63|18|20|20|FireBall_|Burn|1|TROOC1|Fire Ball|1.000|20
-ImpDamaged|fireballattack|74|18|20|20|FireBall_|Burn|2|TROOD1|Fire Ball|1.000|20
-ImpDamaged|specialattack|7|1|20|20|FireBall_|Burn|2|TROOI1|Fire Ball|1.000|20
-ImpFish|fireballattack|2|13|20|20|FireBall_|Burn|2|TROOE1|Fire Ball|1.000|20
-ImpFish|fireballattack|7|3|20|20|FireBall_|Burn|10|TRO1A1|Fire Ball|1.000|20
-ImpFish|fireballattack|26|1|20|20|FireBall_|Burn|2|TRO1B1|Fire Ball|1.000|20
-ImpFish|fireballattack|29|11|20|20|FireBall_|Burn|2|TROOG1|Fire Ball|1.000|20
-ImpFish|fireballattack|30|1|20|20|FireBall_|Burn|4|TROOF1|Fire Ball|1.000|20
-ImpFish|fireballattack|41|29|20|20|FireBall_|Burn|8|TROOA1|Fire Ball|1.000|20
-ImpFish|fireballattack|54|21|20|20|FireBall_|Burn|8|TROOB1|Fire Ball|1.000|20
-ImpFish|fireballattack|63|17|20|20|FireBall_|Burn|6|TROOC1|Fire Ball|1.000|20
-ImpFish|fireballattack|74|17|20|20|FireBall_|Burn|1|TROOD1|Fire Ball|1.000|20
-ImpFish|melee|0|3|20|20|FireBall_|Burn|12|IUSAA1|Fire Ball|1.000|20
-ImpFish|melee|4|1|20|20|FireBall_|Burn|2|IUSAB1|Fire Ball|1.000|20
-ImpFish|missile|1|3|0|0|FireBall_|-|36|IUSAA1|Fire Ball|1.000|0
-ImpFish|missile|21|1|0|0|FireBall_|-|6|IUSAB1|Fire Ball|1.000|0
-ImpFish|specialattack|7|1|20|20|FireBall_|Burn|3|TROOI1|Fire Ball|1.000|20
+ImpDamaged|fireballattack|7|3|20|20|FireBall_|Burn|15|TRO1A1|Fireball|1.000|20
+ImpDamaged|fireballattack|26|1|20|20|FireBall_|Burn|3|TRO1B1|Fireball|1.000|20
+ImpDamaged|fireballattack|29|11|20|20|FireBall_|Burn|2|TROOG1|Fireball|1.000|20
+ImpDamaged|fireballattack|30|1|20|20|FireBall_|Burn|4|TROOF1|Fireball|1.000|20
+ImpDamaged|fireballattack|41|28|20|20|FireBall_|Burn|4|TROOA1|Fireball|1.000|20
+ImpDamaged|fireballattack|54|20|20|20|FireBall_|Burn|4|TROOB1|Fireball|1.000|20
+ImpDamaged|fireballattack|63|18|20|20|FireBall_|Burn|1|TROOC1|Fireball|1.000|20
+ImpDamaged|fireballattack|74|18|20|20|FireBall_|Burn|2|TROOD1|Fireball|1.000|20
+ImpDamaged|specialattack|7|1|20|20|FireBall_|Burn|2|TROOI1|Fireball|1.000|20
+ImpFish|fireballattack|2|13|20|20|FireBall_|Burn|2|TROOE1|Fireball|1.000|20
+ImpFish|fireballattack|7|3|20|20|FireBall_|Burn|10|TRO1A1|Fireball|1.000|20
+ImpFish|fireballattack|26|1|20|20|FireBall_|Burn|2|TRO1B1|Fireball|1.000|20
+ImpFish|fireballattack|29|11|20|20|FireBall_|Burn|2|TROOG1|Fireball|1.000|20
+ImpFish|fireballattack|30|1|20|20|FireBall_|Burn|4|TROOF1|Fireball|1.000|20
+ImpFish|fireballattack|41|29|20|20|FireBall_|Burn|8|TROOA1|Fireball|1.000|20
+ImpFish|fireballattack|54|21|20|20|FireBall_|Burn|8|TROOB1|Fireball|1.000|20
+ImpFish|fireballattack|63|17|20|20|FireBall_|Burn|6|TROOC1|Fireball|1.000|20
+ImpFish|fireballattack|74|17|20|20|FireBall_|Burn|1|TROOD1|Fireball|1.000|20
+ImpFish|melee|0|3|20|20|FireBall_|Burn|12|IUSAA1|Fireball|1.000|20
+ImpFish|melee|4|1|20|20|FireBall_|Burn|2|IUSAB1|Fireball|1.000|20
+ImpFish|missile|1|3|0|0|FireBall_|-|36|IUSAA1|Fireball|1.000|0
+ImpFish|missile|21|1|0|0|FireBall_|-|6|IUSAB1|Fireball|1.000|0
+ImpFish|specialattack|7|1|20|20|FireBall_|Burn|3|TROOI1|Fireball|1.000|20
 Juggernaut|See|3|1|6863|6863|TreadsDamage|stomp|12|BS1WB1|Treads Damage|1.000|6863
 Juggernaut|See|9|1|6863|6863|TreadsDamage|stomp|8|BS1WD1|Treads Damage|1.000|6863
 Juggernaut|Spawn|0|3|6863|6863|TreadsDamage|stomp|14|BS1WA1|Treads Damage|1.000|6863
@@ -267,12 +267,12 @@ Labguy|melee|2|5|24|24|ZombieAxeAttack|Rip|16|SCZAE1|Zombie Axe Attack|1.000|24
 Labguy|melee|9|18|24|24|ZombieAxeAttack|Rip|4|SCZAF1|Zombie Axe Attack|1.000|24
 Labguy|missilecrouched|8|2|30|30|ZombieManTracer|MonsterBullet|10|ZRO1Y1|Zombie Man Tracer|1.000|30
 Labguy|missilecrouched|12|4|30|30|ZombieManTracer|MonsterBullet|8|ZRO1Z1|Zombie Man Tracer|1.000|30
-Mancubus|fireballz|0|4|20|40|BigFireBall|Fire|10|FATTG1|Big Fire Ball|1.000|20
-Mancubus|fireballz|10|19|20|40|BigFireBall|Fire|4|FATTH1|Big Fire Ball|1.000|20
-Mancubus|fireballz|12|9|20|40|BigFireBall|Fire|4|FATTI1|Big Fire Ball|1.000|20
-MancubusDamaged|fireballz|0|4|20|40|BigFireBall|Fire|10|FATTG1|Big Fire Ball|1.000|20
-MancubusDamaged|fireballz|10|19|20|40|BigFireBall|Fire|4|FATTH1|Big Fire Ball|1.000|20
-MancubusDamaged|fireballz|12|9|20|40|BigFireBall|Fire|4|FATTI1|Big Fire Ball|1.000|20
+Mancubus|fireballz|0|4|20|40|BigFireBall|Fire|10|FATTG1|Big Fireball|1.000|20
+Mancubus|fireballz|10|19|20|40|BigFireBall|Fire|4|FATTH1|Big Fireball|1.000|20
+Mancubus|fireballz|12|9|20|40|BigFireBall|Fire|4|FATTI1|Big Fireball|1.000|20
+MancubusDamaged|fireballz|0|4|20|40|BigFireBall|Fire|10|FATTG1|Big Fireball|1.000|20
+MancubusDamaged|fireballz|10|19|20|40|BigFireBall|Fire|4|FATTH1|Big Fireball|1.000|20
+MancubusDamaged|fireballz|12|9|20|40|BigFireBall|Fire|4|FATTI1|Big Fireball|1.000|20
 MotherDemon|Death|1|7|301|301|CacodemonBall_|Plasma|4|MOTHI1|Cacodemon Ball|1.000|301
 MotherDemon|missile|0|24|301|301|CacodemonBall_|Plasma|2|MOTHE1|Cacodemon Ball|1.000|301
 MotherDemon|missile|18|3|301|301|CacodemonBall_|Plasma|4|MOTHA1|Cacodemon Ball|1.000|301
@@ -337,44 +337,44 @@ Revenant1|melee|13|14|15|15|RevenantAttack|RVFT|2|SKELI1|Revenant Attack|1.000|1
 Revenant1|melee|21|7|15|15|RevenantAttack|RVFT|4|SKELR1|Revenant Attack|1.000|15
 Revenant1|melee|26|3|15|15|RevenantAttack|RVFT|2|SKELS1|Revenant Attack|1.000|15
 Revenant1|melee|30|14|15|15|RevenantAttack|RVFT|2|SKELT1|Revenant Attack|1.000|15
-Revenant1|melee|34|18|10|10|revenantseekermissiles|Explosives|6|SKELA1D1|Revenantseekermissiles|1.000|10
-Revenant1|melee|43|7|10|10|revenantmissile|Explosives|5|SKELB1E1|Revenantmissile|1.000|10
-Revenant1|melee|47|10|10|10|revenantseekermissiles|Explosives|6|SKELC1F1|Revenantseekermissiles|1.000|10
-Revenant1|melee|50|11|10|10|revenantseekermissiles|Explosives|4|SKELA1D1|Revenantseekermissiles|1.000|10
-Revenant1|melee|53|9|10|10|revenantseekermissiles|Explosives|3|SKELB1E1|Revenantseekermissiles|1.000|10
-Revenant1|melee|57|22|10|10|revenantseekermissiles|Explosives|2|SKELC1F1|Revenantseekermissiles|1.000|10
-Revenant1|missile|6|17|10|10|revenantmissile|Explosives|3|SKELK1|Revenantmissile|1.000|10
-Revenant1|missile|14|23|10|10|revenantmissile|Explosives|3|SKELJ1|Revenantmissile|1.000|10
-Revenant1|specialattack|2|9|10|10|revenantmissile|Explosives|5|SKLAA0|Revenantmissile|1.000|10
-Revenant1|specialattack|3|11|10|10|revenantmissile|Explosives|5|SKLAB0|Revenantmissile|1.000|10
-Revenant1|specialattack|5|15|10|10|revenantmissile|Explosives|10|SKLAC0|Revenantmissile|1.000|10
-Revenant1|specialattack|6|17|10|10|revenantmissile|Explosives|5|SKLAD0|Revenantmissile|1.000|10
-Revenant1|specialattack|8|13|10|10|revenantmissile|Explosives|6|SKLAE0|Revenantmissile|1.000|10
+Revenant1|melee|34|18|10|10|revenantseekermissiles|Explosives|6|SKELA1D1|Revenant Seeker Missiles|1.000|10
+Revenant1|melee|43|7|10|10|revenantmissile|Explosives|5|SKELB1E1|Revenant Missile|1.000|10
+Revenant1|melee|47|10|10|10|revenantseekermissiles|Explosives|6|SKELC1F1|Revenant Seeker Missiles|1.000|10
+Revenant1|melee|50|11|10|10|revenantseekermissiles|Explosives|4|SKELA1D1|Revenant Seeker Missiles|1.000|10
+Revenant1|melee|53|9|10|10|revenantseekermissiles|Explosives|3|SKELB1E1|Revenant Seeker Missiles|1.000|10
+Revenant1|melee|57|22|10|10|revenantseekermissiles|Explosives|2|SKELC1F1|Revenant Seeker Missiles|1.000|10
+Revenant1|missile|6|17|10|10|revenantmissile|Explosives|3|SKELK1|Revenant Missile|1.000|10
+Revenant1|missile|14|23|10|10|revenantmissile|Explosives|3|SKELJ1|Revenant Missile|1.000|10
+Revenant1|specialattack|2|9|10|10|revenantmissile|Explosives|5|SKLAA0|Revenant Missile|1.000|10
+Revenant1|specialattack|3|11|10|10|revenantmissile|Explosives|5|SKLAB0|Revenant Missile|1.000|10
+Revenant1|specialattack|5|15|10|10|revenantmissile|Explosives|10|SKLAC0|Revenant Missile|1.000|10
+Revenant1|specialattack|6|17|10|10|revenantmissile|Explosives|5|SKLAD0|Revenant Missile|1.000|10
+Revenant1|specialattack|8|13|10|10|revenantmissile|Explosives|6|SKLAE0|Revenant Missile|1.000|10
 RevenantDamaged|melee|2|7|15|15|RevenantAttack|RVFT|8|SKELG1|Revenant Attack|1.000|15
 RevenantDamaged|melee|9|3|15|15|RevenantAttack|RVFT|4|SKELH1|Revenant Attack|1.000|15
 RevenantDamaged|melee|13|14|15|15|RevenantAttack|RVFT|2|SKELI1|Revenant Attack|1.000|15
 RevenantDamaged|melee|21|7|15|15|RevenantAttack|RVFT|4|SKELR1|Revenant Attack|1.000|15
 RevenantDamaged|melee|26|3|15|15|RevenantAttack|RVFT|2|SKELS1|Revenant Attack|1.000|15
 RevenantDamaged|melee|30|14|15|15|RevenantAttack|RVFT|2|SKELT1|Revenant Attack|1.000|15
-RevenantDamaged|melee|34|11|10|10|revenantseekermissiles|Explosives|8|SKELA1D1|Revenantseekermissiles|1.000|10
-RevenantDamaged|melee|43|7|10|10|revenantseekermissiles|Explosives|11|SKELB1E1|Revenantseekermissiles|1.000|10
-RevenantDamaged|melee|47|9|10|10|revenantseekermissiles|Explosives|7|SKELC1F1|Revenantseekermissiles|1.000|10
-RevenantDamaged|melee|50|17|10|10|revenantseekermissiles|Explosives|6|SKELA1D1|Revenantseekermissiles|1.000|10
-RevenantDamaged|melee|53|13|10|10|revenantseekermissiles|Explosives|6|SKELB1E1|Revenantseekermissiles|1.000|10
-RevenantDamaged|melee|57|9|10|10|revenantseekermissiles|Explosives|6|SKELC1F1|Revenantseekermissiles|1.000|10
-RevenantDamaged|missile|6|17|10|10|revenantmissile|Explosives|4|SKELK1|Revenantmissile|1.000|10
-RevenantDamaged|missile|14|23|10|10|revenantmissile|Explosives|4|SKELJ1|Revenantmissile|1.000|10
-RevenantDamaged|specialattack|2|9|10|10|revenantmissile|Explosives|4|SKLAA0|Revenantmissile|1.000|10
-RevenantDamaged|specialattack|3|11|10|10|revenantmissile|Explosives|4|SKLAB0|Revenantmissile|1.000|10
-RevenantDamaged|specialattack|5|15|10|10|revenantmissile|Explosives|8|SKLAC0|Revenantmissile|1.000|10
-RevenantDamaged|specialattack|6|17|10|10|revenantmissile|Explosives|4|SKLAD0|Revenantmissile|1.000|10
-RevenantDamaged|specialattack|8|13|10|10|revenantmissile|Explosives|4|SKLAE0|Revenantmissile|1.000|10
-RevenantU|missile|0|9|10|10|revenantseekermissiles|Explosives|3|UKELE0|Revenantseekermissiles|1.000|10
-RevenantU|missile|2|43|10|10|revenantseekermissiles|Explosives|1|UKELF0|Revenantseekermissiles|1.000|10
-RevenantU|missile|3|23|10|10|revenantseekermissiles|Explosives|3|UKELA1|Revenantseekermissiles|1.000|10
-RevenantU|missile|6|17|10|10|revenantseekermissiles|Explosives|5|UKELB1|Revenantseekermissiles|1.000|10
-RevenantU|missile|9|11|10|10|revenantseekermissiles|Explosives|7|UKELC1|Revenantseekermissiles|1.000|10
-RevenantU|missile|13|11|10|10|revenantseekermissiles|Explosives|2|UKELD1|Revenantseekermissiles|1.000|10
+RevenantDamaged|melee|34|11|10|10|revenantseekermissiles|Explosives|8|SKELA1D1|Revenant Seeker Missiles|1.000|10
+RevenantDamaged|melee|43|7|10|10|revenantseekermissiles|Explosives|11|SKELB1E1|Revenant Seeker Missiles|1.000|10
+RevenantDamaged|melee|47|9|10|10|revenantseekermissiles|Explosives|7|SKELC1F1|Revenant Seeker Missiles|1.000|10
+RevenantDamaged|melee|50|17|10|10|revenantseekermissiles|Explosives|6|SKELA1D1|Revenant Seeker Missiles|1.000|10
+RevenantDamaged|melee|53|13|10|10|revenantseekermissiles|Explosives|6|SKELB1E1|Revenant Seeker Missiles|1.000|10
+RevenantDamaged|melee|57|9|10|10|revenantseekermissiles|Explosives|6|SKELC1F1|Revenant Seeker Missiles|1.000|10
+RevenantDamaged|missile|6|17|10|10|revenantmissile|Explosives|4|SKELK1|Revenant Missile|1.000|10
+RevenantDamaged|missile|14|23|10|10|revenantmissile|Explosives|4|SKELJ1|Revenant Missile|1.000|10
+RevenantDamaged|specialattack|2|9|10|10|revenantmissile|Explosives|4|SKLAA0|Revenant Missile|1.000|10
+RevenantDamaged|specialattack|3|11|10|10|revenantmissile|Explosives|4|SKLAB0|Revenant Missile|1.000|10
+RevenantDamaged|specialattack|5|15|10|10|revenantmissile|Explosives|8|SKLAC0|Revenant Missile|1.000|10
+RevenantDamaged|specialattack|6|17|10|10|revenantmissile|Explosives|4|SKLAD0|Revenant Missile|1.000|10
+RevenantDamaged|specialattack|8|13|10|10|revenantmissile|Explosives|4|SKLAE0|Revenant Missile|1.000|10
+RevenantU|missile|0|9|10|10|revenantseekermissiles|Explosives|3|UKELE0|Revenant Seeker Missiles|1.000|10
+RevenantU|missile|2|43|10|10|revenantseekermissiles|Explosives|1|UKELF0|Revenant Seeker Missiles|1.000|10
+RevenantU|missile|3|23|10|10|revenantseekermissiles|Explosives|3|UKELA1|Revenant Seeker Missiles|1.000|10
+RevenantU|missile|6|17|10|10|revenantseekermissiles|Explosives|5|UKELB1|Revenant Seeker Missiles|1.000|10
+RevenantU|missile|9|11|10|10|revenantseekermissiles|Explosives|7|UKELC1|Revenant Seeker Missiles|1.000|10
+RevenantU|missile|13|11|10|10|revenantseekermissiles|Explosives|2|UKELD1|Revenant Seeker Missiles|1.000|10
 RifleZombie|missile|8|2|30|30|ZombieManTracer|MonsterBullet|7|POSRE1|Zombie Man Tracer|1.000|30
 RifleZombie|missile|15|4|30|30|ZombieManTracer|MonsterBullet|4|POSRF1|Zombie Man Tracer|1.000|30
 RifleZombie|missilecrouched|8|2|30|30|ZombieManTracer|MonsterBullet|5|ZRO1Y1|Zombie Man Tracer|1.000|30
@@ -480,14 +480,14 @@ VanillaArchvile|missile|5|31|20|20|-|None|2|VILEK1|Missile|1.000|20
 VanillaArchvile|missile|6|23|20|20|-|None|2|VILEL1|Missile|1.000|20
 VanillaArchvile|missile|7|15|20|20|-|None|2|VILEM1|Missile|1.000|20
 VanillaArchvile|missile|8|7|20|20|-|None|2|VILEN1|Missile|1.000|20
-VanillaArchvile|missilepart2|1|20|86|86|-|None|12|DIABE1|Missile part2|1.000|86
-VanillaArchvile|missilepart2|11|17|86|86|-|None|14|DIABF1|Missile part2|1.000|86
-VanillaArchvile|missilepart2|38|14|86|86|-|None|2|DIABJ1|Missile part2|1.000|86
-VanillaArchvile|missilepart2|39|11|86|86|-|None|2|DIABK1|Missile part2|1.000|86
-VanillaArchvile|missilepart2|40|8|86|86|-|None|2|DIABL1|Missile part2|1.000|86
-VanillaArchvile|missilepart2|41|5|86|86|-|None|2|DIABM1|Missile part2|1.000|86
-VanillaArchvile|missilepart2|42|2|86|86|-|None|2|DIABN1|Missile part2|1.000|86
-VanillaBaronOfHell|charge|0|13|0|0|BaronAttackOnBarrel|-|6|BRCGS1|Baron Attack On Barrel|1.000|0
+VanillaArchvile|missilepart2|1|20|86|86|-|None|12|DIABE1|Missile Part 2|1.000|86
+VanillaArchvile|missilepart2|11|17|86|86|-|None|14|DIABF1|Missile Part 2|1.000|86
+VanillaArchvile|missilepart2|38|14|86|86|-|None|2|DIABJ1|Missile Part 2|1.000|86
+VanillaArchvile|missilepart2|39|11|86|86|-|None|2|DIABK1|Missile Part 2|1.000|86
+VanillaArchvile|missilepart2|40|8|86|86|-|None|2|DIABL1|Missile Part 2|1.000|86
+VanillaArchvile|missilepart2|41|5|86|86|-|None|2|DIABM1|Missile Part 2|1.000|86
+VanillaArchvile|missilepart2|42|2|86|86|-|None|2|DIABN1|Missile Part 2|1.000|86
+VanillaBaronOfHell|charge|0|13|0|0|BaronAttackOnBarrel|-|6|BRCGS1|Baron Attack|1.000|0
 VanillaBaronOfHell|charge|5|10|0|0|KnightSlam|-|24|BRCGT1|Knight Slam|1.000|0
 VanillaBaronOfHell|melee|0|15|50|70|-|Melee|6|BOSSE1|Melee|1.000|50
 VanillaBaronOfHell|melee|1|7|50|70|-|Melee|6|BOSSF1|Melee|1.000|50
@@ -547,27 +547,27 @@ VanillaHellKnight|missileinrage|14|11|25|25|GreenPlasmaBall|GreenFire|2|BAS2E1|G
 VanillaHellKnight|missileinrage|17|8|25|25|GreenPlasmaBall|GreenFire|2|BAS2H1|Green Plasma Ball|1.000|25
 VanillaHellKnight|missileinrage|19|5|25|25|GreenPlasmaBall|GreenFire|2|BAS2I1|Green Plasma Ball|1.000|25
 VanillaHellKnight|missileinrage|21|17|25|25|GreenPlasmaBall|GreenFire|2|BAS2G1|Green Plasma Ball|1.000|25
-VanillaImp|fireballattack|2|13|20|20|FireBall_|Burn|3|TROOE1|Fire Ball|1.000|20
-VanillaImp|fireballattack|7|3|20|20|FireBall_|Burn|10|TRO1A1|Fire Ball|1.000|20
-VanillaImp|fireballattack|26|1|20|20|FireBall_|Burn|2|TRO1B1|Fire Ball|1.000|20
-VanillaImp|fireballattack|29|11|20|20|FireBall_|Burn|2|TROOG1|Fire Ball|1.000|20
-VanillaImp|fireballattack|30|1|20|20|FireBall_|Burn|5|TROOF1|Fire Ball|1.000|20
-VanillaImp|fireballattack|41|33|20|20|FireBall_|Burn|4|TROOA1|Fire Ball|1.000|20
-VanillaImp|fireballattack|54|25|20|20|FireBall_|Burn|4|TROOB1|Fire Ball|1.000|20
-VanillaImp|fireballattack|63|17|20|20|FireBall_|Burn|4|TROOC1|Fire Ball|1.000|20
-VanillaImp|fireballattack|74|17|20|20|FireBall_|Burn|1|TROOD1|Fire Ball|1.000|20
-VanillaImp|specialattack|7|1|20|20|FireBall_|Burn|3|TROOI1|Fire Ball|1.000|20
+VanillaImp|fireballattack|2|13|20|20|FireBall_|Burn|3|TROOE1|Fireball|1.000|20
+VanillaImp|fireballattack|7|3|20|20|FireBall_|Burn|10|TRO1A1|Fireball|1.000|20
+VanillaImp|fireballattack|26|1|20|20|FireBall_|Burn|2|TRO1B1|Fireball|1.000|20
+VanillaImp|fireballattack|29|11|20|20|FireBall_|Burn|2|TROOG1|Fireball|1.000|20
+VanillaImp|fireballattack|30|1|20|20|FireBall_|Burn|5|TROOF1|Fireball|1.000|20
+VanillaImp|fireballattack|41|33|20|20|FireBall_|Burn|4|TROOA1|Fireball|1.000|20
+VanillaImp|fireballattack|54|25|20|20|FireBall_|Burn|4|TROOB1|Fireball|1.000|20
+VanillaImp|fireballattack|63|17|20|20|FireBall_|Burn|4|TROOC1|Fireball|1.000|20
+VanillaImp|fireballattack|74|17|20|20|FireBall_|Burn|1|TROOD1|Fireball|1.000|20
+VanillaImp|specialattack|7|1|20|20|FireBall_|Burn|3|TROOI1|Fireball|1.000|20
 VanillaRevenant|melee|0|11|24|60|-|Melee|12|SKELG1|Melee|1.000|24
 VanillaRevenant|melee|2|5|24|60|-|Melee|6|SKELH1|Melee|1.000|24
 VanillaRevenant|melee|3|18|24|60|-|Melee|4|SKELI1|Melee|1.000|24
-VanillaRevenant|melee|6|7|14|18|revenantseekermissiles|Explosives|2|SKELB1E1|Revenantseekermissiles|1.000|14
-VanillaRevenant|missile|0|9|23|36|revenantseekermissiles|Explosives|2|SKELJ1|Revenantseekermissiles|1.000|23
-VanillaRevenant|missile|2|17|10|10|revenantmissile|Explosives|4|SKELK1|Revenantmissile|1.000|10
-VanillaRevenant|specialattack|2|9|10|10|revenantmissile|Explosives|4|SKLAA0|Revenantmissile|1.000|10
-VanillaRevenant|specialattack|3|11|10|10|revenantmissile|Explosives|4|SKLAB0|Revenantmissile|1.000|10
-VanillaRevenant|specialattack|5|15|10|10|revenantmissile|Explosives|8|SKLAC0|Revenantmissile|1.000|10
-VanillaRevenant|specialattack|6|17|10|10|revenantmissile|Explosives|4|SKLAD0|Revenantmissile|1.000|10
-VanillaRevenant|specialattack|8|13|10|10|revenantmissile|Explosives|4|SKLAE0|Revenantmissile|1.000|10
+VanillaRevenant|melee|6|7|14|18|revenantseekermissiles|Explosives|2|SKELB1E1|Revenant Seeker Missiles|1.000|14
+VanillaRevenant|missile|0|9|23|36|revenantseekermissiles|Explosives|2|SKELJ1|Revenant Seeker Missiles|1.000|23
+VanillaRevenant|missile|2|17|10|10|revenantmissile|Explosives|4|SKELK1|Revenant Missile|1.000|10
+VanillaRevenant|specialattack|2|9|10|10|revenantmissile|Explosives|4|SKLAA0|Revenant Missile|1.000|10
+VanillaRevenant|specialattack|3|11|10|10|revenantmissile|Explosives|4|SKLAB0|Revenant Missile|1.000|10
+VanillaRevenant|specialattack|5|15|10|10|revenantmissile|Explosives|8|SKLAC0|Revenant Missile|1.000|10
+VanillaRevenant|specialattack|6|17|10|10|revenantmissile|Explosives|4|SKLAD0|Revenant Missile|1.000|10
+VanillaRevenant|specialattack|8|13|10|10|revenantmissile|Explosives|4|SKLAE0|Revenant Missile|1.000|10
 VanillaShotgunguy|missile|3|9|6|6|-|Bullet|3|SPOSE1|Gunfire|1.000|6
 VanillaShotgunguy|missile|14|34|6|6|-|Bullet|3|SPSRA1|Gunfire|1.000|6
 VanillaShotgunguy|missile|17|39|6|6|-|Bullet|2|SPSRB1|Gunfire|1.000|6
@@ -595,15 +595,15 @@ Volcabus|missile|14|1|111|111|VolcabusBall|ExplosiveImpact|5|FAT2I1|Volcabus Bal
 ZombieArtilleryTank|missile|2|2|437|552|TreadsDamage2|stomp|60|TNK1B1|Treads Damage|1.000|437
 ZombieArtilleryTank|missile|6|1|437|552|TreadsDamage2|stomp|58|TNK1D1|Treads Damage|1.000|437
 ZombieArtilleryTank|missile|10|4|437|552|TreadsDamage2|stomp|56|TNK1E1|Treads Damage|1.000|437
-ZombieArtilleryTankBody1|missile|3|1|4083|4083|AutoCannonProjectileEnemy|Minigun|118|TNKZT1|Auto Cannon Projectile Enemy|1.000|4083
-ZombieHelicopter|missile|2|3|1013|1024|AutoCannonProjectileEnemy|Minigun|35|HELZA1|Auto Cannon Projectile Enemy|1.000|1013
-ZombieHelicopter|missile|3|2|1013|1024|AutoCannonProjectileEnemy|Minigun|35|HELZB1|Auto Cannon Projectile Enemy|1.000|1013
-ZombieHelicopter|missile|4|1|1013|1024|AutoCannonProjectileEnemy|Minigun|32|HELZC1|Auto Cannon Projectile Enemy|1.000|1013
-ZombieHelicopter|missile|5|4|1013|1024|AutoCannonProjectileEnemy|Minigun|28|HELZD1|Auto Cannon Projectile Enemy|1.000|1013
+ZombieArtilleryTankBody1|missile|3|1|4083|4083|AutoCannonProjectileEnemy|Minigun|118|TNKZT1|Auto Cannon|1.000|4083
+ZombieHelicopter|missile|2|3|1013|1024|AutoCannonProjectileEnemy|Minigun|35|HELZA1|Auto Cannon|1.000|1013
+ZombieHelicopter|missile|3|2|1013|1024|AutoCannonProjectileEnemy|Minigun|35|HELZB1|Auto Cannon|1.000|1013
+ZombieHelicopter|missile|4|1|1013|1024|AutoCannonProjectileEnemy|Minigun|32|HELZC1|Auto Cannon|1.000|1013
+ZombieHelicopter|missile|5|4|1013|1024|AutoCannonProjectileEnemy|Minigun|28|HELZD1|Auto Cannon|1.000|1013
 ZombieMainBattleTank|missile|2|2|2485|2485|TreadsDamage2|stomp|60|TNK1B1|Treads Damage|1.000|2485
 ZombieMainBattleTank|missile|6|1|2485|2485|TreadsDamage2|stomp|58|TNK1D1|Treads Damage|1.000|2485
 ZombieMainBattleTank|missile|10|4|2485|2485|TreadsDamage2|stomp|56|TNK1E1|Treads Damage|1.000|2485
-ZombieMainBattleTankBody1|missile|3|1|175|175|HeavyMachinegunProjectileEnemy|Minigun|170|TNKZT1|Heavy Machinegun Projectile Enemy|1.000|175
+ZombieMainBattleTankBody1|missile|3|1|175|175|HeavyMachinegunProjectileEnemy|Minigun|170|TNKZT1|Heavy Machinegun|1.000|175
 ZombieMech|See|0|1|147|257|MortarBombs|ExplosiveImpact|3|MEKEB1|Mortar Bombs|1.000|147
 ZombieMech|See|5|1|147|257|MortarBombs|ExplosiveImpact|3|MEKEC1|Mortar Bombs|1.000|147
 ZombieMech|See|9|7|147|257|MortarBombs|ExplosiveImpact|3|MEKED1|Mortar Bombs|1.000|147

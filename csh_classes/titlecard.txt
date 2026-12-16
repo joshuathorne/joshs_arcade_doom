@@ -34,8 +34,6 @@ class CSH_TitleCard : EventHandler
 				DTA_KeepRatio, true, DTA_Alpha, alpha);
 		}
 
-		CSH_Theme.Leak(fnt, text, color, x, yy, vw, vh, alpha);
-
 		Screen.DrawText(fnt, CSH_Theme.Ink(color), x, yy, text,
 			DTA_VirtualWidthF, vw, DTA_VirtualHeightF, vh,
 			DTA_KeepRatio, true, DTA_Alpha, alpha);
@@ -82,7 +80,7 @@ class CSH_TitleCard : EventHandler
 		if(level.levelnum > 0)
 			numLine = String.Format("%s  -  LEVEL %d", lump, level.levelnum);
 
-		// In GHOST the card decodes in from figures; in PHOSPHOR it types in.
+		// In GHOST the card decodes in from figures; in WASTELAND it types in.
 		int age = level.maptime - arrived;
 		Centered(small, CSH_Theme.Decode(numLine, age), cx, y, Font.CR_GOLD, alpha, scl);
 		y += hSmall;

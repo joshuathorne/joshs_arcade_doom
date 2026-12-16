@@ -91,12 +91,12 @@ Matango|charge|17|16|58|58|-|Melee|2|MTNGN0|Charge|1.000|58
 Matango|charge|18|20|58|58|-|Melee|2|MTNGM0|Charge|1.000|58
 Matango|charge|19|24|58|58|-|Melee|2|MTNGL0|Charge|1.000|58
 Matango|melee|0|27|58|58|-|Melee|2|MTNGK0|Melee|1.000|58
-Matango|missile|1|13|48|48|Creeperspray|acid|2|MTNGZ1|Creeperspray|1.000|48
-Matango|missile|6|3|48|48|Creeperspray|acid|2|MTNGG0|Creeperspray|1.000|48
-Matango|missile|7|3|48|48|Creeperspray|acid|2|MTNGH0|Creeperspray|1.000|48
-Matango|missile|8|7|48|48|Creeperspray|acid|2|MTNGI0|Creeperspray|1.000|48
-NewGuardTrooper|missile|0|3|60|60|BulletTracermedium|None|16|NGRDE1|Bullet Tracermedium|1.000|60
-NewGuardTrooper|missile|4|2|60|60|BulletTracermedium|None|10|NGRDF1|Bullet Tracermedium|1.000|60
+Matango|missile|1|13|48|48|Creeperspray|acid|2|MTNGZ1|Creeper Spray|1.000|48
+Matango|missile|6|3|48|48|Creeperspray|acid|2|MTNGG0|Creeper Spray|1.000|48
+Matango|missile|7|3|48|48|Creeperspray|acid|2|MTNGH0|Creeper Spray|1.000|48
+Matango|missile|8|7|48|48|Creeperspray|acid|2|MTNGI0|Creeper Spray|1.000|48
+NewGuardTrooper|missile|0|3|60|60|BulletTracermedium|None|16|NGRDE1|Bullet Tracer Medium|1.000|60
+NewGuardTrooper|missile|4|2|60|60|BulletTracermedium|None|10|NGRDF1|Bullet Tracer Medium|1.000|60
 Overseer|melee|0|10|24|30|-|Melee|6|BOS2E1|Melee|1.000|24
 Overseer|melee|1|6|24|30|-|Melee|6|BOS2F1|Melee|1.000|24
 Overseer|melee|2|17|24|30|-|Melee|4|BOS2G1|Melee|1.000|24

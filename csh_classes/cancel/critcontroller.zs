@@ -63,7 +63,7 @@ class Cancel_Controller : inventory
 		CANCEL_KNIFE,
 		CANCEL_GROIN,
 		CANCEL_ANY,			// csh_cancel_deliberate off: an unnamed hit
-		CANCEL_MELEE,		// without PB: any other melee weapon's hit
+		CANCEL_MELEE,		// a hit from the melee weapon in hand (SwingHit)
 		CANCEL_CLOSE,		// without PB: a hit from within csh_cancel_close
 		CANCEL_JUMPKICK,	// a kick thrown in the air or out of a dash
 		CANCEL_SLIDE,		// a hit from the player's slide (CSH_Game.SlideHit)
@@ -78,9 +78,10 @@ class Cancel_Controller : inventory
 	// (MELEE.dec:1614-1648), so the class name decides before the damage type does. Brutal Doom
 	// Platinum 4 kicks with MeleeAttack and MeleeAttackAir, ExtremePunches under berserk
 	// (WeaponBase.txt:82, Melee.txt:188, :467). Every game's slide comes first (CSH_Game.SlideHit).
-	// Without PB, the game's own fists and swings (CSH_Game), then any other melee
-	// weapon's hit that is not a missile.
-	clearscope static int MeleeMove(Name damageType, Actor inflictor, Actor source = null)
+	// Without PB, the game's own fists and swings (CSH_Game). Then the name rules, and last, in
+	// every game, a swing of the melee weapon in hand (SwingHit).
+	clearscope static int MeleeMove(Name damageType, Actor inflictor, Actor source = null,
+									Actor victim = null, int flags = 0)
 	{
 		if(CSH_Game.SlideHit(source, damageType, inflictor)) return CANCEL_SLIDE;
 
@@ -91,10 +92,6 @@ class Cancel_Controller : inventory
 
 			if(CSH_Game.KickHit(damageType, inflictor))
 				return CSH_Game.JumpKickHit(inflictor) ? CANCEL_JUMPKICK : CANCEL_KICK;
-
-			let w = CSH_Game.Held(source);
-			if(w && w.bMeleeWeapon && !(inflictor && inflictor.bMissile))
-				return CANCEL_MELEE;
 		}
 
 		String cn = "";
@@ -118,13 +115,10 @@ class Cancel_Controller : inventory
 		if(dt == "kick" || dt == "lowkick" || cn.IndexOf("kick") >= 0 || cn == "meleestrikesuperround")
 			return CANCEL_KICK;
 
-		if(!inflictor)
-			return CANCEL_NONE;
-
 		if(cn.IndexOf("knife") >= 0)
 			return CANCEL_KNIFE;
 
-		switch(inflictor.GetClassName())
+		switch(inflictor ? inflictor.GetClassName() : 'None')
 		{
 			case 'MeleeStrike1':
 			case 'MeleeStrike2':
@@ -140,15 +134,31 @@ class Cancel_Controller : inventory
 				return CANCEL_PUNCH;
 		}
 
-		return CANCEL_NONE;
+		return SwingHit(inflictor, source, victim, flags) ? CANCEL_MELEE : CANCEL_NONE;
+	}
+
+	// A hit from the melee weapon in hand: its puff, or the hit itself (PB's axe and chainsaw,
+	// Doom's chainsaw). Thrown and fired things are out by class: the engine clears +MISSILE on the
+	// actor when it explodes (p_mobj.cpp:1689) and Hexen's flechette clears it at rest (flechette.zs
+	// A_CheckThrowBomb2), while the class default keeps it. Radius damage carries DMG_EXPLOSION
+	// (p_map.cpp:6379). A status the victim carries strikes as the victim (CSH_HitLocation.Striker),
+	// and Meteor Smash's blast is a move of its own (CSH_ScoreHandler.SmashHit).
+	clearscope static bool SwingHit(Actor inflictor, Actor source, Actor victim, int flags)
+	{
+		let w = CSH_Game.Held(source);
+		if(!w || !w.bMeleeWeapon || (flags & DMG_EXPLOSION)) return false;
+		if(!inflictor) return true;
+
+		return inflictor != victim && !inflictor.default.bMissile
+			&& inflictor.GetClassName() != 'MeteorSmash_Blast';
 	}
 
 	// Which route earns this hit a cancel; CANCEL_NONE means no cancel.
 	// Without PB, whose groin zone is the ranged route, a point-blank hit takes its place.
-	clearscope static int CancelRoute(Name damageType, Actor inflictor,
-									  Actor source = null, Actor victim = null)
+	clearscope static int CancelRoute(Name damageType, Actor inflictor, Actor source = null,
+									  Actor victim = null, int flags = 0)
 	{
-		int move = MeleeMove(damageType, inflictor, source);
+		int move = MeleeMove(damageType, inflictor, source, victim, flags);
 
 		if(!csh_cancel_deliberate)
 			return move != CANCEL_NONE ? move : CANCEL_ANY;
@@ -240,7 +250,7 @@ class Cancel_Controller : inventory
 
 		if(!isStunned && canStun && damage > 0
 		   && csh_critical_enabled && source && source.player)
-			route = CancelRoute(damageType, inflictor, source, owner);
+			route = CancelRoute(damageType, inflictor, source, owner, flags);
 
 		// Low blow roll lives here, in play scope: CancelRoute is clearscope and
 		// gameplay RNG there would desync a netgame.
@@ -522,10 +532,6 @@ class Cancel_Controller : inventory
 			OpenFromParry();
 		}
 
-		// Published first because the paths below return early (death, every
-		// stun tic); a stale args[0] would score a cancel every stun tic.
-		PublishVerdict();
-
 		if(owner.health < 1)
 		{
 			// isStunned too: stunTime can reach 0 on an early-return tic, which
@@ -643,25 +649,5 @@ class Cancel_Controller : inventory
 			canStun = false;
 			inAction = false;
 		}
-
-		PublishVerdict();
-	}
-
-	// Consumer contract on args[0]: 0 not cancellable, 1 cancellable, 2 perfect.
-	// args[1]: damage the canceled attack would deal. Read via the FindInventory
-	// pointer, no cast. The fallback window has Amount 0 (13-20% of windows), so
-	// consumers must read the verdict.
-	private void PublishVerdict()
-	{
-		// Written each tic, so a reader during a hit sees the pre-initStun value.
-		if(!csh_critical_enabled || !owner || owner.health < 1 || isStunned || !canStun)
-		{
-			args[0] = 0;
-			args[1] = 0;
-			return;
-		}
-
-		args[1] = IntentDamage();
-		args[0] = PerfectNow() ? 2 : 1;
 	}
 }

@@ -64,7 +64,7 @@ Run from `E:/M.Doom`; relative paths resolve only there.
 
 ZScript:
 
-- Never use a reserved word as a variable or method name. Keywords match case-insensitively: `Case()`, `States`, `Class`, `Const`, `Replaces`, `until`, `Play()` and a local `stop` or `play` break the parse (measured).
+- Never use a reserved word as a variable or method name. Keywords match case-insensitively: `Case()`, `States`, `Class`, `Const`, `Replaces`, `until`, `Play()`, `Extend()` and a local `stop`, `play` or `map` break the parse (measured).
 - Never assign to a variable named after a type (`name`, `color`, `sound`, `state`, `vector2`, `class`). `name = x;` parses as a declaration and fails with `Unexpected '='`; declaring and reading it compile clean.
 - Never give a method and a field, or a local and a `static const` array, names that differ only in case. The error points at the other declaration.
 - Never read a `static const` array inside a `static` function; it fails with `Unknown identifier` or `Numeric type expected`. Use a `switch` that returns each element.
@@ -85,7 +85,7 @@ Cross-mod:
 Cvars and config:
 
 - Never modify `Game_Config/project_brutality.ini` without telling the user. It is the player's live config; the engine rewrites it on exit, so check `Get-Process uzdoom` first and keep a backup.
-- Rename a cvar in one pass: grep `^oldname` in `Game_Config/project_brutality.ini` and migrate the key, then grep every archive in the tree, pk3s included, for `FindCVar('oldname')`. A cross-archive `FindCVar` is a string no compiler checks; the reader gets null (`csh_cancel_aim`, declared by parry, read by `joshs_arcade_doom/csh_classes/threat.txt`).
+- Rename a cvar in one pass: grep `^oldname` in `Game_Config/project_brutality.ini` and migrate the key, then grep every archive in the tree, pk3s included, for `FindCVar('oldname')`. A cross-archive `FindCVar` is a string no compiler checks; the reader gets null (`pda_watching`, declared by the PDA, read by `joshs_arcade_doom/csh_classes/feedback.txt`).
 
 Environment:
 
@@ -119,8 +119,8 @@ Engine and scope:
 
 Dependencies:
 
-- Name no PDA class; the arcade loads without the PDA (`csh_classes/resultsscreen.txt` header; `tools/audit_dependencies.py`). The PDA reads the arcade through cvars and `CSH_RosterService`.
-- `csh_classes/replay.txt` reaches Satan's Recall only through `ServiceIterator.Find("SatansRecall")`. It supplies interest (chain tier, damage burst); framing and timing belong to that mod.
+- Name no PDA class; the arcade loads without the PDA (`tools/audit_dependencies.py`). The PDA reads the arcade through cvars and `CSH_RosterService`.
+- `csh_classes/replay.txt` reaches Satan's Recall only through `ServiceIterator.Find("SatansRecall")`. It supplies points (chain tier, damage burst) that count when they land inside the moment that mod picks; whether a replay plays, its framing, timing and hero belong to that mod.
 - `csh_classes/partners.txt` hears Meteor Smash and Cook Grenades through the Services they notify; a listener carries the notifying mod's word in its class name (`CSH_MeteorSmashListener`, `CSH_CookGrenadesListener`). Contracts: AGENTS.md, Cross-mod contracts.
 - Forced damage (`DMG_FORCED`, `'Massacre'`) scores nothing and never advances the chain, so a probe cannot exercise a chain trigger. Use a live run with `csh_replay_debug 1`.
 
@@ -158,7 +158,7 @@ Run from `E:/M.Doom`. `A=Addons/CUSTOM/joshs_arcade_doom`.
 - `pack.py` skips `.git`, `tools`, `__pycache__`, `.ruff_cache`, `.gitignore`, `.gitattributes` and every `.md` except `README.md`, then prints entry counts.
 - `make_defaults.py` writes `../joshs_arcade_doom_dev/csh_defaults.txt`, which `netevent csh_report` diffs live values against. Rerun it after any default changes.
 - `make_acs.py` compiles `tools/acs/csh_modes.acs` to `acs/CSHMODES.o` and checks all seven `CSH_RD_*` scripts.
-- Generators: `make_callouts`, `make_comic`, `make_font` and `make_themeart` (each `--set hexen` or `--set bloom` for the arcade's themes, and `--set ghost` or `--set phosphor` with `--root ../arcade_themes` for the module's, which `--set all` without `--root` would write back here; Phosphor's face, palette and renderer are `tools/phosphor.py`), `make_bloom_names`, `make_game_names`, `make_icons`, `make_sounds`, `make_stings`, `make_species`, `make_iwadnames`. The ARMORY's weapon crops, weapon models and equipment generators live in `../pda/tools/`. `make_font` and `make_icons` render through the PDA's tools and write only here. The theme sets need numpy and scipy: `C:/Users/e-bla/miniconda3/envs/computer/python.exe`. Pillow, Font Awesome and miniaudio install with `pip install --target E:/tmp/pylibs`.
+- Generators: `make_callouts`, `make_comic`, `make_font` and `make_themeart` (each `--set ghost`, `--set facet` or `--set praetor` for the arcade's own themes, drawn by its renderers in `tools/themes/`; `--set <set> --root ../arcade_themes` draws a theme module's set through its renderer, `../arcade_themes/tools/themes/<set>.py`), `make_bloom_names`, `make_game_names`, `make_icons`, `make_sounds`, `make_stings`, `make_species`, `make_iwadnames`. The ARMORY's weapon crops, weapon models and equipment generators live in `../pda/tools/`. `make_font` and `make_icons` render through the PDA's tools and write only here. The theme sets need numpy and scipy: `C:/Users/e-bla/miniconda3/envs/computer/python.exe`. Pillow, Font Awesome and miniaudio install with `pip install --target E:/tmp/pylibs`.
 
 ## Developer module
 

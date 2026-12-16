@@ -80,7 +80,6 @@ class CSH_TimedEffect : UIEffect
 class CSH_Effect_Callout_GFX : CSH_TimedEffect
 {
 	const GLITCH_T = 0.16;
-	const CRT_ON = 0.10;	// PHOSPHOR: seconds from a bright line to full height
 
 	String	graphic;
 	double	baseScale;
@@ -93,7 +92,6 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 	String	tagName;		// the attack a cancel canceled, when known
 	int		tagColor;
 	bool	glitch;			// GHOST: the callout jitters in as a signal catching
-	bool	crt;			// PHOSPHOR: the callout switches on and off as a CRT
 
 	override void Init()
 	{
@@ -102,10 +100,9 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 		// The theme's lettering (graphics/callouts/<set>/).
 		graphic = CSH_Theme.Art(graphic);
 		glitch = CSH_Theme.Role("motion") == "glitch";
-		crt = CSH_Theme.Role("motion") == "crt";
 
 		tilt = frandom[CSHFx](-14.0, 14.0);
-		spinIn = crt ? 0.0 : frandom[CSHFx](-26.0, 26.0);
+		spinIn = frandom[CSHFx](-26.0, 26.0);
 	}
 
 	override void Draw(double deltaTime)
@@ -136,38 +133,8 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 		// Rotation unwinds toward the resting tilt as the pop settles.
 		double rot = tilt + (spinIn * (1.0 - min(1.0, t / 0.24)));
 
-		// PHOSPHOR: no pop. The word opens from an overbright line to full height, and at the
-		// end collapses to a line, then to a dot, its afterglow fading where it was.
-		double sx = 1.0, sy = 1.0, glow = 0.0, gx = 1.0, gy = 1.0;
-		if(crt)
-		{
-			s = 1.0;
-			drop = 0.0;
-			alpha = 1.0;
-			if(t < CRT_ON)
-			{
-				double k = t / CRT_ON;
-				sy = 0.06 + (0.94 * k);
-				sx = 1.12 - (0.12 * k);
-				glow = 0.6 * (1.0 - k);
-				gx = sx;
-				gy = sy;
-			}
-			else if(t > 0.70)
-			{
-				double f = (t - 0.70) / 0.30;
-				sy = max(0.04, 1.0 - (f * 2.0));
-				sx = (f < 0.5) ? 1.0 : max(0.02, 1.0 - ((f - 0.5) * 2.0));
-				alpha = 1.0 - (f * f);
-				glow = 0.3 * (1.0 - f);
-			}
-		}
-
 		vector2 at = (prop.pos.x, prop.pos.y + drop);
 		double total = baseScale * s * ScaleK();
-
-		if(glow > 0.0)
-			CSHSBS.DrawImage(graphic, at, 0, glow, (total * gx, total * gy), rotation: rot);
 
 		// GHOST: for its first sixth of a second the word jumps sideways each tic and leaves
 		// a faint copy where it was, settling as the pop does.
@@ -180,10 +147,7 @@ class CSH_Effect_Callout_GFX : CSH_TimedEffect
 			at.x += dx;
 		}
 
-		CSHSBS.DrawImage(graphic, at, 0, alpha, (total * sx, total * sy), rotation: rot);
-
-		// The tags go out with the picture.
-		alpha *= sx * sy;
+		CSHSBS.DrawImage(graphic, at, 0, alpha, (total, total), rotation: rot);
 
 		Font fnt = CSH_Art.Arcade();
 		if(!fnt) return;
@@ -1027,15 +991,15 @@ class CSH_Feedback
 	}
 
 	// Meteor Smash landed: one callout for all its hits, the count above the word in the element's color
-	// and the points below. Bigger with more hits.
-	play static void Smash(Actor source, int hits, int points, int element)
+	// and the points below. Bigger with more hits; SLIDE SMASH when it launched from a slide.
+	play static void Smash(Actor source, int hits, int points, int element, bool slid)
 	{
 		if(!source || !csh_score_callouts) return;
 
 		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
 		if(!fx) return;
 
-		fx.graphic = CSH_ShotStates.GetGraphic(CSH_SMASH);
+		fx.graphic = slid ? "Graphics/csh_slidesmash.png" : CSH_ShotStates.GetGraphic(CSH_SMASH);
 		fx.baseScale = (CSH_ShotStates.GetScale(CSH_SMASH) + min(0.4, 0.05 * (hits - 1)))
 					 * frandom[CSHFx](0.94, 1.08);
 		Place(fx);

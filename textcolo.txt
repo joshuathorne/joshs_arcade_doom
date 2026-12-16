@@ -1,42 +1,64 @@
-// The arcade themes' text colors (CSH_Theme.Ink): the neutral HUD colors of the Hexen theme,
-// after the PDA's Grimoire, and of the BlooM theme, after its Charnel. A ramp runs dark to
-// light across a glyph's luminance.
-CshHxBone
+// The arcade themes' text colors (CSH_Theme.Ink): the neutral HUD colors of its own themes, each after the PDA
+// theme of its name. A range runs dark to light across a glyph's luminance.
+// GHOST: ice, amber, steel and alert.
+CshGhIce
 {
-	#6E5E46  #F4E8CC
+	#4A7898  #F0FCFF
 }
 
-CshHxGilt
+CshGhAmber
 {
-	#6A3A10  #F8D27A
+	#6A4810  #FFDC78
 }
 
-CshHxAsh
+CshGhSteel
 {
-	#4E4438  #A89A82
+	#23405C  #7EB4D8
 }
 
-CshHxBlood
+CshGhAlert
 {
-	#5A0C06  #E8583A
+	#5A1408  #FF7458
 }
 
-CshBlChalk
+// PRAETOR: white into steel, the flare's amber, a steel gray and the accent red.
+ATPrWhite
 {
-	#7E7A72  #ECE8E0
+	#8A96A2  #FFFFFF
 }
 
-CshBlBile
+ATPrAmber
 {
-	#5C4A10  #E8D466
+	#7A4A10  #FFD890
 }
 
-CshBlSlate
+ATPrSteel
 {
-	#4A4844  #9A968E
+	#2A323C  #A6B4C2
 }
 
-CshBlGore
+ATPrRed
 {
-	#6A0604  #FF4A38
+	#4A0A06  #FF5A48
+}
+
+// FACET: pale ice for text, the PDA theme's blue, a slate gray and copper.
+ATFaText
+{
+	#2A3A4C  #EEF6FF
+}
+
+ATFaBlue
+{
+	#103050  #8FD3FF
+}
+
+ATFaSteel
+{
+	#18222E  #8EA2B6
+}
+
+ATFaCopper
+{
+	#3A1A08  #F0A070
 }

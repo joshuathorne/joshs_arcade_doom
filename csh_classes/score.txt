@@ -164,11 +164,11 @@ class CSH_PlayerScore
 	int		impactFlags;
 	int		impactTic;
 
-	// The Meteor Smash in progress: its hits on monsters, their points, and the last hit's tic. Told and
-	// cleared at its impact (CSH_ScoreHandler.SmashImpact).
+	// The Meteor Smash in progress: its hits on monsters, their points, and whether it launched from a
+	// slide. Started by CSH_ScoreHandler.SmashStart, told and cleared at its impact (SmashImpact).
 	int		smashHits;
 	int		smashPoints;
-	int		smashTic;
+	bool	smashSlid;
 
 	// Smoothed value the HUD counts up toward.
 	double	displayScore;
@@ -252,7 +252,7 @@ class CSH_PlayerScore
 		impactTic = 0;
 		smashHits = 0;
 		smashPoints = 0;
-		smashTic = 0;
+		smashSlid = false;
 		displayScore = 0;
 		scorePunch = 0;
 		multFlash = 0;
@@ -389,7 +389,7 @@ class CSH_ScoreHandler : EventHandler
 	bool	dashed[MAXPLAYERS];
 
 	// The slide each player is in or last left (CSH_Game.Sliding): its latest tic, whether a kill may still
-	// spend it, the dodges it paid, and last tic's reading.
+	// spend it, the dodges it paid, and last tic's reading. SmashStart reads the latest tic too.
 	int		slideTic[MAXPLAYERS];
 	bool	slideArmed[MAXPLAYERS];
 	int		slideDodges[MAXPLAYERS];
@@ -1907,26 +1907,49 @@ class CSH_ScoreHandler : EventHandler
 		if(z >= 0 && z < CSH_ZONE_COUNT) zoneTotal[z]++;
 	}
 
-	// A Meteor Smash hit on a monster and the points it earned, from csh_Brain.ModifyDamage. A tally older
-	// than csh_smash_tally belongs to a dive that never landed and starts over.
+	// Meteor Smash began (CSH_MeteorSmashListener): a fresh tally, a slide smash when it launched off a
+	// ledge slide (trigger "ledge", meteor_smash move.zs MeteorSmash_Handler.WorldTick) or within
+	// csh_style_window of a slide's last tic. A dive that never landed leaves its hits to this reset.
+	void SmashStart(Actor pawn, String trigger)
+	{
+		if(!pawn || !pawn.player) return;
+
+		int pnum = pawn.PlayerNumber();
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		int since = level.maptime - slideTic[pnum];
+
+		sc.smashHits = 0;
+		sc.smashPoints = 0;
+		sc.smashSlid = trigger == "ledge" || (slideTic[pnum] > 0 && since <= max(1, csh_style_window));
+
+		if(csh_debug_slide)
+			Console.Printf("csh slide: Meteor Smash by %s, %s: %s", trigger,
+						   slideTic[pnum] > 0 ? String.Format("%d tics after the last slide", since) : "no slide this map",
+						   sc.smashSlid ? "SLIDE SMASH" : "plain");
+	}
+
+	// Whether the Meteor Smash in progress launched from a slide; its hits then score SLIDE too.
+	bool SmashSlid(int pnum)
+	{
+		let sc = GetScore(pnum);
+		return sc && sc.smashSlid;
+	}
+
+	// A Meteor Smash hit on a monster and the points it earned, from csh_Brain.ModifyDamage.
 	void NoteSmash(int pnum, int points)
 	{
 		let sc = GetScore(pnum);
 		if(!sc) return;
 
-		if(level.maptime - sc.smashTic > max(1, csh_smash_tally))
-		{
-			sc.smashHits = 0;
-			sc.smashPoints = 0;
-		}
-
 		sc.smashHits++;
 		sc.smashPoints += max(0, points);
-		sc.smashTic = level.maptime;
 	}
 
 	// Meteor Smash landed (CSH_MeteorSmashListener): one callout for every hit it scored. The hits scored
-	// as they landed; this tells them. `label` is the element's LANGUAGE id, for the readout.
+	// as they landed; this tells them, and a slide smash pays csh_style_slidesmash on top. `label` is the
+	// element's LANGUAGE id, for the readout.
 	void SmashImpact(Actor pawn, String label, int struck, Name damageType)
 	{
 		if(!pawn || !pawn.player) return;
@@ -1936,18 +1959,29 @@ class CSH_ScoreHandler : EventHandler
 
 		int hits = sc.smashHits;
 		int points = sc.smashPoints;
-		bool fresh = level.maptime - sc.smashTic <= max(1, csh_smash_tally);
+		bool slid = sc.smashSlid;
 
 		sc.smashHits = 0;
 		sc.smashPoints = 0;
+		sc.smashSlid = false;
+
+		if(hits > 0 && slid && csh_score_enabled && csh_style_enabled)
+		{
+			int gained = max(0, csh_style_slidesmash) * ComboMult(sc.combo);
+			sc.score += gained;
+			sc.scorePunch = 1.0;
+			sc.lastGain = gained;
+			sc.lastGainTic = level.maptime;
+			points += gained;
+		}
 
 		if(csh_debug_style)
-			Console.Printf("csh smash: %s landed, %d struck, %d hits scored +%d%s",
-						   StringTable.Localize(label), struck, hits, points, fresh ? "" : " (stale, dropped)");
+			Console.Printf("csh smash: %s%s landed, %d struck, %d hits scored +%d",
+						   slid ? "slide " : "", StringTable.Localize(label), struck, hits, points);
 
-		if(!fresh || hits <= 0 || !csh_score_enabled || !csh_style_moves) return;
+		if(hits <= 0 || !csh_score_enabled || !csh_style_moves) return;
 
-		CSH_Feedback.Smash(pawn, hits, points, ElementOf(damageType));
+		CSH_Feedback.Smash(pawn, hits, points, ElementOf(damageType), slid);
 	}
 
 	// Cook Grenades reports a grenade cooked (CSH_CookGrenadesListener): past csh_cook_share of its fuse, its
@@ -2068,7 +2102,7 @@ class CSH_ScoreHandler : EventHandler
 			CSH_Feedback.StyleAward(players[pnum].mo, gfx, col, gained, sting);
 	}
 
-	// Dash and slide context for StyleKill, and the slide dodge. A dash arms as it starts
+	// Dash and slide context for StyleKill, SmashStart and the slide dodge. A dash arms as it starts
 	// (CSH_Game.Dashed); a slide arms as it starts and keeps its latest tic while it lasts.
 	private void TrackMoves(int pnum)
 	{
@@ -2089,7 +2123,7 @@ class CSH_ScoreHandler : EventHandler
 			slideDodges[pnum] = 0;
 		}
 
-		if(slide && slideArmed[pnum]) slideTic[pnum] = now;
+		if(slide) slideTic[pnum] = now;
 
 		if(csh_debug_slide && slide != sliding[pnum])
 			Console.Printf("csh slide: %s at tic %d, height %.0f of %.0f",
@@ -2399,6 +2433,7 @@ class CSH_ScoreHandler : EventHandler
 		{
 			tauntTic[i] = 0;
 			dashTic[i] = 0;
+			slideTic[i] = 0;
 			slideArmed[i] = false;
 			slideDodges[i] = 0;
 		}

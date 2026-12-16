@@ -247,12 +247,15 @@ class CSH_ShotStates
 			case 11: return CSH_OVERKILL;
 			case 12: return CSH_COOKED;
 			case 13: return CSH_THROWN;
-			case 14: return CSH_KNIFE;
-			case 15: return CSH_PUNCH;
-			case 16: return CSH_SLIDE;
-			case 17: return CSH_KICK;
-			case 18: return CSH_HEADSHOT;
-			case 19: return CSH_CRITICAL;
+
+			// A cancel outranks the move that landed it, so the callout carries the route and the
+			// denied attack (KICK  GUNFIRE): with csh_cancel_deliberate every cancel is a move.
+			case 14: return CSH_CRITICAL;
+			case 15: return CSH_KNIFE;
+			case 16: return CSH_PUNCH;
+			case 17: return CSH_SLIDE;
+			case 18: return CSH_KICK;
+			case 19: return CSH_HEADSHOT;
 			case 20: return CSH_REVENGE;
 			case 21: return CSH_AIRSHOT;
 			case 22: return CSH_LONGSHOT;

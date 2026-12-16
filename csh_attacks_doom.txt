@@ -28,8 +28,8 @@ Cacodemon|missile|0|9|17|20|CacodemonBall|None|3|HEADB1|Cacodemon Ball|1.000|17
 Cacodemon|missile|1|4|17|20|CacodemonBall|None|3|HEADC1|Cacodemon Ball|1.000|17
 Cacodemon|missile|2|44|17|20|CacodemonBall|None|1|HEADD1|Cacodemon Ball|1.000|17
 Cacodemon|missile|3|39|17|20|CacodemonBall|None|1|HEADA1|Cacodemon Ball|1.000|17
-ChaingunGuy|missile|0|4|9|27|-|Hitscan|16|CPOSE1|Hitscan|1.000|9
-ChaingunGuy|missile|1|3|9|27|-|Hitscan|28|CPOSF1|Hitscan|1.000|9
+ChaingunGuy|missile|0|4|9|27|-|Hitscan|16|CPOSE1|Gunfire|1.000|9
+ChaingunGuy|missile|1|3|9|27|-|Hitscan|28|CPOSF1|Gunfire|1.000|9
 Cyberdemon|missile|0|5|224|254|Rocket|None|4|CYBRE1|Rocket|1.000|224
 Cyberdemon|missile|1|23|224|254|Rocket|None|2|CYBRF1|Rocket|1.000|224
 Demon|melee|0|15|20|36|-|Melee|6|SARGE1|Melee|1.000|20
@@ -55,9 +55,9 @@ ID24Ghoul|missile|3|17|18|21|ID24GhoulBall|None|3|-|ID24 Ghoul Ball|1.000|18
 ID24Ghoul|missile|4|10|18|21|ID24GhoulBall|None|9|-|ID24 Ghoul Ball|1.000|18
 ID24Ghoul|missile|6|10|18|21|ID24GhoulBall|None|12|-|ID24 Ghoul Ball|1.000|18
 ID24Ghoul|missile|8|10|18|21|ID24GhoulBall|None|6|-|ID24 Ghoul Ball|1.000|18
-ID24Mindweaver|missile|0|23|21|36|-|Hitscan|2|-|Hitscan|1.000|21
-ID24Mindweaver|missile|1|3|21|36|-|Hitscan|14|-|Hitscan|1.000|21
-ID24Mindweaver|missile|2|4|21|36|-|Hitscan|25|-|Hitscan|1.000|21
+ID24Mindweaver|missile|0|23|21|36|-|Hitscan|2|-|Gunfire|1.000|21
+ID24Mindweaver|missile|1|3|21|36|-|Hitscan|14|-|Gunfire|1.000|21
+ID24Mindweaver|missile|2|4|21|36|-|Hitscan|25|-|Gunfire|1.000|21
 ID24PlasmaGuy|missile|0|3|75|75|PlasmaBall|None|6|-|Plasma Ball|1.000|75
 ID24PlasmaGuy|missile|1|5|75|75|PlasmaBall|None|4|-|Plasma Ball|1.000|75
 ID24Tyrant|missile|0|5|204|234|Rocket|None|4|-|Rocket|1.000|204
@@ -71,23 +71,23 @@ Revenant|melee|0|11|30|60|-|Melee|6|SKELG1|Melee|1.000|30
 Revenant|melee|2|5|30|60|-|Melee|6|SKELH1|Melee|1.000|30
 Revenant|melee|3|17|30|60|-|Melee|4|SKELI1|Melee|1.000|30
 Revenant|missile|0|9|70|70|RevenantTracer|None|2|SKELJ1|Revenant Tracer|1.000|70
-ShotgunGuy|Pain|0|15|13|15|-|Hitscan|2|SPOSG1|Hitscan|1.000|13
-ShotgunGuy|missile|0|9|13|15|-|Hitscan|4|SPOSE1|Hitscan|1.000|13
-ShotgunGuy|missile|3|12|13|15|-|Hitscan|5|SPOSA1|Hitscan|1.000|13
-ShotgunGuy|missile|5|18|13|15|-|Hitscan|6|SPOSB1|Hitscan|1.000|13
-ShotgunGuy|missile|7|12|13|15|-|Hitscan|6|SPOSC1|Hitscan|1.000|13
-ShotgunGuy|missile|9|18|13|15|-|Hitscan|3|SPOSD1|Hitscan|1.000|13
+ShotgunGuy|Pain|0|15|13|15|-|Hitscan|2|SPOSG1|Gunfire|1.000|13
+ShotgunGuy|missile|0|9|13|15|-|Hitscan|4|SPOSE1|Gunfire|1.000|13
+ShotgunGuy|missile|3|12|13|15|-|Hitscan|5|SPOSA1|Gunfire|1.000|13
+ShotgunGuy|missile|5|18|13|15|-|Hitscan|6|SPOSB1|Gunfire|1.000|13
+ShotgunGuy|missile|7|12|13|15|-|Hitscan|6|SPOSC1|Gunfire|1.000|13
+ShotgunGuy|missile|9|18|13|15|-|Hitscan|3|SPOSD1|Gunfire|1.000|13
 Spectre|melee|0|15|12|28|-|Melee|6|SARGE1|Melee|1.000|12
 Spectre|melee|1|7|12|28|-|Melee|6|SARGF1|Melee|1.000|12
 Spectre|melee|2|23|12|28|-|Melee|4|SARGG1|Melee|1.000|12
-SpiderMastermind|missile|0|28|0|0|-|Hitscan|1|SPIDA1D1|Hitscan|1.000|0
-SpiderMastermind|missile|1|8|0|0|-|Hitscan|1|SPIDG1|Hitscan|1.000|0
-SpiderMastermind|missile|2|4|0|0|-|Hitscan|1|SPIDH1|Hitscan|1.000|0
-WolfensteinSS|missile|0|19|3|12|-|Hitscan|2|SSWVE0|Hitscan|1.000|3
-WolfensteinSS|missile|1|5|3|12|-|Hitscan|9|SSWVF0|Hitscan|1.000|3
-WolfensteinSS|missile|2|9|3|12|-|Hitscan|5|SSWVG0|Hitscan|1.000|3
-Zombieman|missile|0|9|12|12|-|Hitscan|2|POSSE1|Hitscan|1.000|12
-Zombieman|missile|3|25|12|12|-|Hitscan|4|POSSA1|Hitscan|1.000|12
-Zombieman|missile|5|17|12|12|-|Hitscan|4|POSSB1|Hitscan|1.000|12
-Zombieman|missile|7|13|12|12|-|Hitscan|6|POSSC1|Hitscan|1.000|12
-Zombieman|missile|9|33|12|12|-|Hitscan|4|POSSD1|Hitscan|1.000|12
+SpiderMastermind|missile|0|28|0|0|-|Hitscan|1|SPIDA1D1|Gunfire|1.000|0
+SpiderMastermind|missile|1|8|0|0|-|Hitscan|1|SPIDG1|Gunfire|1.000|0
+SpiderMastermind|missile|2|4|0|0|-|Hitscan|1|SPIDH1|Gunfire|1.000|0
+WolfensteinSS|missile|0|19|3|12|-|Hitscan|2|SSWVE0|Gunfire|1.000|3
+WolfensteinSS|missile|1|5|3|12|-|Hitscan|9|SSWVF0|Gunfire|1.000|3
+WolfensteinSS|missile|2|9|3|12|-|Hitscan|5|SSWVG0|Gunfire|1.000|3
+Zombieman|missile|0|9|12|12|-|Hitscan|2|POSSE1|Gunfire|1.000|12
+Zombieman|missile|3|25|12|12|-|Hitscan|4|POSSA1|Gunfire|1.000|12
+Zombieman|missile|5|17|12|12|-|Hitscan|4|POSSB1|Gunfire|1.000|12
+Zombieman|missile|7|13|12|12|-|Hitscan|6|POSSC1|Gunfire|1.000|12
+Zombieman|missile|9|33|12|12|-|Hitscan|4|POSSD1|Gunfire|1.000|12

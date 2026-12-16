@@ -11,7 +11,7 @@ Maintainers: see [AGENTS.md](AGENTS.md) for internals and [CLAUDE.md](CLAUDE.md)
 ## Install
 
 1. Load `joshs_arcade_doom.pk3` after your other mods, DamNums included.
-2. If you use the PDA, load `pda.pk3` after this mod. The last one loaded draws the end-of-map screen.
+2. For the end-of-map results screen, load the PDA (`pda.pk3`), before or after this mod.
 
 ```
 uzdoom.exe -iwad DOOM2.WAD -file Project_Brutality.pk3 joshs_arcade_doom.pk3 pda.pk3
@@ -25,7 +25,7 @@ Runs on Doom with or without Project Brutality, Heretic, Hexen, BlooM, Doom 64: 
 
 | | Doom | Hexen | BlooM |
 |---|---|---|---|
-| Theme | Impact callouts, the arcade font | carved blackletter and a carved serif on stone plates (the PDA's Grimoire) | dripping capitals and worn lettering on pipe-and-meat plates (the PDA's Charnel) |
+| Theme | Impact callouts, the arcade font | with `arcade_themes.pk3`, Grimoire: carved blackletter and a carved serif on stone plates (the PDA's Grimoire) | with `arcade_themes.pk3`, Charnel: dripping capitals and worn lettering on pipe-and-meat plates (the PDA's Charnel) |
 | Beatdown fists | Brass Knuckles, PB's fists | Spiked Gauntlets | Brass Knuckles, the Werewolf's claws |
 | KNIFE move | knife (PB) | CLEAVE: Timon's Axe, Hammer of Retribution, Mace of Contrition | SKEWERED: pitchfork |
 | THROWN move | thrown axe or grenade (PB) | HURLED: thrown hammer, grenade flechette | TNT: dynamite, hand grenade |
@@ -33,7 +33,7 @@ Runs on Doom with or without Project Brutality, Heretic, Hexen, BlooM, Doom 64: 
 | Results | at the intermission | as the next map opens | at the intermission, or as the next map opens |
 | Monster names | Tags | Tags | BlooM name table |
 
-Screen & Sound -> Arcade Theme, or the PDA's UI tab, picks the arcade's theme. Follows Theme wears the theme that matches the PDA's theme, else the one made for the game, else Doom's. A chosen theme whose mod is not loaded follows the same way. A theme dresses the callouts, beatdown words, score card, threat panel, results card, map title, element icons, hitmarker and cancel marks.
+Screen & Sound -> Arcade Theme, or the PDA's UI tab, picks the arcade's theme. The arcade ships Doom, Facet, Ghost and Praetor, each matching the PDA's theme of that name (Doom matches DEFAULT); `arcade_themes.pk3` adds Grimoire (Hexen, Heretic), Charnel (BlooM), Castle (Brutal Wolfenstein), Wasteland (Ashes) and Decay (Total Chaos). Follows Theme wears the theme that matches the PDA's theme, else the one made for the game, else Doom's. A chosen theme whose mod is not loaded follows the same way. A theme dresses the callouts, beatdown words, score card, threat panel, results card, map title, element icons, hitmarker and cancel marks.
 
 In a Hexen hub, banked rewards travel with you between maps. A hub map keeps its own score across visits.
 
@@ -54,11 +54,11 @@ Each hit is checked against the named shots below. One hit can earn several; the
 | BACKSTAB! | Melee from behind; off by default | 200 |
 | PUNCH! | Project Brutality fists | 115 |
 | KICK! | A kick: Project Brutality, Brutal Doom Platinum, Brutal Wolfenstein, Siren | 110 |
-| SLIDE! | A hit from your slide: Project Brutality, Brutal Doom Platinum, Brutal Wolfenstein | 130 |
+| SLIDE! | A hit from your slide: Project Brutality, Brutal Doom Platinum, Brutal Wolfenstein; also every hit of a slide smash | 260 |
 | KNIFE! | Quick melee with the knife | 130 |
 | THROWN! | A thrown axe or grenade; Hexen HURLED!, BlooM TNT! | 140 |
 | COOKED! | A grenade cooked through at least half its fuse, with the Cook Grenades mod; on top of THROWN! | 120 |
-| SMASH! | Each monster a Meteor Smash hits, with the Meteor Smash mod; one callout per smash counts the hits | 240 |
+| SMASH! | Each monster a Meteor Smash hits, with the Meteor Smash mod; one callout per smash counts the hits. Launched off a ledge slide or within 2 s of a slide, it is SLIDE SMASH!: every hit scores SLIDE! too, and the landing scores 800 | 240 |
 | SCOPED! | Fired through a scope | 50 |
 | SIGHTED! | Fired down the sights | 30 |
 | PARRY! | A parried shot lands | 220 |
@@ -152,10 +152,10 @@ Situational kills:
 |---|---|---|
 | Within 2 s of a Project Brutality taunt | 300 | yes |
 | Within 2 s of a Project Brutality dash | 150 | yes |
-| During a slide or within 2 s after it; one kill a slide | 150 | yes |
+| During a slide or within 2 s after it; one kill a slide | 300 | yes |
 | Any kill during slow motion or bullet time | 200 | no |
 
-A monster's shot that passes over you mid-slide, where it would have hit you standing, scores 200: SLIDE DODGE!, once a tic, up to 3 a slide.
+A monster's shot that passes over you mid-slide, where it would have hit you standing, scores 400: SLIDE DODGE!, once a tic, up to 3 a slide.
 
 Slides: Project Brutality's crouch while running, Brutal Doom Platinum's kick while crouched, Brutal Wolfenstein's Slide key.
 
@@ -171,7 +171,7 @@ The window is a countdown to each attack's blow, timed per attack from a measure
 
 With Cancels -> Gate Cancels To Only These Attacks on (default), a cancel needs one of the attacks switched on under it:
 
-- Melee: Project Brutality's quick-melee knife; without PB, any melee weapon's hit.
+- Melee: a melee weapon's hit (Project Brutality's axe and chainsaw included), and the quick melee: Project Brutality's knife, Ashes' boot knife, Siren's quick knife, Brutal Wolfenstein's quick melee.
 - Punch / Knuckles: fists, Doom's Brass Knuckles included.
 - Kick: a standing kick.
 - Jump Kick: a kick in the air, or Project Brutality's kick out of a dash.
@@ -186,7 +186,6 @@ With the gate off, any hit in the window cancels.
 Nothing warns you an attack is coming. You get:
 
 - A sound when a cancel lands, with a different one for PERFECT. Screen & Sound -> Cancel Volume.
-- A mark on the crosshair when the monster you aim at can be canceled now; gold when the hit would be PERFECT. Screen & Sound -> Cancel Mark On The Crosshair.
 - Corner brackets on the staggered monster (Screen & Sound -> Mark Staggered Monsters) and a glow (Screen & Sound -> Glow On A Staggered Monster).
 - The callout names the route and the canceled attack, for example `LOW BLOW  MANCUBUS FLAME`.
 
@@ -233,7 +232,7 @@ With the Champions mod loaded, killing a champion pays 300; a Gold, Silver or Br
 
 ## Batman beatdowns
 
-When a punch is the hit's callout, a comic word (POW!, BAM!) appears behind the monster with a brass sting, in place of the callout popup. Fists: Doom's Brass Knuckles, Project Brutality's fists, Hexen's Spiked Gauntlets, BlooM's Brass Knuckles and the Werewolf's claws. A berserk punch, Hexen's third punch in a row and every claw play the heavy sting. A punch that kills outright shows OVERKILL! instead.
+When a punch is the hit's callout, a comic word (POW!, BAM!) appears behind the monster with a brass sting, in place of the callout popup. Fists: Doom's Brass Knuckles, Project Brutality's fists, Hexen's Spiked Gauntlets, BlooM's Brass Knuckles and the Werewolf's claws. A berserk punch, Hexen's third punch in a row and every claw play the heavy sting. A punch that kills outright shows OVERKILL! instead, and a punch that cancels an attack shows CANCEL!.
 
 Toggle: Batman Beatdowns -> Comic Word On Punches. The sting follows Screen & Sound -> Callout Volume.
 
@@ -245,7 +244,7 @@ Incoming menu: panel on/off, the aiming count, size, banner or column layout, X/
 
 ## Instant replays
 
-With Satan's Recall loaded, big chains and damage bursts are handed to it as replay highlights. Toggle: Features -> Replays Of Big Chains. The chain's clock waits while a replay plays.
+With Satan's Recall loaded, big chains and damage bursts add to the replay moment they land in. Kills still decide: a moment needs kills worth at least half its trigger. Toggle: Features -> Replays Of Big Chains. The chain's clock waits while a replay plays.
 
 ## DamNums
 
@@ -253,11 +252,9 @@ With DamNums loaded, Project Brutality damage types get their own number colors:
 
 ## Results screen
 
-At the end of a map: score, grade, kills, headshots, best chain, style count, hits per body zone, damage per element, and every monster you killed with its count. FLAWLESS appears if nothing hurt you.
+With the PDA loaded, the end of a map shows: score, grade, kills, headshots, best chain, style count, hits per body zone, damage per element, and every monster you killed with its count. FLAWLESS appears if nothing hurt you. Without the PDA, the game's own level tally shows.
 
 MONSTERS (shown in "Instead of the level tally" mode) counts every monster that died, infighting and the environment included; KILLS counts yours.
-
-With the PDA loaded, the PDA draws this screen. Without it, this mod draws a simpler card.
 
 A map left with no intermission (every Hexen map, BlooM's last maps and interludes) shows its card for 10 seconds as the next map opens.
 
@@ -265,7 +262,7 @@ Results & Records menu:
 
 | Setting | Does |
 |---|---|
-| Results Screen Mode | Where it appears: in place of the level tally (default), after it, or before it |
+| Results Screen Mode | Where the PDA's results screen appears: in place of the level tally (default), after it, or before it |
 
 The first key finishes the count-up; the next one moves on.
 

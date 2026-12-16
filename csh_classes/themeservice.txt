@@ -11,7 +11,7 @@ class CSH_ThemeRegistry ui
 	const NAME_MAX = 20;
 
 	// Offered themes, sorted by name, and the Service behind each, index-aligned.
-	static void Collect(out Array<String> names, out Array<Service> mods)
+	ui static void Collect(out Array<String> names, out Array<Service> mods)
 	{
 		names.Clear();
 		mods.Clear();
@@ -22,7 +22,7 @@ class CSH_ThemeRegistry ui
 		Service s;
 		while(s = it.Next())
 		{
-			String n = s.GetStringUI("theme.name");
+			String n = Ask(s, "theme.name");
 			if(n.Length() == 0 || n.Length() > NAME_MAX || n ~== "Doom" || n ~== Follows()) continue;
 
 			int at = 0;
@@ -33,10 +33,10 @@ class CSH_ThemeRegistry ui
 	}
 
 	// The first choice, stored as "": the theme that follows the PDA's.
-	static String Follows() { return StringTable.Localize("$CSH_THEME_FOLLOWS"); }
+	ui static String Follows() { return StringTable.Localize("$CSH_THEME_FOLLOWS"); }
 
 	// Every choice in menu order: Follows Theme, "Doom", then the offered themes.
-	static void Choices(out Array<String> names)
+	ui static void Choices(out Array<String> names)
 	{
 		Array<Service> mods;
 		Collect(names, mods);
@@ -47,7 +47,7 @@ class CSH_ThemeRegistry ui
 	// The roles of the theme the player wears: csh_theme_choice by name, or on Follows Theme the theme that
 	// follows the PDA skin, then the one made for this game; "" for Doom's. A choice whose theme no loaded mod
 	// offers follows too, as the menu row and the PDA's UI tab show it (OptionMenuItemCshTheme.Current).
-	static String Active()
+	ui static String Active()
 	{
 		Array<String> names;
 		Array<Service> mods;
@@ -65,35 +65,43 @@ class CSH_ThemeRegistry ui
 		String worn = skin ? skin.GetString() : "";
 		if(worn.Length() > 0 && SkinOffered(worn))
 			for(int i = 0; i < names.Size(); i++)
-				if(Listed(mods[i].GetStringUI("theme.skin"), worn)) return Roles(mods[i], names[i]);
+				if(Listed(Ask(mods[i], "theme.skin"), worn)) return Roles(mods[i], names[i]);
 
 		String game = CSH_Game.Label();
 		for(int i = 0; i < names.Size(); i++)
-			if(Listed(mods[i].GetStringUI("theme.for"), game)) return Roles(mods[i], names[i]);
+			if(Listed(Ask(mods[i], "theme.for"), game)) return Roles(mods[i], names[i]);
 
 		return "";
 	}
 
-	private static String Roles(Service s, String name)
+	private ui static String Roles(Service s, String name)
 	{
-		return "name=" .. name .. "|" .. s.GetStringUI("theme.roles");
+		return "name=" .. name .. "|" .. Ask(s, "theme.roles");
+	}
+
+	// A Service's answer, "" when it hands the request back: D4D's D4ReplaceService answers every request
+	// it does not know with the request's own text (3-D4D.pk3 ZD4D/Spawners.txt:547-593).
+	private ui static String Ask(Service s, String request)
+	{
+		String got = s.GetStringUI(request);
+		return got == request ? "" : got;
 	}
 
 	// A loaded Service offers PDA skin `name` (its "skin.name"; the PDA's docs/themes.md, Requests).
-	private static bool SkinOffered(String name)
+	private ui static bool SkinOffered(String name)
 	{
 		ServiceIterator it = ServiceIterator.Find("");
 		if(!it) return false;
 
 		Service s;
 		while(s = it.Next())
-			if(s && s.GetStringUI("skin.name") ~== name) return true;
+			if(s && Ask(s, "skin.name") ~== name) return true;
 
 		return false;
 	}
 
 	// `item` is one of the comma-separated entries of `list`, ignoring case and spaces.
-	private static bool Listed(String list, String item)
+	private ui static bool Listed(String list, String item)
 	{
 		Array<String> parts;
 		list.Split(parts, ",", TOK_SKIPEMPTY);
@@ -129,37 +137,64 @@ class CSH_ThemeHandler : StaticEventHandler
 	}
 }
 
-// The arcade's own themes, offered through the same door as any module's (Ghost and Phosphor live in
-// Addons/CUSTOM/arcade_themes). Ink ranges: textcolo.txt; faces: fontdefs.txt; art: tools/make_callouts.py,
-// make_comic.py, make_font.py, make_themeart.py.
-class CSH_ThemeGrimoire : Service
+// The arcade's own themes, offered through the same door as any module's (Addons/CUSTOM/arcade_themes), each after
+// the PDA theme of its name. Ink ranges: textcolo.txt; faces: fontdefs.txt; art: the renderers in tools/themes/,
+// drawn by tools/make_callouts.py, make_comic.py, make_font.py and make_themeart.py.
+
+// FACET: Siren. Thin, widely spaced capitals drawn as a vector monitor draws them, a pale core with each state's color
+// as bloom; the same letters on the HUD; navy glass panels cut at two corners. Worn on Follows Theme in Siren, and
+// while the PDA wears FACET.
+class CSH_ThemeFacet : Service
 {
 	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
 		Object objectArg, Name nameArg)
 	{
-		if(request == "theme.name") return "Grimoire";
-		if(request == "theme.for")  return "Hexen,Heretic";
-		if(request == "theme.skin") return "GRIMOIRE";
+		if(request == "theme.name") return "Facet";
+		if(request == "theme.skin") return "FACET";
+		if(request == "theme.for")  return "Siren";
 		if(request == "theme.roles")
-			return "set=hexen|hud=CSHHEXEN|title=hud|ink.white=CshHxBone|ink.gold=CshHxGilt"
-				.. "|ink.gray=CshHxAsh|ink.red=CshHxBlood|ring=C82814,E8A840,F2E4C4|wash=601008"
-				.. "|bracket=F8D27A,D2C4AA|panels=1";
+			return "set=facet|hud=ATFACET|title=hud"
+				.. "|ink.white=ATFaText|ink.gold=ATFaBlue|ink.gray=ATFaSteel|ink.red=ATFaCopper"
+				.. "|ring=FF6A4D,E0874A,4FB3FF|wash=08111C|bracket=E0874A,4FB3FF|panels=1";
 		return "";
 	}
 }
 
-class CSH_ThemeCharnel : Service
+// GHOST: Project Brutality's blue HUD as a monoline. Hollow capitals in a fine line of each state's color over a glow
+// of it, a hairline under the word; the same letters filled on the HUD; outlined icons; navy glass panels edged in
+// blue. Text decodes in from figures; callouts jitter in with a fading echo. Worn on Follows Theme while the PDA wears
+// GHOST.
+class CSH_ThemeGhost : Service
 {
 	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
 		Object objectArg, Name nameArg)
 	{
-		if(request == "theme.name") return "Charnel";
-		if(request == "theme.for")  return "BlooM";
-		if(request == "theme.skin") return "CHARNEL";
+		if(request == "theme.name") return "Ghost";
+		if(request == "theme.skin") return "GHOST";
 		if(request == "theme.roles")
-			return "set=bloom|hud=CSHBLOOM|title=hud|ink.white=CshBlChalk|ink.gold=CshBlBile"
-				.. "|ink.gray=CshBlSlate|ink.red=CshBlGore|ring=DC1810,D2BE46,ECE8E0|wash=3A4A10"
-				.. "|bracket=E8D060,C43C2C|panels=1";
+			return "set=ghost|hud=CSHGHOST|title=hud"
+				.. "|ink.white=CshGhIce|ink.gold=CshGhAmber|ink.gray=CshGhSteel|ink.red=CshGhAlert"
+				.. "|decode=figures|motion=glitch"
+				.. "|ring=FF5A3C,FFC84A,32C8FF|wash=0A5AA8|bracket=FFC84A,5CE0FF|panels=1";
+		return "";
+	}
+}
+
+// PRAETOR: the Doom 2016-style games, lean rather than heavy. Wide square capitals that run from white into each
+// state's color over a faint ember glow, a red hairline under the word; light semi-expanded HUD letters; thin dark
+// glass panels cut at two corners. Worn on Follows Theme while the PDA wears PRAETOR, which goes on first in each of
+// those games.
+class CSH_ThemePraetor : Service
+{
+	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
+		Object objectArg, Name nameArg)
+	{
+		if(request == "theme.name") return "Praetor";
+		if(request == "theme.skin") return "PRAETOR";
+		if(request == "theme.roles")
+			return "set=praetor|hud=ATPRAE|title=hud"
+				.. "|ink.white=ATPrWhite|ink.gold=ATPrAmber|ink.gray=ATPrSteel|ink.red=ATPrRed"
+				.. "|ring=E8352A,FFD890,8AA0B4|wash=1E0403|bracket=E8352A,FFD890|panels=1";
 		return "";
 	}
 }

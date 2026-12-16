@@ -33,11 +33,9 @@ Every cross-mod part resolves the other mod by name at runtime and goes inert wh
 
 ## Load order and handlers
 
-`zscript.txt` sets include order: `draw`, `mapname`, `engine/*`, `game`, `names_bloom`, `store`, `profiles`, `hitlocation`, `loadout`, `acsmodes`, `service`, `skillsguide`, `powerups`, `elements`, `champions`, `pbscale`, `cancel/*`, `core`, `delayer`, `handler`, `visuals`, `slowmo`, `feedback`, `comic_*`, `threat`, `titlecard`, `records`, `score`, `species`, `replay`, `pspguard`, `score_hud.zsc`, `weaponlog`, `resultsscreen`, `compat/*`, `SBS/*`, `handler_HUDEffects.zsc`.
+`zscript.txt` sets include order: `draw`, `mapname`, `engine/*`, `game`, `names_bloom`, `store`, `profiles`, `hitlocation`, `loadout`, `acsmodes`, `service`, `skillsguide`, `powerups`, `elements`, `champions`, `pbscale`, `cancel/*`, `core`, `delayer`, `handler`, `visuals`, `slowmo`, `feedback`, `comic_*`, `threat`, `titlecard`, `records`, `score`, `species`, `replay`, `pspguard`, `score_hud.zsc`, `weaponlog`, `compat/*`, `SBS/*`, `handler_HUDEffects.zsc`.
 
-`mapinfo.txt` registers 14 handlers: `criticalShotsHandler`, `csh_compatHandler`, `CSH_UIEffects`, `CSH_ScoreHandler`, `CSH_ScoreHUD`, `csh_PBScale`, `CSH_PSpriteGuard`, `CSH_Replay`, `CSH_ThreatPanel`, `CSH_TitleCard`, `CSH_WeaponLog`, `CSH_MapIdent`, `Cancel_Attach`, `Cancel_IntentChain`. It also sets `statscreen_single = "CSH_ResultsScreen"`.
-
-Load arcade before the PDA. Both set `statscreen_single` and the last MAPINFO wins; with the PDA last its `CSH_StatusScreen` draws the results. In the wrong order `CSH_ResultsScreen` detects the device (`deviceHere`) and warns on screen and once in the console.
+`mapinfo.txt` registers 14 handlers: `criticalShotsHandler`, `csh_compatHandler`, `CSH_UIEffects`, `CSH_ScoreHandler`, `CSH_ScoreHUD`, `csh_PBScale`, `CSH_PSpriteGuard`, `CSH_Replay`, `CSH_ThreatPanel`, `CSH_TitleCard`, `CSH_WeaponLog`, `CSH_MapIdent`, `Cancel_Attach`, `Cancel_IntentChain`. It sets no `statscreen_single`: the PDA's `CSH_StatusScreen` draws the results in either load order, and without the PDA the game's own tally shows.
 
 Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:285-292`). `CSH_PSpriteGuard` calls `SetOrder(1000000)` to run last.
 
@@ -46,7 +44,7 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 | Subsystem | Files | Key classes |
 |---|---|---|
 | Game identity | `game.txt`, `names_bloom.txt` | `CSH_Game` (`Id`, `PB`, `BDP`, `FistHit`, `HeavyFist`, `CleaveHit`, `ThrowHit`, `SlideHit`, `Sliding`, `Dashed`, `Kicks`, `Slides`, `AttackTable`, `ProjectileTable`), `CSH_BloomNames` |
-| Theme | `theme.txt`, `textcolo.txt` | `CSH_Theme` (`Id`, `Art`, `Hud`, `Ink`, `RingColor`, `SlowWash`, `Bracket`, `Panel`, `Plate`); see [Themes](#themes) |
+| Theme | `theme.txt`, `textcolo.txt` | `CSH_Theme` (`Role`, `Name`, `Art`, `Hud`, `Title`, `Ink`, `Decode`, `RingColor`, `SlowWash`, `Bracket`, `Panel`, `Plate`); see [Themes](#themes) |
 | Per-monster hit hook | `core.txt` | `csh_Brain` (Inventory) |
 | Monster attach | `handler.txt` | `criticalShotsHandler` gives `csh_Brain` to every `bISMONSTER` spawn |
 | Inherited 1.2 puff compat | `handler.txt`, `compat/finaldoomer.txt` | `csh_compatHandler.CheckReplacement` (Final Doomer's `FDBulletPuff`) |
@@ -75,7 +73,6 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 | Replay highlights | `replay.txt` | `CSH_Replay` |
 | Moves from other mods | `partners.txt` | `CSH_MeteorSmashListener`, `CSH_CookGrenadesListener`, `csh_CookMark` |
 | PSprite and Speed guard | `pspguard.txt` | `CSH_PSpriteGuard` |
-| End-of-level card without the PDA | `resultsscreen.txt` | `CSH_ResultsScreen` (DoomStatusScreen) |
 | Self-test, stack report, probes (developer module) | `../joshs_arcade_doom_dev/zscript/joshs_arcade_doom_dev/` | `CSH_DevTools`, `CSH_Diagnostics`, `CSH_Report`, `Cancel_SelfTest` |
 | Hit delayers and guards | `delayer.txt`, `visuals.txt` | `csh_Delayer` subclasses, `csh_visual_*` |
 
@@ -93,20 +90,20 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 | Death | `CSH_ScoreHandler.WorldThingDied` | `SlayerOf` files each death as player kill, infight or environment; kill value, style kill, tally, finisher credit |
 | Map end | `CaptureResults`, `CaptureTally`, `CaptureElements`, `CaptureZones` | Write `csh_last_summary`, `csh_last_tally`, `csh_last_zones`, `csh_last_elements` |
 | Persist | `SaveProgress`, `CommitRecord` | Records, lifetime stats, bestiary into `nosave cheat` table cvars |
-| Display | `CSH_ScoreHUD`, PDA tabs or `CSH_ResultsScreen` | Read handler state during play; read only the `csh_last_*` cvars at the intermission (the score handler is destroyed before it) |
+| Display | `CSH_ScoreHUD` or PDA tabs | Read handler state during play; read only the `csh_last_*` cvars at the intermission (the score handler is destroyed before it) |
 
 ## Shot states
 
-`enum CSH_ShotState` in `hitlocation.txt` is a bit set; `CSH_ShotStates.TierAt` orders the announced states (`TIER_COUNT` 24).
+`enum CSH_ShotState` in `hitlocation.txt` is a bit set; `CSH_ShotStates.TierAt` orders the announced states (`TIER_COUNT` 26).
 
 | Fact | Detail |
 |---|---|
-| Tier order (top) | GLORYKILL, STAGGER, JAMMED, PERFECT, METEOR, RETURNED, PARRYKILL, PARRY, SOULPUNT, SMASH, BACKSTAB, OVERKILL, COOKED, THROWN, KNIFE, PUNCH (tier 15), SLIDE, KICK, then HEADSHOT and below |
+| Tier order (top) | GLORYKILL, STAGGER, JAMMED, PERFECT, METEOR, RETURNED, PARRYKILL, PARRY, SOULPUNT, SMASH, BACKSTAB, OVERKILL, COOKED, THROWN, CANCEL (`CSH_CRITICAL`, tier 14), KNIFE, PUNCH (tier 16), SLIDE, KICK, then HEADSHOT and below. CANCEL outranks the moves because the deliberate gate makes every cancel one; its callout carries the route and attack label and the denied-attack weight (`DeniedWeight`) |
 | Quiet bits | `CSH_THERMAL`, `CSH_NIGHTVIS`, `CSH_ALTFIRE`, outside `TierAt`: never the callout, no points, no escalation; pay through `QualifyMult` (vision x1.15 `csh_vision_mult`, alt fire x1.25 `csh_altfire_mult`) |
 | Internal names | Callout CANCEL! is `CSH_CRITICAL`; cancel cvars keep the `csh_critical_*` prefix |
 | Point values | 21 shot-state `csh_val_*` cvars (plus `csh_val_elempair` for element pairs); `GLORYKILL` scores 0 there and executions pay `csh_gk_score` (300) |
 | Named moves | `StyleMoveFlags`: SLIDE first in every game (`CSH_Game.SlideHit`: types `Sliding`/`Slide`, classes `MeleeAttackSlide`/`SlideAttack`/`BerserkSlide`, PB's `KickAttack`/`SuperKickAttack` while the kicker holds `IsSlideKicking`). Outside Doom, `CSH_Game.CleaveHit` is KNIFE and `ThrowHit` THROWN. Then KICK from damage type `Kick` or `LowKick`, else from the inflictor class: `kick` in the name, `MeleeStrikeSuperRound`, or BDP4's `MeleeAttack`/`MeleeAttackAir` is KICK, `knife` KNIFE, `thrown` THROWN; kick wins; gated by `csh_style_moves` |
-| Moves from other mods | SMASH: the inflictor is Meteor Smash's `MeteorSmash_Blast` (`SmashHit`), which also rules out headshot, backstab and alt fire. Its hits score as they land, show no callout of their own, and are told once at the impact (`NoteSmash`, `SmashImpact`, `CSH_Feedback.Smash`: "N HITS" in the element's color); a tally older than `csh_smash_tally` (210 tics) is a dive that never landed. COOKED: the inflictor carries `csh_CookMark`, given by `GrenadeCooked` when Cook Grenades reports a cook past `csh_cook_share` (0.5) of the fuse. Both behind `csh_style_moves`. Meteor Smash's status ticks (`MeteorSmash_Status`, `SmashStatus`) return before scoring, like PB's sourceless burns. PB's `'Avoid'` (1 point as a grenade comes to rest, ThrownGrenades.zs Death) is no hit |
+| Moves from other mods | SMASH: the inflictor is Meteor Smash's `MeteorSmash_Blast` (`SmashHit`), which also rules out headshot, backstab and alt fire. `meteorsmash.start` (`SmashStart`) resets the tally and marks a slide smash: trigger `ledge`, or a launch within `csh_style_window` of the slide's last tic (`slideTic`). Its hits score as they land, each also SLIDE on a slide smash (`SmashSlid`), show no callout of their own, and are told once at the impact (`NoteSmash`, `SmashImpact`, `CSH_Feedback.Smash`: "N HITS" in the element's color, SLIDE SMASH art on a slide smash, which also pays `csh_style_slidesmash` (800) at the impact). A dive that never lands leaves its hits to the next start. COOKED: the inflictor carries `csh_CookMark`, given by `GrenadeCooked` when Cook Grenades reports a cook past `csh_cook_share` (0.5) of the fuse. Both behind `csh_style_moves`. Meteor Smash's status ticks (`MeteorSmash_Status`, `SmashStatus`) return before scoring, like PB's sourceless burns. PB's `'Avoid'` (1 point as a grenade comes to rest, ThrownGrenades.zs Death) is no hit |
 | Punch | `PunchFlags`: `CSH_Game.FistHit` (the held weapon plus its damage type), then `PunchByName`, a memoised allow-list: `MeleeStrike1`, `MeleeStrike2`, `MeleeStrike1Smash`, `MeleeStrike2Smash`, `MeleeStrikeSuperHook`, `BloodPunchPuff`, `BPImpactPuff`. Damage type fails (`ExtremePunches` is on four kick classes); a `meleestrike` substring fails (`MeleeStrikeSuperRound` is a kick). The developer module's `CSH_Diagnostics.MemoCheck` prints `punch 7 yes / 6 no x2` |
 
 ## Hit zones
@@ -123,17 +120,16 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 
 ## Cancel system
 
-Lives in `csh_classes/cancel/` and names nothing from parry. `Cancel_Attach` gives `Cancel_Controller` to monsters. A cancel that lands stamps `landedTic`, and `csh_Brain.ModifyDamage` scores only that; `args[0]` says a cancel is possible.
+Lives in `csh_classes/cancel/` and names nothing from parry. `Cancel_Attach` gives `Cancel_Controller` to monsters. A cancel that lands stamps `landedTic`, and `csh_Brain.ModifyDamage` scores only that.
 
 | Fact | Detail |
 |---|---|
 | Window | `Cancel_IntentChain` (StaticEventHandler) counts down to each attack's hit from learned leads, pre-seeded from `csh_attacks.txt` (`LoadTable`, gated by `csh_intent_table`). Unseen attacks fall back to `MF_JUSTATTACKED`/state test with `csh_critical_window` (26 tics, 0.74 s), gated by `csh_cancel_intent` |
 | PERFECT | Intent path: last `csh_cancel_perfect` 4 tics (0.11 s). Fallback: band opens `csh_perfect_lead` 9 tics (0.26 s) in, lasts `csh_perfect_window` 4 tics (0.11 s) |
 | Payout | x`csh_critical_factor` (1.25), PERFECT x`csh_perfect_bonus` (1.15) more; stagger `csh_critical_stuntime` (50 tics, 1.4 s); denied-attack weight `DeniedWeight` |
-| Routes | `CancelRoute`: with `csh_cancel_deliberate` (the gate) a cancel needs a move whose switch is on (`MoveAllowed`): melee (`csh_cancel_on_melee`: the knife, and `CANCEL_MELEE`), punch (`csh_cancel_on_punch`), kick (`csh_cancel_on_kick`), jump kick (`csh_cancel_on_jumpkick`: PB's `AirKickAttack` and `DropKickAttack` families, BDP4's `MeleeAttackAir`, Siren's `FlyingKickAttack` through `CSH_Game.JumpKickHit`), slide (`csh_cancel_on_slide`: `CSH_Game.SlideHit`, tested first), or a groin hit, PB type `Dick` (`csh_cancel_on_groin`). Without PB, `MeleeMove` adds `FistHit` (PUNCH), `CleaveHit` (KNIFE, named by `CleaveWord`) and any `bMeleeWeapon` non-missile hit (`CANCEL_MELEE`), and a hit within `csh_cancel_close` (128 map units) is `CANCEL_CLOSE` (`csh_cancel_on_close`) |
+| Routes | `CancelRoute`: with `csh_cancel_deliberate` (the gate) a cancel needs a move whose switch is on (`MoveAllowed`): melee (`csh_cancel_on_melee`: the knife, and `CANCEL_MELEE`), punch (`csh_cancel_on_punch`), kick (`csh_cancel_on_kick`), jump kick (`csh_cancel_on_jumpkick`: PB's `AirKickAttack` and `DropKickAttack` families, BDP4's `MeleeAttackAir`, Siren's `FlyingKickAttack` through `CSH_Game.JumpKickHit`), slide (`csh_cancel_on_slide`: `CSH_Game.SlideHit`, tested first), or a groin hit, PB type `Dick` (`csh_cancel_on_groin`). Without PB, `MeleeMove` adds `FistHit` (PUNCH) and `CleaveHit` (KNIFE, named by `CleaveWord`), and a hit within `csh_cancel_close` (128 map units) is `CANCEL_CLOSE` (`csh_cancel_on_close`). In every game, after the name rules, a hit from the `bMeleeWeapon` in hand is `CANCEL_MELEE` (`SwingHit`: PB's axe and chainsaw, Doom's chainsaw); a projectile by its class default (the engine clears `+MISSILE` on the actor at its explosion, `p_mobj.cpp:1689`, Hexen's flechette at rest), radius damage (`DMG_EXPLOSION`), a status the victim carries and Meteor Smash's blast stay out |
 | Groin roll | `GroinTakes` threshold `csh_cancel_groin_chance` (40%); the roll is `random[CshGroin]` in play-scope `ModifyDamage`. `CancelRoute`/`GroinTakes` are `clearscope static` so `Cancel_SelfTest.CancelRoutes` checks them without consuming gameplay RNG |
 | Parry link | Parry sets `args[2]` on `Cancel_Controller` when a returned shot hits its sender; `doEffect` services and clears it, opening `csh_cancel_parry_open` (20 tics, 0.57 s; 0 unlinks) |
-| Crosshair verdict | `Cancel_Controller.args[0]` is 0 none, 1 cancelable, 2 perfect; parry publishes it as `csh_cancel_aim` |
 | Light | `initStun` attaches PulseLight `csh_cancel` (gold perfect, pale blue otherwise, `csh_mark_glowsize` 112 map units radius, 0.4 s) when `csh_mark_glow`; `endStun` removes it; the death branch tests `stunTime \|\| isStunned` |
 | Rewards | `RewardCancel`: slow motion on PERFECT, 1 Crucible charge on PERFECT (`csh_cancel_crucible`), GK belch/bomb cooldown cut (`csh_cancel_equip*`, 1.5 s / 4.0 s perfect; GK counts whole seconds, so `PayCooldown` carries the fraction to the next cancel) |
 | Config | 31 cvars under the Cancel banner in `cvarinfo.txt`; menu page Cancels (7 rows); SKILLS page `cancel`; sounds `cancel/clang`, `cancel/perfect` |
@@ -144,7 +140,7 @@ Lives in `csh_classes/cancel/` and names nothing from parry. `Cancel_Attach` giv
 |---|---|
 | Contents | 2097 rows over 223 classes, measured at the stand-off placement on a 636-monster / 443-countkill roster: PB 11-1-26, the 06-Oct-26 monster pack, GK 11-1-26 and its patch |
 | Per game | `CSH_Game.AttackTable` and `ProjectileTable` name one pair per game, all measured at the stand-off placement with `--no-corpus` (PB with the corpus). Rows / classes / damaging projectiles: Doom 82/22/10, Heretic 66/16/9, Hexen 100/21/11, BlooM 955/161/39, Doom 64 101/24/13, Total Chaos 420/8/2, Ashes 2063 92/16/7, Ashes Afterglow 254/50/15, Brutal Wolfenstein 971/159/32, Siren 257/24/11, Brutal Doom Platinum 614/83/33 (`BDP` is tested first, since it runs as Doom), PB 2097/223/111. Regeneration: `intent_sim/README.md`, The batch |
-| Generator | `Addons/CUSTOM/intent_sim/make_table.py` (also writes `csh_projectiles.txt`); `intent_sim/build_corpus.py` writes `csh_pbscale.txt` |
+| Generator | `Addons/CUSTOM/intent_sim/make_table.py` (also writes `csh_projectiles.txt`); `intent_sim/build_corpus.py` writes `csh_pbscale.txt`. The `move` column is the canceled attack's name on the CANCEL callout (`csh_cancel_name`), from `intent_sim/names.py`; after a names.py change, `make_table.py --rename <tables>` rewrites that column alone |
 | Separate mod | `intent_sim` stays a separate mod: the engine parses every CVARINFO lump loaded (VkDoom `d_main.cpp:1639`) and a duplicate declaration is fatal |
 | Schema | `class\|label\|index\|lead\|dmg_med\|dmg_max\|projectile\|damagetype\|samples\|sprite\|move\|pfactor\|dmg_nominal`. `dmg_med` includes the player's DamageFactor; `pfactor` `-` marks an attack harmless to the player |
 | Addressing | `class\|label\|index`; a row with a sprite (`f[9] != '-'`) is found by art (`FindByArt` via `Cancel_Art.FromState`). `KeyForClass` hashes the per-run FName index, and FState exposes no label at runtime, so rows are generated offline |
@@ -179,7 +175,7 @@ Lives in `csh_classes/cancel/` and names nothing from parry. `Cancel_Attach` giv
 - `CSH_Game.Transit`: Doom 64's `64UEMID*` and `64UECREDITS` maps show no card and hold the arrival card for the next map.
 - Hub: `CarryBank` writes `CSH_BankCarry` when the exit stays in the hub; `TakeBank` restores it at `WorldLoaded`, after `FinishTravel` (`g_level.cpp:1475`). Hexen, Afterglow and Total Chaos have hubs.
 - The reward menu lists Doom's names in every conversion (`IfGame` tells only IWAD games apart); the callout names the game's own item.
-- Siren loads only on GZDoom 4.12.2 (its `PDAMenuHandler.zc:99-100` fails on 4.14 and UZDoom 5). The arcade's headshot switch is `csh_headshots_enabled`: Siren declares `csh_headshot_enabled`, inherited from Critical Shots.
+- Siren needs `Mods/Siren/siren_uzdoom5.pk3` directly after it on 4.14 and UZDoom 5 (its `PDAMenuHandler.zc:99-100` fails there; source `Addons/CUSTOM/siren_uzdoom5`); alone it loads on GZDoom 4.12.2. The arcade's headshot switch is `csh_headshots_enabled`: Siren declares `csh_headshot_enabled`, inherited from Critical Shots.
 - Engines: Brutal Wolfenstein and both Ashes episodes compile clean with the arcade on UZDoom 5.0.3, which their launcher profiles name since 2026-12-10 (the player adds the arcade to them). Saves from 4.11.3 may refuse to load.
 
 ### Adding a game
@@ -190,7 +186,7 @@ Questions that decide the work, answered from the game's own DECORATE/ZScript be
 |---|---|
 | How is it told apart? `gameinfo.gametype`, or a class only it declares | `CSH_Game.Id()`, a new `CSH_GAME_*` value |
 | Does it replace `BulletPuff`? A puff's DamageType overrides `'Melee'`/`'Hitscan'` (`p_map.cpp:4776`) | `FistHit`, `NOTFISTS` in `score.txt` |
-| Which weapons are fists, swings, kicks and throws, and by class or by damage type | `FistHit`, `HeavyFist`, `CleaveHit`, `KickHit`, `ThrowHit`, `CleaveWord`, `OwnsMoves` |
+| Which weapons are fists, swings, kicks and throws, and by class or by damage type; which command throws the quick melee | `FistHit`, `HeavyFist`, `CleaveHit`, `KickHit`, `ThrowHit`, `CleaveWord`, `OwnsMoves`, `KnifeCommand` |
 | Does the player slide or dash, what does the slide's hit deal, and what marks the slide while it lasts (a token, the player's height, a weapon sprite) | `SlideHit`, `Sliding`, `Dashed`, `Kicks`, `Slides`, `KickCommand`, `SlideCommand` |
 | Do its copies of Doom classes inherit Doom's (BlooM's `Fist_`, every D64UE monster do not) | every Doom class test, the headshot blacklist in `profiles.txt` |
 | Do monsters and weapons carry a Tag | when not, `tools/names/<game>.tsv` and `make_game_names.py`; a roster game when props carry monster flags |
@@ -218,7 +214,7 @@ Plutonia, TNT and Legacy of Rust run as Doom; on UZDoom 5 Legacy of Rust's monst
 
 ## Themes
 
-A theme is a Service (`csh_classes/themeservice.txt`): any Service that answers `GetStringUI("theme.name")` offers one, the arcade's own included (`CSH_ThemeGrimoire` "Grimoire", `CSH_ThemeCharnel` "Charnel"); Ghost and Phosphor ship in `../arcade_themes` (`arcade_themes.pk3`), the authors' example module. Services answer in ui scope only (`engine/service.zs`), so `CSH_ThemeHandler.UiTick` resolves the worn theme when the choice, `pda_skin` or the game changes and publishes its roles to `csh_theme_active`; every `CSH_Theme` reader parses that cvar (`CSH_Theme.Role`), in any scope. Choice: `csh_theme_choice` by name, set by the `CshTheme` menu row (`OptionMenuItemCshTheme`) or the PDA's UI tab (`CSH_Service` answers `"themes"`). Follows Theme (`""`, `CSH_ThemeRegistry.Follows`): the theme whose `theme.skin` names `pda_skin` while a loaded Service offers that skin (`SkinOffered`: a stale `pda_skin` leaves the PDA on its default), then the one whose `theme.for` names `CSH_Game.Label()`, else Doom. A `csh_theme_choice` no loaded theme answers to follows the same way. Themes list sorted by name.
+A theme is a Service (`csh_classes/themeservice.txt`): any Service that answers `GetStringUI("theme.name")` offers one, the arcade's own included (`CSH_ThemeFacet` "Facet", `CSH_ThemeGhost` "Ghost", `CSH_ThemePraetor` "Praetor", each after the PDA theme of its name, as Doom's is after DEFAULT); Grimoire (Hexen, Heretic), Charnel (BlooM) and the other game themes ship in `../arcade_themes` (`arcade_themes.pk3`), the authors' example module, so without it those games wear Doom's. Services answer in ui scope only (`engine/service.zs`), so `CSH_ThemeHandler.UiTick` resolves the worn theme when the choice, `pda_skin` or the game changes and publishes its roles to `csh_theme_active`; every `CSH_Theme` reader parses that cvar (`CSH_Theme.Role`), in any scope. Choice: `csh_theme_choice` by name, set by the `CshTheme` menu row (`OptionMenuItemCshTheme`) or the PDA's UI tab (`CSH_Service` answers `"themes"`). Follows Theme (`""`, `CSH_ThemeRegistry.Follows`): the theme whose `theme.skin` names `pda_skin` while a loaded Service offers that skin (`SkinOffered`: a stale `pda_skin` leaves the PDA on its default), then the one whose `theme.for` names `CSH_Game.Label()`, else Doom. A `csh_theme_choice` no loaded theme answers to follows the same way. Themes list sorted by name. A Service that answers a request with the request's own text answers nothing (`CSH_ThemeRegistry.Ask`): D4D's `D4ReplaceService` echoes every request it does not know.
 
 The contract for authors (requests, roles, art names, rules): `../arcade_themes/DEVELOPING.md`; a change to a request or role changes there in the same edit. Where the arcade reads each role:
 
@@ -229,39 +225,38 @@ The contract for authors (requests, roles, art names, rules): `../arcade_themes/
 | `title` | `hud` puts the map title in the HUD face; unset keeps BIGFONT | `Title` |
 | `ink.white`, `ink.gold`, `ink.gray`, `ink.red` | TEXTCOLO range names | `Ink` |
 | `decode` | `figures` or `type` | `Decode` |
-| `motion` | `glitch` or `crt` | `CSH_Effect_Callout_GFX.Init` |
-| `leak` | `radius,alpha` | `Leak` |
+| `motion` | `glitch` | `CSH_Effect_Callout_GFX.Init` |
 | `ring` | `hot,mid,cool` as RRGGBB | `RingColor` |
 | `wash` | RRGGBB | `SlowWash` |
 | `bracket` | `perfect,cancel` as RRGGBB | `Bracket` |
 | `panels` | `1` when the set ships `cshcard.png` and `cshstrip.png` | `Panel` |
 
-The game themes in `../arcade_themes`, each worn on Follows Theme by its game's `theme.for`, are drawn by renderers under its `tools/themes/` (`theme_plugin.py`): Castle (Brutal Wolfenstein), Wasteland (Ashes; also while the PDA wears WASTELAND), Lost Levels (Doom 64), Decay (Total Chaos).
+Every set is drawn by a renderer with the hooks in `tools/theme_plugin.py`: the arcade's own under `tools/themes/` (`BUILTIN`), a module's under its own `tools/themes/`. Ghost and Praetor are worn on Follows Theme while the PDA wears GHOST or PRAETOR, Facet while it wears FACET and in Siren. The module's themes by their game's `theme.for`: Grimoire (Hexen, Heretic), Charnel (BlooM), Castle (Brutal Wolfenstein), Wasteland (Ashes), Decay (Total Chaos); Grimoire, Charnel, Castle and Wasteland also while the PDA wears the theme of that name.
 
-The themes so far (Ghost and Phosphor in `../arcade_themes`):
+The arcade's own themes (Grimoire and Charnel, the Hexen and BlooM sets, in `../arcade_themes`):
 
-| Role | Doom | Hexen | BlooM | Ghost | Phosphor | Applied in |
-|---|---|---|---|---|---|---|
-| Callouts, hitmarker | `graphics/*.png` | `graphics/callouts/hexen/` | `graphics/callouts/bloom/` | `graphics/callouts/ghost/` | `graphics/callouts/phosphor/` (monochrome; `PHOSPHOR_TONE` burns the top states at high intensity) | `CSH_Theme.Art`: `CSH_Effect_Callout_GFX.Init`, the hitmarker draw |
-| Comic words | `graphics/comic/` | `graphics/comic/hexen/` | `graphics/comic/bloom/` | `graphics/comic/ghost/` | `graphics/comic/phosphor/` | `CSH_Comic.Card` |
-| Element icons | `graphics/cshicon/` | `graphics/cshicon/hexen/` | `graphics/cshicon/bloom/` | `graphics/cshicon/ghost/` | `graphics/cshicon/phosphor/` (one green; elements read by glyph, the pip bar keeps `GetRGB`) | `CSH_Effect_ElemPip` |
-| HUD font | CSHARCADE | CSHHEXEN (Texturina, carved) | CSHBLOOM (Voltaire, worn) | CSHGHOST (GHOHEAD's square pen as LCD cells, tabular figures) | CSHPHOS (own 7 by 9 IBM-style face, monospaced 43 px cells, "_" block cursor) | `CSH_Theme.Hud` through `CSH_Art.Arcade`; cancel label; no-PDA results screen; map title (Doom keeps BIGFONT) |
-| Text colors | CR_ as given | `CshHx*` ramps | `CshBl*` ramps | `CshGh*` (ice, amber, steel, alert) | `CshPh*` (text, high, dim, alert: one phosphor, four intensities; alert burns yellow) | `CSH_Theme.Ink` in `CSH_ScoreHUD.Label`, `CSH_TextDraw`, `CSH_TitleCard.Centered`; maps only white, gold/yellow, gray and red, so element, reward and heat colors keep their meaning |
-| Panels | dimmed rectangles | `graphics/panels/hexen/` | `graphics/panels/bloom/` | `graphics/panels/ghost/` | `graphics/panels/phosphor/` | `CSH_Theme.Plate` with `CSH_PANEL_CARD` (inset 40) behind the results card, `CSH_PANEL_STRIP` (inset 20) behind the score card and the threat panel; corners scale with screen height |
-| Ring, meter, brackets, slow wash | as before | ember, gilt, bone | gore, bile, chalk | alert, amber, cyan | burn, high, normal | `RingColor` (chain-tier heat over x4 kept), `Bracket`, `SlowWash` |
-| Motion | none | none | none | text decodes from figures (`Decode`: map title, results card title then rows); callouts jitter in with a fading echo (`CSH_Effect_Callout_GFX.glitch`, first 0.16 of their life) | text types in behind a block cursor (`Decode`); every HUD text bleeds light (`CSH_Theme.Leak`: 8 added copies, `LEAK_R` 5, `LEAK_A` 0.10); callouts open from a bright line and collapse to a line then a dot with an afterglow (`crt`, `CRT_ON` 0.10 s) | `theme.txt`, `titlecard.txt`, `score_hud.zsc`, `feedback.txt` |
+| Role | Doom | Facet | Ghost | Praetor | Applied in |
+|---|---|---|---|---|---|
+| Callouts, hitmarker | `graphics/*.png` | `graphics/callouts/facet/` | `graphics/callouts/ghost/` | `graphics/callouts/praetor/` | `CSH_Theme.Art`: `CSH_Effect_Callout_GFX.Init`, the hitmarker draw |
+| Comic words | `graphics/comic/` | `graphics/comic/facet/` | `graphics/comic/ghost/` | `graphics/comic/praetor/` | `CSH_Comic.Card` |
+| Element icons | `graphics/cshicon/` | `graphics/cshicon/facet/` | `graphics/cshicon/ghost/` | `graphics/cshicon/praetor/` | `CSH_Effect_ElemPip` |
+| HUD font | CSHARCADE | ATFACET (Jura 500, plain) | CSHGHOST (Chakra Petch SemiBold, plain) | ATPRAE (Saira 500, width 112, plain) | `CSH_Theme.Hud` through `CSH_Art.Arcade`; cancel label; no-PDA results screen; map title (Doom keeps BIGFONT) |
+| Text colors | CR_ as given | `ATFa*` (ice, blue, slate, copper) | `CshGh*` (ice, amber, steel, alert) | `ATPr*` (white, amber, steel, red) | `CSH_Theme.Ink` in `CSH_ScoreHUD.Label`, `CSH_TextDraw`, `CSH_TitleCard.Centered`; maps only white, gold/yellow, gray and red, so element, reward and heat colors keep their meaning |
+| Panels | dimmed rectangles | `graphics/panels/facet/` | `graphics/panels/ghost/` | `graphics/panels/praetor/` | `CSH_Theme.Plate` with `CSH_PANEL_CARD` (inset 40) behind the results card, `CSH_PANEL_STRIP` (inset 20) behind the score card and the threat panel; corners scale with screen height |
+| Ring, meter, brackets, slow wash | as before | coral, copper, blue | alert, amber, cyan | red, flare, steel | `RingColor` (chain-tier heat over x4 kept), `Bracket`, `SlowWash` |
+| Motion | none | none | text decodes from figures (`Decode`: map title, results card title then rows); callouts jitter in with a fading echo (`CSH_Effect_Callout_GFX.glitch`, first 0.16 of their life) | none | `theme.txt`, `titlecard.txt`, `score_hud.zsc`, `feedback.txt` |
 
 Every class named like a cvar fails a read of that cvar (`CSH_Theme` beside a `csh_look`: "Invalid global identifier"), hence `csh_theme_choice`; `audit_name_collisions.py` checks it.
 
 ### Adding a theme
 
-Base a theme on a PDA theme, or build one of its own as Phosphor does (`tools/phosphor.py`: face, palette and renderer shared by the four generators), and import any PDA fonts and art generators read-only (`../pda/tools/`, `../pda_themes/tools/`); `../pda/CLAUDE.md` "Themes so far" holds the user's verdict on each. Unused so far: THE DARK SANCTUM (`pda_themes/pda_themes/sanctum.zs`, a Doom alternate) and DOOM 1993 (`pda/pda_classes/shell/doom93.txt`). `pda_skin` holds the theme's `NAME`/`THEME` string.
+Base a theme on a PDA theme, or build one of its own as the module's game themes do, and import any PDA fonts and art generators read-only (`../pda/tools/`, `../pda_themes/tools/`); `../pda/CLAUDE.md` "Themes so far" holds the user's verdict on each. Doom's own theme stands for DEFAULT (`pda/pda_classes/shell/doom93.txt`). `pda_skin` holds the theme's `NAME`/`THEME` string.
 
 | Step | Files |
 |---|---|
 | The Service | a `Service` answering `theme.name`, `theme.for`, `theme.skin`, `theme.roles` (the arcade's own: `themeservice.txt`); a new role is a reader in `theme.txt` and a row in the table above |
 | Ramps | `textcolo.txt`: four ramps for white, gold/yellow, gray, red; glyphs need relief or a ramp flattens them |
-| Art | `tools/make_callouts.py` (`SETS`, `SET_WORDS` for words that do not fit, the render dispatch), `make_comic.py`, `make_font.py` (`SETS`, `--set` choices, its `fontdefs.txt` section), `make_themeart.py` (`SETS`, icons, `HITMARKR`, plates `cshcard` 256x256 inset 40 and `cshstrip` 160x64 inset 20); run each with `--set <name>` then `--sheet DIR` and inspect the sheet |
+| Art | a renderer `tools/themes/<set>.py` with the hooks in `tools/theme_plugin.py` (`WORDS` for words that do not fit, `FACE` for the font), its set added to `BUILTIN`, its typefaces to `tools/fetch_fonts.py`; then `make_callouts.py`, `make_comic.py`, `make_font.py` (writes the set's `fontdefs.txt` section) and `make_themeart.py` (icons, `HITMARKR`, plates `cshcard` 256x256 inset 40 and `cshstrip` 160x64 inset 20), each with `--set <name>` then `--sheet DIR`; inspect the sheets |
 | Motion of its own | a `decode` or `motion` value, read in `Decode` (`theme.txt`) and `CSH_Effect_Callout_GFX.Init` (`feedback.txt`) |
 | Menu | none: the `CshTheme` row and the PDA's UI tab list every offered theme |
 | Docs | the table above, README "Arcade Theme", `credits.txt` for any imported face |
@@ -291,8 +286,8 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 | Fingerprint | `RegisterStyle`: lowercased damage type plus `/inflictor class` when the inflictor is not the shooter; smash/slide/kick/knife/thrown collapse to `move/smash`, `move/slide`, `move/kick`, `move/knife`, `move/thrown` (a cooked grenade is `move/thrown`) |
 | Chain key | Appends `CSH_LoadoutInfo.StyleKey` (fire mode, wield); the per-map list excludes it |
 | Pay | `csh_style_value` (150) x chain multiplier from the second source; `csh_style_max` (24) per chain; per-map list capped at 256 |
-| Stylish kills | `StyleKill`/`PayStyle`: taunt (PB `RequestTaunt` netevent, 300), dash (`CSH_Game.Dashed`: PB's `PlayerDashed` arriving, 150) within `csh_style_window` (70 tics, 2 s); slide (`CSH_Game.Sliding` starting arms it, 150) during the slide or within the window after its last tic, one kill a slide; any kill in slowdown or BTX pays `csh_style_slowmo` (200) silently. `TrackMoves` reads dash and slide each tic |
-| Slide dodge | `SlideDodge`, each sliding tic: a shot `CSH_ThreatPanel.Dodgeable` passes (`IsDamaging`, plus a nonzero `Damage` without a measured list) fired by a hostile non-player, whose last move (`pos - vel` to `pos`, relative to the slider's) crossed within `radius` sums of the slider's axis with its bottom between the slider's top and `FullHeight`. `WorldTick` runs before thinkers move (`p_tick.cpp:160-173`). `csh_style_dodge` (200) once a tic, `csh_style_dodge_max` (3) a slide; `dodgedShot` keeps a paid shot from paying twice. `csh_debug_slide` prints slide edges, hits, kills and dodges |
+| Stylish kills | `StyleKill`/`PayStyle`: taunt (PB `RequestTaunt` netevent, 300), dash (`CSH_Game.Dashed`: PB's `PlayerDashed` arriving, 150) within `csh_style_window` (70 tics, 2 s); slide (`CSH_Game.Sliding` starting arms it, 300) during the slide or within the window after its last tic, one kill a slide; any kill in slowdown or BTX pays `csh_style_slowmo` (200) silently. `TrackMoves` reads dash and slide each tic |
+| Slide dodge | `SlideDodge`, each sliding tic: a shot `CSH_ThreatPanel.Dodgeable` passes (`IsDamaging`, plus a nonzero `Damage` without a measured list) fired by a hostile non-player, whose last move (`pos - vel` to `pos`, relative to the slider's) crossed within `radius` sums of the slider's axis with its bottom between the slider's top and `FullHeight`. `WorldTick` runs before thinkers move (`p_tick.cpp:160-173`). `csh_style_dodge` (400) once a tic, `csh_style_dodge_max` (3) a slide; `dodgedShot` keeps a paid shot from paying twice. `csh_debug_slide` prints slide edges, hits, kills, dodges and each Meteor Smash's slide verdict |
 | Readout | `csh_debug_style` |
 
 ## Elements
@@ -371,7 +366,7 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 
 | Fact | Detail |
 |---|---|
-| Screen | With the PDA: `CSH_StatusScreen` (`pda/pda_classes/integrations/arcade/statscreen.txt`) opens `CSH_ResultsPage` on `CSH_TabResults`. Without: `CSH_ResultsScreen` |
+| Screen | With the PDA: `CSH_StatusScreen` (`pda/pda_classes/integrations/arcade/statscreen.txt`) opens `CSH_ResultsPage` on `CSH_TabResults`. Without: the game's own tally |
 | Arrival card | `ShowsTally` mirrors `ShouldDoIntermission` (`g_level.cpp:690-708`). A map left without one writes `TITLE\|BODY` to `csh_arrival_card` (`KeepArrivalCard`, at `WorldUnloaded`); the next `WorldLoaded`, fresh or reopened, shows it as the key C card (`ShowArrivalCard`). Every Hexen map is nointermission (`g_mapinfo.cpp:2223-2238`) |
 | `csh_tally_page` | 0 off, 1 replaces the engine tally (default), 2 after it, 3 before it |
 | `csh_results_time` | How long the key C card (`ShowLiveResults`) stays up |
@@ -431,7 +426,7 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 
 | Fact | Detail |
 |---|---|
-| Content | Up to `csh_threat_rows` (3) damaging projectiles closing in, soonest first; aimed-at-you bar, full at 32 monsters aiming at the player; crosshair cancel reticle (`csh_cancel_reticle`) from `csh_cancel_aim` |
+| Content | Up to `csh_threat_rows` (3) damaging projectiles closing in, soonest first; aimed-at-you bar, full at 32 monsters aiming at the player |
 | Sweep | Every `csh_threat_rate` 3 tics (0.09 s) within `csh_threat_range` 1400 map units (about 44 player widths); rows arriving in under `csh_threat_minlead` 7 tics (0.2 s) dropped |
 | Placement | Stacks down from `csh_threat_y`, sliding up to end `EDGE` (8) design units above the bottom of the screen; text and bars are sized at 1080p and scale by `CSH_Layout.Fit()` on both axes, so any screen shape keeps their proportions |
 | Filter | `IsDamaging` reads the game's measured list (`CSH_Game.ProjectileTable`; PB 111 classes, Brutal Doom Platinum 33 including its spawned melee actors, BlooM 39); without one it uses "fired by a monster/countkill". Name-based category tests misclassify (ten tracer/bullet classes deal median 144) |
@@ -450,15 +445,15 @@ It also watches every player's Speed (`ReportSpeed`): an exact 0 is restored to 
 |---|---|---|
 | Project Brutality | `FindOptionalActor('PB_Projectile')`; damage-type names | Zone types Head/Arm/Leg/Dick; `Disintegrate` acid; fire mode via ACS fields |
 | GloryKills | `FindOptionalInv` | `FlameBelchReady`, `IceBombReady`, `CoolFlameBelch`, `CoolIceBomb`, `CrucibleEnergy`; damage type `Execution` |
-| Parry (`../parry`) | Class-name match; Name-variable cast | Arcade reads `Parry_Mark` (args[0] its trigger), `Parry_Flash` args[0-2], `Parry_Impact` args[1] (trigger) and args[3]. A slam (trigger 6, `CSH_ParryOutcome.BY_SLAM`: Meteor Smash catching shots on its way down) scores nothing: no catch, no return, no PARRY on its hits (owner's call, 2026-12-15). Parry writes `Cancel_Controller.args[2]` and reads `args[0]`; parry declares and writes `csh_cancel_aim` (`parry/CVARINFO`, `parry.zs` `PublishAim`), read by `CSH_ThreatPanel` |
+| Parry (`../parry`) | Class-name match; Name-variable cast | Arcade reads `Parry_Mark` (args[0] its trigger), `Parry_Flash` args[0-2], `Parry_Impact` args[1] (trigger) and args[3]. A slam (trigger 6, `CSH_ParryOutcome.BY_SLAM`: Meteor Smash catching shots on its way down) scores nothing: no catch, no return, no PARRY on its hits (owner's call, 2026-12-15). Parry writes `Cancel_Controller.args[2]` |
 | PDA (`../pda`) | Cvars, `CSH_Table`, Services | PDA reads `csh_last_*`, `csh_bestiary`, `csh_weapons`, `csh_score_table` through `PDA_ArcData`/`PDA_Table.Open`; THIS MAP and PROGRESS are listed, BESTIARY adds kills and unlocks, and ARMORY adds kills, when `PDA_Presence.Arcade()` finds `csh_set_records`. Device screens (19 files) live in `pda/pda_classes/integrations/arcade/` and keep the `CSH_` prefix. Arcade names no PDA class; it reads `pda_watching` by name and draws its score card and threat panel while a bare PDA tab shows the game (`CSH_Art.Previewing`) |
 | PDA LAYOUT | Cvars; Service `CSH_Service` (`layout.hud`, `layout.box`) | `CSH_Service` declares the threat panel and the score card (names, spans in the 1920x1080 position space, menus) and gives each one's box from its renderer; LAYOUT writes their position and size cvars, and the arcade draws both under it through `pda_watching` |
 | PDA SKILLS tab | Service `CSH_SkillsGuide`, `guide.*` protocol | `guide.for` = `skills`, `guide.entries`, `guide.page`; group ARCADE (SCORING, COMBOS, BANKING POWERUPS, STYLE, ELEMENTS, BEATDOWNS, CANCELS, REASONING, DEVELOPERS) and, under PB, GLORY KILLS: a group of GloryKills' moves (EXECUTIONS, BLOOD PUNCH, CRUCIBLE, FLAME BELCH, ICE BOMB, read from its `be_*`/`sv_*` cvars and item classes by name, each with a LINK to its `Glorykills` menu) plus SCORING while GloryKills is loaded, else the SCORING page alone at top level; pages for disabled systems are omitted; figures read live from cvars. CANCELS plays the training range's `clips/cancel.ivf`, DEVELOPERS the arcade's `clips/arcade_developers.ivf`, a placeholder cut from the `E:/tmp/demo` arcade fight recordings with `../pda/tools/make_clip.py -o clips`. `CSH_TabSkills` in the PDA supplies no pages |
 | PDA bestiary | Service `CSH_RosterService` | `GetStringUI("roster")`: `1\|SPRITE;NAME;CLASS;HAZARD;BAND\|rows`, built per call (2 ms) |
 | PDA UI tab | Service `CSH_Service` | `GetStringUI("themes")`: every arcade theme choice in menu order, joined by `\|` |
 | Thermal | Service `THV_Service` | `GetInt("vision", "", pnum) == 1` |
-| Satan's Recall | Service `SatansRecall` (`CSH_Replay`) | `GetInt` requests `mode`, `score`, `hero`, `ready`, `arm`; arcade supplies interest (chain tier, damage burst), Recall picks framing and timing. A running capture takes every chain tier and one damage burst (`burstSent`, cleared while Recall is idle): under PB nearly every kill is a burst of its own, and counting each takes 10 kills to interest 410. `csh_replay_recheck` spaces arming attempts. The hero is the monster with the most damage in the window (`AddHit`). Forced damage scores nothing; a probe drives the chain with ordinary player damage (`DamageMobj(pmo, pmo, n, 'None')`), as `E:/tmp/srt` case 2 does; `csh_replay_debug` |
-| Meteor Smash (`../meteor_smash`) | Service notice `meteorsmash.impact` to `CSH_MeteorSmashListener` (any Service named like "MeteorSmash"); class names `MeteorSmash_Blast`, `MeteorSmash_Status` | Impact: stringArg the element's LANGUAGE id, intArg monsters struck, objectArg the player, nameArg the damage type (`ExplosiveImpact`, `Fire`, `Ice`, `Plasma`, `Disintegrate`). The blast is the inflictor of the dive, shockwave and arcs; statuses hurt as the player. Its owner keeps these stable. `csh_debug_style` prints each impact |
+| Satan's Recall | Service `SatansRecall` (`CSH_Replay`) | `GetInt` requests `mode`, `score`, `hero`, `ready`, `arm`; arcade supplies points (chain tier, damage burst) that count inside the moment Recall picks (`sr_moment` window); Recall decides whether a replay plays (kills supply at least half its trigger, none without a kill) and picks framing, timing and the hero, which keeps the arcade's pick only when it dies in the moment. A running capture takes every chain tier and one damage burst (`burstSent`, cleared while Recall is idle): under PB nearly every kill is a burst of its own, and counting each takes 10 kills to interest 410. `csh_replay_recheck` spaces arming attempts. The hero is the monster with the most damage in the window (`AddHit`). Forced damage scores nothing; a probe drives the chain with ordinary player damage (`DamageMobj(pmo, pmo, n, 'None')`), as `E:/tmp/srt` case 2 does; `csh_replay_debug` |
+| Meteor Smash (`../meteor_smash`) | Service notices `meteorsmash.start` and `meteorsmash.impact` to `CSH_MeteorSmashListener` (any Service named like "MeteorSmash"); class names `MeteorSmash_Blast`, `MeteorSmash_Status` | Start, sent from `TryStart` before any hit: stringArg the trigger (`ledge` for a slide off a ledge, `crouch`, `punch`, `key`), objectArg the player. Impact: stringArg the element's LANGUAGE id, intArg monsters struck, objectArg the player, nameArg the damage type (`ExplosiveImpact`, `Fire`, `Ice`, `Plasma`, `Disintegrate`). The blast is the inflictor of the dive, shockwave and arcs; statuses hurt as the player. Its owner keeps these stable. `csh_debug_style` prints each impact |
 | Cook Grenades (`../cook_grenades`) | Service notices `cookgrenades.throw`, `cookgrenades.blast` to `CSH_CookGrenadesListener` (any Service named like "CookGrenades"); `CookGren_Service` answers `guide.entries` | stringArg the kind, intArg tics burned, doubleArg the share of the fuse burned, objectArg the grenade; a blast is told before it explodes. SKILLS lists "cooked grenade" while the mod's own page is listed. `csh_debug_style` prints each cook |
 | Bullet Time X | Netevent `bt_activate`; `PostTickDummyController`; `BtAdrenaline`; cvar `bt_adrenaline_duration` | See [Slow motion](#slow-motion-and-bullet-time-x) |
 | Champions | `FindOptionalInv` | `champion_Token` (affix), `champion_Token2` (mutation); `csh_champ_score` 300, `csh_champ_elite` 750 |
@@ -473,9 +468,9 @@ It also watches every player's Speed (`ReportSpeed`): an exact 0 is restored to 
 
 | Half | Contents | Count (`audit_dials.py`) |
 |---|---|---|
-| PLAYER SETTINGS (top) | Feature toggles, positions, volumes, reward picks, runtime data cvars | 69 settings in the menu |
-| DESIGN CONSTANTS (below the banner) | Thresholds, factors, windows, decay, point values, grade rungs; all `noarchive` so an ini value cannot override the file | 229 hidden |
-| Total | 298 declared, 86 archived; the developer module declares 4 more | |
+| PLAYER SETTINGS (top) | Feature toggles, positions, volumes, reward picks, runtime data cvars | 67 settings in the menu |
+| DESIGN CONSTANTS (below the banner) | Thresholds, factors, windows, decay, point values, grade rungs; all `noarchive` so an ini value cannot override the file | 234 hidden |
+| Total | 301 declared, 82 archived; the developer module declares 4 more | |
 
 Measured tables are separate files: `csh_pbscale.txt`, `csh_attacks.txt`, `csh_projectiles.txt`; `training_range/rangemon.txt`.
 
@@ -528,22 +523,24 @@ Edit the generator and rerun; Python libs at `E:/tmp/pylibs` (`pip install --tar
 
 | Generator | Output |
 |---|---|
-| `make_callouts.py` | 41 callout PNGs in `graphics/` (200x200, ~186x46 band at y=100, black outline); `--set hexen\|bloom\|ghost\|phosphor\|all` adds the same 41 under `graphics/callouts/<set>/` (Grimoire's carved blackletter, Charnel's capitals, GHOST's neon dot-matrix on a slanted glass slab from `pda/tools/make_fontghost.py`'s PATHS, Phosphor's IBM green-screen from `tools/phosphor.py`; needs numpy, so run it with `C:/Users/e-bla/miniconda3/envs/computer/python.exe`) |
+| `make_callouts.py` | 50 callout PNGs in `graphics/` (200x200, ~186x46 band at y=100, black outline); `--set ghost\|facet\|praetor\|all` adds the same 50 under `graphics/callouts/<set>/`, drawn by the set's renderer in `tools/themes/` (needs numpy, so run it with `C:/Users/e-bla/miniconda3/envs/computer/python.exe`) |
 | `make_bloom_names.py` | `csh_classes/names_bloom.txt` from `Bloom.pk3`'s DECORATE |
 | `make_game_names.py` | `csh_classes/names_games.txt` from the curated `tools/names/*.tsv` |
 | `make_icons.py` | 5 element icons + hot variants (`graphics/cshicon`); Font Awesome geometry, rendered by `pda/tools/make_icons.py` (read only) |
-| `make_font.py` | CSHARCADE (46 glyphs, `graphics/cshfont`, `fontdefs.txt`), rendered by `pda/tools/make_font.py` (read only); `--set hexen\|bloom\|ghost\|phosphor\|all` writes CSHHEXEN (`graphics/cshfont/hexen/`, lumps CSHX*), CSHBLOOM (`graphics/cshfont/bloom/`, CSHB*), CSHGHOST (`graphics/cshfont/ghost/`, CSHG*) and CSHPHOS (`graphics/cshfont/phosphor/`, CSHP*, 47 glyphs with the cursor `_`): white glyphs with relief, so TEXTCOLO ramps stay rich; `--sheet DIR` |
-| `make_themeart.py` | `--set hexen\|bloom\|ghost\|phosphor\|all`: element icons (`graphics/cshicon/<set>/`), `HITMARKR.png` (`graphics/callouts/<set>/`), plates `cshcard.png` 256x256 inset 40 and `cshstrip.png` 160x64 inset 20 (`graphics/panels/<set>/`); `--sheet DIR` |
+| `make_font.py` | CSHARCADE (46 glyphs, `graphics/cshfont`, `fontdefs.txt`), rendered by `pda/tools/make_font.py` (read only); `--set ghost\|facet\|praetor\|all` writes CSHGHOST (`graphics/cshfont/ghost/`, lumps CSHG*), ATFACET (`graphics/cshfont/facet/`, ATFC*) and ATPRAE (`graphics/cshfont/praetor/`, ATPR*): plain white glyphs, so TEXTCOLO ramps give them their colors; `--sheet DIR` |
+| `make_themeart.py` | `--set ghost\|facet\|praetor\|all`: element icons (`graphics/cshicon/<set>/`), `HITMARKR.png` (`graphics/callouts/<set>/`), plates `cshcard.png` 256x256 inset 40 and `cshstrip.png` 160x64 inset 20 (`graphics/panels/<set>/`); `--sheet DIR` |
 | `make_sounds.py` | 25 WAVs in `sounds/arcade` (20 patches + 5 combos); `arcade_ding.ogg`, `arcade_headshot.ogg` are not generated |
 | `parry/tools/make_sounds.py` | `sounds/cancel/cancel_clang.wav`, `cancel_perfect.wav` |
 | `make_stings.py` | 6 sting WAVs + `comic_stings.txt`; RMS 0.65, tanh limit, peak 0.95; sources in `tools/stings-src` |
-| `make_comic.py` | 84 words (`WORDS`, 27-color `PALETTE`) in `graphics/comic` + `comic_words.txt`; `save_centered` writes a grAb origin; `--set hexen\|bloom\|ghost\|phosphor\|all` letters the same words with `make_callouts`' renderers into `graphics/comic/<set>/` |
+| `make_comic.py` | 84 words (`WORDS`, 27-color `PALETTE`) in `graphics/comic` + `comic_words.txt`; `save_centered` writes a grAb origin; `--set ghost\|facet\|praetor\|all` letters the same words with each set's renderer into `graphics/comic/<set>/` |
 | `make_species.py`, `make_iwadnames.py`, `make_defaults.py`, `make_acs.py` | `csh_species.txt`, `csh_iwadnames.txt`, `../joshs_arcade_doom_dev/csh_defaults.txt`, `acs/CSHMODES.o` |
 | `intent_sim/make_table.py`, `build_corpus.py` | `csh_attacks.txt`, `csh_projectiles.txt`, `csh_pbscale.txt` |
 
+`make_callouts`, `make_comic`, `make_font` and `make_themeart` each take `--set <set> --root ../arcade_themes` for a theme module's set, drawn by its renderer under `../arcade_themes/tools/themes/` (`theme_plugin.py`); `--root` with one of the arcade's own sets draws it into that tree instead. `tools/fetch_fonts.py` downloads the typefaces of the arcade's own renderers.
+
 `credits.txt` carries the Font Awesome Free attribution (CC BY 4.0 / SIL OFL 1.1).
 
-`tools/audit_art_names.py`: 550 graphics, 48 short-name collision groups covering 412 files, all path-referenced; 414 unreferenced, all drawn by a name built at runtime (theme sets of callouts, comic words, icons and panels; font glyphs).
+`tools/audit_art_names.py`: 770 graphics, 54 short-name collision groups covering 586 files, all path-referenced; 625 unreferenced, all drawn by a name built at runtime (theme sets of callouts, comic words, icons and panels; font glyphs).
 
 ## Audit tools
 
@@ -594,6 +591,5 @@ None.
 
 | Item | State |
 |---|---|
-| Attack tables | Every table predates the stand-off placement (`intent_sim/README.md`, Caveats); `E:/tmp/sim_all.sh` reruns every game into `E:/tmp/sim_tables/` for a diff before install. The conversions' tables arrive with it; until then their games read no table |
+| Attack tables | Installed 2026-12-13 from the stand-off rerun (`E:/tmp/sim_tables/REVIEW.md`). Gaps: 19 of Total Chaos's 27 classes never attacked in the sweep and run on the fallback window; attacked without a row: Brutal Wolfenstein's three flame soldiers, Siren's `RailBot`, Doom 64's `D64UE_Ninja_Scorpion`, Afterglow's `ZManslayer`, BlooM's `Eeldercubus`, `Jojo`, `ZombImp5` |
 | Conversions, live proof | `gameprobe_run.ps1 -Set '+set gp_direct "Inflictor:Type,..."'` kills a pool monster through each named inflictor (2026-12-10). Measured: Heretic staff punches and GAUNTLET swings, its rewards; Wolfenstein punch, hook, BLADE axe, grenade; Siren knife, kicks, grenade, and the flamethrower kept off THROWN; Ashes crowbar comic words, pipe bomb, boot knife; Total Chaos brick, a monster's bottle kept off, both dropped rewards; Doom 64 fists. Unverified: Wolfenstein punches to the head through its `HeadshotTarget*` actors, Total Chaos's swings (held tool), Doom 64's exit freeze and transit maps. The probe's own `FireWeapon` fires none of Siren's weapons and stalls switching in Doom 64, Wolfenstein and Ashes |
-| Ghost PERFECT CANCEL | Reads `PERFECT!!` (`SET_WORDS["ghost"]`); the full words do not fit the band in GHOST's lettering |

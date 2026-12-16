@@ -2,17 +2,20 @@
 // ServiceIterator.Find("<its word>"), which matches any Service whose class name contains the word
 // (engine/service.zs), so each listener carries the word in its name and neither mod names the other.
 
-// Meteor Smash (meteor_smash move.zs Announce): GetInt("meteorsmash.impact", element label,
-// monsters struck, power 0-1, the player, damage type), sent once its shockwave and arcs are done.
+// Meteor Smash (meteor_smash move.zs TryStart, Announce): GetInt("meteorsmash.start", trigger, 0, 0,
+// the player, damage type) as a smash begins, before any of its hits; the trigger is "ledge" (a slide off
+// a ledge), "crouch", "punch" or "key". GetInt("meteorsmash.impact", element label, monsters struck,
+// power 0-1, the player, damage type), sent once its shockwave and arcs are done.
 class CSH_MeteorSmashListener : Service
 {
 	override int GetInt(String request, String stringArg, int intArg, double doubleArg,
 						Object objectArg, Name nameArg)
 	{
-		if(request != "meteorsmash.impact") return 0;
-
 		let sc = CSH_ScoreHandler.Get();
-		if(sc) sc.SmashImpact(Actor(objectArg), stringArg, intArg, nameArg);
+		if(!sc) return 0;
+
+		if(request == "meteorsmash.start") sc.SmashStart(Actor(objectArg), stringArg);
+		else if(request == "meteorsmash.impact") sc.SmashImpact(Actor(objectArg), stringArg, intArg, nameArg);
 		return 0;
 	}
 }

@@ -111,8 +111,6 @@ OptionMenu "csh_Screen"
 
 	option "$CSH_MARK_COUNTERED_MONSTERS",	"csh_mark_enabled",			"OnOff"
 	option "$CSH_CANCEL_GLOW",				"csh_mark_glow",			"OnOff"
-	option "$CSH_CANCEL_MARK_ON_THE_CROSSHAIR", "csh_cancel_reticle",	"OnOff"
-	Slider "$CSH_CROSSHAIR_MARK_SIZE",		"csh_cancel_reticle_scale", 0.4, 3.0, 0.1, 1, "csh_cancel_reticle"
 	StaticText " "
 
 	option "$CSH_ELEMENTAL_PIPS",			"csh_elem_pips",			"OnOff",	"csh_elem_enabled"

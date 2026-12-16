@@ -229,6 +229,12 @@ class CSH_SkillsGuide : Service
 				"A monster's shot passing over you mid-slide scores %d, up to %d a slide.",
 				CvInt('csh_style_dodge'), CvInt('csh_style_dodge_max'));
 
+		// score.txt SmashStart, SmashImpact.
+		if (CSH_Game.Slides() && CSH_Game.Loaded('MeteorSmash_Move'))
+			doc = doc .. "|TEXT;" .. String.Format(
+				"A Meteor Smash launched off a ledge slide or within %s of a slide scores SLIDE on every hit and %d on landing.",
+				after, CvInt('csh_style_slidesmash'));
+
 		return doc .. StyleKeys();
 	}
 
@@ -440,9 +446,6 @@ class CSH_SkillsGuide : Service
 				.. " stagger in which it takes %sx.", Num(CvFloat('csh_critical_factor')),
 				Num(CvSecs('csh_critical_stuntime'), true), Num(CvFloat('csh_critical_factor_r')))
 			.. Perfect()
-			.. (CvBool('csh_cancel_reticle')
-				? "|TEXT;The crosshair marks a monster you can cancel, gold for PERFECT."
-				: "")
 			.. ParryOpens()
 			// This clip ships in the training range, so it must go through Clip().
 			.. Clip("clips/cancel.ivf");
@@ -530,9 +533,9 @@ class CSH_SkillsGuide : Service
 										  Num(tics / double(TICRATE), true));
 	}
 
-	// KEYS row for the switched-on cancel moves, in Qualifying's order, as commands: +user2 is an engine
-	// button present without PB; punch is +attack with fists; kicks and slides are CSH_Game.KickCommand and
-	// SlideCommand. Without PB the melee and punch routes are the weapon in hand.
+	// KEYS row for the switched-on cancel moves, in Qualifying's order, as commands: punch is +attack with
+	// fists; a game's quick melee, kicks and slides are CSH_Game.KnifeCommand, KickCommand and SlideCommand.
+	// Without PB the melee and punch routes are also the weapon in hand.
 	private ui String CancelKeys()
 	{
 		if (!CvBool('csh_cancel_deliberate')) return "";
@@ -543,14 +546,18 @@ class CSH_SkillsGuide : Service
 				 || (CSH_Game.PB() && CvBool('csh_cancel_on_slide'));
 
 		String keys = "";
+		String knifeCmd = CSH_Game.KnifeCommand();
 
 		if (CSH_Game.PB())
 		{
-			if (melee) keys = AddKey(keys, "MELEE=+user2");
+			if (melee) keys = AddKey(keys, "MELEE=" .. knifeCmd);
 			if (punch) keys = AddKey(keys, "PUNCH=+attack");
 		}
-		else if (melee || punch)
-			keys = AddKey(keys, "MELEE=+attack");
+		else
+		{
+			if (melee || punch) keys = AddKey(keys, "MELEE=+attack");
+			if (melee && knifeCmd.Length() > 0) keys = AddKey(keys, CSH_Game.CleaveWord() .. "=" .. knifeCmd);
+		}
 
 		String kickCmd = CSH_Game.KickCommand();
 		if (kick && kickCmd.Length() > 0) keys = AddKey(keys, "KICK=" .. kickCmd);

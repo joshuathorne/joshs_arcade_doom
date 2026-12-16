@@ -139,8 +139,6 @@ CSH_MAPCARD_HELP = "Shows the map name when the mapset gives one.";
 CSH_THREAT_HELP = "Up to three damaging shots closing on you, soonest first.";
 CSH_THREAT_PANEL = "Threat Panel";
 CSH_COUNT_WHO_IS_AIMING = "Count Who Is Aiming";
-CSH_CANCEL_MARK_ON_THE_CROSSHAIR = "Cancel Mark On The Crosshair";
-CSH_CROSSHAIR_MARK_SIZE = "Crosshair Mark Size";
 CSH_PANEL_SIZE = "Panel Size";
 CSH_PANEL_LAYOUT = "Panel Layout";
 CSH_PANEL_BANNER = "Banner";
@@ -226,7 +224,3 @@ CSH_CANCEL_VOLUME = "Cancel Volume";
 CSH_CANCEL_WHAT_IT_IS = "Hit a monster during its attack windup to trigger an attack cancel.";
 CSH_CANCEL_PERFECT_IS = "Hit a monster during the windup's final frames to trigger a perfect cancel.";
 CSH_CANCEL_STAGGER = "It staggers and takes extra damage.";
-
-// ---- the end screen ---------------------------------------------------
-// Drawn when the device is installed and the plain end screen came up anyway: a load-order fault.
-CSH_RESULTS_LOADORDER = "LOAD PDA.PK3 AFTER JOSHS_ARCADE_DOOM.PK3";

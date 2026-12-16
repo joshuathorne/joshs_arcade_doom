@@ -314,10 +314,28 @@ class CSH_Game
 
 	// The commands that kick and slide, for KEYS rows. PB kicks on +user4 (KEYCONF.txt); Brutal Doom
 	// Platinum and Brutal Wolfenstein on their kickem alias, and Wolfenstein slides on slider (KEYCONF.txt:18-24).
+	// Siren kicks with a second Quick Knife press (SI_BaseWeapon.zc:183, :204-236).
 	clearscope static String KickCommand()
 	{
 		if(PB()) return "+user4";
 		if(BDP() || Id() == CSH_GAME_BWOLF) return "kickem";
+		if(Id() == CSH_GAME_SIREN) return "+user2";
+		return "";
+	}
+
+	// The quick melee any weapon in hand throws, for KEYS rows: PB's knife on +user2, Ashes' Bootknife on
+	// +user1 (KEYCONF.txt:4), Siren's Quick Knife on +user2 (SirenMaster/KEYCONF.txt), Brutal Wolfenstein's
+	// punchem alias, its Quick Melee Attack (KEYCONF.txt).
+	clearscope static String KnifeCommand()
+	{
+		if(PB()) return "+user2";
+
+		switch(Id())
+		{
+			case CSH_GAME_ASHES: return "+user1";
+			case CSH_GAME_SIREN: return "+user2";
+			case CSH_GAME_BWOLF: return "punchem";
+		}
 		return "";
 	}
 

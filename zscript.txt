@@ -83,10 +83,6 @@ version "4.12"
 // ARMORY play side: kills per weapon, banked into csh_weapons.
 #include "csh_classes/weaponlog.txt"
 
-
-// End screen for a stack without the PDA.
-#include "csh_classes/resultsscreen.txt"
-
 #include "csh_classes/compat/finaldoomer.txt"
 
 // HUD Projection

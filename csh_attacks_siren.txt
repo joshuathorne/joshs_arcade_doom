@@ -98,30 +98,30 @@ DamagedZombie|missile|7|5|0|0|ZombieMeleeAttack|-|6|SATTG0|Zombie Melee Attack|1
 DamagedZombie|missile|8|2|0|0|ZombieMeleeAttack|-|6|SATTH0|Zombie Melee Attack|1.000|0
 DarkInquisitor|missile|1|2|8|80|EnemyBullet|EnemyBullet|88|ROB4G1|Bullet|1.000|8
 DarkInquisitor|missile|4|1|8|80|EnemyBullet|EnemyBullet|88|ROB4F1|Bullet|1.000|8
-Hunter|melee|2|24|4|5|Hunterlick|Lick|4|HUNAA0|Hunterlick|1.000|4
-Hunter|melee|3|23|4|5|Hunterlick|Lick|4|HUNAB0|Hunterlick|1.000|4
-Hunter|melee|4|22|4|5|Hunterlick|Lick|4|HUNAC0|Hunterlick|1.000|4
-Hunter|melee|5|21|4|5|Hunterlick|Lick|4|HUNAD0|Hunterlick|1.000|4
-Hunter|melee|6|20|4|5|Hunterlick|Lick|4|HUNAE0|Hunterlick|1.000|4
-Hunter|melee|7|19|4|5|Hunterlick|Lick|4|HUNAF0|Hunterlick|1.000|4
-Hunter|melee|8|18|4|5|Hunterlick|Lick|4|HUNAG0|Hunterlick|1.000|4
-Hunter|melee|9|17|4|5|Hunterlick|Lick|4|HUNAH0|Hunterlick|1.000|4
-Hunter|melee|10|15|4|5|Hunterlick|Lick|8|HUNZA0|Hunterlick|1.000|4
-Hunter|melee|12|13|4|5|Hunterlick|Lick|4|HUNZB0|Hunterlick|1.000|4
-Hunter|melee|13|11|4|5|Hunterlick|Lick|4|HUNZC0|Hunterlick|1.000|4
-Hunter|melee|14|9|4|5|Hunterlick|Lick|4|HUNZD0|Hunterlick|1.000|4
-Hunter|melee|15|7|4|5|Hunterlick|Lick|4|HUNZE0|Hunterlick|1.000|4
-Hunter|melee|16|5|4|5|Hunterlick|Lick|4|HUNZF0|Hunterlick|1.000|4
-Hunter|melee|17|3|4|5|Hunterlick|Lick|4|HUNZG0|Hunterlick|1.000|4
-Hunter|melee|18|1|4|5|Hunterlick|Lick|4|HUNZH0|Hunterlick|1.000|4
-Hunter|melee|20|32|4|5|Hunterlick|Lick|2|HUNAI0|Hunterlick|1.000|4
-Hunter|melee|21|31|4|5|Hunterlick|Lick|2|HUNAJ0|Hunterlick|1.000|4
-Hunter|melee|22|30|4|5|Hunterlick|Lick|2|HUNAK0|Hunterlick|1.000|4
-Hunter|melee|23|29|4|5|Hunterlick|Lick|2|HUNAL0|Hunterlick|1.000|4
-Hunter|melee|24|28|4|5|Hunterlick|Lick|2|HUNAM0|Hunterlick|1.000|4
-Hunter|melee|25|27|4|5|Hunterlick|Lick|2|HUNAN0|Hunterlick|1.000|4
-Hunter|melee|26|26|4|5|Hunterlick|Lick|2|HUNAO0|Hunterlick|1.000|4
-Hunter|melee|27|25|4|5|Hunterlick|Lick|2|HUNAP0|Hunterlick|1.000|4
+Hunter|melee|2|24|4|5|Hunterlick|Lick|4|HUNAA0|Hunter Lick|1.000|4
+Hunter|melee|3|23|4|5|Hunterlick|Lick|4|HUNAB0|Hunter Lick|1.000|4
+Hunter|melee|4|22|4|5|Hunterlick|Lick|4|HUNAC0|Hunter Lick|1.000|4
+Hunter|melee|5|21|4|5|Hunterlick|Lick|4|HUNAD0|Hunter Lick|1.000|4
+Hunter|melee|6|20|4|5|Hunterlick|Lick|4|HUNAE0|Hunter Lick|1.000|4
+Hunter|melee|7|19|4|5|Hunterlick|Lick|4|HUNAF0|Hunter Lick|1.000|4
+Hunter|melee|8|18|4|5|Hunterlick|Lick|4|HUNAG0|Hunter Lick|1.000|4
+Hunter|melee|9|17|4|5|Hunterlick|Lick|4|HUNAH0|Hunter Lick|1.000|4
+Hunter|melee|10|15|4|5|Hunterlick|Lick|8|HUNZA0|Hunter Lick|1.000|4
+Hunter|melee|12|13|4|5|Hunterlick|Lick|4|HUNZB0|Hunter Lick|1.000|4
+Hunter|melee|13|11|4|5|Hunterlick|Lick|4|HUNZC0|Hunter Lick|1.000|4
+Hunter|melee|14|9|4|5|Hunterlick|Lick|4|HUNZD0|Hunter Lick|1.000|4
+Hunter|melee|15|7|4|5|Hunterlick|Lick|4|HUNZE0|Hunter Lick|1.000|4
+Hunter|melee|16|5|4|5|Hunterlick|Lick|4|HUNZF0|Hunter Lick|1.000|4
+Hunter|melee|17|3|4|5|Hunterlick|Lick|4|HUNZG0|Hunter Lick|1.000|4
+Hunter|melee|18|1|4|5|Hunterlick|Lick|4|HUNZH0|Hunter Lick|1.000|4
+Hunter|melee|20|32|4|5|Hunterlick|Lick|2|HUNAI0|Hunter Lick|1.000|4
+Hunter|melee|21|31|4|5|Hunterlick|Lick|2|HUNAJ0|Hunter Lick|1.000|4
+Hunter|melee|22|30|4|5|Hunterlick|Lick|2|HUNAK0|Hunter Lick|1.000|4
+Hunter|melee|23|29|4|5|Hunterlick|Lick|2|HUNAL0|Hunter Lick|1.000|4
+Hunter|melee|24|28|4|5|Hunterlick|Lick|2|HUNAM0|Hunter Lick|1.000|4
+Hunter|melee|25|27|4|5|Hunterlick|Lick|2|HUNAN0|Hunter Lick|1.000|4
+Hunter|melee|26|26|4|5|Hunterlick|Lick|2|HUNAO0|Hunter Lick|1.000|4
+Hunter|melee|27|25|4|5|Hunterlick|Lick|2|HUNAP0|Hunter Lick|1.000|4
 Hunter|missile|0|24|24|24|-|Melee|2|HUXDA0|Missile|1.000|24
 Hunter|missile|1|21|24|24|-|Melee|2|HULEA0|Missile|1.000|24
 Hunter|missile|2|17|24|24|-|Melee|2|HULEB0|Missile|1.000|24
@@ -234,9 +234,9 @@ SirenImp|meleecontinue|16|17|27|40|ImpFireball|Flames|5|BROOD1|Imp Fireball|1.00
 SirenImp|missile|4|3|27|40|ImpFireball|Flames|24|BROOE1|Imp Fireball|1.000|27
 SirenImp|missile|11|1|27|40|ImpFireball|Flames|5|BROOF1|Imp Fireball|1.000|27
 SirenImp|missile|12|3|6|28|ImpMeleeAttack|Melee|4|BROOG1|Imp Melee Attack|1.000|6
-SirenNude|lunge|1|18|21|21|-|Melee|12|SLUND0|lunge|1.000|21
-SirenNude|lunge|9|5|21|21|-|Melee|4|SLUNA0|lunge|1.000|21
-SirenNude|lunge|10|1|21|21|-|Melee|4|SLUNB0|lunge|1.000|21
+SirenNude|lunge|1|18|21|21|-|Melee|12|SLUND0|Lunge|1.000|21
+SirenNude|lunge|9|5|21|21|-|Melee|4|SLUNA0|Lunge|1.000|21
+SirenNude|lunge|10|1|21|21|-|Melee|4|SLUNB0|Lunge|1.000|21
 SirenNude|missile|3|20|32|32|WaterAttack|None|2|SIRAE0|Water Attack|1.000|32
 SirenNude|missile|4|17|32|32|WaterAttack|None|2|SIRAF0|Water Attack|1.000|32
 SirenNude|missile|5|14|32|32|WaterAttack|None|2|SIRAG0|Water Attack|1.000|32

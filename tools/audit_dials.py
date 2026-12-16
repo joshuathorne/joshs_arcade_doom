@@ -36,8 +36,6 @@ ARCADE = {
     "csh_threat_panel", "csh_threat_aimed", "csh_threat_scale",
     "csh_threat_x", "csh_threat_y", "csh_threat_mode",
     "csh_callout_scale",
-    # crosshair cancel mark
-    "csh_cancel_reticle", "csh_cancel_reticle_scale",
     "csh_elem_pipscale", "csh_sting_vol",
     # the HUD
     "csh_score_hud", "csh_score_x", "csh_score_y",
@@ -72,12 +70,12 @@ COOK_GRENADES = {
 }
 
 METEOR_SMASH = {
-    "meteor_enabled", "meteor_element", "meteor_parry",
+    "meteor_enabled", "meteor_parry",
     # controls
     "meteor_crouch", "meteor_punch", "meteor_ledge", "meteor_aim", "meteor_bullettime",
     # the look
     "meteor_fists", "meteor_dip", "meteor_lines", "meteor_gauge", "meteor_gauge_x", "meteor_gauge_y",
-    "meteor_gauge_scale", "meteor_wave", "meteor_shake",
+    "meteor_bar_x", "meteor_bar_y", "meteor_gauge_scale", "meteor_wave", "meteor_shake",
     # meteor_debug is a console-only readout.
 }
 
