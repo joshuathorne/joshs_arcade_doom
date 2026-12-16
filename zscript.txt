@@ -71,6 +71,9 @@ version "4.12"
 // Replay highlight selection for Satan's Recall; loads without it.
 #include "csh_classes/replay.txt"
 
+// Meteor Smash and Cook Grenades, heard through their Service notices; loads without them.
+#include "csh_classes/partners.txt"
+
 // Must run after every other handler; see the pspguard.txt header.
 #include "csh_classes/pspguard.txt"
 #include "csh_classes/score_hud.zsc"

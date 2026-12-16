@@ -2,7 +2,7 @@
 
 Architecture, hooks, state and open items: [AGENTS.md](AGENTS.md). Player-facing behavior: [README.md](README.md).
 
-Sections Pre-implementation gate through Working principles are shared by the CLAUDE.md files of `joshs_arcade_doom`, `parry`, `pda`, `satans_recall` and `thermal`; change them in all five.
+Sections Pre-implementation gate through Working principles are shared by the CLAUDE.md files of `joshs_arcade_doom`, `meteor_smash`, `parry`, `pda`, `satans_recall` and `thermal`; change them in all six.
 
 ## Pre-implementation gate
 
@@ -101,6 +101,7 @@ Environment:
 - Tune in cvars: every tunable number lives once in `cvarinfo.txt`. A hardcoded balance number or a literal fallback beside a cvar read is a defect.
 - A player setting is whether a feature runs, where it sits on screen, how loud it is, and which reward the player picks; it gets a menu entry. Every other number is a design constant and stays out of the menu. `joshs_arcade_doom/tools/audit_dials.py` enforces the split both ways.
 - Express player-facing values in player terms: seconds (35 tics = 1 s), percent, map units with a sense of scale.
+- Player copy (menu help, notices, SKILLS pages, ARMORY notes) is the fewest plain words: what a thing does and when, the exact rule, `Label: effect` lines, plain category nouns. No chat, no cleverness, no explaining what players know. The PDA's own SKILLS pages are the template (`pda/pda_classes/screens/pdapages.txt`).
 - Treat presentation feedback ("unreadable", "too noisy") as a defect report; look for the cause in layout or effect caps before changing sizes or colors.
 - Re-measure a cataloged number before relying on it.
 
@@ -120,6 +121,7 @@ Dependencies:
 
 - Name no PDA class; the arcade loads without the PDA (`csh_classes/resultsscreen.txt` header; `tools/audit_dependencies.py`). The PDA reads the arcade through cvars and `CSH_RosterService`.
 - `csh_classes/replay.txt` reaches Satan's Recall only through `ServiceIterator.Find("SatansRecall")`. It supplies interest (chain tier, damage burst); framing and timing belong to that mod.
+- `csh_classes/partners.txt` hears Meteor Smash and Cook Grenades through the Services they notify; a listener carries the notifying mod's word in its class name (`CSH_MeteorSmashListener`, `CSH_CookGrenadesListener`). Contracts: AGENTS.md, Cross-mod contracts.
 - Forced damage (`DMG_FORCED`, `'Massacre'`) scores nothing and never advances the chain, so a probe cannot exercise a chain trigger. Use a live run with `csh_replay_debug 1`.
 
 Vendored code and assets:
@@ -229,6 +231,7 @@ Paths are under `csh_classes/` unless shown otherwise.
 | Persist across sessions | A `nosave` `CSH_Table` cvar, written through the `CommitRecord` throttle | `store.txt`, `records.txt`, `score.txt` |
 | Use another mod's class optionally | `FindOptionalInv` / `FindOptionalActor` (runtime `AllClasses` walk) | `score.txt` |
 | Reach another mod's service | `ServiceIterator.Find("<name>")` | `replay.txt`, `loadout.txt` |
+| Hear another mod's notices | A Service whose class name contains the word the mod searches for | `partners.txt` |
 | Expose data to the PDA | `CSH_Service`, `CSH_RosterService`, or a `nosave` cvar | `service.txt`, `species.txt` |
 | Read a PB weapon field | An ACS reader in `tools/acs/csh_modes.acs`, called through `CSH_AcsModes` | `acsmodes.txt` |
 | Register a handler | `AddEventHandlers` | `mapinfo.txt` |

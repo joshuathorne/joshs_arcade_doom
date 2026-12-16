@@ -214,6 +214,12 @@ class csh_Brain : inventory
 		if(!inflictor || !monster || !source) return;
 		if(!(source is "PlayerPawn")) return;
 
+		let sc = CSH_ScoreHandler.Get();
+
+		// Meteor Smash's statuses hurt as the player; like PB's sourceless burns they score by element
+		// alone (CSH_ScoreHandler.WorldThingDamaged). Tested before Striker turns the item into its owner.
+		if(sc && sc.SmashStatus(inflictor)) return;
+
 		inflictor = CSH_HitLocation.Striker(inflictor);
 
 		// Pass counter for csh_debug_passes. A PB bullet gets two per pellet: PB's own
@@ -251,9 +257,11 @@ class csh_Brain : inventory
 		dupTic = level.maptime;
 		dupType = damageType;
 
-		// This mod's synthesized damage types must not re-enter.
+		// This mod's synthesized damage types must not re-enter. PB's 'Avoid' is a 1-point nudge into a
+		// monster's Pain.Avoid dodge, dealt as a grenade comes to rest (ThrownGrenades.zs Death,
+		// Cacodemon.zc Pain.Avoid); no hit.
 		if(damageType == 'critical' || damageType == 'headshot' ||
-		   damageType == 'backstab') return;
+		   damageType == 'backstab' || damageType == 'Avoid') return;
 
 		// One shot can match several states; they collect into a bitmask.
 		int shotFlags = 0;
@@ -261,7 +269,6 @@ class csh_Brain : inventory
 		// Multiplying instead would reach 911x on the nine defaults (clamp is 12x).
 		double bonus = 0.0;
 
-		let sc = CSH_ScoreHandler.Get();
 		int pnum = source.PlayerNumber();
 
 		// Loadout snapshot: weapon, fire mode, held items, imager. Resolved at most once
@@ -269,6 +276,14 @@ class csh_Brain : inventory
 		let load = sc ? sc.Loadout(source) : null;
 
 		if(load) shotFlags |= load.flags;
+
+		// Meteor Smash's blast: a SMASH, and no headshot, backstab or alt-fire shot, whatever the hand holds.
+		bool smash = sc && sc.SmashHit(inflictor);
+		if(smash)
+		{
+			shotFlags &= ~CSH_ALTFIRE;
+			if(csh_style_moves) shotFlags |= CSH_SMASH;
+		}
 
 		CSH_HitInfo hit;
 		CSH_HitLocation.Resolve(monster, inflictor, source, flags, hit);
@@ -336,6 +351,10 @@ class csh_Brain : inventory
 		if(csh_style_moves && sc)
 			shotFlags |= sc.StyleMoveFlags(damageType, inflictor, source);
 
+		// A grenade Cook Grenades reported cooked (CSH_ScoreHandler.GrenadeCooked).
+		if(csh_style_moves && inflictor.CountInv("csh_CookMark"))
+			shotFlags |= CSH_COOKED;
+
 		// Punches: PB by inflictor class, Doom's Fist by held weapon; see CSH_ScoreHandler.PunchFlags.
 		if(csh_comic_enabled && sc)
 			shotFlags |= sc.PunchFlags(inflictor, source, damageType);
@@ -372,7 +391,7 @@ class csh_Brain : inventory
 						   ? "  \cj(geometry disagreed)\c-" : "");
 
 		// Headshot.
-		if(csh_headshots_enabled && (hit.isHead || pbHead) && !pbNotHead)
+		if(csh_headshots_enabled && !smash && (hit.isHead || pbHead) && !pbNotHead)
 		{
 			// DMG_INFLICTOR_IS_PUFF marks a hitscan hit.
 			double factor = (flags & DMG_INFLICTOR_IS_PUFF)
@@ -398,7 +417,7 @@ class csh_Brain : inventory
 		}
 
 		// Backstab.
-		if(csh_backstab_enabled && !inflictor.bMISSILE &&
+		if(csh_backstab_enabled && !smash && !inflictor.bMISSILE &&
 		   checkBackstab(monster.GetClass()))
 		{
 			// A PlayerPawn may have no player or no ReadyWeapon.
@@ -579,7 +598,14 @@ class csh_Brain : inventory
 		int freshFlags = shotFlags & ~burstFlags;
 		burstFlags |= shotFlags;
 
-		if(!freshFlags) return;
+		// A smash's hits are told together at its impact (CSH_ScoreHandler.SmashImpact).
+		bool told = (shotFlags & CSH_SMASH) && sc && pnum >= 0;
+
+		if(!freshFlags)
+		{
+			if(told) sc.NoteSmash(pnum, 0);
+			return;
+		}
 
 		int topState = CSH_ShotStates.Loudest(freshFlags);
 
@@ -594,6 +620,12 @@ class csh_Brain : inventory
 		// Score first so the callout carries the points.
 		int points = (sc && pnum >= 0)
 					 ? sc.AwardShot(pnum, monster, freshFlags, shotMult) : 0;
+
+		if(told)
+		{
+			sc.NoteSmash(pnum, points);
+			return;
+		}
 
 		AnnounceSound(source, topState);
 

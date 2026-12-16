@@ -54,6 +54,11 @@ enum CSH_ShotState
 
 	// A hit from the player's slide (CSH_Game.SlideHit); outranks the kick it is.
 	CSH_SLIDE		= 1 << 26,
+
+	// Meteor Smash's blast (CSH_ScoreHandler.SmashHit), and a grenade Cook Grenades reports
+	// cooked past csh_cook_share of its fuse (csh_CookMark). Both mods stay optional.
+	CSH_SMASH		= 1 << 27,
+	CSH_COOKED		= 1 << 28,
 }
 
 // Hit zones. PB bullets replace the damage type with the zone chosen by
@@ -221,7 +226,7 @@ class CSH_ShotStates
 	// Tiers, loudest first. The callout announces the first match; scoring
 	// awards all. A switch, since static functions cannot read static const arrays.
 	// The quiet conditions are no tier; they multiply in QualifyMult.
-	const TIER_COUNT = 24;
+	const TIER_COUNT = 26;
 
 	// Order decides the callout and whether the punch comic card replaces it.
 	clearscope static int TierAt(int i)
@@ -237,23 +242,25 @@ class CSH_ShotStates
 			case 6: return CSH_PARRYKILL;
 			case 7: return CSH_PARRY;
 			case 8: return CSH_SOULPUNT;
-			case 9: return CSH_BACKSTAB;
-			case 10: return CSH_OVERKILL;
-			case 11: return CSH_THROWN;
-			case 12: return CSH_KNIFE;
-			case 13: return CSH_PUNCH;
-			case 14: return CSH_SLIDE;
-			case 15: return CSH_KICK;
-			case 16: return CSH_HEADSHOT;
-			case 17: return CSH_CRITICAL;
-			case 18: return CSH_REVENGE;
-			case 19: return CSH_AIRSHOT;
-			case 20: return CSH_LONGSHOT;
-			case 21: return CSH_POINTBLANK;
+			case 9: return CSH_SMASH;
+			case 10: return CSH_BACKSTAB;
+			case 11: return CSH_OVERKILL;
+			case 12: return CSH_COOKED;
+			case 13: return CSH_THROWN;
+			case 14: return CSH_KNIFE;
+			case 15: return CSH_PUNCH;
+			case 16: return CSH_SLIDE;
+			case 17: return CSH_KICK;
+			case 18: return CSH_HEADSHOT;
+			case 19: return CSH_CRITICAL;
+			case 20: return CSH_REVENGE;
+			case 21: return CSH_AIRSHOT;
+			case 22: return CSH_LONGSHOT;
+			case 23: return CSH_POINTBLANK;
 
 			// Magnification announces only when nothing else matched.
-			case 22: return CSH_SCOPED;
-			case 23: return CSH_ADS;
+			case 24: return CSH_SCOPED;
+			case 25: return CSH_ADS;
 		}
 		return CSH_NONE;
 	}
@@ -348,6 +355,8 @@ class CSH_ShotStates
 			case CSH_KICK:			return "KICK!";
 			case CSH_KNIFE:			return "KNIFE!";
 			case CSH_THROWN:		return "THROWN!";
+			case CSH_SMASH:		return "SMASH!";
+			case CSH_COOKED:		return "COOKED!";
 		}
 		return "";
 	}
@@ -380,6 +389,8 @@ class CSH_ShotStates
 			case CSH_KICK:			return Font.CR_YELLOW;
 			case CSH_KNIFE:			return Font.CR_ICE;
 			case CSH_THROWN:		return Font.CR_TEAL;
+			case CSH_SMASH:		return Font.CR_ORANGE;
+			case CSH_COOKED:		return Font.CR_RED;
 		}
 		return Font.CR_UNTRANSLATED;
 	}
@@ -401,6 +412,8 @@ class CSH_ShotStates
 			case CSH_BACKSTAB:		return max(0, csh_val_backstab);
 			case CSH_OVERKILL:		return max(0, csh_val_overkill);
 			case CSH_THROWN:		return max(0, csh_val_thrown);
+			case CSH_SMASH:		return max(0, csh_val_smash);
+			case CSH_COOKED:		return max(0, csh_val_cooked);
 			case CSH_KNIFE:			return max(0, csh_val_knife);
 			case CSH_CRITICAL:		return max(0, csh_val_critical);
 			case CSH_PUNCH:			return max(0, csh_val_punch);
@@ -445,6 +458,8 @@ class CSH_ShotStates
 			case CSH_KICK:			return "Graphics/csh_kick.png";
 			case CSH_KNIFE:			return "Graphics/csh_knife.png";
 			case CSH_THROWN:		return "Graphics/csh_thrown.png";
+			case CSH_SMASH:		return "Graphics/csh_smash.png";
+			case CSH_COOKED:		return "Graphics/csh_cooked.png";
 		}
 		return "";
 	}
@@ -476,6 +491,8 @@ class CSH_ShotStates
 			case CSH_KICK:			return "csh/kick";
 			case CSH_KNIFE:			return "csh/knife";
 			case CSH_THROWN:		return "csh/thrown";
+			case CSH_SMASH:		return "csh/meteor";
+			case CSH_COOKED:		return "csh/overkill";
 		}
 		return "";
 	}
@@ -509,6 +526,8 @@ class CSH_ShotStates
 			case CSH_KICK:			return Color(85, 255, 214, 0);
 			case CSH_KNIFE:			return Color(75, 215, 235, 255);
 			case CSH_THROWN:		return Color(80, 0, 220, 190);
+			case CSH_SMASH:		return Color(95, 255, 130, 30);
+			case CSH_COOKED:		return Color(90, 255, 70, 30);
 		}
 		return Color(60, 255, 255, 255);
 	}
@@ -533,6 +552,8 @@ class CSH_ShotStates
 			case CSH_REVENGE:		return 1.5;
 			case CSH_AIRSHOT:		return 1.4;
 			case CSH_THROWN:		return 1.7;
+			case CSH_SMASH:		return 2.0;
+			case CSH_COOKED:		return 1.8;
 			case CSH_KNIFE:			return 1.6;
 			case CSH_PUNCH:			return 1.7;
 			case CSH_SLIDE:			return 1.7;
@@ -581,6 +602,11 @@ class CSH_ParryOutcome
 	const EV_STAGGER = 32;	// it broke a boss's poise
 	const EV_JAM     = 64;	// it jammed a boss's gun mid-volley
 	const EV_METEOR  = 128;	// it was kicked back from the air
+
+	// Parry_Flash.args[2], Parry_Impact.args[1] and Parry_Mark.args[0] carry the catch's trigger
+	// (parry.zs ParryTrigger). A slam is Meteor Smash catching shots on its way down; it rides along
+	// with the smash and scores no parry (owner's call, 2026-12-15).
+	const BY_SLAM    = 6;
 
 	// Boss and perfect scale the award and set no state.
 	clearscope static int Flags(int bits)

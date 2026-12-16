@@ -73,6 +73,7 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 | Per-weapon log (ARMORY) | `weaponlog.txt` | `CSH_WeaponLog` |
 | Services | `service.txt`, `skillsguide.txt` | `CSH_Service`, `CSH_SkillsGuide` |
 | Replay highlights | `replay.txt` | `CSH_Replay` |
+| Moves from other mods | `partners.txt` | `CSH_MeteorSmashListener`, `CSH_CookGrenadesListener`, `csh_CookMark` |
 | PSprite and Speed guard | `pspguard.txt` | `CSH_PSpriteGuard` |
 | End-of-level card without the PDA | `resultsscreen.txt` | `CSH_ResultsScreen` (DoomStatusScreen) |
 | Self-test, stack report, probes (developer module) | `../joshs_arcade_doom_dev/zscript/joshs_arcade_doom_dev/` | `CSH_DevTools`, `CSH_Diagnostics`, `CSH_Report`, `Cancel_SelfTest` |
@@ -100,11 +101,12 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 
 | Fact | Detail |
 |---|---|
-| Tier order (top) | GLORYKILL, STAGGER, JAMMED, PERFECT, METEOR, RETURNED, PARRYKILL, PARRY, SOULPUNT, BACKSTAB, OVERKILL, THROWN, KNIFE, PUNCH (tier 13), SLIDE, KICK, then HEADSHOT and below |
+| Tier order (top) | GLORYKILL, STAGGER, JAMMED, PERFECT, METEOR, RETURNED, PARRYKILL, PARRY, SOULPUNT, SMASH, BACKSTAB, OVERKILL, COOKED, THROWN, KNIFE, PUNCH (tier 15), SLIDE, KICK, then HEADSHOT and below |
 | Quiet bits | `CSH_THERMAL`, `CSH_NIGHTVIS`, `CSH_ALTFIRE`, outside `TierAt`: never the callout, no points, no escalation; pay through `QualifyMult` (vision x1.15 `csh_vision_mult`, alt fire x1.25 `csh_altfire_mult`) |
 | Internal names | Callout CANCEL! is `CSH_CRITICAL`; cancel cvars keep the `csh_critical_*` prefix |
-| Point values | 19 shot-state `csh_val_*` cvars (plus `csh_val_elempair` for element pairs); `GLORYKILL` scores 0 there and executions pay `csh_gk_score` (300) |
+| Point values | 21 shot-state `csh_val_*` cvars (plus `csh_val_elempair` for element pairs); `GLORYKILL` scores 0 there and executions pay `csh_gk_score` (300) |
 | Named moves | `StyleMoveFlags`: SLIDE first in every game (`CSH_Game.SlideHit`: types `Sliding`/`Slide`, classes `MeleeAttackSlide`/`SlideAttack`/`BerserkSlide`, PB's `KickAttack`/`SuperKickAttack` while the kicker holds `IsSlideKicking`). Outside Doom, `CSH_Game.CleaveHit` is KNIFE and `ThrowHit` THROWN. Then KICK from damage type `Kick` or `LowKick`, else from the inflictor class: `kick` in the name, `MeleeStrikeSuperRound`, or BDP4's `MeleeAttack`/`MeleeAttackAir` is KICK, `knife` KNIFE, `thrown` THROWN; kick wins; gated by `csh_style_moves` |
+| Moves from other mods | SMASH: the inflictor is Meteor Smash's `MeteorSmash_Blast` (`SmashHit`), which also rules out headshot, backstab and alt fire. Its hits score as they land, show no callout of their own, and are told once at the impact (`NoteSmash`, `SmashImpact`, `CSH_Feedback.Smash`: "N HITS" in the element's color); a tally older than `csh_smash_tally` (210 tics) is a dive that never landed. COOKED: the inflictor carries `csh_CookMark`, given by `GrenadeCooked` when Cook Grenades reports a cook past `csh_cook_share` (0.5) of the fuse. Both behind `csh_style_moves`. Meteor Smash's status ticks (`MeteorSmash_Status`, `SmashStatus`) return before scoring, like PB's sourceless burns. PB's `'Avoid'` (1 point as a grenade comes to rest, ThrownGrenades.zs Death) is no hit |
 | Punch | `PunchFlags`: `CSH_Game.FistHit` (the held weapon plus its damage type), then `PunchByName`, a memoised allow-list: `MeleeStrike1`, `MeleeStrike2`, `MeleeStrike1Smash`, `MeleeStrike2Smash`, `MeleeStrikeSuperHook`, `BloodPunchPuff`, `BPImpactPuff`. Damage type fails (`ExtremePunches` is on four kick classes); a `meleestrike` substring fails (`MeleeStrikeSuperRound` is a kick). The developer module's `CSH_Diagnostics.MemoCheck` prints `punch 7 yes / 6 no x2` |
 
 ## Hit zones
@@ -234,7 +236,7 @@ The contract for authors (requests, roles, art names, rules): `../arcade_themes/
 | `bracket` | `perfect,cancel` as RRGGBB | `Bracket` |
 | `panels` | `1` when the set ships `cshcard.png` and `cshstrip.png` | `Panel` |
 
-The game themes in `../arcade_themes`, each worn on Follows Theme by its game's `theme.for`, are drawn by renderers under its `tools/themes/` (`theme_plugin.py`): Castle (Brutal Wolfenstein), Wasteland (Ashes), Lost Levels (Doom 64), Codec (Siren), Decay (Total Chaos).
+The game themes in `../arcade_themes`, each worn on Follows Theme by its game's `theme.for`, are drawn by renderers under its `tools/themes/` (`theme_plugin.py`): Castle (Brutal Wolfenstein), Wasteland (Ashes; also while the PDA wears WASTELAND), Lost Levels (Doom 64), Decay (Total Chaos).
 
 The themes so far (Ghost and Phosphor in `../arcade_themes`):
 
@@ -286,7 +288,7 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 
 | Fact | Detail |
 |---|---|
-| Fingerprint | `RegisterStyle`: lowercased damage type plus `/inflictor class` when the inflictor is not the shooter; slide/kick/knife/thrown collapse to `move/slide`, `move/kick`, `move/knife`, `move/thrown` |
+| Fingerprint | `RegisterStyle`: lowercased damage type plus `/inflictor class` when the inflictor is not the shooter; smash/slide/kick/knife/thrown collapse to `move/smash`, `move/slide`, `move/kick`, `move/knife`, `move/thrown` (a cooked grenade is `move/thrown`) |
 | Chain key | Appends `CSH_LoadoutInfo.StyleKey` (fire mode, wield); the per-map list excludes it |
 | Pay | `csh_style_value` (150) x chain multiplier from the second source; `csh_style_max` (24) per chain; per-map list capped at 256 |
 | Stylish kills | `StyleKill`/`PayStyle`: taunt (PB `RequestTaunt` netevent, 300), dash (`CSH_Game.Dashed`: PB's `PlayerDashed` arriving, 150) within `csh_style_window` (70 tics, 2 s); slide (`CSH_Game.Sliding` starting arms it, 150) during the slide or within the window after its last tic, one kill a slide; any kill in slowdown or BTX pays `csh_style_slowmo` (200) silently. `TrackMoves` reads dash and slide each tic |
@@ -448,7 +450,7 @@ It also watches every player's Speed (`ReportSpeed`): an exact 0 is restored to 
 |---|---|---|
 | Project Brutality | `FindOptionalActor('PB_Projectile')`; damage-type names | Zone types Head/Arm/Leg/Dick; `Disintegrate` acid; fire mode via ACS fields |
 | GloryKills | `FindOptionalInv` | `FlameBelchReady`, `IceBombReady`, `CoolFlameBelch`, `CoolIceBomb`, `CrucibleEnergy`; damage type `Execution` |
-| Parry (`../parry`) | Class-name match; Name-variable cast | Arcade reads `Parry_Mark`, `Parry_Flash` args[0-2], `Parry_Impact` args[3]. Parry writes `Cancel_Controller.args[2]` and reads `args[0]`; parry declares and writes `csh_cancel_aim` (`parry/CVARINFO`, `parry.zs` `PublishAim`), read by `CSH_ThreatPanel` |
+| Parry (`../parry`) | Class-name match; Name-variable cast | Arcade reads `Parry_Mark` (args[0] its trigger), `Parry_Flash` args[0-2], `Parry_Impact` args[1] (trigger) and args[3]. A slam (trigger 6, `CSH_ParryOutcome.BY_SLAM`: Meteor Smash catching shots on its way down) scores nothing: no catch, no return, no PARRY on its hits (owner's call, 2026-12-15). Parry writes `Cancel_Controller.args[2]` and reads `args[0]`; parry declares and writes `csh_cancel_aim` (`parry/CVARINFO`, `parry.zs` `PublishAim`), read by `CSH_ThreatPanel` |
 | PDA (`../pda`) | Cvars, `CSH_Table`, Services | PDA reads `csh_last_*`, `csh_bestiary`, `csh_weapons`, `csh_score_table` through `PDA_ArcData`/`PDA_Table.Open`; THIS MAP and PROGRESS are listed, BESTIARY adds kills and unlocks, and ARMORY adds kills, when `PDA_Presence.Arcade()` finds `csh_set_records`. Device screens (19 files) live in `pda/pda_classes/integrations/arcade/` and keep the `CSH_` prefix. Arcade names no PDA class; it reads `pda_watching` by name and draws its score card and threat panel while a bare PDA tab shows the game (`CSH_Art.Previewing`) |
 | PDA LAYOUT | Cvars; Service `CSH_Service` (`layout.hud`, `layout.box`) | `CSH_Service` declares the threat panel and the score card (names, spans in the 1920x1080 position space, menus) and gives each one's box from its renderer; LAYOUT writes their position and size cvars, and the arcade draws both under it through `pda_watching` |
 | PDA SKILLS tab | Service `CSH_SkillsGuide`, `guide.*` protocol | `guide.for` = `skills`, `guide.entries`, `guide.page`; group ARCADE (SCORING, COMBOS, BANKING POWERUPS, STYLE, ELEMENTS, BEATDOWNS, CANCELS, REASONING, DEVELOPERS) and, under PB, GLORY KILLS: a group of GloryKills' moves (EXECUTIONS, BLOOD PUNCH, CRUCIBLE, FLAME BELCH, ICE BOMB, read from its `be_*`/`sv_*` cvars and item classes by name, each with a LINK to its `Glorykills` menu) plus SCORING while GloryKills is loaded, else the SCORING page alone at top level; pages for disabled systems are omitted; figures read live from cvars. CANCELS plays the training range's `clips/cancel.ivf`, DEVELOPERS the arcade's `clips/arcade_developers.ivf`, a placeholder cut from the `E:/tmp/demo` arcade fight recordings with `../pda/tools/make_clip.py -o clips`. `CSH_TabSkills` in the PDA supplies no pages |
@@ -456,6 +458,8 @@ It also watches every player's Speed (`ReportSpeed`): an exact 0 is restored to 
 | PDA UI tab | Service `CSH_Service` | `GetStringUI("themes")`: every arcade theme choice in menu order, joined by `\|` |
 | Thermal | Service `THV_Service` | `GetInt("vision", "", pnum) == 1` |
 | Satan's Recall | Service `SatansRecall` (`CSH_Replay`) | `GetInt` requests `mode`, `score`, `hero`, `ready`, `arm`; arcade supplies interest (chain tier, damage burst), Recall picks framing and timing. A running capture takes every chain tier and one damage burst (`burstSent`, cleared while Recall is idle): under PB nearly every kill is a burst of its own, and counting each takes 10 kills to interest 410. `csh_replay_recheck` spaces arming attempts. The hero is the monster with the most damage in the window (`AddHit`). Forced damage scores nothing; a probe drives the chain with ordinary player damage (`DamageMobj(pmo, pmo, n, 'None')`), as `E:/tmp/srt` case 2 does; `csh_replay_debug` |
+| Meteor Smash (`../meteor_smash`) | Service notice `meteorsmash.impact` to `CSH_MeteorSmashListener` (any Service named like "MeteorSmash"); class names `MeteorSmash_Blast`, `MeteorSmash_Status` | Impact: stringArg the element's LANGUAGE id, intArg monsters struck, objectArg the player, nameArg the damage type (`ExplosiveImpact`, `Fire`, `Ice`, `Plasma`, `Disintegrate`). The blast is the inflictor of the dive, shockwave and arcs; statuses hurt as the player. Its owner keeps these stable. `csh_debug_style` prints each impact |
+| Cook Grenades (`../cook_grenades`) | Service notices `cookgrenades.throw`, `cookgrenades.blast` to `CSH_CookGrenadesListener` (any Service named like "CookGrenades"); `CookGren_Service` answers `guide.entries` | stringArg the kind, intArg tics burned, doubleArg the share of the fuse burned, objectArg the grenade; a blast is told before it explodes. SKILLS lists "cooked grenade" while the mod's own page is listed. `csh_debug_style` prints each cook |
 | Bullet Time X | Netevent `bt_activate`; `PostTickDummyController`; `BtAdrenaline`; cvar `bt_adrenaline_duration` | See [Slow motion](#slow-motion-and-bullet-time-x) |
 | Champions | `FindOptionalInv` | `champion_Token` (affix), `champion_Token2` (mutation); `csh_champ_score` 300, `csh_champ_elite` 750 |
 | DamNums | LANGUAGE only | 55 `DAMNUM_TYPECOLOR_<type>` keys in `language.txt`; last LANGUAGE lump wins; ICE/PLASMA differ from DamNums' own. `tools/audit_damagetypes.py` |

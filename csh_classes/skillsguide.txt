@@ -99,25 +99,35 @@ class CSH_SkillsGuide : Service
 	}
 
 	// The named shots of this game (CSH_Game.CleaveHit, ThrowHit, SlideHit; PB's kick, knife, thrown;
-	// Brutal Doom Platinum's kick). Parry_Mark is resolved by name; the parry mod is optional.
+	// Brutal Doom Platinum's kick), all behind csh_style_moves. Parry_Mark, Meteor Smash's move item and
+	// Cook Grenades' Service are resolved by name; each mod is optional.
 	private ui String ShotNames()
 	{
 		String doc = "headshot, airshot, point blank, long shot, overkill, revenge";
 
-		switch (CSH_Game.Id())
+		if (CvBool('csh_style_moves'))
 		{
-			case CSH_GAME_HEXEN:   doc = doc .. ", cleave, hurled"; break;
-			case CSH_GAME_HERETIC: doc = doc .. ", gauntlet"; break;
-			case CSH_GAME_BWOLF:   doc = doc .. ", kick, slide, blade, thrown"; break;
-			case CSH_GAME_ASHES:   doc = doc .. ", knife, pipe bomb"; break;
-			case CSH_GAME_CHAOS:   doc = doc .. ", slash, thrown"; break;
-			case CSH_GAME_SIREN:   doc = doc .. ", kick, knife, grenade"; break;
-			case CSH_GAME_D64UE:   break;
-			case CSH_GAME_BLOOM:   doc = doc .. ", skewered, TNT"; break;
-			default:
-				if (CSH_Game.PB())       doc = doc .. ", kick, slide, knife, thrown";
-				else if (CSH_Game.BDP()) doc = doc .. ", kick, slide";
-				break;
+			switch (CSH_Game.Id())
+			{
+				case CSH_GAME_HEXEN:   doc = doc .. ", cleave, hurled"; break;
+				case CSH_GAME_HERETIC: doc = doc .. ", gauntlet"; break;
+				case CSH_GAME_BWOLF:   doc = doc .. ", kick, slide, blade, thrown"; break;
+				case CSH_GAME_ASHES:   doc = doc .. ", knife, pipe bomb"; break;
+				case CSH_GAME_CHAOS:   doc = doc .. ", slash, thrown"; break;
+				case CSH_GAME_SIREN:   doc = doc .. ", kick, knife, grenade"; break;
+				case CSH_GAME_D64UE:   break;
+				case CSH_GAME_BLOOM:   doc = doc .. ", skewered, TNT"; break;
+				default:
+					if (CSH_Game.PB())       doc = doc .. ", kick, slide, knife, thrown";
+					else if (CSH_Game.BDP()) doc = doc .. ", kick, slide";
+					break;
+			}
+
+			if (CSH_Game.Loaded('MeteorSmash_Move')) doc = doc .. ", meteor smash";
+
+			// Cook Grenades lists its SKILLS page only where it supports a grenade (cook_grenades service.zs).
+			let cook = ServiceIterator.Find("CookGren_Service").Next();
+			if (cook && cook.GetStringUI("guide.entries").Length() > 0) doc = doc .. ", cooked grenade";
 		}
 
 		doc = doc .. ", scoped, sighted";

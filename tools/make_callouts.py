@@ -7,6 +7,8 @@ Run (cwd anywhere but E:/tmp; Pillow, plus numpy for the game sets):
   python tools/make_callouts.py --set ghost      default set, and graphics/callouts/ghost/
   python tools/make_callouts.py --set phosphor   default set, and graphics/callouts/phosphor/
   python tools/make_callouts.py --set all        default set and the four other sets
+  python tools/make_callouts.py --set all --only csh_smash,csh_cooked
+                                                 the named entries alone, every other file left as it is
   python tools/make_callouts.py --set all --sheet E:/tmp
                                                  also writes callouts_sheet_<set>.png there: each callout
                                                  at 1x over mid-gray and over a dark noisy ground, and at
@@ -163,6 +165,10 @@ CALLOUTS = {
     "csh_slide":      ("SLIDE!!!",      (255, 150, 50)),
     "csh_knife":      ("KNIFE!!!",      (215, 235, 255)),
     "csh_thrown":     ("THROWN!!!",     (0, 220, 190)),
+
+    # Moves from other mods: Meteor Smash's blast, and a grenade Cook Grenades reports cooked.
+    "csh_smash":      ("SMASH!!!",      (255, 130, 30)),
+    "csh_cooked":     ("COOKED!!!",     (255, 70, 30)),
 
     # Parries, from the optional Parryable Projectiles mod. Matches CSH_ShotStates.GetColor
     # (Font.CR_SAPPHIRE) and the starburst tint Color(85, 150, 215, 255).
@@ -803,7 +809,17 @@ def main():
                     "under --root's tools/themes/, or all")
     ap.add_argument("--sheet", metavar="DIR", help="write callouts_sheet_<set>.png into DIR")
     ap.add_argument("--root", metavar="DIR", help="mod tree to write into (default: the arcade); a theme module such as ../arcade_themes")
+    ap.add_argument("--only", metavar="NAMES", help="comma-separated CALLOUTS entries to write; the rest stay as they are")
     args = ap.parse_args()
+
+    if args.only:
+        want = [n.strip() for n in args.only.split(",") if n.strip()]
+        unknown = [n for n in want if n not in CALLOUTS]
+        if unknown:
+            raise SystemExit("not in CALLOUTS: " + ", ".join(unknown))
+        for n in list(CALLOUTS):
+            if n not in want:
+                del CALLOUTS[n]
 
     folders = {}
     ROOT = args.root

@@ -212,7 +212,8 @@ server noarchive int	csh_killvalue_max = 500;
 // Scoring, the chain and style.
 server noarchive int	csh_style_value = 150;
 server noarchive int	csh_style_max = 24;
-// Gives the identifiable melee moves (kick, slide, knife, thrown) their own shot states and callouts.
+// Gives the identifiable moves (kick, slide, knife, thrown, and Meteor Smash and a cooked grenade where those mods
+// load) their own shot states and callouts.
 server noarchive bool	csh_style_moves = true;
 // Points per shot state, before the chain multiplier. Glory kills are priced by csh_gk_score.
 server noarchive int	csh_val_perfect = 250;
@@ -228,6 +229,13 @@ server noarchive int	csh_val_meteor = 240;
 server noarchive int	csh_val_backstab = 200;
 server noarchive int	csh_val_overkill = 150;
 server noarchive int	csh_val_thrown = 140;
+// Meteor Smash, per monster its blast hits; the impact's callout sums them. Hits more than csh_smash_tally
+// tics before an impact belong to a dive that never landed.
+server noarchive int	csh_val_smash = 240;
+server noarchive int	csh_smash_tally = 210;
+// A grenade Cook Grenades reports cooked past csh_cook_share of its fuse, on top of THROWN.
+server noarchive int	csh_val_cooked = 120;
+server noarchive float	csh_cook_share = 0.5;
 server noarchive int	csh_val_knife = 130;
 server noarchive int	csh_val_critical = 120;
 server noarchive int	csh_val_punch = 115;

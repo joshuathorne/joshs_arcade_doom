@@ -164,6 +164,12 @@ class CSH_PlayerScore
 	int		impactFlags;
 	int		impactTic;
 
+	// The Meteor Smash in progress: its hits on monsters, their points, and the last hit's tic. Told and
+	// cleared at its impact (CSH_ScoreHandler.SmashImpact).
+	int		smashHits;
+	int		smashPoints;
+	int		smashTic;
+
 	// Smoothed value the HUD counts up toward.
 	double	displayScore;
 
@@ -244,6 +250,9 @@ class CSH_PlayerScore
 		lastAttackerTime = 0;
 		impactFlags = 0;
 		impactTic = 0;
+		smashHits = 0;
+		smashPoints = 0;
+		smashTic = 0;
 		displayScore = 0;
 		scorePunch = 0;
 		multFlash = 0;
@@ -459,6 +468,10 @@ class CSH_ScoreHandler : EventHandler
 	// Parry mod's mark on parried projectiles; null without the parry mod.
 	class<Inventory>	parryMark;
 
+	// Meteor Smash's blast and its statuses' base (meteor_smash move.zs, status.zs); null without it.
+	class<Actor>		smashBlastType;
+	class<Actor>		smashStatusType;
+
 	// Set when the running bullet time was started here; only then does the
 	// timer end it.
 	bool				btOurs;
@@ -519,12 +532,29 @@ class CSH_ScoreHandler : EventHandler
 		champToken2 = FindOptionalInv('champion_Token2');
 		btAdrenaline = FindOptionalInv('BtAdrenaline');
 		parryMark = FindOptionalInv('Parry_Mark');
+		smashBlastType = FindOptionalActor('MeteorSmash_Blast');
+		smashStatusType = FindOptionalActor('MeteorSmash_Status');
 	}
 
-	// True when the inflictor carries the parry mod's mark; see CSH_PARRY in hitlocation.txt.
+	// True when the inflictor carries the parry mod's mark from a catch that scores; see CSH_PARRY in
+	// hitlocation.txt. The mark's args[0] is its trigger (parry.zs Launch); a slam scores nothing.
 	bool IsParried(Actor inflictor) const
 	{
-		return parryMark && inflictor && inflictor.FindInventory(parryMark);
+		let mark = (parryMark && inflictor) ? inflictor.FindInventory(parryMark) : null;
+		return mark && mark.args[0] != CSH_ParryOutcome.BY_SLAM;
+	}
+
+	// Meteor Smash's blast: the inflictor of its dive, shockwave and arcs (move.zs Plow, Impact, Arcs).
+	bool SmashHit(Actor inflictor) const
+	{
+		return smashBlastType && inflictor && inflictor.GetClass() == smashBlastType;
+	}
+
+	// A Meteor Smash status, which hurts as the player each tic (status.zs Hurt) and on every hit to a
+	// corroding monster (move.zs WorldThingDamaged). Scored as PB's sourceless burns are: by element alone.
+	bool SmashStatus(Actor inflictor) const
+	{
+		return smashStatusType && inflictor && DescendsFrom(inflictor.GetClass(), smashStatusType);
 	}
 
 	// Resolve another mod's actor class by name, with no compile-time dependency.
@@ -1031,6 +1061,14 @@ class CSH_ScoreHandler : EventHandler
 		// Parry_Flash args (parry.zs:2443-2450), read positionally: args[0]
 		// projectiles caught, args[1] 1 if last-instant, args[2] trigger (1 kick,
 		// 2 punch, 3 quick melee). args[0] is clamped; parry_proj_max defaults to 96.
+		// A slam rides along with Meteor Smash and scores nothing.
+		if(flash.args[2] == CSH_ParryOutcome.BY_SLAM)
+		{
+			if(csh_debug_finishers)
+				Console.Printf("csh parry: %d caught by a slam, unscored", flash.args[0]);
+			return;
+		}
+
 		int count = clamp(flash.args[0], 1, max(1, csh_parry_maxcount));
 		bool perfect = flash.args[1] != 0;
 
@@ -1078,10 +1116,11 @@ class CSH_ScoreHandler : EventHandler
 
 		// Logged for every impact, including ones that score nothing.
 		if(csh_debug_finishers)
-			Console.Printf("csh impact: %s, bits 0x%x -> flags 0x%x, %d air tics",
-						   victim.GetClassName(), bits, flags, ev.args[4]);
+			Console.Printf("csh impact: %s, bits 0x%x -> flags 0x%x, %d air tics, trigger %d",
+						   victim.GetClassName(), bits, flags, ev.args[4], ev.args[1]);
 
-		if(!flags) return;
+		// args[1] is the catch's trigger; a slam's returns score nothing.
+		if(!flags || ev.args[1] == CSH_ParryOutcome.BY_SLAM) return;
 
 		// One announcement per volley, latched from the first impact.
 		if(level.maptime - sc.impactTic > max(1, csh_burst_window))
@@ -1807,7 +1846,8 @@ class CSH_ScoreHandler : EventHandler
 		// Named moves key on the move: PB has five kick classes
 		// (MELEE.dec:1473-1641). Air and drop kicks pay via AIRSHOT and the dash
 		// bonus; the slide is a move of its own.
-		if(moveBits & CSH_SLIDE)		key = "move/slide";
+		if(moveBits & CSH_SMASH)		key = "move/smash";
+		else if(moveBits & CSH_SLIDE)	key = "move/slide";
 		else if(moveBits & CSH_KICK)	key = "move/kick";
 		else if(moveBits & CSH_KNIFE)	key = "move/knife";
 		else if(moveBits & CSH_THROWN)	key = "move/thrown";
@@ -1865,6 +1905,63 @@ class CSH_ScoreHandler : EventHandler
 	void NoteZone(int z)
 	{
 		if(z >= 0 && z < CSH_ZONE_COUNT) zoneTotal[z]++;
+	}
+
+	// A Meteor Smash hit on a monster and the points it earned, from csh_Brain.ModifyDamage. A tally older
+	// than csh_smash_tally belongs to a dive that never landed and starts over.
+	void NoteSmash(int pnum, int points)
+	{
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		if(level.maptime - sc.smashTic > max(1, csh_smash_tally))
+		{
+			sc.smashHits = 0;
+			sc.smashPoints = 0;
+		}
+
+		sc.smashHits++;
+		sc.smashPoints += max(0, points);
+		sc.smashTic = level.maptime;
+	}
+
+	// Meteor Smash landed (CSH_MeteorSmashListener): one callout for every hit it scored. The hits scored
+	// as they landed; this tells them. `label` is the element's LANGUAGE id, for the readout.
+	void SmashImpact(Actor pawn, String label, int struck, Name damageType)
+	{
+		if(!pawn || !pawn.player) return;
+
+		let sc = GetScore(pawn.PlayerNumber());
+		if(!sc) return;
+
+		int hits = sc.smashHits;
+		int points = sc.smashPoints;
+		bool fresh = level.maptime - sc.smashTic <= max(1, csh_smash_tally);
+
+		sc.smashHits = 0;
+		sc.smashPoints = 0;
+
+		if(csh_debug_style)
+			Console.Printf("csh smash: %s landed, %d struck, %d hits scored +%d%s",
+						   StringTable.Localize(label), struck, hits, points, fresh ? "" : " (stale, dropped)");
+
+		if(!fresh || hits <= 0 || !csh_score_enabled || !csh_style_moves) return;
+
+		CSH_Feedback.Smash(pawn, hits, points, ElementOf(damageType));
+	}
+
+	// Cook Grenades reports a grenade cooked (CSH_CookGrenadesListener): past csh_cook_share of its fuse, its
+	// blast's hits score COOKED.
+	void GrenadeCooked(Actor grenade, double share)
+	{
+		if(!grenade) return;
+
+		bool cooked = share >= clamp(csh_cook_share, 0.0, 1.0);
+		if(cooked) grenade.GiveInventoryType("csh_CookMark");
+
+		if(csh_debug_style)
+			Console.Printf("csh cook: %s cooked %d%%%s", grenade.GetClassName(), int(round(share * 100)),
+						   cooked ? ", marked COOKED" : "");
 	}
 
 	// A champion died. Paid as an explicit bonus (see champions.txt). Called on

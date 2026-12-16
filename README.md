@@ -57,6 +57,8 @@ Each hit is checked against the named shots below. One hit can earn several; the
 | SLIDE! | A hit from your slide: Project Brutality, Brutal Doom Platinum, Brutal Wolfenstein | 130 |
 | KNIFE! | Quick melee with the knife | 130 |
 | THROWN! | A thrown axe or grenade; Hexen HURLED!, BlooM TNT! | 140 |
+| COOKED! | A grenade cooked through at least half its fuse, with the Cook Grenades mod; on top of THROWN! | 120 |
+| SMASH! | Each monster a Meteor Smash hits, with the Meteor Smash mod; one callout per smash counts the hits | 240 |
 | SCOPED! | Fired through a scope | 50 |
 | SIGHTED! | Fired down the sights | 30 |
 | PARRY! | A parried shot lands | 220 |
@@ -68,7 +70,7 @@ Each hit is checked against the named shots below. One hit can earn several; the
 | METEOR! | A shot kicked back from the air lands | 240 |
 | GLORY KILL! | An execution (see [Glory kills](#glory-kills)) | 300 |
 
-The seven parry callouts need the Parryable Projectiles mod and Features -> Parry Scoring on. RETURNED!, PARRY KILL!, SOUL PUNT!, STAGGER!, JAMMED! and METEOR! score 3x on a boss.
+The seven parry callouts need the Parryable Projectiles mod and Features -> Parry Scoring on. RETURNED!, PARRY KILL!, SOUL PUNT!, STAGGER!, JAMMED! and METEOR! score 3x on a boss. Shots a Meteor Smash catches on its way down score no parry.
 
 Point values are multiplied by the chain multiplier. Named shots also raise the hit's damage; the combined damage multiplier is capped at x12.
 
@@ -142,7 +144,7 @@ Across a mapset you also get a best grade and an average grade.
 
 ## Style
 
-Each damage source you have not used yet in the current chain scores 150 x the chain multiplier, from the second source onward, up to 24 sources per chain. Every weapon is a source; each fire mode of a weapon is a separate source. Kicks count as one source, as do slides, knives and thrown weapons.
+Each damage source you have not used yet in the current chain scores 150 x the chain multiplier, from the second source onward, up to 24 sources per chain. Every weapon is a source; each fire mode of a weapon is a separate source. Kicks count as one source, as do slides, knives, thrown weapons and Meteor Smash.
 
 Situational kills:
 

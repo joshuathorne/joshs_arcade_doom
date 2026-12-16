@@ -1,0 +1,46 @@
+// Moves from other mods, heard through the Services they notify. A notifying mod walks
+// ServiceIterator.Find("<its word>"), which matches any Service whose class name contains the word
+// (engine/service.zs), so each listener carries the word in its name and neither mod names the other.
+
+// Meteor Smash (meteor_smash move.zs Announce): GetInt("meteorsmash.impact", element label,
+// monsters struck, power 0-1, the player, damage type), sent once its shockwave and arcs are done.
+class CSH_MeteorSmashListener : Service
+{
+	override int GetInt(String request, String stringArg, int intArg, double doubleArg,
+						Object objectArg, Name nameArg)
+	{
+		if(request != "meteorsmash.impact") return 0;
+
+		let sc = CSH_ScoreHandler.Get();
+		if(sc) sc.SmashImpact(Actor(objectArg), stringArg, intArg, nameArg);
+		return 0;
+	}
+}
+
+// Cook Grenades (cook_grenades cook.zs Tell): GetInt("cookgrenades.throw", grenade kind, tics burned,
+// share of the fuse burned 0-1, the grenade) as a cooked grenade leaves the hand, and
+// "cookgrenades.blast" with share 1 as a fuse runs out in the hand, before that grenade explodes.
+class CSH_CookGrenadesListener : Service
+{
+	override int GetInt(String request, String stringArg, int intArg, double doubleArg,
+						Object objectArg, Name nameArg)
+	{
+		if(request != "cookgrenades.throw" && request != "cookgrenades.blast") return 0;
+
+		let sc = CSH_ScoreHandler.Get();
+		if(sc) sc.GrenadeCooked(Actor(objectArg), doubleArg);
+		return 0;
+	}
+}
+
+// Rides a grenade cooked past csh_cook_share; its blast's hits score COOKED (csh_Brain.ModifyDamage).
+class csh_CookMark : Inventory
+{
+	Default
+	{
+		Inventory.MaxAmount 1;
+		+INVENTORY.UNDROPPABLE
+		+INVENTORY.UNTOSSABLE
+		+INVENTORY.QUIET
+	}
+}

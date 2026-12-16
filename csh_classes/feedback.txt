@@ -1026,6 +1026,32 @@ class CSH_Feedback
 		if(sting != "") source.A_StartSound(sting, 113, 0, csh_sting_vol);
 	}
 
+	// Meteor Smash landed: one callout for all its hits, the count above the word in the element's color
+	// and the points below. Bigger with more hits.
+	play static void Smash(Actor source, int hits, int points, int element)
+	{
+		if(!source || !csh_score_callouts) return;
+
+		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
+		if(!fx) return;
+
+		fx.graphic = CSH_ShotStates.GetGraphic(CSH_SMASH);
+		fx.baseScale = (CSH_ShotStates.GetScale(CSH_SMASH) + min(0.4, 0.05 * (hits - 1)))
+					 * frandom[CSHFx](0.94, 1.08);
+		Place(fx);
+
+		fx.tagMult = hits == 1 ? "1 HIT" : String.Format("%d HITS", hits);
+		fx.tagColor = element >= 0 ? CSH_Elements.GetColor(element) : CSH_ShotStates.GetColor(CSH_SMASH);
+
+		if(csh_tag_points && points > 0)
+			fx.tagScore = String.Format("+%d", points);
+
+		fx.Init();
+		CSH_UIEffects.PushEffect(fx);
+
+		source.A_StartSound(CSH_ShotStates.GetSting(CSH_SMASH), 113, 0, csh_sting_vol);
+	}
+
 	// Equipment: the GloryKills launcher, detected when its readiness token is taken;
 	// covers both pieces.
 	play static void Equipment(Actor source, int kind)

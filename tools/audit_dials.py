@@ -72,11 +72,12 @@ COOK_GRENADES = {
 }
 
 METEOR_SMASH = {
-    "meteor_enabled", "meteor_element",
+    "meteor_enabled", "meteor_element", "meteor_parry",
     # controls
-    "meteor_crouch", "meteor_aim", "meteor_bullettime",
+    "meteor_crouch", "meteor_punch", "meteor_ledge", "meteor_aim", "meteor_bullettime",
     # the look
-    "meteor_fists", "meteor_dip", "meteor_lines", "meteor_boost", "meteor_gauge", "meteor_wave", "meteor_shake",
+    "meteor_fists", "meteor_dip", "meteor_lines", "meteor_gauge", "meteor_gauge_x", "meteor_gauge_y",
+    "meteor_gauge_scale", "meteor_wave", "meteor_shake",
     # meteor_debug is a console-only readout.
 }
 
