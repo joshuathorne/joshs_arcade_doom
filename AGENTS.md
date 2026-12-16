@@ -545,8 +545,8 @@ Edit the generator and rerun; Python libs at `E:/tmp/pylibs` (`pip install --tar
 | `make_icons.py` | 5 element icons + hot variants (`graphics/cshicon`); Font Awesome geometry, rendered by `pda/tools/make_icons.py` (read only) |
 | `make_font.py` | CSHARCADE (46 glyphs, `graphics/cshfont`, `fontdefs.txt`): Anton fitted to Impact's metrics (`ANTON_WIDTH`, `ANTON_FIT`), rendered by `pda/tools/make_font.py` (read only); `--set ghost\|facet\|praetor\|all` writes CSHGHOST (`graphics/cshfont/ghost/`, lumps CSHG*), ATFACET (`graphics/cshfont/facet/`, ATFC*) and ATPRAE (`graphics/cshfont/praetor/`, ATPR*): plain white glyphs, so TEXTCOLO ramps give them their colors; `--sheet DIR` |
 | `make_themeart.py` | `--set ghost\|facet\|praetor\|all`: element icons (`graphics/cshicon/<set>/`), `HITMARKR.png` (`graphics/callouts/<set>/`), plates `cshcard.png` 256x256 inset 40 and `cshstrip.png` 160x64 inset 20 (`graphics/panels/<set>/`); `--sheet DIR` |
-| `make_sounds.py` | 30 WAVs in `sounds/arcade` (25 patches + 5 combos) |
-| `make_hitfx.py` | The hit flashes of `csh_classes/visuals.txt` (`sprites/CRITA0`-`CRITR0`, `BCKSA0`-`BCKSL0`) and the default `graphics/HITMARKR.png` |
+| `make_sounds.py` | 28 WAVs in `sounds/arcade` (23 patches + 5 combos); `arcade_ding.ogg`, `arcade_headshot.ogg` are not generated |
+| `make_hitfx.py` | The headshot and backstab flash of `csh_classes/visuals.txt` (`sprites/BCKSA0`-`BCKSL0`) and the default `graphics/HITMARKR.png` |
 | `parry/tools/make_sounds.py` | `sounds/cancel/cancel_clang.wav`, `cancel_perfect.wav` |
 | `make_stings.py` | 6 sting WAVs + `comic_stings.txt`; RMS 0.65, tanh limit, peak 0.95; sources in `tools/stings-src` |
 | `make_comic.py` | 84 words (`WORDS`, 27-color `PALETTE`) in `graphics/comic` + `comic_words.txt`; `save_centered` writes a grAb origin; `--set ghost\|facet\|praetor\|all` letters the same words with each set's renderer into `graphics/comic/<set>/` |

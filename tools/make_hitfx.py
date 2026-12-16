@@ -1,15 +1,14 @@
-"""Draws the arcade's hit flashes and its default hitmarker.
+"""Draws the arcade's headshot and backstab flash and its default hitmarker.
 
 Run: PYTHONPATH=E:/tmp/pylibs python tools/make_hitfx.py (Pillow and numpy).
 
-  sprites/CRITA0-CRITR0.png   csh_visual_SharpBlueFlash (csh_classes/visuals.txt): 18 frames, 128x64, grAb 64,32.
-                              A blue-white flash, a shock ring and a horizontal streak that thins to a line.
-  sprites/BCKSA0-BCKSL0.png   csh_visual_RoundBlueRedFlash: 12 frames, 128x128, grAb 64,64. A hot spark, a
-                              ragged white burst fringed magenta and cyan, then rays that fade to violet.
+  sprites/BCKSA0-BCKSL0.png   csh_visual_RoundBlueRedFlash (csh_classes/visuals.txt): 12 frames, 128x128,
+                              grAb 64,64. A hot spark, a ragged white burst fringed magenta and cyan, then rays
+                              that fade to violet. Drawn with RenderStyle Add, so alpha carries the brightness.
   graphics/HITMARKR.png       CSH_Effect_Hitmarker (csh_classes/feedback.txt): 40x40, four dark red ticks with a
                               drop shadow; a kill tints it at draw time.
 
-Both actors draw with RenderStyle Add, so alpha carries the brightness. Seeded, so rebuilds are byte-identical.
+Seeded, so rebuilds are byte-identical.
 """
 import os
 import struct
@@ -41,37 +40,6 @@ def ramp(stops, t):
         f = ((t - p0) / max(p1 - p0, 1e-6))[m][:, None]
         out[m] = np.array(c0) * (1 - f) + np.array(c1) * f
     return out
-
-
-ICE = [(0.0, (0.05, 0.16, 0.55)), (0.45, (0.35, 0.72, 1.0)), (0.8, (0.82, 0.94, 1.0)), (1.0, (1, 1, 1))]
-
-
-def crit():
-    """18 frames: 0-2 the flash swells, 3-8 a ring opens around a growing streak, 9-17 the streak thins out."""
-    h, w = 64, 128
-    y, x = np.mgrid[0:h, 0:w].astype(float)
-    dx, dy = x - 64, y - 32
-    r = np.hypot(dx, dy)
-    ang = np.arctan2(dy, dx)
-    wobble = sum(RNG.normal(0, 0.25) * np.cos(k * ang + RNG.uniform(0, 6.28)) for k in range(4, 13))
-    for i in range(18):
-        t = i / 17.0
-        core_r = 10 + 14 * np.sin(min(i / 4.0, 1.0) * np.pi / 2) - 18 * max(0.0, (i - 4) / 13.0)
-        core = np.exp(-(dx ** 2 / (1.6 * max(core_r, 1.5) ** 2) + dy ** 2 / max(core_r, 1.5) ** 2)) \
-            * (1.4 if i < 4 else max(0.0, 1.3 - 0.13 * i))
-        ring_t = (i - 2) / 7.0
-        ring = np.zeros_like(r)
-        if 0 <= ring_t <= 1:
-            rad = 8 + 22 * ring_t
-            ring = np.exp(-((r - rad - wobble) ** 2) / (2 * (2.2 - 1.4 * ring_t) ** 2)) * (1 - ring_t) ** 1.3
-        half = 22 + 40 * min(1.0, i / 7.0)
-        thick = 4.2 * (1 - t) ** 1.4 + 0.6
-        streak = np.exp(-(dy ** 2) / (2 * thick ** 2)) * np.clip(1 - np.abs(dx) / half, 0, 1) ** 1.6 \
-            * (1.3 - 1.25 * t)
-        v = np.clip(core + 0.9 * ring + streak, 0, None)
-        v = v * min(1.0, 1.25 - t) if i >= 13 else v
-        save(os.path.join(SPRITES, "CRIT%s0.png" % "ABCDEFGHIJKLMNOPQR"[i]),
-             ramp(ICE, v), np.clip(v * 1.15, 0, 1), (64, 32))
 
 
 def bcks():
@@ -136,7 +104,6 @@ def hitmarker():
 
 
 if __name__ == "__main__":
-    crit()
     bcks()
     hitmarker()
-    print("CRIT 18, BCKS 12 and HITMARKR written")
+    print("BCKS 12 and HITMARKR written")

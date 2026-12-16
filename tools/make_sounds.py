@@ -317,22 +317,6 @@ def s_rank():
                 delay=0.09, feedback=0.35, taps=3)
 
 
-def s_ding():
-    """Critical and backstab chime: a struck bell, inharmonic partials over a short click."""
-    partials = [(1568, 1.0, 1.15), (1568 * 2.76, 0.45, 0.7), (1568 * 5.4, 0.2, 0.4), (1568 * 0.5, 0.3, 1.15)]
-    bell = mix(*[gain(decay(osc(f, dur, "sine"), 3.0), g) for f, g, dur in partials])
-    click = gain(decay(lowpass(noise(0.012), 0.6), 2.0), 0.35)
-    return echo(mix(bell, click), delay=0.11, feedback=0.22, taps=2)
-
-
-def s_headshot():
-    """Headshot: a sharp crack, a falling metallic ping and a low thump."""
-    crack = gain(decay(lowpass(noise(0.07), 0.55), 3.5), 0.9)
-    ping = gain(decay(sweep(2400, 1900, 0.42, "sine"), 2.6), 0.55)
-    thump = gain(decay(osc(85, 0.16, "sine"), 2.0), 0.8)
-    return echo(mix(crack, ping, thump), delay=0.08, feedback=0.25, taps=2)
-
-
 # Order is fixed by the shared RNG stream; append only.
 PATCHES = [
     ("arcade_hit",        s_hit),
@@ -360,8 +344,6 @@ PATCHES = [
     ("arcade_jammed",     s_jammed),
     ("arcade_meteor",     s_meteor),
 
-    ("arcade_ding",       s_ding),
-    ("arcade_headshot",   s_headshot),
 ]
 
 

@@ -344,9 +344,6 @@ class csh_Brain : inventory
 				sc.RewardCancel(pnum, perfect);
 			}
 
-			Actor.Spawn("csh_visual_SharpBlueFlash",
-						level.vec3offset(monster.pos, (0, 0, monster.height * 0.5)));
-
 			// Brackets identify the monster; the callout scatters away from the crosshair.
 			if(csh_mark_enabled)
 				CSH_Feedback.CancelMark(source, monster, perfect);
