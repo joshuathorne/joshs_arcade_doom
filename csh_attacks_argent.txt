@@ -1,0 +1,76 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|188|134
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_argent.log
+# Measured at skill 3, point blank, against a non-player
+# dummy held at full health.
+ArgArachnotron|missile|0|19|25|40|ArachnotronPlasma|None|2|BSPIA1D1|Arachnotron Plasma|1.000|25
+ArgArachnotron|missile|1|8|25|40|ArachnotronPlasma|None|14|BSPIG1|Arachnotron Plasma|1.000|25
+ArgArachnotron|missile|2|4|25|40|ArachnotronPlasma|None|26|BSPIH1|Arachnotron Plasma|1.000|25
+ArgBaron|melee|0|15|30|30|-|Melee|6|BOSSE1|Melee|1.000|30
+ArgBaron|melee|1|7|30|30|-|Melee|6|BOSSF1|Melee|1.000|30
+ArgBaron|melee|2|23|30|30|-|Melee|4|BOSSG1|Melee|1.000|30
+ArgBaron|melee|3|21|56|56|BaronBall|None|3|BOSSA1|Baron Ball|1.000|56
+ArgBaron|melee|5|18|56|56|BaronBall|None|3|BOSSB1|Baron Ball|1.000|56
+ArgBaron|melee|7|33|56|56|BaronBall|None|2|BOSSC1|Baron Ball|1.000|56
+ArgBaron|melee|9|27|56|56|BaronBall|None|2|BOSSD1|Baron Ball|1.000|56
+ArgCaco|missile|0|9|40|40|CacodemonBall|None|4|HEADB1|Cacodemon Ball|1.000|40
+ArgCaco|missile|1|4|40|40|CacodemonBall|None|4|HEADC1|Cacodemon Ball|1.000|40
+ArgCaco|missile|2|17|40|40|CacodemonBall|None|2|HEADD1|Cacodemon Ball|1.000|40
+ArgCaco|missile|3|12|40|40|CacodemonBall|None|2|HEADA1|Cacodemon Ball|1.000|40
+ArgChaingunGuy|missile|0|4|15|18|-|Hitscan|16|CPOSE1|Gunfire|1.000|15
+ArgChaingunGuy|missile|1|3|15|18|-|Hitscan|30|CPOSF1|Gunfire|1.000|15
+ArgCyberDAMN|missile|0|5|166|196|ArgGoddamnCyberdemonRocket|ArgCyberRocket|4|CYBRE1|Cyberdemon Rocket|1.000|166
+ArgCyberDAMN|missile|1|23|166|196|ArgGoddamnCyberdemonRocket|ArgCyberRocket|2|CYBRF1|Cyberdemon Rocket|1.000|166
+ArgDemon|melee|0|15|32|36|-|Melee|6|SARGE1|Melee|1.000|32
+ArgDemon|melee|1|7|32|36|-|Melee|6|SARGF1|Melee|1.000|32
+ArgDemon|melee|2|23|32|36|-|Melee|4|SARGG1|Melee|1.000|32
+ArgImp|melee|0|15|18|21|-|Melee|6|TROOE1|Melee|1.000|18
+ArgImp|melee|1|7|18|21|-|Melee|6|TROOF1|Melee|1.000|18
+ArgImp|melee|2|21|18|21|-|Melee|4|TROOG1|Melee|1.000|18
+ArgImp|melee|3|18|12|12|DoomImpBall|None|3|TROOA1|Doom Imp Ball|1.000|12
+ArgImp|melee|5|33|12|12|DoomImpBall|None|2|TROOB1|Doom Imp Ball|1.000|12
+ArgImp|melee|7|27|12|12|DoomImpBall|None|2|TROOC1|Doom Imp Ball|1.000|12
+ArgImp|melee|9|21|12|12|DoomImpBall|None|3|TROOD1|Doom Imp Ball|1.000|12
+ArgKnight|melee|0|15|80|80|-|Melee|6|BOS2E1|Melee|1.000|80
+ArgKnight|melee|1|7|80|80|-|Melee|6|BOS2F1|Melee|1.000|80
+ArgKnight|melee|2|23|80|80|-|Melee|4|BOS2G1|Melee|1.000|80
+ArgKnight|melee|3|36|56|56|BaronBall|None|2|BOS2A1C1|Baron Ball|1.000|56
+ArgKnight|melee|5|30|56|56|BaronBall|None|2|BOS2B1D1|Baron Ball|1.000|56
+ArgKnight|melee|7|24|56|56|BaronBall|None|2|BOS2A1C1|Baron Ball|1.000|56
+ArgKnight|melee|9|18|56|56|BaronBall|None|2|BOS2B1D1|Baron Ball|1.000|56
+ArgMancubus|missile|0|4|16|24|FatShot|None|6|FATTG1|Fat Shot|1.000|16
+ArgMancubus|missile|1|19|16|24|FatShot|None|4|FATTH1|Fat Shot|1.000|16
+ArgMancubus|missile|2|9|16|24|FatShot|None|4|FATTI1|Fat Shot|1.000|16
+ArgNazi|missile|0|19|6|6|-|Hitscan|2|SSWVE0|Gunfire|1.000|6
+ArgNazi|missile|1|5|6|6|-|Hitscan|6|SSWVF0|Gunfire|1.000|6
+ArgNazi|missile|2|9|6|6|-|Hitscan|3|SSWVG0|Gunfire|1.000|6
+ArgRevenant|melee|0|11|30|42|-|Melee|6|SKELG1|Melee|1.000|30
+ArgRevenant|melee|2|5|30|42|-|Melee|6|SKELH1|Melee|1.000|30
+ArgRevenant|melee|3|17|30|42|-|Melee|4|SKELI1|Melee|1.000|30
+ArgRevenant|missile|0|9|70|70|RevenantTracer|None|2|SKELJ1|Revenant Tracer|1.000|70
+ArgShotgunGuy|missile|0|9|12|12|-|Hitscan|4|SPOSE1|Gunfire|1.000|12
+ArgShotgunGuy|missile|3|30|12|12|-|Hitscan|2|SPOSA1|Gunfire|1.000|12
+ArgShotgunGuy|missile|5|24|12|12|-|Hitscan|2|SPOSB1|Gunfire|1.000|12
+ArgShotgunGuy|missile|7|18|12|12|-|Hitscan|2|SPOSC1|Gunfire|1.000|12
+ArgShotgunGuy|missile|9|12|12|12|-|Hitscan|2|SPOSD1|Gunfire|1.000|12
+ArgSoul|missile|0|1|3|3|-|Melee|6|SKULC1|Missile|1.000|3
+ArgSoul|missile|1|5|3|3|-|Melee|4|SKULD1|Missile|1.000|3
+ArgSpectre|melee|0|15|28|28|-|Melee|6|SARGE1|Melee|1.000|28
+ArgSpectre|melee|1|7|28|28|-|Melee|6|SARGF1|Melee|1.000|28
+ArgSpectre|melee|2|23|28|28|-|Melee|4|SARGG1|Melee|1.000|28
+ArgVile|missile|4|39|86|86|-|None|2|VILEJ1|Missile|1.000|86
+ArgVile|missile|5|31|86|86|-|None|2|VILEK1|Missile|1.000|86
+ArgVile|missile|6|23|86|86|-|None|2|VILEL1|Missile|1.000|86
+ArgVile|missile|7|15|86|86|-|None|2|VILEM1|Missile|1.000|86
+ArgVile|missile|8|7|86|86|-|None|2|VILEN1|Missile|1.000|86
+ArgZombieman|missile|0|9|4|6|-|Hitscan|2|POSSE1|Gunfire|1.000|4
+ArgZombieman|missile|3|13|4|6|-|Hitscan|3|POSSA1|Gunfire|1.000|4
+ArgZombieman|missile|5|37|4|6|-|Hitscan|2|POSSB1|Gunfire|1.000|4
+ArgZombieman|missile|7|29|4|6|-|Hitscan|2|POSSC1|Gunfire|1.000|4
+ArgZombieman|missile|9|21|4|6|-|Hitscan|2|POSSD1|Gunfire|1.000|4

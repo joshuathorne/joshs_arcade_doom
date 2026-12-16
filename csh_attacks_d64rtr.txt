@@ -1,0 +1,90 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|193|138
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_d64rtr.log
+# Measured at skill 3, point blank, against a non-player
+# dummy held at full health.
+64Arachnotron|missile|0|19|28|42|64ArachnotronPlasma|None|2|BSPIA1|Arachnotron Plasma|1.000|28
+64Arachnotron|missile|1|3|28|42|64ArachnotronPlasma|None|28|BSPIE1|Arachnotron Plasma|1.000|28
+64Archvile|missile|4|39|86|86|-|None|2|VILEJ1|Missile|1.000|86
+64Archvile|missile|5|31|86|86|-|None|2|VILEK1|Missile|1.000|86
+64Archvile|missile|6|23|86|86|-|None|2|VILEL1|Missile|1.000|86
+64Archvile|missile|7|15|86|86|-|None|2|VILEM1|Missile|1.000|86
+64Archvile|missile|8|7|86|86|-|None|2|VILEN1|Missile|1.000|86
+64BaronOfHell|melee|0|15|30|60|-|Melee|6|BOSSE1|Melee|1.000|30
+64BaronOfHell|melee|1|7|30|60|-|Melee|6|BOSSF1|Melee|1.000|30
+64BaronOfHell|melee|2|23|30|60|-|Melee|4|BOSSG1|Melee|1.000|30
+64BaronOfHell|melee|3|18|24|24|64BaronBall2|None|3|BOSSA1|Baron Ball|1.000|24
+64BaronOfHell|melee|5|33|24|24|64BaronBall2|None|2|BOSSB1|Baron Ball|1.000|24
+64BaronOfHell|melee|7|27|24|24|64BaronBall2|None|2|BOSSC1|Baron Ball|1.000|24
+64BaronOfHell|melee|9|21|24|24|64BaronBall2|None|2|BOSSD1|Baron Ball|1.000|24
+64Cacodemon|melee|0|9|30|50|-|Melee|6|HEADE1|Melee|1.000|30
+64Cacodemon|melee|1|4|30|50|-|Melee|6|HEADF1|Melee|1.000|30
+64Cacodemon|melee|2|14|30|50|-|Melee|4|HEADG1|Melee|1.000|30
+64Cacodemon|melee|3|15|25|25|64CacodemonBall|None|6|HEADA1|Cacodemon Ball|1.000|25
+64Cacodemon|melee|6|12|25|25|64CacodemonBall|None|5|HEADB1|Cacodemon Ball|1.000|25
+64Cacodemon|melee|8|18|25|25|64CacodemonBall|None|6|HEADC1|Cacodemon Ball|1.000|25
+64Cacodemon|melee|10|12|25|25|64CacodemonBall|None|7|HEADD1|Cacodemon Ball|1.000|25
+64ChaingunGuy|missile|0|4|12|24|-|Hitscan|16|CPOSE1|Gunfire|1.000|12
+64ChaingunGuy|missile|1|3|12|24|-|Hitscan|26|CPOSF1|Gunfire|1.000|12
+64Cyberdemon|missile|0|3|208|228|64CyberRocket|None|20|CYBRF1|Cyber Rocket|1.000|208
+64Cyberdemon|missile|2|19|208|228|64CyberRocket|None|12|CYBRE1|Cyber Rocket|1.000|208
+64Demon|melee|0|15|8|12|-|Melee|6|SARGE1|Melee|1.000|8
+64Demon|melee|1|7|8|12|-|Melee|6|SARGF1|Melee|1.000|8
+64Demon|melee|2|23|8|12|-|Melee|4|SARGG1|Melee|1.000|8
+64DoomImp|melee|0|15|9|21|-|Melee|6|TROOE1|Melee|1.000|9
+64DoomImp|melee|1|7|9|21|-|Melee|6|TROOF1|Melee|1.000|9
+64DoomImp|melee|2|21|9|21|-|Melee|4|TROOG1|Melee|1.000|9
+64DoomImp|melee|3|33|19|24|64DoomImpBall|None|4|TROOA1|Doom Imp Ball|1.000|19
+64DoomImp|melee|5|27|19|24|64DoomImpBall|None|4|TROOB1|Doom Imp Ball|1.000|19
+64DoomImp|melee|7|21|19|24|64DoomImpBall|None|4|TROOC1|Doom Imp Ball|1.000|19
+64DoomImp|melee|9|18|19|24|64DoomImpBall|None|5|TROOD1|Doom Imp Ball|1.000|19
+64DoomImp|missile|0|15|19|24|64DoomImpBall|None|4|TROOI1|Doom Imp Ball|1.000|19
+64DoomImp|missile|1|7|19|24|64DoomImpBall|None|4|TROOJ1|Doom Imp Ball|1.000|19
+64DoomImp|missile|2|42|19|24|64DoomImpBall|None|1|TROOK1|Doom Imp Ball|1.000|19
+64Fatso|missile|0|4|56|56|64FatShot|None|10|FATTH1|Fat Shot|1.000|56
+64Fatso|missile|1|19|56|56|64FatShot|None|4|FATTG1|Fat Shot|1.000|56
+64HellKnight|melee|0|15|30|40|-|Melee|6|BOS2E1|Melee|1.000|30
+64HellKnight|melee|1|7|30|40|-|Melee|6|BOS2F1|Melee|1.000|30
+64HellKnight|melee|2|23|30|40|-|Melee|4|BOS2G1|Melee|1.000|30
+64HellKnight|melee|3|24|28|40|64BaronBall|None|4|BOS2A1|Baron Ball|1.000|28
+64HellKnight|melee|5|18|28|40|64BaronBall|None|6|BOS2B1|Baron Ball|1.000|28
+64HellKnight|melee|7|24|28|40|64BaronBall|None|4|BOS2C1|Baron Ball|1.000|28
+64HellKnight|melee|9|18|28|40|64BaronBall|None|6|BOS2D1|Baron Ball|1.000|28
+64LostSoul|missile|0|4|18|18|-|Melee|4|SKULD1|Missile|1.000|18
+64LostSoul|missile|1|8|18|18|-|Melee|2|SKULE1|Missile|1.000|18
+64MotherDemon|missile|0|7|138|240|64MotherFire|None|4|RECTE1|Mother Fire|1.000|138
+64MotherDemon|missile|2|21|138|240|64MotherFire|None|2|RECTG1|Mother Fire|1.000|138
+64NightmareImp|melee|0|15|15|21|-|Melee|6|TRO2E1|Melee|1.000|15
+64NightmareImp|melee|1|7|15|21|-|Melee|6|TRO2F1|Melee|1.000|15
+64NightmareImp|melee|2|21|15|21|-|Melee|4|TRO2G1|Melee|1.000|15
+64NightmareImp|melee|3|21|12|18|64NightmareImpBall|None|5|TRO2A1|Nightmare Imp Ball|1.000|12
+64NightmareImp|melee|5|18|12|18|64NightmareImpBall|None|6|TRO2B1|Nightmare Imp Ball|1.000|12
+64NightmareImp|melee|7|18|12|18|64NightmareImpBall|None|5|TRO2C1|Nightmare Imp Ball|1.000|12
+64NightmareImp|melee|9|27|12|18|64NightmareImpBall|None|4|TRO2D1|Nightmare Imp Ball|1.000|12
+64NightmareImp|missile|0|15|12|18|64NightmareImpBall|None|4|TRO2I1|Nightmare Imp Ball|1.000|12
+64NightmareImp|missile|1|7|12|18|64NightmareImpBall|None|4|TRO2J1|Nightmare Imp Ball|1.000|12
+64Revenant|melee|0|11|18|18|-|Melee|6|SKELG1|Melee|1.000|18
+64Revenant|melee|2|5|18|18|-|Melee|6|SKELH1|Melee|1.000|18
+64Revenant|melee|3|17|18|18|-|Melee|4|SKELI1|Melee|1.000|18
+64Revenant|missile|0|9|65|70|RevenantTracer|None|2|SKELJ1|Revenant Tracer|1.000|65
+64ShotgunGuy|missile|0|9|16|18|-|Hitscan|3|SPOSE1|Gunfire|1.000|16
+64ShotgunGuy|missile|3|13|16|18|-|Hitscan|3|SPOSA1|Gunfire|1.000|16
+64ShotgunGuy|missile|5|33|16|18|-|Hitscan|2|SPOSB1|Gunfire|1.000|16
+64ShotgunGuy|missile|7|25|16|18|-|Hitscan|2|SPOSC1|Gunfire|1.000|16
+64ShotgunGuy|missile|9|17|16|18|-|Hitscan|2|SPOSD1|Gunfire|1.000|16
+64Spectre|melee|0|15|32|40|-|Melee|6|SAR2E1|Melee|1.000|32
+64Spectre|melee|2|7|32|40|-|Melee|6|SAR2F1|Melee|1.000|32
+64Spectre|melee|3|23|32|40|-|Melee|4|SAR2G1|Melee|1.000|32
+64SpiderMastermind|missile|0|32|9|9|-|Hitscan|1|SPIDA1D1|Gunfire|1.000|9
+64SpiderMastermind|missile|1|3|9|9|-|Hitscan|2|SPIDG1|Gunfire|1.000|9
+64SpiderMastermind|missile|2|4|9|9|-|Hitscan|2|SPIDH1|Gunfire|1.000|9
+64WolfensteinSS|missile|0|29|9|12|-|Hitscan|2|SSWVE0|Gunfire|1.000|9
+64WolfensteinSS|missile|1|5|9|12|-|Hitscan|9|SSWVF0|Gunfire|1.000|9
+64WolfensteinSS|missile|2|9|9|12|-|Hitscan|5|SSWVG0|Gunfire|1.000|9
+64ZombieMan|missile|0|9|9|9|-|Hitscan|1|POSSE1|Gunfire|1.000|9

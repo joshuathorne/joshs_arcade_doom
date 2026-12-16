@@ -1,0 +1,165 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|213|155
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/gsouls.merged.log
+# Measured at skill 3, point blank, against a non-player
+# dummy held at full health.
+ArachnotronNew|missile|0|19|30|40|ArachnotronPlasma|None|2|BSPIA1D1|Arachnotron Plasma|1.000|30
+ArachnotronNew|missile|1|8|30|40|ArachnotronPlasma|None|14|BSPIG1|Arachnotron Plasma|1.000|30
+ArachnotronNew|missile|2|4|30|40|ArachnotronPlasma|None|26|BSPIH1|Arachnotron Plasma|1.000|30
+Archvile|missile|4|39|86|86|-|None|2|VILEJ1|Missile|1.000|86
+Archvile|missile|5|31|86|86|-|None|2|VILEK1|Missile|1.000|86
+Archvile|missile|6|23|86|86|-|None|2|VILEL1|Missile|1.000|86
+Archvile|missile|7|15|86|86|-|None|2|VILEM1|Missile|1.000|86
+Archvile|missile|8|7|86|86|-|None|2|VILEN1|Missile|1.000|86
+Avatar|missile|0|2|384|384|LightningZap|Electric|1|AVATB1D1|Lightning Zap|1.000|384
+Avatar|missile|4|2|384|384|LightningZap|Electric|22|AVATE1|Lightning Zap|1.000|384
+Avatar|missile|38|6|384|384|LightningZap|Electric|2|AVATF1|Lightning Zap|1.000|384
+Avatar|missile|45|5|384|384|LightningZap|Electric|2|AVATA1C1|Lightning Zap|1.000|384
+Avatar|missile2|0|1|384|384|LightningZap|Electric|23|AVATI1|Lightning Zap|1.000|384
+Avatar|missile3|0|1|260|260|AvaFireBall|None|46|AVATK1|Ava Fireball|1.000|260
+Avatar|missile3|34|1|260|260|AvaFireBall|None|24|AVATL1|Ava Fireball|1.000|260
+Avatar|missile4|0|2|96|96|HolyMissile2|None|44|AVATG1|Holy Missile|1.000|96
+BaronOfHellNew|melee|0|15|30|80|-|Melee|6|BOSSE1|Melee|1.000|30
+BaronOfHellNew|melee|1|7|30|80|-|Melee|6|BOSSF1|Melee|1.000|30
+BaronOfHellNew|melee|2|23|30|80|-|Melee|4|BOSSG1|Melee|1.000|30
+Bloodfiend|melee|0|15|16|24|-|Melee|6|SAR2E1|Melee|1.000|16
+Bloodfiend|melee|1|7|16|24|-|Melee|6|SAR2F1|Melee|1.000|16
+Bloodfiend|melee|2|15|21|32|Bloodshot|None|2|SAR2G1|Blood Shot|1.000|21
+Blot|missile|0|1|53|53|BlotDamage|Blot|14|EYESA1|Blot Damage|1.000|53
+CRAB|melee|0|2|5|8|-|Melee|13|CRABC0|Melee|1.000|5
+CRAB|melee|1|7|5|8|-|Melee|11|CRABD0|Melee|1.000|5
+CRAB|melee|2|3|5|8|-|Melee|18|CRABA0|Melee|1.000|5
+CRAB|melee|3|3|5|8|-|Melee|17|CRABB0|Melee|1.000|5
+CacoLich1|melee|0|9|198|198|CacoLichFlame|None|2|CALIE1|Caco Lich Flame|1.000|198
+CacoLich1|melee|1|1|198|198|CacoLichFlame|None|80|CALIF1|Caco Lich Flame|1.000|198
+CacoLich1|melee|2|1|198|198|CacoLichFlame|None|80|CALIG1|Caco Lich Flame|1.000|198
+CacoLich1|missile|0|5|65|88|CacoLichFlameFar|None|2|CALIB1|Caco Lich Flame Far|1.000|65
+CacoLich1|missile|1|21|65|88|CacoLichFlameFar|None|2|CALIC1|Caco Lich Flame Far|1.000|65
+CacoLich1|missile|2|15|65|88|CacoLichFlameFar|None|2|CALID1|Caco Lich Flame Far|1.000|65
+CacodemonNew|missile|0|9|30|30|CacodemonBall|None|4|HEADB1|Cacodemon Ball|1.000|30
+CacodemonNew|missile|1|4|30|30|CacodemonBall|None|4|HEADC1|Cacodemon Ball|1.000|30
+CacodemonNew|missile|2|35|30|30|CacodemonBall|None|2|HEADD1|Cacodemon Ball|1.000|30
+CacodemonNew|missile|3|30|30|30|CacodemonBall|None|2|HEADA1|Cacodemon Ball|1.000|30
+Cacolich|missile|0|4|35|35|CacoLichBall|None|3|CALIB1|Caco Lich Ball|1.000|35
+Cacolich|missile|4|32|35|35|CacoLichBall|None|1|CALIA1|Caco Lich Ball|1.000|35
+ChaingunGuy|missile|0|4|9|24|-|Hitscan|17|CPOSE1|Gunfire|1.000|9
+ChaingunGuy|missile|1|3|9|24|-|Hitscan|28|CPOSF1|Gunfire|1.000|9
+CyberdemonNew|missile|0|5|174|194|Rocket|None|4|CYBRE1|Rocket|1.000|174
+CyberdemonNew|missile|1|23|174|194|Rocket|None|2|CYBRF1|Rocket|1.000|174
+DemonNew|melee|0|15|28|32|-|Melee|6|SARGE1|Melee|1.000|28
+DemonNew|melee|1|7|28|32|-|Melee|6|SARGF1|Melee|1.000|28
+DemonNew|melee|2|23|28|32|-|Melee|4|SARGG1|Melee|1.000|28
+DoomImpNew|melee|0|15|15|18|-|Melee|6|TROOE1|Melee|1.000|15
+DoomImpNew|melee|1|7|15|18|-|Melee|6|TROOF1|Melee|1.000|15
+DoomImpNew|melee|2|21|15|18|-|Melee|4|TROOG1|Melee|1.000|15
+DoomImpNew|melee|3|18|6|9|DoomImpBall|None|6|TROOA1|Doom Imp Ball|1.000|6
+DoomImpNew|melee|5|24|6|9|DoomImpBall|None|4|TROOB1|Doom Imp Ball|1.000|6
+DoomImpNew|melee|7|18|6|9|DoomImpBall|None|6|TROOC1|Doom Imp Ball|1.000|6
+DoomImpNew|melee|9|24|6|9|DoomImpBall|None|4|TROOD1|Doom Imp Ball|1.000|6
+FatsoNew|missile|0|4|20|24|FatShot|None|6|FATTG1|Fat Shot|1.000|20
+FatsoNew|missile|1|19|20|24|FatShot|None|4|FATTH1|Fat Shot|1.000|20
+FatsoNew|missile|2|9|20|24|FatShot|None|4|FATTI1|Fat Shot|1.000|20
+GSMummy|melee|0|5|14|14|-|Melee|2|IGLME1H1|Melee|1.000|14
+GSMummy|melee|2|17|14|14|-|Melee|1|IGLMF1I1|Melee|1.000|14
+GSMummy|melee|3|11|14|14|-|Melee|1|IGLMG1J1|Melee|1.000|14
+GSMummy|melee2|0|5|14|14|-|Melee|4|IGLME1H1|Melee 2|1.000|14
+GSMummy|melee2|1|17|14|14|-|Melee|3|IGLMF1I1|Melee 2|1.000|14
+GSMummy|melee2|2|11|14|14|-|Melee|3|IGLMG1J1|Melee 2|1.000|14
+GSWizard|missile|1|18|24|24|Kamekball|None|8|KAMKA0|Kamek Ball|1.000|24
+GSWizard|missile|6|17|24|24|Kamekball|None|2|KAMKE0|Kamek Ball|1.000|24
+GSWizard|missile|8|7|24|24|Kamekball|None|2|KAMKF0|Kamek Ball|1.000|24
+GSWizard|missile|9|3|24|24|Kamekball|None|2|KAMKG0|Kamek Ball|1.000|24
+Gargoyle|melee|0|5|40|40|-|Melee|12|LUCYE1|Melee|1.000|40
+Gargoyle|melee|2|17|40|40|-|Melee|8|LUCYF1|Melee|1.000|40
+Gargoyle|melee|3|22|40|40|-|Melee|4|LUCYG1|Melee|1.000|40
+Gargoyle|melee|5|4|40|40|StoneGargBall|None|8|LUCYA1|Stone Garg Ball|1.000|40
+Gargoyle|missile2|2|19|40|40|StoneGargBall|None|2|LUCYP1|Stone Garg Ball|1.000|40
+GhostCaptain|fireball|0|4|18|54|AgathoDemonFireBall|None|6|INCAJ1|Agatho Demon Fireball|1.000|18
+GhostCaptain|fireball|3|41|11|20|AgathoDemonTracer|IncarnateShot|2|INCAK1|Agatho Demon Tracer|1.000|11
+GhostCaptain|fireball|4|11|18|54|AgathoDemonFireBall|None|3|INCAA1D1|Agatho Demon Fireball|1.000|18
+GhostCaptain|fireball|6|25|11|20|AgathoDemonTracer|IncarnateShot|4|INCAB1E1|Agatho Demon Tracer|1.000|11
+GhostCaptain|fireball|8|21|11|20|AgathoDemonTracer|IncarnateShot|4|INCAC1F1|Agatho Demon Tracer|1.000|11
+GhostCaptain|fireball|10|17|11|20|AgathoDemonTracer|IncarnateShot|4|INCAA1D1|Agatho Demon Tracer|1.000|11
+GhostCaptain|fireball|12|13|11|20|AgathoDemonTracer|IncarnateShot|4|INCAB1E1|Agatho Demon Tracer|1.000|11
+GhostCaptain|fireball|14|11|11|20|AgathoDemonTracer|IncarnateShot|3|INCAC1F1|Agatho Demon Tracer|1.000|11
+GhostCaptain|melee|0|9|28|49|-|Melee|5|INCAG1R1|Melee|1.000|28
+GhostCaptain|melee|3|4|28|49|-|Melee|5|INCAH1S1|Melee|1.000|28
+GhostCaptain|melee|4|16|28|49|-|Melee|3|INCAI1T1|Melee|1.000|28
+GhostSoul|missile|2|9|16|18|-|Melee|5|SKULC1|Missile|1.000|16
+GhostSoul|missile|3|2|16|18|-|Melee|5|SKULD1|Missile|1.000|16
+GhostSoul|missile|6|1|16|18|-|Melee|5|SKULA1|Missile|1.000|16
+GhostSoul|missile|7|24|16|18|-|Melee|2|SKULB1|Missile|1.000|16
+GigaCacodemon|missile|1|3|8|8|GigaCacodemonBall|None|2|GCACA0|Giga Cacodemon Ball|1.000|8
+GigaCacodemon|missile|2|1|8|8|GigaCacodemonBall|None|2|GCACB0|Giga Cacodemon Ball|1.000|8
+Golden_Caco|missile|1|10|30|30|CacodemonBall|None|22|2CACA1|Cacodemon Ball|1.000|30
+HellKnightNew|melee|0|15|50|60|-|Melee|6|BOS2E1|Melee|1.000|50
+HellKnightNew|melee|1|7|50|60|-|Melee|6|BOS2F1|Melee|1.000|50
+HellKnightNew|melee|2|23|50|60|-|Melee|4|BOS2G1|Melee|1.000|50
+HellKnightNew|melee|3|30|48|48|BaronBall|None|2|BOS2A1C1|Baron Ball|1.000|48
+HellKnightNew|melee|5|24|48|48|BaronBall|None|2|BOS2B1D1|Baron Ball|1.000|48
+HellKnightNew|melee|7|18|48|48|BaronBall|None|4|BOS2A1C1|Baron Ball|1.000|48
+HellKnightNew|melee|9|36|48|48|BaronBall|None|2|BOS2B1D1|Baron Ball|1.000|48
+IconOfSinFinalForm|missile|1|3|78|84|IconofBall|None|31|GSINA0|Icon Ball|1.000|78
+IconOfSinFinalForm|missile|2|1|78|84|IconofBall|None|30|GSINB0|Icon Ball|1.000|78
+IconOfSinFinalForm|missile|3|14|72|90|IconofBall|None|5|GSIND0|Icon Ball|1.000|72
+LostSoul|missile|0|1|24|24|-|Melee|6|SKULC1|Missile|1.000|24
+LostSoul|missile|1|5|24|24|-|Melee|4|SKULD1|Missile|1.000|24
+Mini_Gargoyle|melee|0|5|24|24|-|Melee|12|LUCYE1|Melee|1.000|24
+Mini_Gargoyle|melee|2|17|24|24|-|Melee|8|LUCYF1|Melee|1.000|24
+Mini_Gargoyle|melee|3|22|24|24|-|Melee|4|LUCYG1|Melee|1.000|24
+Mini_Gargoyle|melee|5|4|32|48|StoneGargBall|None|8|LUCYA1|Stone Garg Ball|1.000|32
+Mini_Gargoyle|missile2|2|19|32|48|StoneGargBall|None|2|LUCYP1|Stone Garg Ball|1.000|32
+MovingCactus|missile|1|5|14|14|CactusSpike|None|2|POKYA0|Cactus Spike|1.000|14
+MovingCactus|missile1|0|5|3|3|CactusSpike|None|2|POKYM0|Cactus Spike|1.000|3
+MovingCactus|missile2|1|5|6|6|CactusSpike|None|2|POKYI0|Cactus Spike|1.000|6
+MovingCactus|missile3|1|5|7|7|CactusSpike|None|2|POKYE0|Cactus Spike|1.000|7
+Red_Plant|melee|0|7|18|32|Plantball|None|16|PIRNC0|Plant Ball|1.000|18
+Red_Plant|melee|1|3|18|32|Plantball|None|30|PIRND0|Plant Ball|1.000|18
+RevenantNew|melee|0|11|48|60|-|Melee|6|SKELG1|Melee|1.000|48
+RevenantNew|melee|2|5|48|60|-|Melee|6|SKELH1|Melee|1.000|48
+RevenantNew|melee|3|17|48|60|-|Melee|4|SKELI1|Melee|1.000|48
+RevenantNew|missile|0|9|80|80|RevenantTracerNew|None|2|SKELJ1|Revenant Tracer New|1.000|80
+ShotgunGuy|missile|0|9|15|18|-|Hitscan|4|SPOSE1|Gunfire|1.000|15
+ShotgunGuy|missile|3|12|15|18|-|Hitscan|6|SPOSA1|Gunfire|1.000|15
+ShotgunGuy|missile|5|15|15|18|-|Hitscan|6|SPOSB1|Gunfire|1.000|15
+ShotgunGuy|missile|7|12|15|18|-|Hitscan|5|SPOSC1|Gunfire|1.000|15
+ShotgunGuy|missile|9|15|15|18|-|Hitscan|4|SPOSD1|Gunfire|1.000|15
+Snifit_Blue|missile|0|5|16|16|SnifitBall|None|6|SNFTC1|Snifit Ball|1.000|16
+Snifit_Blue|missile|3|6|16|16|SnifitBall|None|4|SNFTA1|Snifit Ball|1.000|16
+Snifit_Green|missile|0|5|26|28|SnifitBall|None|6|SNFTC1|Snifit Ball|1.000|26
+Snifit_Green|missile|5|11|26|28|SnifitBall|None|24|SNFTA1|Snifit Ball|1.000|26
+Snifit_Green|missile|9|8|26|28|SnifitBall|None|17|SNFTB1|Snifit Ball|1.000|26
+Snifit_Red|missile|0|5|16|24|SnifitBall|None|6|SNFTC1|Snifit Ball|1.000|16
+Snifit_Red|missile|2|8|16|24|SnifitBall|None|26|SNFTA1|Snifit Ball|1.000|16
+Snifit_Red|missile|6|8|16|24|SnifitBall|None|19|SNFTB1|Snifit Ball|1.000|16
+Spectre|melee|0|15|24|24|-|Melee|6|SARGE1|Melee|1.000|24
+Spectre|melee|1|7|24|24|-|Melee|6|SARGF1|Melee|1.000|24
+Spectre|melee|2|23|24|24|-|Melee|4|SARGG1|Melee|1.000|24
+TurtleEye1|missile|0|7|16|24|BaronBall|None|4|ESYMA0|Baron Ball|1.000|16
+TurtleEye1|missile|1|5|16|24|BaronBall|None|5|ESYMB0|Baron Ball|1.000|16
+TurtleEye1|missile|2|3|16|24|BaronBall|None|5|ESYMC0|Baron Ball|1.000|16
+TurtleEye1|missile|3|1|16|24|BaronBall|None|4|ESYMD0|Baron Ball|1.000|16
+TurtleEye2|missile|0|7|40|48|BaronBall|None|6|ESYBA0|Baron Ball|1.000|40
+TurtleEye2|missile|1|5|40|48|BaronBall|None|8|ESYBB0|Baron Ball|1.000|40
+TurtleEye2|missile|2|3|40|48|BaronBall|None|8|ESYBC0|Baron Ball|1.000|40
+TurtleEye2|missile|3|1|40|48|BaronBall|None|6|ESYBD0|Baron Ball|1.000|40
+UpsideDown_Plant|melee|0|7|4|4|Plantball|None|2|UPIRC0|Plant Ball|1.000|4
+UpsideDown_Plant|melee|1|3|4|4|Plantball|None|2|UPIRD0|Plant Ball|1.000|4
+UpsideDown_Plant|melee|3|19|0|0|Plantball|-|3|UPIRA0|Plant Ball|1.000|0
+Venom_Plant|melee|0|7|12|28|Plantvenomball|None|16|PIRVC0|Plantvenom Ball|1.000|12
+Venom_Plant|melee|1|3|12|28|Plantvenomball|None|30|PIRVD0|Plantvenom Ball|1.000|12
+Venom_Plant|melee|3|22|16|28|Plantvenomball|None|3|PIRVA0|Plantvenom Ball|1.000|16
+WolfensteinSS|missile|0|19|10|12|-|Hitscan|2|SSWVE0|Gunfire|1.000|10
+WolfensteinSS|missile|1|5|10|12|-|Hitscan|12|SSWVF0|Gunfire|1.000|10
+WolfensteinSS|missile|2|9|10|12|-|Hitscan|6|SSWVG0|Gunfire|1.000|10
+Zombieman|missile|0|9|9|9|-|Hitscan|3|POSSE1|Gunfire|1.000|9
+Zombieman|missile|3|17|9|9|-|Hitscan|2|POSSA1|Gunfire|1.000|9
+Zombieman|missile|5|13|9|9|-|Hitscan|3|POSSB1|Gunfire|1.000|9
+Zombieman|missile|7|33|9|9|-|Hitscan|2|POSSC1|Gunfire|1.000|9
+Zombieman|missile|9|25|9|9|-|Hitscan|2|POSSD1|Gunfire|1.000|9

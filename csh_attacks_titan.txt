@@ -1,0 +1,72 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|225|156
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_titan.log
+# Measured at skill 3, point blank, against a non-player
+# dummy held at full health.
+Titan_Arachnotron_Arcade|missile|0|19|20|35|ArachnotronPlasma|None|2|BSPIA1D1|Arachnotron Plasma|1.000|20
+Titan_Arachnotron_Arcade|missile|1|8|20|35|ArachnotronPlasma|None|14|BSPIG1|Arachnotron Plasma|1.000|20
+Titan_Arachnotron_Arcade|missile|2|4|20|35|ArachnotronPlasma|None|26|BSPIH1|Arachnotron Plasma|1.000|20
+Titan_Archvile_Arcade|missile|4|39|86|86|-|None|2|VILEJ1|Missile|1.000|86
+Titan_Archvile_Arcade|missile|5|31|86|86|-|None|2|VILEK1|Missile|1.000|86
+Titan_Archvile_Arcade|missile|6|23|86|86|-|None|2|VILEL1|Missile|1.000|86
+Titan_Archvile_Arcade|missile|7|15|86|86|-|None|2|VILEM1|Missile|1.000|86
+Titan_Archvile_Arcade|missile|8|7|86|86|-|None|2|VILEN1|Missile|1.000|86
+Titan_BaronOfHell_Arcade|melee|0|15|50|80|-|Melee|6|BOSSE1|Melee|1.000|50
+Titan_BaronOfHell_Arcade|melee|1|7|50|80|-|Melee|6|BOSSF1|Melee|1.000|50
+Titan_BaronOfHell_Arcade|melee|2|23|50|80|-|Melee|4|BOSSG1|Melee|1.000|50
+Titan_BaronOfHell_Arcade|melee|3|18|28|48|LOSBaronBall|BallDamage|5|BOSSA1|LOS Baron Ball|1.000|28
+Titan_BaronOfHell_Arcade|melee|5|27|28|48|LOSBaronBall|BallDamage|4|BOSSB1|LOS Baron Ball|1.000|28
+Titan_BaronOfHell_Arcade|melee|7|21|28|48|LOSBaronBall|BallDamage|4|BOSSC1|LOS Baron Ball|1.000|28
+Titan_BaronOfHell_Arcade|melee|9|18|28|48|LOSBaronBall|BallDamage|3|BOSSD1|LOS Baron Ball|1.000|28
+Titan_Cacodemon_Arcade|missile|0|9|25|30|CacoBall|BallDamage|4|HEADB1|Caco Ball|1.000|25
+Titan_Cacodemon_Arcade|missile|1|4|25|30|CacoBall|BallDamage|4|HEADC1|Caco Ball|1.000|25
+Titan_Cacodemon_Arcade|missile|2|32|25|30|CacoBall|BallDamage|2|HEADD1|Caco Ball|1.000|25
+Titan_Cacodemon_Arcade|missile|3|27|25|30|CacoBall|BallDamage|2|HEADA1|Caco Ball|1.000|25
+Titan_ChaingunGuy_Arcade|missile|0|4|13|15|-|Hitscan|16|CPOSE1|Gunfire|1.000|13
+Titan_ChaingunGuy_Arcade|missile|1|3|13|15|-|Hitscan|26|CPOSF1|Gunfire|1.000|13
+Titan_Cyberdemon_Arcade|missile|0|5|224|274|Rocket|None|4|CYBRE1|Rocket|1.000|224
+Titan_Cyberdemon_Arcade|missile|1|23|224|274|Rocket|None|2|CYBRF1|Rocket|1.000|224
+Titan_Demon_Arcade|melee|0|15|16|32|-|Melee|6|SARGE1|Melee|1.000|16
+Titan_Demon_Arcade|melee|1|7|16|32|-|Melee|6|SARGF1|Melee|1.000|16
+Titan_Demon_Arcade|melee|2|23|16|32|-|Melee|4|SARGG1|Melee|1.000|16
+Titan_DoomImp_Arcade|melee|0|15|24|24|-|Melee|6|TROOE1|Melee|1.000|24
+Titan_DoomImp_Arcade|melee|1|7|24|24|-|Melee|6|TROOF1|Melee|1.000|24
+Titan_DoomImp_Arcade|melee|2|21|24|24|-|Melee|4|TROOG1|Melee|1.000|24
+Titan_DoomImp_Arcade|melee|3|33|12|12|D3_ImpBall|BallDamage|4|TROOA1|Imp Ball|1.000|12
+Titan_DoomImp_Arcade|melee|5|27|12|12|D3_ImpBall|BallDamage|4|TROOB1|Imp Ball|1.000|12
+Titan_DoomImp_Arcade|melee|7|21|12|12|D3_ImpBall|BallDamage|4|TROOC1|Imp Ball|1.000|12
+Titan_DoomImp_Arcade|melee|9|18|12|12|D3_ImpBall|BallDamage|5|TROOD1|Imp Ball|1.000|12
+Titan_Fatso_Arcade|missile|0|4|24|24|FatShot|None|6|FATTG1|Fat Shot|1.000|24
+Titan_Fatso_Arcade|missile|1|19|24|24|FatShot|None|4|FATTH1|Fat Shot|1.000|24
+Titan_Fatso_Arcade|missile|2|9|24|24|FatShot|None|4|FATTI1|Fat Shot|1.000|24
+Titan_HellKnight_Arcade|melee|0|15|40|40|-|Melee|6|BOS2E1|Melee|1.000|40
+Titan_HellKnight_Arcade|melee|1|7|40|40|-|Melee|6|BOS2F1|Melee|1.000|40
+Titan_HellKnight_Arcade|melee|2|23|40|40|-|Melee|4|BOS2G1|Melee|1.000|40
+Titan_HellKnight_Arcade|melee|3|33|64|64|LOSBaronBall|BallDamage|4|BOS2A1C1|LOS Baron Ball|1.000|64
+Titan_HellKnight_Arcade|melee|5|27|64|64|LOSBaronBall|BallDamage|4|BOS2B1D1|LOS Baron Ball|1.000|64
+Titan_HellKnight_Arcade|melee|7|21|64|64|LOSBaronBall|BallDamage|6|BOS2A1C1|LOS Baron Ball|1.000|64
+Titan_HellKnight_Arcade|melee|9|18|64|64|LOSBaronBall|BallDamage|6|BOS2B1D1|LOS Baron Ball|1.000|64
+Titan_LostSoul_Arcade|missile|0|1|18|18|-|Melee|6|SKULC1|Missile|1.000|18
+Titan_LostSoul_Arcade|missile|1|5|18|18|-|Melee|4|SKULD1|Missile|1.000|18
+Titan_Revenant_Arcade|melee|0|11|24|42|-|Melee|12|SKELG1|Melee|1.000|24
+Titan_Revenant_Arcade|melee|2|5|24|42|-|Melee|6|SKELH1|Melee|1.000|24
+Titan_Revenant_Arcade|melee|3|18|24|42|-|Melee|4|SKELI1|Melee|1.000|24
+Titan_Revenant_Arcade|missile|0|8|70|70|RevenantTracer|None|4|SKELJ1|Revenant Tracer|1.000|70
+Titan_ShotgunGuy_Arcade|missile|0|9|22|30|-|Hitscan|4|SPOSE1|Gunfire|1.000|22
+Titan_ShotgunGuy_Arcade|missile|3|27|22|30|-|Hitscan|4|SPOSA1|Gunfire|1.000|22
+Titan_ShotgunGuy_Arcade|missile|5|21|22|30|-|Hitscan|5|SPOSB1|Gunfire|1.000|22
+Titan_ShotgunGuy_Arcade|missile|7|15|22|30|-|Hitscan|6|SPOSC1|Gunfire|1.000|22
+Titan_ShotgunGuy_Arcade|missile|9|12|22|30|-|Hitscan|4|SPOSD1|Gunfire|1.000|22
+Titan_Spectre_Arcade|melee|0|15|24|32|-|Melee|6|SARGE1|Melee|1.000|24
+Titan_Spectre_Arcade|melee|1|7|24|32|-|Melee|6|SARGF1|Melee|1.000|24
+Titan_Spectre_Arcade|melee|2|23|24|32|-|Melee|4|SARGG1|Melee|1.000|24
+Titan_WolfensteinSS_Arcade|missile|0|19|9|9|-|Hitscan|2|SSWVE0|Gunfire|1.000|9
+Titan_WolfensteinSS_Arcade|missile|1|5|9|9|-|Hitscan|9|SSWVF0|Gunfire|1.000|9
+Titan_WolfensteinSS_Arcade|missile|2|9|9|9|-|Hitscan|5|SSWVG0|Gunfire|1.000|9
+Titan_ZombieMan_Arcade|missile|0|9|15|15|-|Hitscan|2|POSSE1|Gunfire|1.000|15

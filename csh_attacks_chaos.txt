@@ -6,9 +6,59 @@
 # hurt the player at all.
 # roster|233|179
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/chaos.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/chaos_v2.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
+Drainer|melee|1|1|156|156|-|Drainer|4|0000A0|Drainer|1.000|156
+Drainer|melee|4|1|156|156|-|Drainer|2|0000B0|Drainer|1.000|156
+Drainer|melee|5|1|156|156|-|Drainer|2|0000C0|Drainer|1.000|156
+Drainer|melee|6|1|156|156|-|Drainer|2|0000D0|Drainer|1.000|156
+Drainer|melee|7|1|156|156|-|Drainer|2|0000E0|Drainer|1.000|156
+Drainer|melee|8|1|156|156|-|Drainer|2|0000F0|Drainer|1.000|156
+Drainer|melee|9|1|156|156|-|Drainer|2|0000G0|Drainer|1.000|156
+Drainer|melee|10|1|156|156|-|Drainer|2|0000H0|Drainer|1.000|156
+Drainer|melee|11|1|156|156|-|Drainer|2|0000I0|Drainer|1.000|156
+Drainer|melee|12|1|156|156|-|Drainer|2|0000J0|Drainer|1.000|156
+Drainer|melee|13|1|156|156|-|Drainer|2|0000K0|Drainer|1.000|156
+Drainer|melee|14|1|156|156|-|Drainer|2|0000L0|Drainer|1.000|156
+Drainer|melee|15|1|156|156|-|Drainer|2|0000M0|Drainer|1.000|156
+Drainer|melee|16|1|156|156|-|Drainer|2|0000N0|Drainer|1.000|156
+Drainer|melee|17|1|156|156|-|Drainer|2|0000O0|Drainer|1.000|156
+Drainer|melee|18|1|156|156|-|Drainer|2|0000P0|Drainer|1.000|156
+Drainer|melee|19|1|156|156|-|Drainer|2|0000Q0|Drainer|1.000|156
+Drainer|melee|20|1|156|156|-|Drainer|2|0000R0|Drainer|1.000|156
+Drainer|melee|21|1|156|156|-|Drainer|2|0000S0|Drainer|1.000|156
+Drainer|melee|22|1|156|156|-|Drainer|2|0000T0|Drainer|1.000|156
+Drainer|melee|23|1|156|156|-|Drainer|2|0000U0|Drainer|1.000|156
+Drainer|melee|24|1|156|156|-|Drainer|2|0000V0|Drainer|1.000|156
+Drainer|melee|25|1|156|156|-|Drainer|2|0000W0|Drainer|1.000|156
+Drainer|melee|26|1|156|156|-|Drainer|2|0000X0|Drainer|1.000|156
+Drainer|melee|27|1|156|156|-|Drainer|2|0000Y0|Drainer|1.000|156
+Drainer|melee|28|1|156|156|-|Drainer|2|0000Z0|Drainer|1.000|156
+Drainer|melee|29|1|156|156|-|Drainer|2|0001A0|Drainer|1.000|156
+Drainer|melee|30|1|156|156|-|Drainer|2|0001B0|Drainer|1.000|156
+Drainer|melee|31|1|156|156|-|Drainer|2|0001C0|Drainer|1.000|156
+Drainer|melee|32|1|156|156|-|Drainer|2|0001D0|Drainer|1.000|156
+Drainer|melee|33|1|156|156|-|Drainer|2|0001E0|Drainer|1.000|156
+Drainer|melee|34|1|156|156|-|Drainer|2|0001F0|Drainer|1.000|156
+Drainer|melee|35|1|156|156|-|Drainer|2|0001G0|Drainer|1.000|156
+Drainer|melee|36|1|156|156|-|Drainer|2|0001H0|Drainer|1.000|156
+Drainer|melee|37|1|156|156|-|Drainer|2|0001I0|Drainer|1.000|156
+Drainer|melee|38|1|156|156|-|Drainer|2|0001J0|Drainer|1.000|156
+Drainer|melee|39|1|156|156|-|Drainer|2|0001K0|Drainer|1.000|156
+Drainer|melee|40|1|156|156|-|Drainer|2|0001L0|Drainer|1.000|156
+Drainer|melee|41|1|156|156|-|Drainer|2|0001M0|Drainer|1.000|156
+Drainer|melee|42|1|156|156|-|Drainer|2|0001N0|Drainer|1.000|156
+Drainer|melee|43|1|156|156|-|Drainer|2|0001O0|Drainer|1.000|156
+Drainer|melee|44|1|156|156|-|Drainer|2|0001P0|Drainer|1.000|156
+Drainer|melee|45|1|156|156|-|Drainer|2|0001Q0|Drainer|1.000|156
+Drainer|melee|46|1|156|156|-|Drainer|2|0001R0|Drainer|1.000|156
+Drainer|melee|47|1|156|156|-|Drainer|2|0001S0|Drainer|1.000|156
+Drainer|melee|48|1|156|156|-|Drainer|2|0001T0|Drainer|1.000|156
+Drainer|melee|49|1|156|156|-|Drainer|2|0001U0|Drainer|1.000|156
+Drainer|melee|50|1|156|156|-|Drainer|2|0001V0|Drainer|1.000|156
+Drainer|melee|51|1|156|156|-|Drainer|2|0001W0|Drainer|1.000|156
+Drainer|melee|52|1|156|156|-|Drainer|2|0001X0|Drainer|1.000|156
 Shade|melee|0|25|50|50|-|Shade|8|AITEA0|Shade|1.000|50
 Shade|melee|4|24|50|50|-|Shade|4|0000U0|Shade|1.000|50
 Shade|melee|5|23|50|50|-|Shade|4|0000V0|Shade|1.000|50
@@ -97,68 +147,268 @@ Shade|meleecont|45|30|50|50|-|Shade|2|0004A0|Shade|1.000|50
 Shade|meleecont|46|29|50|50|-|Shade|2|0004B0|Shade|1.000|50
 Shade|meleecont|47|28|50|50|-|Shade|2|0004C0|Shade|1.000|50
 Shade|meleecont|48|27|50|50|-|Shade|2|0004D0|Shade|1.000|50
-Tick|attackdelayed|0|23|7|7|tick_MELEE_40|None|4|AITEA0|Tick Melee|1.000|7
-Tick|attackdoubleend1|1|16|0|0|tick_MELEE_40|-|6|0010W0|Tick Melee|1.000|0
-Tick|attackdoubleend1|2|15|0|0|tick_MELEE_40|-|6|0010X0|Tick Melee|1.000|0
-Tick|attackdoubleend1|3|14|0|0|tick_MELEE_40|-|6|0010Y0|Tick Melee|1.000|0
-Tick|attackdoubleend1|4|13|0|0|tick_MELEE_40|-|6|0010Z0|Tick Melee|1.000|0
-Tick|attackdoubleend1|5|12|0|0|tick_MELEE_40|-|6|0011A0|Tick Melee|1.000|0
-Tick|attackdoubleend1|6|11|0|0|tick_MELEE_40|-|6|0011B0|Tick Melee|1.000|0
-Tick|attackdoubleend1|7|10|0|0|tick_MELEE_40|-|6|0011C0|Tick Melee|1.000|0
-Tick|attackdoubleend1|8|9|0|0|tick_MELEE_40|-|6|0011D0|Tick Melee|1.000|0
-Tick|attackdoubleend1|9|8|0|0|tick_MELEE_40|-|6|0011E0|Tick Melee|1.000|0
-Tick|attackdoubleend1|10|7|0|0|tick_MELEE_40|-|6|0011F0|Tick Melee|1.000|0
-Tick|attackdoubleend1|11|6|0|0|tick_MELEE_40|-|6|0011G0|Tick Melee|1.000|0
-Tick|attackdoubleend1|12|5|0|0|tick_MELEE_40|-|6|0011H0|Tick Melee|1.000|0
-Tick|attackdoubleend1|13|4|0|0|tick_MELEE_40|-|6|0011I0|Tick Melee|1.000|0
-Tick|attackdoubleend1|14|3|0|0|tick_MELEE_40|-|6|0010J0|Tick Melee|1.000|0
-Tick|attackdoubleend1|15|2|0|0|tick_MELEE_40|-|6|0010K0|Tick Melee|1.000|0
-Tick|attackdoubleend1|16|1|0|0|tick_MELEE_40|-|6|0010L0|Tick Melee|1.000|0
-Tick|melee|4|22|7|7|tick_MELEE_40|None|2|0001Y0|Tick Melee|1.000|7
-Tick|melee|5|21|7|7|tick_MELEE_40|None|2|0001Z0|Tick Melee|1.000|7
-Tick|melee|6|20|7|7|tick_MELEE_40|None|2|0002A0|Tick Melee|1.000|7
-Tick|melee|7|19|7|7|tick_MELEE_40|None|2|0002B0|Tick Melee|1.000|7
-Tick|melee|8|18|7|7|tick_MELEE_40|None|2|0002C0|Tick Melee|1.000|7
-Tick|melee|9|17|7|7|tick_MELEE_40|None|2|0002D0|Tick Melee|1.000|7
-Tick|melee|10|16|7|7|tick_MELEE_40|None|2|0002E0|Tick Melee|1.000|7
-Tick|melee|11|15|7|7|tick_MELEE_40|None|2|0002F0|Tick Melee|1.000|7
-Tick|melee|12|14|7|7|tick_MELEE_40|None|2|0002G0|Tick Melee|1.000|7
-Tick|melee|13|13|7|7|tick_MELEE_40|None|2|0002H0|Tick Melee|1.000|7
-Tick|melee|14|12|7|7|tick_MELEE_40|None|2|0002I0|Tick Melee|1.000|7
-Tick|melee|15|11|7|7|tick_MELEE_40|None|2|0002J0|Tick Melee|1.000|7
-Tick|melee|16|10|7|7|tick_MELEE_40|None|2|0002K0|Tick Melee|1.000|7
-Tick|melee|17|9|7|7|tick_MELEE_40|None|2|0002L0|Tick Melee|1.000|7
-Tick|melee|18|8|7|7|tick_MELEE_40|None|2|0002M0|Tick Melee|1.000|7
-Tick|melee|19|7|7|7|tick_MELEE_40|None|2|0002N0|Tick Melee|1.000|7
-Tick|melee|20|6|7|7|tick_MELEE_40|None|2|0002O0|Tick Melee|1.000|7
-Tick|melee|21|5|7|7|tick_MELEE_40|None|2|0002P0|Tick Melee|1.000|7
-Tick|melee|22|4|7|7|tick_MELEE_40|None|2|0002Q0|Tick Melee|1.000|7
-Tick|melee|23|3|7|7|tick_MELEE_40|None|2|0002R0|Tick Melee|1.000|7
-Tick|melee|24|2|7|7|tick_MELEE_40|None|2|0002S0|Tick Melee|1.000|7
-Tick|melee|25|1|7|7|tick_MELEE_40|None|2|0002T0|Tick Melee|1.000|7
-boss_leda|attackdelayed|0|8|0|0|tick_MELEE_40|None|1|AITEA0|Tick Melee|1.000|0
-boss_leda|attackdelayed|45|17|0|0|tick_MELEE_40|-|6|0010E0|Tick Melee|1.000|0
-boss_leda|attackdelayed|46|16|0|0|tick_MELEE_40|-|6|0010F0|Tick Melee|1.000|0
-boss_leda|attackdelayed|47|15|0|0|tick_MELEE_40|-|6|0010G0|Tick Melee|1.000|0
+Tick|attackdelayed|0|8|25|42|tick_MELEE_40|None|1|AITEA0|Tick Melee|1.000|25
+Tick|attackdelayed|3|45|0|0|tick_MELEE_80|-|6|0012O0|Tick Melee|1.000|0
+Tick|attackdelayed|4|44|0|0|tick_MELEE_80|-|6|0012P0|Tick Melee|1.000|0
+Tick|attackdelayed|5|43|0|0|tick_MELEE_80|-|6|0012Q0|Tick Melee|1.000|0
+Tick|attackdelayed|6|42|0|0|tick_MELEE_80|-|6|0012R0|Tick Melee|1.000|0
+Tick|attackdelayed|7|41|0|0|tick_MELEE_80|-|6|0012S0|Tick Melee|1.000|0
+Tick|attackdelayed|8|40|0|0|tick_MELEE_80|-|6|0012T0|Tick Melee|1.000|0
+Tick|attackdelayed|9|39|0|0|tick_MELEE_80|-|6|0012U0|Tick Melee|1.000|0
+Tick|attackdelayed|10|38|0|0|tick_MELEE_80|-|6|0012V0|Tick Melee|1.000|0
+Tick|attackdelayed|11|37|0|0|tick_MELEE_80|-|6|0012W0|Tick Melee|1.000|0
+Tick|attackdelayed|12|36|0|0|tick_MELEE_80|-|6|0012X0|Tick Melee|1.000|0
+Tick|attackdelayed|13|35|0|0|tick_MELEE_80|-|6|0012Y0|Tick Melee|1.000|0
+Tick|attackdelayed|14|34|0|0|tick_MELEE_80|-|6|0012Z0|Tick Melee|1.000|0
+Tick|attackdelayed|15|33|0|0|tick_MELEE_80|-|6|0013A0|Tick Melee|1.000|0
+Tick|attackdelayed|16|32|0|0|tick_MELEE_80|-|6|0013B0|Tick Melee|1.000|0
+Tick|attackdelayed|17|31|0|0|tick_MELEE_80|-|6|0013C0|Tick Melee|1.000|0
+Tick|attackdelayed|18|30|0|0|tick_MELEE_80|-|6|0013D0|Tick Melee|1.000|0
+Tick|attackdelayed|19|29|0|0|tick_MELEE_80|-|6|0013E0|Tick Melee|1.000|0
+Tick|attackdelayed|20|28|0|0|tick_MELEE_80|-|6|0013F0|Tick Melee|1.000|0
+Tick|attackdelayed|21|27|0|0|tick_MELEE_80|-|6|0013G0|Tick Melee|1.000|0
+Tick|attackdelayed|22|26|0|0|tick_MELEE_80|-|6|0013H0|Tick Melee|1.000|0
+Tick|attackdelayed|23|25|0|0|tick_MELEE_80|-|6|0013I0|Tick Melee|1.000|0
+Tick|attackdelayed|24|24|0|0|tick_MELEE_80|-|6|0013J0|Tick Melee|1.000|0
+Tick|attackdelayed|25|23|0|0|tick_MELEE_80|-|6|0013K0|Tick Melee|1.000|0
+Tick|attackdelayed|26|22|0|0|tick_MELEE_80|-|6|0013L0|Tick Melee|1.000|0
+Tick|attackdelayed|27|21|0|0|tick_MELEE_80|-|6|0013M0|Tick Melee|1.000|0
+Tick|attackdelayed|28|20|0|0|tick_MELEE_80|-|6|0013N0|Tick Melee|1.000|0
+Tick|attackdelayed|29|19|0|0|tick_MELEE_80|-|6|0013O0|Tick Melee|1.000|0
+Tick|attackdelayed|30|18|0|0|tick_MELEE_80|-|6|0013P0|Tick Melee|1.000|0
+Tick|attackdelayed|31|17|0|0|tick_MELEE_80|-|6|0013Q0|Tick Melee|1.000|0
+Tick|attackdelayed|32|16|0|0|tick_MELEE_80|-|6|0013R0|Tick Melee|1.000|0
+Tick|attackdelayed|33|15|0|0|tick_MELEE_80|-|6|0013S0|Tick Melee|1.000|0
+Tick|attackdelayed|34|14|0|0|tick_MELEE_80|-|6|0013T0|Tick Melee|1.000|0
+Tick|attackdelayed|35|13|0|0|tick_MELEE_80|-|6|0013U0|Tick Melee|1.000|0
+Tick|attackdelayed|36|12|0|0|tick_MELEE_80|-|6|0013V0|Tick Melee|1.000|0
+Tick|attackdelayed|37|11|0|0|tick_MELEE_80|-|6|0013W0|Tick Melee|1.000|0
+Tick|attackdelayed|38|10|0|0|tick_MELEE_80|-|6|0013X0|Tick Melee|1.000|0
+Tick|attackdelayed|39|9|0|0|tick_MELEE_80|-|6|0013Y0|Tick Melee|1.000|0
+Tick|attackdelayed|40|8|0|0|tick_MELEE_80|-|6|0013Z0|Tick Melee|1.000|0
+Tick|attackdelayed|41|7|0|0|tick_MELEE_80|-|6|0014A0|Tick Melee|1.000|0
+Tick|attackdelayed|42|6|0|0|tick_MELEE_80|-|6|0014B0|Tick Melee|1.000|0
+Tick|attackdelayed|43|5|0|0|tick_MELEE_80|-|6|0014C0|Tick Melee|1.000|0
+Tick|attackdelayed|44|4|0|0|tick_MELEE_80|-|6|0014D0|Tick Melee|1.000|0
+Tick|attackdelayed|45|3|0|0|tick_MELEE_80|-|6|0010E0|Tick Melee|1.000|0
+Tick|attackdelayed|46|2|0|0|tick_MELEE_80|-|6|0010F0|Tick Melee|1.000|0
+Tick|attackdelayed|47|1|0|0|tick_MELEE_80|-|6|0010G0|Tick Melee|1.000|0
+Tick|attackdelayed|48|14|0|0|tick_MELEE_40|-|6|0010H0|Tick Melee|1.000|0
+Tick|attackdelayed|50|13|0|0|tick_MELEE_40|-|6|0010I0|Tick Melee|1.000|0
+Tick|attackdelayed|59|45|2|2|tick_MELEE_80|TickSpit|2|0014R0|Tick Melee|1.000|2
+Tick|attackdelayed|60|44|2|2|tick_MELEE_80|TickSpit|2|0014S0|Tick Melee|1.000|2
+Tick|attackdelayed|61|43|2|2|tick_MELEE_80|TickSpit|2|0014T0|Tick Melee|1.000|2
+Tick|attackdelayed|62|42|2|2|tick_MELEE_80|TickSpit|2|0014U0|Tick Melee|1.000|2
+Tick|attackdelayed|63|41|2|2|tick_MELEE_80|TickSpit|2|0014V0|Tick Melee|1.000|2
+Tick|attackdelayed|64|40|2|2|tick_MELEE_80|TickSpit|2|0014W0|Tick Melee|1.000|2
+Tick|attackdelayed|65|39|2|2|tick_MELEE_80|TickSpit|2|0014X0|Tick Melee|1.000|2
+Tick|attackdelayed|66|38|2|2|tick_MELEE_80|TickSpit|2|0014Y0|Tick Melee|1.000|2
+Tick|attackdelayed|67|37|2|2|tick_MELEE_80|TickSpit|2|0014Z0|Tick Melee|1.000|2
+Tick|attackdelayed|68|36|2|2|tick_MELEE_80|TickSpit|2|0015A0|Tick Melee|1.000|2
+Tick|attackdelayed|69|35|2|2|tick_MELEE_80|TickSpit|2|0015B0|Tick Melee|1.000|2
+Tick|attackdelayed|70|34|2|2|tick_MELEE_80|TickSpit|2|0015C0|Tick Melee|1.000|2
+Tick|attackdelayed|71|33|2|2|tick_MELEE_80|TickSpit|2|0015D0|Tick Melee|1.000|2
+Tick|attackdelayed|72|32|2|2|tick_MELEE_80|TickSpit|2|0015E0|Tick Melee|1.000|2
+Tick|attackdelayed|73|31|2|2|tick_MELEE_80|TickSpit|2|0015F0|Tick Melee|1.000|2
+Tick|attackdelayed|74|30|2|2|tick_MELEE_80|TickSpit|2|0015G0|Tick Melee|1.000|2
+Tick|attackdouble|2|22|0|0|tick_MELEE_40|-|6|0009Z0|Tick Melee|1.000|0
+Tick|attackdouble|3|21|0|0|tick_MELEE_40|-|6|0010A0|Tick Melee|1.000|0
+Tick|attackdouble|4|20|0|0|tick_MELEE_40|-|6|0010B0|Tick Melee|1.000|0
+Tick|attackdouble|5|19|0|0|tick_MELEE_40|-|6|0010C0|Tick Melee|1.000|0
+Tick|attackdouble|6|18|0|0|tick_MELEE_40|-|6|0010D0|Tick Melee|1.000|0
+Tick|attackdouble|12|3|0|0|tick_MELEE_40|-|12|0010J0|Tick Melee|1.000|0
+Tick|attackdouble|13|2|0|0|tick_MELEE_40|-|12|0010K0|Tick Melee|1.000|0
+Tick|attackdouble|14|1|0|0|tick_MELEE_40|-|12|0010L0|Tick Melee|1.000|0
+Tick|attackdouble|15|9|0|0|tick_MELEE_40|-|6|0010M0|Tick Melee|1.000|0
+Tick|attackdouble|16|8|0|0|tick_MELEE_40|-|6|0010N0|Tick Melee|1.000|0
+Tick|attackdouble|17|7|0|0|tick_MELEE_40|-|6|0010O0|Tick Melee|1.000|0
+Tick|attackdouble|18|6|0|0|tick_MELEE_40|-|6|0010P0|Tick Melee|1.000|0
+Tick|attackdouble|19|5|0|0|tick_MELEE_40|-|6|0010Q0|Tick Melee|1.000|0
+Tick|attackdouble|20|4|0|0|tick_MELEE_40|-|6|0010R0|Tick Melee|1.000|0
+Tick|attackdouble|21|3|0|0|tick_MELEE_40|-|6|0010S0|Tick Melee|1.000|0
+Tick|attackdouble|22|2|0|0|tick_MELEE_40|-|6|0010T0|Tick Melee|1.000|0
+Tick|attackdouble|23|1|0|0|tick_MELEE_40|-|6|0010U0|Tick Melee|1.000|0
+Tick|attackdouble|24|17|0|0|tick_MELEE_40|-|6|0010V0|Tick Melee|1.000|0
+Tick|attackdouble|26|16|0|0|tick_MELEE_40|-|6|0010W0|Tick Melee|1.000|0
+Tick|attackdouble|27|15|0|0|tick_MELEE_40|-|6|0010X0|Tick Melee|1.000|0
+Tick|attackdouble|28|14|0|0|tick_MELEE_40|-|6|0010Y0|Tick Melee|1.000|0
+Tick|attackdouble|29|13|0|0|tick_MELEE_40|-|6|0010Z0|Tick Melee|1.000|0
+Tick|attackdouble|30|12|0|0|tick_MELEE_40|-|6|0011A0|Tick Melee|1.000|0
+Tick|attackdouble|31|11|0|0|tick_MELEE_40|-|6|0011B0|Tick Melee|1.000|0
+Tick|attackdouble|32|10|0|0|tick_MELEE_40|-|6|0011C0|Tick Melee|1.000|0
+Tick|attackdouble|33|9|0|0|tick_MELEE_40|-|6|0011D0|Tick Melee|1.000|0
+Tick|attackdouble|34|8|0|0|tick_MELEE_40|-|6|0011E0|Tick Melee|1.000|0
+Tick|attackdouble|35|7|0|0|tick_MELEE_40|-|6|0011F0|Tick Melee|1.000|0
+Tick|attackdouble|36|6|0|0|tick_MELEE_40|-|6|0011G0|Tick Melee|1.000|0
+Tick|attackdouble|37|5|0|0|tick_MELEE_40|-|6|0011H0|Tick Melee|1.000|0
+Tick|attackdouble|38|4|0|0|tick_MELEE_40|-|6|0011I0|Tick Melee|1.000|0
+Tick|attackdouble|54|45|6|7|tick_MELEE_40|TickSpit|2|0011X0|Tick Melee|1.000|6
+Tick|attackdouble|55|44|6|7|tick_MELEE_40|TickSpit|2|0011Y0|Tick Melee|1.000|6
+Tick|attackdouble|56|43|6|7|tick_MELEE_40|TickSpit|2|0011Z0|Tick Melee|1.000|6
+Tick|attackdouble|57|42|6|7|tick_MELEE_40|TickSpit|2|0012A0|Tick Melee|1.000|6
+Tick|attackdouble|58|41|6|7|tick_MELEE_40|TickSpit|2|0012B0|Tick Melee|1.000|6
+Tick|attackdouble|59|40|6|7|tick_MELEE_40|TickSpit|2|0012C0|Tick Melee|1.000|6
+Tick|attackdouble|60|39|6|7|tick_MELEE_40|TickSpit|2|0012D0|Tick Melee|1.000|6
+Tick|attackdouble|61|38|6|7|tick_MELEE_40|TickSpit|2|0012E0|Tick Melee|1.000|6
+Tick|attackdouble|62|37|6|7|tick_MELEE_40|TickSpit|2|0012F0|Tick Melee|1.000|6
+Tick|attackdouble|63|36|6|7|tick_MELEE_40|TickSpit|2|0012G0|Tick Melee|1.000|6
+Tick|attackdouble|64|35|6|7|tick_MELEE_40|TickSpit|2|0012H0|Tick Melee|1.000|6
+Tick|attackdouble|65|34|6|7|tick_MELEE_40|TickSpit|2|0012I0|Tick Melee|1.000|6
+Tick|attackdouble|66|33|6|7|tick_MELEE_40|TickSpit|2|0012J0|Tick Melee|1.000|6
+Tick|attackdouble|67|32|6|7|tick_MELEE_40|TickSpit|2|0012K0|Tick Melee|1.000|6
+Tick|attackdouble|68|31|6|7|tick_MELEE_40|TickSpit|2|0012L0|Tick Melee|1.000|6
+Tick|attackdouble|69|30|6|7|tick_MELEE_40|TickSpit|2|0012M0|Tick Melee|1.000|6
+Tick|melee|29|45|45|56|tick_MELEE_40|None|1|0002X0|Tick Melee|1.000|45
+Tick|melee|30|44|45|56|tick_MELEE_40|None|1|0002Y0|Tick Melee|1.000|45
+Tick|melee|31|43|45|56|tick_MELEE_40|None|1|0002Z0|Tick Melee|1.000|45
+Tick|melee|32|42|45|56|tick_MELEE_40|None|1|0003A0|Tick Melee|1.000|45
+Tick|melee|33|41|45|56|tick_MELEE_40|None|1|0003B0|Tick Melee|1.000|45
+Tick|melee|34|40|45|56|tick_MELEE_40|None|1|0003C0|Tick Melee|1.000|45
+Tick|melee|35|39|45|56|tick_MELEE_40|None|1|0003D0|Tick Melee|1.000|45
+Tick|melee|36|38|45|56|tick_MELEE_40|None|1|0003E0|Tick Melee|1.000|45
+Tick|melee|37|37|45|56|tick_MELEE_40|None|1|0003F0|Tick Melee|1.000|45
+Tick|melee|38|36|45|56|tick_MELEE_40|None|1|0003G0|Tick Melee|1.000|45
+Tick|melee|39|35|45|56|tick_MELEE_40|None|1|0003H0|Tick Melee|1.000|45
+Tick|melee|40|34|45|56|tick_MELEE_40|None|1|0003I0|Tick Melee|1.000|45
+Tick|melee|41|33|45|56|tick_MELEE_40|None|1|0003J0|Tick Melee|1.000|45
+Tick|melee|42|32|45|56|tick_MELEE_40|None|1|0003K0|Tick Melee|1.000|45
+Tick|melee|43|31|45|56|tick_MELEE_40|None|1|0003L0|Tick Melee|1.000|45
+Tick|melee|44|30|45|56|tick_MELEE_40|None|1|0003M0|Tick Melee|1.000|45
+Tick|melee|45|29|45|56|tick_MELEE_40|None|1|0003N0|Tick Melee|1.000|45
+Tick|melee|46|28|45|56|tick_MELEE_40|None|1|0003O0|Tick Melee|1.000|45
+Tick|melee|47|27|45|56|tick_MELEE_40|None|1|0003P0|Tick Melee|1.000|45
+Tick|melee|48|26|45|56|tick_MELEE_40|None|1|0003Q0|Tick Melee|1.000|45
+Tick|melee|49|25|45|56|tick_MELEE_40|None|1|0003R0|Tick Melee|1.000|45
+Tick|melee|50|24|45|56|tick_MELEE_40|None|1|0003S0|Tick Melee|1.000|45
+Tick|melee|51|23|45|56|tick_MELEE_40|None|1|0003T0|Tick Melee|1.000|45
+Tick|melee|52|22|45|56|tick_MELEE_40|None|1|0003U0|Tick Melee|1.000|45
+Tick|melee|53|21|45|56|tick_MELEE_40|None|1|0003V0|Tick Melee|1.000|45
+Tick|spit|6|29|2|2|tick_MELEE_80|TickSpit|2|0007L0|Tick Melee|1.000|2
+Tick|spit|7|27|2|2|tick_MELEE_80|TickSpit|2|0007M0|Tick Melee|1.000|2
+Tick|spit|8|25|2|2|tick_MELEE_80|TickSpit|2|0007N0|Tick Melee|1.000|2
+Tick|spit|9|23|2|2|tick_MELEE_80|TickSpit|2|0007O0|Tick Melee|1.000|2
+Tick|spit|10|21|2|2|tick_MELEE_80|TickSpit|2|0007P0|Tick Melee|1.000|2
+Tick|spit|11|19|2|2|tick_MELEE_80|TickSpit|2|0007Q0|Tick Melee|1.000|2
+Tick|spit|12|17|2|2|tick_MELEE_80|TickSpit|2|0007R0|Tick Melee|1.000|2
+Tick|spit|13|15|2|2|tick_MELEE_80|TickSpit|2|0007S0|Tick Melee|1.000|2
+Tick|spit|14|13|2|2|tick_MELEE_80|TickSpit|2|0007T0|Tick Melee|1.000|2
+Tick|spit|15|11|2|2|tick_MELEE_80|TickSpit|2|0007U0|Tick Melee|1.000|2
+Tick|spit|16|9|2|2|tick_MELEE_80|TickSpit|2|0007V0|Tick Melee|1.000|2
+Tick|spit|17|7|2|2|tick_MELEE_80|TickSpit|2|0007W0|Tick Melee|1.000|2
+Tick|spit|18|5|2|2|tick_MELEE_80|TickSpit|2|0007X0|Tick Melee|1.000|2
+Tick|spit|19|3|2|2|tick_MELEE_80|TickSpit|2|0007Y0|Tick Melee|1.000|2
+Tick|spit|20|1|2|2|tick_MELEE_80|TickSpit|2|0007Z0|Tick Melee|1.000|2
+ambusher|melee|3|25|36|36|-|None|2|0000A0|Melee|1.000|36
+ambusher|melee|4|24|36|36|-|None|2|0000B0|Melee|1.000|36
+ambusher|melee|5|23|36|36|-|None|2|0000C0|Melee|1.000|36
+ambusher|melee|6|22|36|36|-|None|2|0000D0|Melee|1.000|36
+ambusher|melee|7|21|36|36|-|None|2|0000E0|Melee|1.000|36
+ambusher|melee|8|20|36|36|-|None|2|0000F0|Melee|1.000|36
+ambusher|melee|9|19|36|36|-|None|2|0000G0|Melee|1.000|36
+ambusher|melee|10|18|36|36|-|None|2|0000H0|Melee|1.000|36
+ambusher|melee|11|17|36|36|-|None|2|0000I0|Melee|1.000|36
+ambusher|melee|12|16|36|36|-|None|2|0000J0|Melee|1.000|36
+ambusher|melee|13|15|36|36|-|None|2|0000K0|Melee|1.000|36
+ambusher|melee|14|14|36|36|-|None|2|0000L0|Melee|1.000|36
+ambusher|melee|15|13|36|36|-|None|2|0000M0|Melee|1.000|36
+ambusher|melee|16|12|36|36|-|None|2|0000N0|Melee|1.000|36
+ambusher|melee|17|11|36|36|-|None|2|0000O0|Melee|1.000|36
+ambusher|melee|18|10|36|36|-|None|2|0000P0|Melee|1.000|36
+ambusher|melee|19|9|36|36|-|None|2|0000Q0|Melee|1.000|36
+ambusher|melee|20|8|36|36|-|None|2|0000R0|Melee|1.000|36
+ambusher|melee|21|7|36|36|-|None|2|0000S0|Melee|1.000|36
+ambusher|melee|22|6|36|36|-|None|2|0000T0|Melee|1.000|36
+ambusher|melee|23|5|36|36|-|None|2|0000U0|Melee|1.000|36
+ambusher|melee|24|4|36|36|-|None|2|0000V0|Melee|1.000|36
+ambusher|melee|25|3|36|36|-|None|2|0000W0|Melee|1.000|36
+ambusher|melee|26|2|36|36|-|None|2|0000X0|Melee|1.000|36
+ambusher|melee|27|1|36|36|-|None|2|0000Y0|Melee|1.000|36
+boss_leda|attackdelayed|0|23|35|56|tick_MELEE_40|None|4|AITEA0|Tick Melee|1.000|35
+boss_leda|attackdelayed|3|45|0|0|tick_MELEE_80|-|6|0012O0|Tick Melee|1.000|0
+boss_leda|attackdelayed|4|44|0|0|tick_MELEE_80|-|6|0012P0|Tick Melee|1.000|0
+boss_leda|attackdelayed|5|43|0|0|tick_MELEE_80|-|6|0012Q0|Tick Melee|1.000|0
+boss_leda|attackdelayed|6|42|0|0|tick_MELEE_80|-|6|0012R0|Tick Melee|1.000|0
+boss_leda|attackdelayed|7|41|0|0|tick_MELEE_80|-|6|0012S0|Tick Melee|1.000|0
+boss_leda|attackdelayed|8|40|0|0|tick_MELEE_80|-|6|0012T0|Tick Melee|1.000|0
+boss_leda|attackdelayed|9|39|0|0|tick_MELEE_80|-|6|0012U0|Tick Melee|1.000|0
+boss_leda|attackdelayed|10|38|0|0|tick_MELEE_80|-|6|0012V0|Tick Melee|1.000|0
+boss_leda|attackdelayed|11|37|0|0|tick_MELEE_80|-|6|0012W0|Tick Melee|1.000|0
+boss_leda|attackdelayed|12|36|0|0|tick_MELEE_80|-|6|0012X0|Tick Melee|1.000|0
+boss_leda|attackdelayed|13|35|0|0|tick_MELEE_80|-|6|0012Y0|Tick Melee|1.000|0
+boss_leda|attackdelayed|14|34|0|0|tick_MELEE_80|-|6|0012Z0|Tick Melee|1.000|0
+boss_leda|attackdelayed|15|33|0|0|tick_MELEE_80|-|6|0013A0|Tick Melee|1.000|0
+boss_leda|attackdelayed|16|32|0|0|tick_MELEE_80|-|6|0013B0|Tick Melee|1.000|0
+boss_leda|attackdelayed|17|31|0|0|tick_MELEE_80|-|6|0013C0|Tick Melee|1.000|0
+boss_leda|attackdelayed|18|30|0|0|tick_MELEE_80|-|6|0013D0|Tick Melee|1.000|0
+boss_leda|attackdelayed|19|29|0|0|tick_MELEE_80|-|6|0013E0|Tick Melee|1.000|0
+boss_leda|attackdelayed|20|28|0|0|tick_MELEE_80|-|6|0013F0|Tick Melee|1.000|0
+boss_leda|attackdelayed|21|27|0|0|tick_MELEE_80|-|6|0013G0|Tick Melee|1.000|0
+boss_leda|attackdelayed|22|26|0|0|tick_MELEE_80|-|6|0013H0|Tick Melee|1.000|0
+boss_leda|attackdelayed|23|25|0|0|tick_MELEE_80|-|6|0013I0|Tick Melee|1.000|0
+boss_leda|attackdelayed|24|24|0|0|tick_MELEE_80|-|6|0013J0|Tick Melee|1.000|0
+boss_leda|attackdelayed|25|23|0|0|tick_MELEE_80|-|6|0013K0|Tick Melee|1.000|0
+boss_leda|attackdelayed|26|22|0|0|tick_MELEE_80|-|6|0013L0|Tick Melee|1.000|0
+boss_leda|attackdelayed|27|21|0|0|tick_MELEE_80|-|6|0013M0|Tick Melee|1.000|0
+boss_leda|attackdelayed|28|20|0|0|tick_MELEE_80|-|6|0013N0|Tick Melee|1.000|0
+boss_leda|attackdelayed|29|19|0|0|tick_MELEE_80|-|6|0013O0|Tick Melee|1.000|0
+boss_leda|attackdelayed|30|18|0|0|tick_MELEE_80|-|6|0013P0|Tick Melee|1.000|0
+boss_leda|attackdelayed|31|17|0|0|tick_MELEE_80|-|6|0013Q0|Tick Melee|1.000|0
+boss_leda|attackdelayed|32|16|0|0|tick_MELEE_80|-|6|0013R0|Tick Melee|1.000|0
+boss_leda|attackdelayed|33|15|0|0|tick_MELEE_80|-|6|0013S0|Tick Melee|1.000|0
+boss_leda|attackdelayed|34|14|0|0|tick_MELEE_80|-|6|0013T0|Tick Melee|1.000|0
+boss_leda|attackdelayed|35|13|0|0|tick_MELEE_80|-|6|0013U0|Tick Melee|1.000|0
+boss_leda|attackdelayed|36|12|0|0|tick_MELEE_80|-|6|0013V0|Tick Melee|1.000|0
+boss_leda|attackdelayed|37|11|0|0|tick_MELEE_80|-|6|0013W0|Tick Melee|1.000|0
+boss_leda|attackdelayed|38|10|0|0|tick_MELEE_80|-|6|0013X0|Tick Melee|1.000|0
+boss_leda|attackdelayed|39|9|0|0|tick_MELEE_80|-|6|0013Y0|Tick Melee|1.000|0
+boss_leda|attackdelayed|40|8|0|0|tick_MELEE_80|-|6|0013Z0|Tick Melee|1.000|0
+boss_leda|attackdelayed|41|7|0|0|tick_MELEE_80|-|6|0014A0|Tick Melee|1.000|0
+boss_leda|attackdelayed|42|6|0|0|tick_MELEE_80|-|6|0014B0|Tick Melee|1.000|0
+boss_leda|attackdelayed|43|5|0|0|tick_MELEE_80|-|6|0014C0|Tick Melee|1.000|0
+boss_leda|attackdelayed|44|4|0|0|tick_MELEE_80|-|6|0014D0|Tick Melee|1.000|0
+boss_leda|attackdelayed|45|3|0|0|tick_MELEE_80|-|6|0010E0|Tick Melee|1.000|0
+boss_leda|attackdelayed|46|2|0|0|tick_MELEE_80|-|6|0010F0|Tick Melee|1.000|0
+boss_leda|attackdelayed|47|1|0|0|tick_MELEE_80|-|6|0010G0|Tick Melee|1.000|0
 boss_leda|attackdelayed|48|14|0|0|tick_MELEE_40|-|6|0010H0|Tick Melee|1.000|0
 boss_leda|attackdelayed|50|13|0|0|tick_MELEE_40|-|6|0010I0|Tick Melee|1.000|0
-boss_leda|attackdelayed|59|45|0|0|TickSpit|TickSpit|1|0014R0|Tick Spit|1.000|0
-boss_leda|attackdelayed|60|44|0|0|TickSpit|TickSpit|1|0014S0|Tick Spit|1.000|0
-boss_leda|attackdelayed|61|43|0|0|TickSpit|TickSpit|1|0014T0|Tick Spit|1.000|0
-boss_leda|attackdelayed|62|42|0|0|TickSpit|TickSpit|1|0014U0|Tick Spit|1.000|0
-boss_leda|attackdelayed|63|41|0|0|TickSpit|TickSpit|1|0014V0|Tick Spit|1.000|0
-boss_leda|attackdelayed|64|40|0|0|TickSpit|TickSpit|1|0014W0|Tick Spit|1.000|0
-boss_leda|attackdelayed|65|39|0|0|TickSpit|TickSpit|1|0014X0|Tick Spit|1.000|0
-boss_leda|attackdelayed|66|38|0|0|TickSpit|TickSpit|1|0014Y0|Tick Spit|1.000|0
-boss_leda|attackdelayed|67|37|0|0|TickSpit|TickSpit|1|0014Z0|Tick Spit|1.000|0
-boss_leda|attackdelayed|68|36|0|0|TickSpit|TickSpit|1|0015A0|Tick Spit|1.000|0
-boss_leda|attackdelayed|69|35|0|0|TickSpit|TickSpit|1|0015B0|Tick Spit|1.000|0
-boss_leda|attackdelayed|70|34|0|0|TickSpit|TickSpit|1|0015C0|Tick Spit|1.000|0
-boss_leda|attackdelayed|71|33|0|0|TickSpit|TickSpit|1|0015D0|Tick Spit|1.000|0
-boss_leda|attackdelayed|72|32|0|0|TickSpit|TickSpit|1|0015E0|Tick Spit|1.000|0
-boss_leda|attackdelayed|73|31|0|0|TickSpit|TickSpit|1|0015F0|Tick Spit|1.000|0
-boss_leda|attackdelayed|74|30|0|0|TickSpit|TickSpit|1|0015G0|Tick Spit|1.000|0
-boss_leda|attackdouble|2|31|0|0|tick_MELEE_40|-|6|0009Z0|Tick Melee|1.000|0
+boss_leda|attackdelayed|59|45|4|4|tick_MELEE_80|TickSpit|2|0014R0|Tick Melee|1.000|4
+boss_leda|attackdelayed|60|44|4|4|tick_MELEE_80|TickSpit|2|0014S0|Tick Melee|1.000|4
+boss_leda|attackdelayed|61|43|4|4|tick_MELEE_80|TickSpit|2|0014T0|Tick Melee|1.000|4
+boss_leda|attackdelayed|62|42|4|4|tick_MELEE_80|TickSpit|2|0014U0|Tick Melee|1.000|4
+boss_leda|attackdelayed|63|41|4|4|tick_MELEE_80|TickSpit|2|0014V0|Tick Melee|1.000|4
+boss_leda|attackdelayed|64|40|4|4|tick_MELEE_80|TickSpit|2|0014W0|Tick Melee|1.000|4
+boss_leda|attackdelayed|65|39|4|4|tick_MELEE_80|TickSpit|2|0014X0|Tick Melee|1.000|4
+boss_leda|attackdelayed|66|38|4|4|tick_MELEE_80|TickSpit|2|0014Y0|Tick Melee|1.000|4
+boss_leda|attackdelayed|67|37|4|4|tick_MELEE_80|TickSpit|2|0014Z0|Tick Melee|1.000|4
+boss_leda|attackdelayed|68|36|4|4|tick_MELEE_80|TickSpit|2|0015A0|Tick Melee|1.000|4
+boss_leda|attackdelayed|69|35|4|4|tick_MELEE_80|TickSpit|2|0015B0|Tick Melee|1.000|4
+boss_leda|attackdelayed|70|34|4|4|tick_MELEE_80|TickSpit|2|0015C0|Tick Melee|1.000|4
+boss_leda|attackdelayed|71|33|4|4|tick_MELEE_80|TickSpit|2|0015D0|Tick Melee|1.000|4
+boss_leda|attackdelayed|72|32|4|4|tick_MELEE_80|TickSpit|2|0015E0|Tick Melee|1.000|4
+boss_leda|attackdelayed|73|31|4|4|tick_MELEE_80|TickSpit|2|0015F0|Tick Melee|1.000|4
+boss_leda|attackdelayed|74|30|4|4|tick_MELEE_80|TickSpit|2|0015G0|Tick Melee|1.000|4
+boss_leda|attackdelayed|82|45|52|56|tick_MELEE_40|None|1|0000A0|Tick Melee|1.000|52
+boss_leda|attackdelayed|83|44|52|56|tick_MELEE_40|None|1|0000B0|Tick Melee|1.000|52
+boss_leda|attackdelayed|84|43|52|56|tick_MELEE_40|None|1|0000C0|Tick Melee|1.000|52
+boss_leda|attackdelayed|85|42|52|56|tick_MELEE_40|None|1|0000D0|Tick Melee|1.000|52
+boss_leda|attackdelayed|86|41|52|56|tick_MELEE_40|None|1|0000E0|Tick Melee|1.000|52
+boss_leda|attackdelayed|87|40|52|56|tick_MELEE_40|None|1|0000F0|Tick Melee|1.000|52
+boss_leda|attackdelayed|88|39|52|56|tick_MELEE_40|None|1|0000G0|Tick Melee|1.000|52
+boss_leda|attackdelayed|91|38|52|56|tick_MELEE_40|None|1|0000H0|Tick Melee|1.000|52
+boss_leda|attackdelayed|92|37|52|56|tick_MELEE_40|None|1|0000I0|Tick Melee|1.000|52
+boss_leda|attackdelayed|93|36|52|56|tick_MELEE_40|None|1|0000J0|Tick Melee|1.000|52
+boss_leda|attackdelayed|94|35|52|56|tick_MELEE_40|None|1|0000K0|Tick Melee|1.000|52
+boss_leda|attackdelayed|95|34|52|56|tick_MELEE_40|None|1|0000L0|Tick Melee|1.000|52
+boss_leda|attackdelayed|96|33|52|56|tick_MELEE_40|None|1|0000M0|Tick Melee|1.000|52
+boss_leda|attackdelayed|97|32|52|56|tick_MELEE_40|None|1|0000N0|Tick Melee|1.000|52
+boss_leda|attackdelayed|99|31|52|56|tick_MELEE_40|None|1|0000O0|Tick Melee|1.000|52
+boss_leda|attackdelayed|100|30|52|56|tick_MELEE_40|None|1|0000P0|Tick Melee|1.000|52
+boss_leda|attackdelayed|101|29|52|56|tick_MELEE_40|None|1|0000Q0|Tick Melee|1.000|52
+boss_leda|attackdelayed|102|28|52|56|tick_MELEE_40|None|1|0000R0|Tick Melee|1.000|52
+boss_leda|attackdelayed|103|27|52|56|tick_MELEE_40|None|1|0000S0|Tick Melee|1.000|52
+boss_leda|attackdelayed|104|26|52|56|tick_MELEE_40|None|1|0000T0|Tick Melee|1.000|52
+boss_leda|attackdelayed|105|25|52|56|tick_MELEE_40|None|1|0000U0|Tick Melee|1.000|52
+boss_leda|attackdouble|2|22|0|0|tick_MELEE_40|-|6|0009Z0|Tick Melee|1.000|0
 boss_leda|attackdouble|3|21|0|0|tick_MELEE_40|-|6|0010A0|Tick Melee|1.000|0
 boss_leda|attackdouble|4|20|0|0|tick_MELEE_40|-|6|0010B0|Tick Melee|1.000|0
 boss_leda|attackdouble|5|19|0|0|tick_MELEE_40|-|6|0010C0|Tick Melee|1.000|0
@@ -189,59 +439,413 @@ boss_leda|attackdouble|35|7|0|0|tick_MELEE_40|-|6|0011F0|Tick Melee|1.000|0
 boss_leda|attackdouble|36|6|0|0|tick_MELEE_40|-|6|0011G0|Tick Melee|1.000|0
 boss_leda|attackdouble|37|5|0|0|tick_MELEE_40|-|6|0011H0|Tick Melee|1.000|0
 boss_leda|attackdouble|38|4|0|0|tick_MELEE_40|-|6|0011I0|Tick Melee|1.000|0
-boss_leda|attackdouble|54|45|8|8|tick_MELEE_40|TickSpit|1|0011X0|Tick Melee|1.000|8
-boss_leda|attackdouble|55|44|8|8|tick_MELEE_40|TickSpit|1|0011Y0|Tick Melee|1.000|8
-boss_leda|attackdouble|56|43|8|8|tick_MELEE_40|TickSpit|1|0011Z0|Tick Melee|1.000|8
-boss_leda|attackdouble|57|42|8|8|tick_MELEE_40|TickSpit|1|0012A0|Tick Melee|1.000|8
-boss_leda|attackdouble|58|41|8|8|tick_MELEE_40|TickSpit|1|0012B0|Tick Melee|1.000|8
-boss_leda|attackdouble|59|40|8|8|tick_MELEE_40|TickSpit|1|0012C0|Tick Melee|1.000|8
-boss_leda|attackdouble|60|39|8|8|tick_MELEE_40|TickSpit|1|0012D0|Tick Melee|1.000|8
-boss_leda|attackdouble|61|38|8|8|tick_MELEE_40|TickSpit|1|0012E0|Tick Melee|1.000|8
-boss_leda|attackdouble|62|37|8|8|tick_MELEE_40|TickSpit|1|0012F0|Tick Melee|1.000|8
-boss_leda|attackdouble|63|36|8|8|tick_MELEE_40|TickSpit|1|0012G0|Tick Melee|1.000|8
-boss_leda|attackdouble|64|35|8|8|tick_MELEE_40|TickSpit|1|0012H0|Tick Melee|1.000|8
-boss_leda|attackdouble|65|34|8|8|tick_MELEE_40|TickSpit|1|0012I0|Tick Melee|1.000|8
-boss_leda|attackdouble|66|33|8|8|tick_MELEE_40|TickSpit|1|0012J0|Tick Melee|1.000|8
-boss_leda|attackdouble|67|32|8|8|tick_MELEE_40|TickSpit|1|0012K0|Tick Melee|1.000|8
-boss_leda|attackdouble|68|31|8|8|tick_MELEE_40|TickSpit|1|0012L0|Tick Melee|1.000|8
-boss_leda|attackdouble|69|30|8|8|tick_MELEE_40|TickSpit|1|0012M0|Tick Melee|1.000|8
-boss_leda|melee|4|22|56|56|tick_MELEE_40|None|2|0001Y0|Tick Melee|1.000|56
-boss_leda|melee|5|21|56|56|tick_MELEE_40|None|2|0001Z0|Tick Melee|1.000|56
-boss_leda|melee|6|20|56|56|tick_MELEE_40|None|2|0002A0|Tick Melee|1.000|56
-boss_leda|melee|7|19|56|56|tick_MELEE_40|None|2|0002B0|Tick Melee|1.000|56
-boss_leda|melee|8|18|56|56|tick_MELEE_40|None|2|0002C0|Tick Melee|1.000|56
-boss_leda|melee|9|17|56|56|tick_MELEE_40|None|2|0002D0|Tick Melee|1.000|56
-boss_leda|melee|10|16|56|56|tick_MELEE_40|None|2|0002E0|Tick Melee|1.000|56
-boss_leda|melee|11|15|56|56|tick_MELEE_40|None|2|0002F0|Tick Melee|1.000|56
-boss_leda|melee|12|14|56|56|tick_MELEE_40|None|2|0002G0|Tick Melee|1.000|56
-boss_leda|melee|13|13|56|56|tick_MELEE_40|None|2|0002H0|Tick Melee|1.000|56
-boss_leda|melee|14|12|56|56|tick_MELEE_40|None|2|0002I0|Tick Melee|1.000|56
-boss_leda|melee|15|11|56|56|tick_MELEE_40|None|2|0002J0|Tick Melee|1.000|56
-boss_leda|melee|16|10|56|56|tick_MELEE_40|None|2|0002K0|Tick Melee|1.000|56
-boss_leda|melee|17|9|56|56|tick_MELEE_40|None|2|0002L0|Tick Melee|1.000|56
-boss_leda|melee|18|8|56|56|tick_MELEE_40|None|2|0002M0|Tick Melee|1.000|56
-boss_leda|melee|19|7|56|56|tick_MELEE_40|None|2|0002N0|Tick Melee|1.000|56
-boss_leda|melee|20|6|56|56|tick_MELEE_40|None|2|0002O0|Tick Melee|1.000|56
-boss_leda|melee|21|5|56|56|tick_MELEE_40|None|2|0002P0|Tick Melee|1.000|56
-boss_leda|melee|22|4|56|56|tick_MELEE_40|None|2|0002Q0|Tick Melee|1.000|56
-boss_leda|melee|23|3|56|56|tick_MELEE_40|None|2|0002R0|Tick Melee|1.000|56
-boss_leda|melee|24|2|56|56|tick_MELEE_40|None|2|0002S0|Tick Melee|1.000|56
-boss_leda|melee|25|1|56|56|tick_MELEE_40|None|2|0002T0|Tick Melee|1.000|56
-boss_leda|spit|6|29|0|0|TickSpit|TickSpit|1|0007L0|Tick Spit|1.000|0
-boss_leda|spit|7|27|0|0|TickSpit|TickSpit|1|0007M0|Tick Spit|1.000|0
-boss_leda|spit|8|25|0|0|TickSpit|TickSpit|1|0007N0|Tick Spit|1.000|0
-boss_leda|spit|9|23|0|0|TickSpit|TickSpit|1|0007O0|Tick Spit|1.000|0
-boss_leda|spit|10|21|0|0|TickSpit|TickSpit|1|0007P0|Tick Spit|1.000|0
-boss_leda|spit|11|19|0|0|TickSpit|TickSpit|1|0007Q0|Tick Spit|1.000|0
-boss_leda|spit|12|17|0|0|TickSpit|TickSpit|1|0007R0|Tick Spit|1.000|0
-boss_leda|spit|13|15|0|0|TickSpit|TickSpit|1|0007S0|Tick Spit|1.000|0
-boss_leda|spit|14|13|0|0|TickSpit|TickSpit|1|0007T0|Tick Spit|1.000|0
-boss_leda|spit|15|11|0|0|TickSpit|TickSpit|1|0007U0|Tick Spit|1.000|0
-boss_leda|spit|16|9|0|0|TickSpit|TickSpit|1|0007V0|Tick Spit|1.000|0
-boss_leda|spit|17|7|0|0|TickSpit|TickSpit|1|0007W0|Tick Spit|1.000|0
-boss_leda|spit|18|5|0|0|TickSpit|TickSpit|1|0007X0|Tick Spit|1.000|0
-boss_leda|spit|19|3|0|0|TickSpit|TickSpit|1|0007Y0|Tick Spit|1.000|0
-boss_leda|spit|20|1|0|0|TickSpit|TickSpit|1|0007Z0|Tick Spit|1.000|0
+boss_leda|attackdouble|54|45|3|3|tick_MELEE_40|TickSpit|2|0011X0|Tick Melee|1.000|3
+boss_leda|attackdouble|55|44|3|3|tick_MELEE_40|TickSpit|2|0011Y0|Tick Melee|1.000|3
+boss_leda|attackdouble|56|43|3|3|tick_MELEE_40|TickSpit|2|0011Z0|Tick Melee|1.000|3
+boss_leda|attackdouble|57|42|3|3|tick_MELEE_40|TickSpit|2|0012A0|Tick Melee|1.000|3
+boss_leda|attackdouble|58|41|3|3|tick_MELEE_40|TickSpit|2|0012B0|Tick Melee|1.000|3
+boss_leda|attackdouble|59|40|3|3|tick_MELEE_40|TickSpit|2|0012C0|Tick Melee|1.000|3
+boss_leda|attackdouble|60|39|3|3|tick_MELEE_40|TickSpit|2|0012D0|Tick Melee|1.000|3
+boss_leda|attackdouble|61|38|3|3|tick_MELEE_40|TickSpit|2|0012E0|Tick Melee|1.000|3
+boss_leda|attackdouble|62|37|3|3|tick_MELEE_40|TickSpit|2|0012F0|Tick Melee|1.000|3
+boss_leda|attackdouble|63|36|3|3|tick_MELEE_40|TickSpit|2|0012G0|Tick Melee|1.000|3
+boss_leda|attackdouble|64|35|3|3|tick_MELEE_40|TickSpit|2|0012H0|Tick Melee|1.000|3
+boss_leda|attackdouble|65|34|3|3|tick_MELEE_40|TickSpit|2|0012I0|Tick Melee|1.000|3
+boss_leda|attackdouble|66|33|3|3|tick_MELEE_40|TickSpit|2|0012J0|Tick Melee|1.000|3
+boss_leda|attackdouble|67|32|3|3|tick_MELEE_40|TickSpit|2|0012K0|Tick Melee|1.000|3
+boss_leda|attackdouble|68|31|3|3|tick_MELEE_40|TickSpit|2|0012L0|Tick Melee|1.000|3
+boss_leda|attackdouble|69|30|3|3|tick_MELEE_40|TickSpit|2|0012M0|Tick Melee|1.000|3
+boss_leda|melee|4|22|52|56|tick_MELEE_40|None|1|0001Y0|Tick Melee|1.000|52
+boss_leda|melee|5|21|52|56|tick_MELEE_40|None|1|0001Z0|Tick Melee|1.000|52
+boss_leda|melee|6|20|52|56|tick_MELEE_40|None|1|0002A0|Tick Melee|1.000|52
+boss_leda|melee|7|19|52|56|tick_MELEE_40|None|1|0002B0|Tick Melee|1.000|52
+boss_leda|melee|8|18|52|56|tick_MELEE_40|None|1|0002C0|Tick Melee|1.000|52
+boss_leda|melee|9|17|52|56|tick_MELEE_40|None|1|0002D0|Tick Melee|1.000|52
+boss_leda|melee|10|16|52|56|tick_MELEE_40|None|1|0002E0|Tick Melee|1.000|52
+boss_leda|melee|11|15|52|56|tick_MELEE_40|None|1|0002F0|Tick Melee|1.000|52
+boss_leda|melee|12|14|52|56|tick_MELEE_40|None|1|0002G0|Tick Melee|1.000|52
+boss_leda|melee|13|13|52|56|tick_MELEE_40|None|1|0002H0|Tick Melee|1.000|52
+boss_leda|melee|14|12|52|56|tick_MELEE_40|None|1|0002I0|Tick Melee|1.000|52
+boss_leda|melee|15|11|52|56|tick_MELEE_40|None|1|0002J0|Tick Melee|1.000|52
+boss_leda|melee|16|10|52|56|tick_MELEE_40|None|1|0002K0|Tick Melee|1.000|52
+boss_leda|melee|17|9|52|56|tick_MELEE_40|None|1|0002L0|Tick Melee|1.000|52
+boss_leda|melee|18|8|52|56|tick_MELEE_40|None|1|0002M0|Tick Melee|1.000|52
+boss_leda|melee|19|7|52|56|tick_MELEE_40|None|1|0002N0|Tick Melee|1.000|52
+boss_leda|melee|20|6|52|56|tick_MELEE_40|None|1|0002O0|Tick Melee|1.000|52
+boss_leda|melee|21|5|52|56|tick_MELEE_40|None|1|0002P0|Tick Melee|1.000|52
+boss_leda|melee|22|4|52|56|tick_MELEE_40|None|1|0002Q0|Tick Melee|1.000|52
+boss_leda|melee|23|3|52|56|tick_MELEE_40|None|1|0002R0|Tick Melee|1.000|52
+boss_leda|melee|24|2|52|56|tick_MELEE_40|None|1|0002S0|Tick Melee|1.000|52
+boss_leda|melee|25|1|52|56|tick_MELEE_40|None|1|0002T0|Tick Melee|1.000|52
+boss_leda|spit|6|29|4|4|tick_MELEE_80|TickSpit|2|0007L0|Tick Melee|1.000|4
+boss_leda|spit|7|27|4|4|tick_MELEE_80|TickSpit|2|0007M0|Tick Melee|1.000|4
+boss_leda|spit|8|25|4|4|tick_MELEE_80|TickSpit|2|0007N0|Tick Melee|1.000|4
+boss_leda|spit|9|23|4|4|tick_MELEE_80|TickSpit|2|0007O0|Tick Melee|1.000|4
+boss_leda|spit|10|21|4|4|tick_MELEE_80|TickSpit|2|0007P0|Tick Melee|1.000|4
+boss_leda|spit|11|19|4|4|tick_MELEE_80|TickSpit|2|0007Q0|Tick Melee|1.000|4
+boss_leda|spit|12|17|4|4|tick_MELEE_80|TickSpit|2|0007R0|Tick Melee|1.000|4
+boss_leda|spit|13|15|4|4|tick_MELEE_80|TickSpit|2|0007S0|Tick Melee|1.000|4
+boss_leda|spit|14|13|4|4|tick_MELEE_80|TickSpit|2|0007T0|Tick Melee|1.000|4
+boss_leda|spit|15|11|4|4|tick_MELEE_80|TickSpit|2|0007U0|Tick Melee|1.000|4
+boss_leda|spit|16|9|4|4|tick_MELEE_80|TickSpit|2|0007V0|Tick Melee|1.000|4
+boss_leda|spit|17|7|4|4|tick_MELEE_80|TickSpit|2|0007W0|Tick Melee|1.000|4
+boss_leda|spit|18|5|4|4|tick_MELEE_80|TickSpit|2|0007X0|Tick Melee|1.000|4
+boss_leda|spit|19|3|4|4|tick_MELEE_80|TickSpit|2|0007Y0|Tick Melee|1.000|4
+boss_leda|spit|20|1|4|4|tick_MELEE_80|TickSpit|2|0007Z0|Tick Melee|1.000|4
+brute|attackchasing1|0|26|40|40|-|Melee|4|AITEA0|Attack Chasing 1|1.000|40
+brute|melee|7|25|40|40|-|Melee|1|0009X0|Melee|1.000|40
+brute|melee|8|24|40|40|-|Melee|1|0009Y0|Melee|1.000|40
+brute|melee|9|23|40|40|-|Melee|1|0009Z0|Melee|1.000|40
+brute|melee|10|22|40|40|-|Melee|1|0010A0|Melee|1.000|40
+brute|melee|11|21|40|40|-|Melee|1|0010B0|Melee|1.000|40
+brute|melee|12|20|40|40|-|Melee|1|0010C0|Melee|1.000|40
+brute|melee|13|19|40|40|-|Melee|1|0010D0|Melee|1.000|40
+brute|melee|14|18|40|40|-|Melee|1|0010E0|Melee|1.000|40
+brute|melee|15|17|40|40|-|Melee|1|0010F0|Melee|1.000|40
+brute|melee|16|16|40|40|-|Melee|1|0010G0|Melee|1.000|40
+brute|melee|17|15|40|40|-|Melee|1|0010H0|Melee|1.000|40
+brute|melee|18|14|40|40|-|Melee|1|0010I0|Melee|1.000|40
+brute|melee|19|13|40|40|-|Melee|1|0010J0|Melee|1.000|40
+brute|melee|20|12|40|40|-|Melee|1|0010K0|Melee|1.000|40
+brute|melee|21|11|40|40|-|Melee|1|0010L0|Melee|1.000|40
+brute|melee|22|10|40|40|-|Melee|1|0010M0|Melee|1.000|40
+brute|melee|23|9|40|40|-|Melee|1|0010N0|Melee|1.000|40
+brute|melee|24|8|40|40|-|Melee|1|0010O0|Melee|1.000|40
+brute|melee|25|7|40|40|-|Melee|1|0010P0|Melee|1.000|40
+brute|melee|26|6|40|40|-|Melee|1|0010Q0|Melee|1.000|40
+brute|melee|27|5|40|40|-|Melee|1|0010R0|Melee|1.000|40
+brute|melee|28|4|40|40|-|Melee|1|0010S0|Melee|1.000|40
+brute|melee|29|3|40|40|-|Melee|1|0010T0|Melee|1.000|40
+brute|melee|30|2|40|40|-|Melee|1|0010U0|Melee|1.000|40
+brute|melee|31|1|40|40|-|Melee|1|0010V0|Melee|1.000|40
+brute_ambush|attackchasing1|0|26|7|7|-|Melee|4|AITEA0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|16|45|7|7|-|Melee|1|0006G0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|17|44|7|7|-|Melee|1|0006H0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|18|43|7|7|-|Melee|1|0006I0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|19|42|7|7|-|Melee|1|0006J0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|20|41|7|7|-|Melee|1|0006K0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|21|40|7|7|-|Melee|1|0006L0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|22|39|7|7|-|Melee|1|0006M0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|23|38|7|7|-|Melee|1|0006N0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|24|37|7|7|-|Melee|1|0006O0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|25|36|7|7|-|Melee|1|0006P0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|26|35|7|7|-|Melee|1|0006Q0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|27|34|7|7|-|Melee|1|0006R0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|28|33|7|7|-|Melee|1|0006S0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|29|32|7|7|-|Melee|1|0006T0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|30|31|7|7|-|Melee|1|0006U0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|31|30|7|7|-|Melee|1|0006V0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|32|29|7|7|-|Melee|1|0006W0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|33|28|7|7|-|Melee|1|0006X0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|34|27|7|7|-|Melee|1|0006Y0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|35|26|7|7|-|Melee|1|0006Z0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|36|25|7|7|-|Melee|1|0007A0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|37|24|7|7|-|Melee|1|0007B0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|38|23|7|7|-|Melee|1|0007C0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|39|22|7|7|-|Melee|1|0007D0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|40|21|7|7|-|Melee|1|0007E0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|41|20|7|7|-|Melee|1|0007F0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|42|19|7|7|-|Melee|1|0007G0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|43|18|7|7|-|Melee|1|0007H0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|44|17|7|7|-|Melee|1|0007I0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|45|16|7|7|-|Melee|1|0007J0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|46|15|7|7|-|Melee|1|0007K0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|47|14|7|7|-|Melee|1|0007L0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|48|13|7|7|-|Melee|1|0007M0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|49|12|7|7|-|Melee|1|0007N0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|50|11|7|7|-|Melee|1|0007O0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|51|10|7|7|-|Melee|1|0007P0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|52|9|7|7|-|Melee|1|0007Q0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|53|8|7|7|-|Melee|1|0007R0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|54|7|7|7|-|Melee|1|0007S0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|55|6|7|7|-|Melee|1|0007T0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|56|5|7|7|-|Melee|1|0007U0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|57|4|7|7|-|Melee|1|0007V0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|58|3|7|7|-|Melee|1|0007W0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|59|2|7|7|-|Melee|1|0007X0|Attack Chasing 1|1.000|7
+brute_ambush|attackchasing1|60|1|7|7|-|Melee|1|0007Y0|Attack Chasing 1|1.000|7
+brute_ambush|melee|7|25|7|7|-|Melee|1|0009X0|Melee|1.000|7
+brute_ambush|melee|8|24|7|7|-|Melee|1|0009Y0|Melee|1.000|7
+brute_ambush|melee|9|23|7|7|-|Melee|1|0009Z0|Melee|1.000|7
+brute_ambush|melee|10|22|7|7|-|Melee|1|0010A0|Melee|1.000|7
+brute_ambush|melee|11|21|7|7|-|Melee|1|0010B0|Melee|1.000|7
+brute_ambush|melee|12|20|7|7|-|Melee|1|0010C0|Melee|1.000|7
+brute_ambush|melee|13|19|7|7|-|Melee|1|0010D0|Melee|1.000|7
+brute_ambush|melee|14|18|7|7|-|Melee|1|0010E0|Melee|1.000|7
+brute_ambush|melee|15|17|7|7|-|Melee|1|0010F0|Melee|1.000|7
+brute_ambush|melee|16|16|7|7|-|Melee|1|0010G0|Melee|1.000|7
+brute_ambush|melee|17|15|7|7|-|Melee|1|0010H0|Melee|1.000|7
+brute_ambush|melee|18|14|7|7|-|Melee|1|0010I0|Melee|1.000|7
+brute_ambush|melee|19|13|7|7|-|Melee|1|0010J0|Melee|1.000|7
+brute_ambush|melee|20|12|7|7|-|Melee|1|0010K0|Melee|1.000|7
+brute_ambush|melee|21|11|7|7|-|Melee|1|0010L0|Melee|1.000|7
+brute_ambush|melee|22|10|7|7|-|Melee|1|0010M0|Melee|1.000|7
+brute_ambush|melee|23|9|7|7|-|Melee|1|0010N0|Melee|1.000|7
+brute_ambush|melee|24|8|7|7|-|Melee|1|0010O0|Melee|1.000|7
+brute_ambush|melee|25|7|7|7|-|Melee|1|0010P0|Melee|1.000|7
+brute_ambush|melee|26|6|7|7|-|Melee|1|0010Q0|Melee|1.000|7
+brute_ambush|melee|27|5|7|7|-|Melee|1|0010R0|Melee|1.000|7
+brute_ambush|melee|28|4|7|7|-|Melee|1|0010S0|Melee|1.000|7
+brute_ambush|melee|29|3|7|7|-|Melee|1|0010T0|Melee|1.000|7
+brute_ambush|melee|30|2|7|7|-|Melee|1|0010U0|Melee|1.000|7
+brute_ambush|melee|31|1|7|7|-|Melee|1|0010V0|Melee|1.000|7
+controller|melee|0|19|42|50|-|Melee|4|AITEA0|Melee|1.000|42
+controller|melee|5|18|42|50|-|Melee|3|0005A0|Melee|1.000|42
+controller|melee|6|17|42|50|-|Melee|3|0005B0|Melee|1.000|42
+controller|melee|7|16|42|50|-|Melee|3|0005C0|Melee|1.000|42
+controller|melee|8|15|42|50|-|Melee|3|0005D0|Melee|1.000|42
+controller|melee|9|14|42|50|-|Melee|3|0005E0|Melee|1.000|42
+controller|melee|10|13|42|50|-|Melee|3|0005F0|Melee|1.000|42
+controller|melee|11|12|42|50|-|Melee|3|0005G0|Melee|1.000|42
+controller|melee|13|11|42|50|-|Melee|3|0005H0|Melee|1.000|42
+controller|melee|14|10|42|50|-|Melee|3|0005I0|Melee|1.000|42
+controller|melee|15|9|42|50|-|Melee|3|0005J0|Melee|1.000|42
+controller|melee|16|8|42|50|-|Melee|3|0005K0|Melee|1.000|42
+controller|melee|17|7|42|50|-|Melee|3|0005L0|Melee|1.000|42
+controller|melee|18|6|42|50|-|Melee|3|0005M0|Melee|1.000|42
+controller|melee|19|5|42|50|-|Melee|3|0005N0|Melee|1.000|42
+controller|melee|20|4|42|50|-|Melee|3|0005O0|Melee|1.000|42
+controller|melee|22|3|42|50|-|Melee|3|0005P0|Melee|1.000|42
+controller|melee|23|2|42|50|-|Melee|3|0005Q0|Melee|1.000|42
+controller|melee|24|1|42|50|-|Melee|3|0005R0|Melee|1.000|42
+controller|melee|25|43|42|50|-|Melee|1|0005S0|Melee|1.000|42
+controller|melee|26|42|42|50|-|Melee|1|0005T0|Melee|1.000|42
+controller|melee|27|41|42|50|-|Melee|1|0005U0|Melee|1.000|42
+controller|melee|28|40|42|50|-|Melee|1|0005V0|Melee|1.000|42
+controller|melee|29|39|42|50|-|Melee|1|0005W0|Melee|1.000|42
+controller|melee|30|38|42|50|-|Melee|1|0005X0|Melee|1.000|42
+controller|melee|31|37|42|50|-|Melee|1|0005Y0|Melee|1.000|42
+controller|melee|32|36|42|50|-|Melee|1|0005Z0|Melee|1.000|42
+controller|melee|33|35|42|50|-|Melee|1|0006A0|Melee|1.000|42
+controller|melee|34|34|42|50|-|Melee|1|0006B0|Melee|1.000|42
+controller|melee|35|33|42|50|-|Melee|1|0006C0|Melee|1.000|42
+controller|melee|36|32|42|50|-|Melee|1|0006D0|Melee|1.000|42
+controller|melee|37|31|42|50|-|Melee|1|0006E0|Melee|1.000|42
+controller|melee|38|30|42|50|-|Melee|1|0006F0|Melee|1.000|42
+controller|melee|39|29|42|50|-|Melee|1|0006G0|Melee|1.000|42
+controller|melee|40|28|42|50|-|Melee|1|0006H0|Melee|1.000|42
+controller|melee|41|27|42|50|-|Melee|1|0006I0|Melee|1.000|42
+controller|melee|42|26|42|50|-|Melee|1|0006J0|Melee|1.000|42
+controller|melee|43|25|42|50|-|Melee|1|0006K0|Melee|1.000|42
+controller|melee|44|24|42|50|-|Melee|1|0006L0|Melee|1.000|42
+controller|melee|45|23|42|50|-|Melee|1|0006M0|Melee|1.000|42
+controller|melee|46|22|42|50|-|Melee|1|0006N0|Melee|1.000|42
+controller|melee|47|21|42|50|-|Melee|1|0006O0|Melee|1.000|42
+controller|melee|48|20|42|50|-|Melee|1|0006P0|Melee|1.000|42
+controller|melee2|5|22|42|50|-|Melee|1|0012Z0|Melee 2|1.000|42
+controller|melee2|6|21|42|50|-|Melee|1|0013A0|Melee 2|1.000|42
+controller|melee2|7|20|42|50|-|Melee|1|0013B0|Melee 2|1.000|42
+controller|melee2|8|19|42|50|-|Melee|1|0013C0|Melee 2|1.000|42
+controller|melee2|9|18|42|50|-|Melee|1|0013D0|Melee 2|1.000|42
+controller|melee2|10|17|42|50|-|Melee|1|0013E0|Melee 2|1.000|42
+controller|melee2|11|16|42|50|-|Melee|1|0013F0|Melee 2|1.000|42
+controller|melee2|12|15|42|50|-|Melee|1|0013G0|Melee 2|1.000|42
+controller|melee2|13|14|42|50|-|Melee|1|0013H0|Melee 2|1.000|42
+controller|melee2|14|13|42|50|-|Melee|1|0013I0|Melee 2|1.000|42
+controller|melee2|15|12|42|50|-|Melee|1|0013J0|Melee 2|1.000|42
+controller|melee2|16|11|42|50|-|Melee|1|0013K0|Melee 2|1.000|42
+controller|melee2|17|10|42|50|-|Melee|1|0013L0|Melee 2|1.000|42
+controller|melee2|18|9|42|50|-|Melee|1|0013M0|Melee 2|1.000|42
+controller|melee2|19|8|42|50|-|Melee|1|0013N0|Melee 2|1.000|42
+controller|melee2|20|7|42|50|-|Melee|1|0013O0|Melee 2|1.000|42
+controller|melee2|21|6|42|50|-|Melee|1|0013P0|Melee 2|1.000|42
+controller|melee2|22|5|42|50|-|Melee|1|0013Q0|Melee 2|1.000|42
+controller|melee2|23|4|42|50|-|Melee|1|0013R0|Melee 2|1.000|42
+controller|melee2|24|3|42|50|-|Melee|1|0013S0|Melee 2|1.000|42
+controller|melee2|25|2|42|50|-|Melee|1|0013T0|Melee 2|1.000|42
+controller|melee2|26|1|42|50|-|Melee|1|0013U0|Melee 2|1.000|42
+controller|melee2|33|45|42|50|-|Melee|1|0014B0|Melee 2|1.000|42
+controller|melee2|34|44|42|50|-|Melee|1|0014C0|Melee 2|1.000|42
+controller|melee2|35|43|42|50|-|Melee|1|0014D0|Melee 2|1.000|42
+controller|melee2|36|42|42|50|-|Melee|1|0014E0|Melee 2|1.000|42
+controller|melee2|37|41|42|50|-|Melee|1|0014F0|Melee 2|1.000|42
+controller|melee2|38|40|42|50|-|Melee|1|0014G0|Melee 2|1.000|42
+controller|melee2|39|39|42|50|-|Melee|1|0014H0|Melee 2|1.000|42
+controller|melee2|40|38|42|50|-|Melee|1|0014I0|Melee 2|1.000|42
+controller|melee2|41|37|42|50|-|Melee|1|0014J0|Melee 2|1.000|42
+controller|melee2|42|36|42|50|-|Melee|1|0014K0|Melee 2|1.000|42
+controller|melee2|43|35|42|50|-|Melee|1|0014L0|Melee 2|1.000|42
+controller|melee2|44|34|42|50|-|Melee|1|0014M0|Melee 2|1.000|42
+controller|melee2|45|33|42|50|-|Melee|1|0014N0|Melee 2|1.000|42
+controller|melee2|46|32|42|50|-|Melee|1|0014O0|Melee 2|1.000|42
+controller|melee2|47|31|42|50|-|Melee|1|0014P0|Melee 2|1.000|42
+controller|melee2|48|30|42|50|-|Melee|1|0014Q0|Melee 2|1.000|42
+controller|melee2|49|29|42|50|-|Melee|1|0014R0|Melee 2|1.000|42
+controller|melee2|50|28|42|50|-|Melee|1|0014S0|Melee 2|1.000|42
+controller|melee2|51|27|42|50|-|Melee|1|0014T0|Melee 2|1.000|42
+controller|melee2|52|26|42|50|-|Melee|1|0014U0|Melee 2|1.000|42
+controller|melee2|53|25|42|50|-|Melee|1|0014V0|Melee 2|1.000|42
+controller|melee2|54|24|42|50|-|Melee|1|0014W0|Melee 2|1.000|42
+controller|melee2|55|23|42|50|-|Melee|1|0014X0|Melee 2|1.000|42
+controller|melee2|56|22|42|50|-|Melee|1|0014Y0|Melee 2|1.000|42
+controller|melee2|57|21|42|50|-|Melee|1|0014Z0|Melee 2|1.000|42
+controller|melee2|58|20|42|50|-|Melee|1|0015A0|Melee 2|1.000|42
+dog|melee|0|29|28|28|-|dogleap|10|AITEA0|Dogleap|1.000|28
+dog|melee|5|28|28|28|-|dogleap|4|0010K0|Dogleap|1.000|28
+dog|melee|6|27|28|28|-|dogleap|4|0010L0|Dogleap|1.000|28
+dog|melee|7|26|28|28|-|dogleap|4|0010M0|Dogleap|1.000|28
+dog|melee|8|25|28|28|-|dogleap|4|0010N0|Dogleap|1.000|28
+dog|melee|9|24|28|28|-|dogleap|4|0010O0|Dogleap|1.000|28
+dog|melee|10|23|28|28|-|dogleap|4|0010P0|Dogleap|1.000|28
+dog|melee|11|22|28|28|-|dogleap|4|0010Q0|Dogleap|1.000|28
+dog|melee|12|21|28|28|-|dogleap|4|0010R0|Dogleap|1.000|28
+dog|melee|13|20|28|28|-|dogleap|4|0010S0|Dogleap|1.000|28
+dog|melee|14|19|28|28|-|dogleap|4|0010T0|Dogleap|1.000|28
+dog|melee|15|18|28|28|-|dogleap|4|0010U0|Dogleap|1.000|28
+dog|melee|16|17|28|28|-|dogleap|4|0010V0|Dogleap|1.000|28
+dog|melee|17|16|28|28|-|dogleap|4|0010W0|Dogleap|1.000|28
+dog|melee|18|15|28|28|-|dogleap|4|0010X0|Dogleap|1.000|28
+dog|melee|19|14|28|28|-|dogleap|4|0010Y0|Dogleap|1.000|28
+dog|melee|20|13|28|28|-|dogleap|4|0010Z0|Dogleap|1.000|28
+dog|melee|22|12|28|28|-|dogleap|4|0011A0|Dogleap|1.000|28
+dog|melee|23|11|28|28|-|dogleap|4|0011B0|Dogleap|1.000|28
+dog|melee|24|10|28|28|-|dogleap|4|0011C0|Dogleap|1.000|28
+dog|melee|25|9|28|28|-|dogleap|4|0011D0|Dogleap|1.000|28
+dog|melee|26|8|28|28|-|dogleap|4|0011E0|Dogleap|1.000|28
+dog|melee|27|7|28|28|-|dogleap|4|0011F0|Dogleap|1.000|28
+dog|melee|28|6|28|28|-|dogleap|4|0011G0|Dogleap|1.000|28
+dog|melee|29|5|28|28|-|dogleap|4|0011H0|Dogleap|1.000|28
+dog|melee|30|4|28|28|-|dogleap|4|0011I0|Dogleap|1.000|28
+dog|melee|31|3|28|28|-|dogleap|4|0011J0|Dogleap|1.000|28
+dog|melee|32|2|28|28|-|dogleap|4|0011K0|Dogleap|1.000|28
+dog|melee|33|1|28|28|-|dogleap|4|0011L0|Dogleap|1.000|28
+dog|melee|34|1|28|28|-|dogleap|4|0011M0|Dogleap|1.000|28
+dog|melee|35|1|28|28|-|dogleap|4|0011N0|Dogleap|1.000|28
+dog|melee|36|1|28|28|-|dogleap|4|0011O0|Dogleap|1.000|28
+dog|melee|37|38|28|28|-|dogleap|2|0011P0|Dogleap|1.000|28
+dog|melee|38|37|28|28|-|dogleap|2|0011Q0|Dogleap|1.000|28
+dog|melee|39|36|28|28|-|dogleap|2|0011R0|Dogleap|1.000|28
+dog|melee|40|35|28|28|-|dogleap|2|0011S0|Dogleap|1.000|28
+dog|melee|41|34|28|28|-|dogleap|2|0011T0|Dogleap|1.000|28
+dog|melee|42|33|28|28|-|dogleap|2|0011U0|Dogleap|1.000|28
+dog|melee|43|32|28|28|-|dogleap|2|0011V0|Dogleap|1.000|28
+dog|melee|44|31|28|28|-|dogleap|2|0011W0|Dogleap|1.000|28
+dog|melee2|3|2|31|35|-|dogleap|4|0012X0|Dogleap|1.000|31
+dog|melee2|4|1|31|35|-|dogleap|4|0012Y0|Dogleap|1.000|31
+dog|melee2|5|1|31|35|-|dogleap|4|0012Z0|Dogleap|1.000|31
+dog|melee2|7|25|31|35|-|dogleap|2|0012A0|Dogleap|1.000|31
+dog|melee2|8|24|31|35|-|dogleap|2|0012B0|Dogleap|1.000|31
+dog|melee2|9|23|31|35|-|dogleap|2|0012C0|Dogleap|1.000|31
+dog|melee2|10|22|31|35|-|dogleap|2|0012D0|Dogleap|1.000|31
+dog|melee2|11|21|31|35|-|dogleap|2|0012E0|Dogleap|1.000|31
+dog|melee2|12|20|31|35|-|dogleap|2|0012F0|Dogleap|1.000|31
+dog|melee2|13|19|31|35|-|dogleap|2|0012G0|Dogleap|1.000|31
+dog|melee2|14|18|31|35|-|dogleap|2|0012H0|Dogleap|1.000|31
+dog|melee2|15|17|31|35|-|dogleap|2|0012I0|Dogleap|1.000|31
+dog|melee2|16|16|31|35|-|dogleap|2|0012J0|Dogleap|1.000|31
+dog|melee2|17|15|31|35|-|dogleap|2|0012K0|Dogleap|1.000|31
+dog|melee2|18|14|31|35|-|dogleap|2|0012L0|Dogleap|1.000|31
+dog|melee2|19|13|31|35|-|dogleap|2|0012M0|Dogleap|1.000|31
+dog|melee2|20|12|31|35|-|dogleap|2|0012N0|Dogleap|1.000|31
+dog|melee2|21|11|31|35|-|dogleap|2|0012O0|Dogleap|1.000|31
+dog|melee2|22|10|31|35|-|dogleap|2|0012P0|Dogleap|1.000|31
+dog|melee2|23|9|31|35|-|dogleap|2|0012Q0|Dogleap|1.000|31
+dog|melee2|24|8|31|35|-|dogleap|2|0012R0|Dogleap|1.000|31
+dog|melee2|25|7|31|35|-|dogleap|2|0012S0|Dogleap|1.000|31
+dog|melee2|26|6|31|35|-|dogleap|2|0012T0|Dogleap|1.000|31
+dog|melee2|27|5|31|35|-|dogleap|2|0012U0|Dogleap|1.000|31
+dog|melee2|28|4|31|35|-|dogleap|2|0012V0|Dogleap|1.000|31
+dog|melee2|29|3|31|35|-|dogleap|2|0012W0|Dogleap|1.000|31
+dog|melee2|33|1|31|35|-|dogleap|2|0013A0|Dogleap|1.000|31
+dog|melee2|34|1|31|35|-|dogleap|2|0013B0|Dogleap|1.000|31
+dog|melee2|35|1|31|35|-|dogleap|2|0013C0|Dogleap|1.000|31
+dog|melee2|36|39|31|35|-|dogleap|2|0013D0|Dogleap|1.000|31
+dog|melee2|37|38|31|35|-|dogleap|2|0013E0|Dogleap|1.000|31
+dog|melee2|38|37|31|35|-|dogleap|2|0013F0|Dogleap|1.000|31
+dog|melee2|39|36|31|35|-|dogleap|2|0013G0|Dogleap|1.000|31
+dog|melee2|40|35|31|35|-|dogleap|2|0013H0|Dogleap|1.000|31
+dog|melee2|41|34|31|35|-|dogleap|2|0013I0|Dogleap|1.000|31
+dog|melee2|42|33|31|35|-|dogleap|2|0013J0|Dogleap|1.000|31
+dog|melee2|43|32|31|35|-|dogleap|2|0013K0|Dogleap|1.000|31
+dog|melee2|44|31|31|35|-|dogleap|2|0013L0|Dogleap|1.000|31
+drifter|attackclose|0|11|7|7|-|Melee|6|AITEA0|Attack Close|1.000|7
+drifter|attackclose|2|10|7|7|-|Melee|4|0017M0|Attack Close|1.000|7
+drifter|attackclose|3|9|7|7|-|Melee|4|0017N0|Attack Close|1.000|7
+drifter|attackclose|4|8|7|7|-|Melee|4|0017O0|Attack Close|1.000|7
+drifter|attackclose|5|7|7|7|-|Melee|4|0017P0|Attack Close|1.000|7
+drifter|attackclose|6|6|7|7|-|Melee|4|0017Q0|Attack Close|1.000|7
+drifter|attackclose|7|5|7|7|-|Melee|4|0017R0|Attack Close|1.000|7
+drifter|attackclose|8|4|7|7|-|Melee|4|0017S0|Attack Close|1.000|7
+drifter|attackclose|9|3|7|7|-|Melee|4|0017T0|Attack Close|1.000|7
+drifter|attackclose|10|2|7|7|-|Melee|4|0017U0|Attack Close|1.000|7
+drifter|attackclose|11|1|7|7|-|Melee|4|0017V0|Attack Close|1.000|7
+drifter|attackclose|25|45|7|7|-|Melee|2|0018H0|Attack Close|1.000|7
+drifter|attackclose|26|44|7|7|-|Melee|2|0018I0|Attack Close|1.000|7
+drifter|attackclose|27|43|7|7|-|Melee|2|0018J0|Attack Close|1.000|7
+drifter|attackclose|28|42|7|7|-|Melee|2|0018K0|Attack Close|1.000|7
+drifter|attackclose|29|41|7|7|-|Melee|2|0018L0|Attack Close|1.000|7
+drifter|attackclose|30|40|7|7|-|Melee|2|0018M0|Attack Close|1.000|7
+drifter|attackclose|31|39|7|7|-|Melee|2|0018N0|Attack Close|1.000|7
+drifter|attackclose|32|38|7|7|-|Melee|2|0018O0|Attack Close|1.000|7
+drifter|attackclose|33|37|7|7|-|Melee|2|0018P0|Attack Close|1.000|7
+drifter|attackclose|34|36|7|7|-|Melee|2|0018Q0|Attack Close|1.000|7
+drifter|attackclose|35|35|7|7|-|Melee|2|0018R0|Attack Close|1.000|7
+drifter|attackclose|36|34|7|7|-|Melee|2|0018S0|Attack Close|1.000|7
+drifter|attackclose|37|33|7|7|-|Melee|2|0018T0|Attack Close|1.000|7
+drifter|attackclose|38|32|7|7|-|Melee|2|0018U0|Attack Close|1.000|7
+drifter|attackclose|39|31|7|7|-|Melee|2|0018V0|Attack Close|1.000|7
+drifter|attackclose|40|30|7|7|-|Melee|2|0018W0|Attack Close|1.000|7
+drifter|attackclose|41|29|7|7|-|Melee|2|0018X0|Attack Close|1.000|7
+drifter|attackclose|42|28|7|7|-|Melee|2|0018Y0|Attack Close|1.000|7
+drifter|attackclose|43|27|7|7|-|Melee|2|0018Z0|Attack Close|1.000|7
+drifter|attackclose|44|26|7|7|-|Melee|2|0019A0|Attack Close|1.000|7
+drifter|attackclose|45|25|7|7|-|Melee|2|0019B0|Attack Close|1.000|7
+drifter|attackclose|46|24|7|7|-|Melee|2|0019C0|Attack Close|1.000|7
+drifter|attackclose|47|23|7|7|-|Melee|2|0019D0|Attack Close|1.000|7
+drifter|attackclose|48|22|7|7|-|Melee|2|0019E0|Attack Close|1.000|7
+drifter|attackclose|49|21|7|7|-|Melee|2|0019F0|Attack Close|1.000|7
+drifter|attackclose|50|20|7|7|-|Melee|2|0019G0|Attack Close|1.000|7
+drifter|attackclose|51|19|7|7|-|Melee|2|0019H0|Attack Close|1.000|7
+drifter|attackclose|52|18|7|7|-|Melee|2|0019I0|Attack Close|1.000|7
+drifter|attackclose|53|17|7|7|-|Melee|2|0019J0|Attack Close|1.000|7
+drifter|attackclose|54|16|7|7|-|Melee|2|0019K0|Attack Close|1.000|7
+drifter|attackclose|55|15|7|7|-|Melee|2|0019L0|Attack Close|1.000|7
+drifter|attackclose|56|14|7|7|-|Melee|2|0019M0|Attack Close|1.000|7
+drifter|attackclose|57|13|7|7|-|Melee|2|0019N0|Attack Close|1.000|7
+drifter_ambush|attackclose|0|11|7|7|-|Melee|4|AITEA0|Attack Close|1.000|7
+drifter_ambush|attackclose|2|10|7|7|-|Melee|3|0017M0|Attack Close|1.000|7
+drifter_ambush|attackclose|3|9|7|7|-|Melee|3|0017N0|Attack Close|1.000|7
+drifter_ambush|attackclose|4|8|7|7|-|Melee|3|0017O0|Attack Close|1.000|7
+drifter_ambush|attackclose|5|7|7|7|-|Melee|3|0017P0|Attack Close|1.000|7
+drifter_ambush|attackclose|6|6|7|7|-|Melee|3|0017Q0|Attack Close|1.000|7
+drifter_ambush|attackclose|7|5|7|7|-|Melee|3|0017R0|Attack Close|1.000|7
+drifter_ambush|attackclose|8|4|7|7|-|Melee|3|0017S0|Attack Close|1.000|7
+drifter_ambush|attackclose|9|3|7|7|-|Melee|3|0017T0|Attack Close|1.000|7
+drifter_ambush|attackclose|10|2|7|7|-|Melee|3|0017U0|Attack Close|1.000|7
+drifter_ambush|attackclose|11|1|7|7|-|Melee|3|0017V0|Attack Close|1.000|7
+drifter_ambush|attackclose|25|45|7|7|-|Melee|1|0018H0|Attack Close|1.000|7
+drifter_ambush|attackclose|26|44|7|7|-|Melee|1|0018I0|Attack Close|1.000|7
+drifter_ambush|attackclose|27|43|7|7|-|Melee|1|0018J0|Attack Close|1.000|7
+drifter_ambush|attackclose|28|42|7|7|-|Melee|1|0018K0|Attack Close|1.000|7
+drifter_ambush|attackclose|29|41|7|7|-|Melee|1|0018L0|Attack Close|1.000|7
+drifter_ambush|attackclose|30|40|7|7|-|Melee|1|0018M0|Attack Close|1.000|7
+drifter_ambush|attackclose|31|39|7|7|-|Melee|1|0018N0|Attack Close|1.000|7
+drifter_ambush|attackclose|32|38|7|7|-|Melee|1|0018O0|Attack Close|1.000|7
+drifter_ambush|attackclose|33|37|7|7|-|Melee|1|0018P0|Attack Close|1.000|7
+drifter_ambush|attackclose|34|36|7|7|-|Melee|1|0018Q0|Attack Close|1.000|7
+drifter_ambush|attackclose|35|35|7|7|-|Melee|1|0018R0|Attack Close|1.000|7
+drifter_ambush|attackclose|36|34|7|7|-|Melee|1|0018S0|Attack Close|1.000|7
+drifter_ambush|attackclose|37|33|7|7|-|Melee|1|0018T0|Attack Close|1.000|7
+drifter_ambush|attackclose|38|32|7|7|-|Melee|1|0018U0|Attack Close|1.000|7
+drifter_ambush|attackclose|39|31|7|7|-|Melee|1|0018V0|Attack Close|1.000|7
+drifter_ambush|attackclose|40|30|7|7|-|Melee|1|0018W0|Attack Close|1.000|7
+drifter_ambush|attackclose|41|29|7|7|-|Melee|1|0018X0|Attack Close|1.000|7
+drifter_ambush|attackclose|42|28|7|7|-|Melee|1|0018Y0|Attack Close|1.000|7
+drifter_ambush|attackclose|43|27|7|7|-|Melee|1|0018Z0|Attack Close|1.000|7
+drifter_ambush|attackclose|44|26|7|7|-|Melee|1|0019A0|Attack Close|1.000|7
+drifter_ambush|attackclose|45|25|7|7|-|Melee|1|0019B0|Attack Close|1.000|7
+drifter_ambush|attackclose|46|24|7|7|-|Melee|1|0019C0|Attack Close|1.000|7
+drifter_ambush|attackclose|47|23|7|7|-|Melee|1|0019D0|Attack Close|1.000|7
+drifter_ambush|attackclose|48|22|7|7|-|Melee|1|0019E0|Attack Close|1.000|7
+drifter_ambush|attackclose|49|21|7|7|-|Melee|1|0019F0|Attack Close|1.000|7
+drifter_ambush|attackclose|50|20|7|7|-|Melee|1|0019G0|Attack Close|1.000|7
+drifter_ambush|attackclose|51|19|7|7|-|Melee|1|0019H0|Attack Close|1.000|7
+drifter_ambush|attackclose|52|18|7|7|-|Melee|1|0019I0|Attack Close|1.000|7
+drifter_ambush|attackclose|53|17|7|7|-|Melee|1|0019J0|Attack Close|1.000|7
+drifter_ambush|attackclose|54|16|7|7|-|Melee|1|0019K0|Attack Close|1.000|7
+drifter_ambush|attackclose|55|15|7|7|-|Melee|1|0019L0|Attack Close|1.000|7
+drifter_ambush|attackclose|56|14|7|7|-|Melee|1|0019M0|Attack Close|1.000|7
+drifter_ambush|attackclose|57|13|7|7|-|Melee|1|0019N0|Attack Close|1.000|7
 hunter|melee|0|12|700|700|-|Melee|5|AITEA0|Melee|1.000|700
 hunter|melee|3|11|700|700|-|Melee|3|0001J0|Melee|1.000|700
 hunter|melee|4|10|700|700|-|Melee|3|0001K0|Melee|1.000|700
@@ -314,118 +918,921 @@ hunter_boss|melee|35|19|700|700|-|Melee|1|0002O0|Melee|1.000|700
 hunter_boss|melee|36|18|700|700|-|Melee|1|0002P0|Melee|1.000|700
 hunter_boss|melee|37|17|700|700|-|Melee|1|0002Q0|Melee|1.000|700
 hunter_boss|melee|38|14|700|700|-|Melee|3|0002R0|Melee|1.000|700
-rammer|melee|0|8|24|40|-|Melee|12|AITEA0|Melee|1.000|24
-rammer|melee|4|7|24|40|-|Melee|4|0011F0|Melee|1.000|24
-rammer|melee|5|6|24|40|-|Melee|4|0011G0|Melee|1.000|24
-rammer|melee|6|5|24|40|-|Melee|4|0011H0|Melee|1.000|24
-rammer|melee|7|4|24|40|-|Melee|4|0011I0|Melee|1.000|24
-rammer|melee|9|3|24|40|-|Melee|4|0011J0|Melee|1.000|24
-rammer|melee|10|2|24|40|-|Melee|4|0011K0|Melee|1.000|24
-rammer|melee|11|1|24|40|-|Melee|4|0011L0|Melee|1.000|24
-rammer|melee|12|30|24|40|-|Melee|4|0011M0|Melee|1.000|24
-rammer|melee|14|29|24|40|-|Melee|4|0011N0|Melee|1.000|24
-rammer|melee|15|28|24|40|-|Melee|4|0011O0|Melee|1.000|24
-rammer|melee|16|27|24|40|-|Melee|4|0011P0|Melee|1.000|24
-rammer|melee|17|26|24|40|-|Melee|4|0011Q0|Melee|1.000|24
-rammer|melee|18|25|24|40|-|Melee|4|0011R0|Melee|1.000|24
-rammer|melee|19|24|24|40|-|Melee|4|0011S0|Melee|1.000|24
-rammer|melee|20|23|24|40|-|Melee|4|0011T0|Melee|1.000|24
-rammer|melee|21|22|24|40|-|Melee|4|0011U0|Melee|1.000|24
-rammer|melee|22|21|24|40|-|Melee|4|0011V0|Melee|1.000|24
-rammer|melee|23|20|24|40|-|Melee|4|0011W0|Melee|1.000|24
-rammer|melee|24|19|24|40|-|Melee|4|0011X0|Melee|1.000|24
-rammer|melee|25|18|24|40|-|Melee|4|0011Y0|Melee|1.000|24
-rammer|melee|26|17|24|40|-|Melee|4|0011Z0|Melee|1.000|24
-rammer|melee|27|16|24|40|-|Melee|4|0012A0|Melee|1.000|24
-rammer|melee|28|15|24|40|-|Melee|4|0012B0|Melee|1.000|24
-rammer|melee|29|14|24|40|-|Melee|4|0012C0|Melee|1.000|24
-rammer|melee|30|13|24|40|-|Melee|4|0012D0|Melee|1.000|24
-rammer|melee|31|12|24|40|-|Melee|4|0012E0|Melee|1.000|24
-rammer|melee|32|11|24|40|-|Melee|4|0012F0|Melee|1.000|24
-rammer|melee|33|10|24|40|-|Melee|4|0012G0|Melee|1.000|24
-rammer|melee2|2|15|24|40|-|Melee|2|0012H0|Melee 2|1.000|24
-rammer|melee2|3|14|24|40|-|Melee|2|0012I0|Melee 2|1.000|24
-rammer|melee2|4|13|24|40|-|Melee|2|0012J0|Melee 2|1.000|24
-rammer|melee2|5|12|24|40|-|Melee|2|0012K0|Melee 2|1.000|24
-rammer|melee2|6|11|24|40|-|Melee|2|0012L0|Melee 2|1.000|24
-rammer|melee2|7|10|24|40|-|Melee|2|0012M0|Melee 2|1.000|24
-rammer|melee2|8|9|24|40|-|Melee|2|0012N0|Melee 2|1.000|24
-rammer|melee2|9|8|24|40|-|Melee|2|0012O0|Melee 2|1.000|24
-rammer|melee2|10|7|24|40|-|Melee|2|0012P0|Melee 2|1.000|24
-rammer|melee2|11|6|24|40|-|Melee|2|0012Q0|Melee 2|1.000|24
-rammer|melee2|12|5|24|40|-|Melee|2|0012R0|Melee 2|1.000|24
-rammer|melee2|14|4|24|40|-|Melee|2|0012S0|Melee 2|1.000|24
-rammer|melee2|15|3|24|40|-|Melee|2|0012T0|Melee 2|1.000|24
-rammer|melee2|16|2|24|40|-|Melee|2|0012U0|Melee 2|1.000|24
-rammer|melee2|17|1|24|40|-|Melee|2|0012V0|Melee 2|1.000|24
-rammer|melee2|18|15|32|32|-|Melee|1|0012W0|Melee 2|1.000|32
-rammer|melee2|20|14|32|32|-|Melee|1|0012X0|Melee 2|1.000|32
-rammer|melee2|21|13|32|32|-|Melee|1|0012Y0|Melee 2|1.000|32
-rammer|melee2|22|12|32|32|-|Melee|1|0012Z0|Melee 2|1.000|32
-rammer|melee2|23|11|32|32|-|Melee|1|0013A0|Melee 2|1.000|32
-rammer|melee2|24|10|32|32|-|Melee|1|0013B0|Melee 2|1.000|32
-splice|attackchasing1|0|26|7|7|TickSpit|TickSpit|2|AITEA0|Tick Spit|1.000|7
-splice|spit|3|25|7|7|TickSpit|TickSpit|2|0009X0|Tick Spit|1.000|7
-splice|spit|4|24|7|7|TickSpit|TickSpit|2|0009Y0|Tick Spit|1.000|7
-splice|spit|5|23|7|7|TickSpit|TickSpit|2|0009Z0|Tick Spit|1.000|7
-splice|spit|6|22|7|7|TickSpit|TickSpit|2|0010A0|Tick Spit|1.000|7
-splice|spit|7|21|7|7|TickSpit|TickSpit|2|0010B0|Tick Spit|1.000|7
-splice|spit|8|20|7|7|TickSpit|TickSpit|2|0010C0|Tick Spit|1.000|7
-splice|spit|9|19|7|7|TickSpit|TickSpit|2|0010D0|Tick Spit|1.000|7
-splice|spit|10|18|7|7|TickSpit|TickSpit|2|0010E0|Tick Spit|1.000|7
-splice|spit|11|17|7|7|TickSpit|TickSpit|2|0010F0|Tick Spit|1.000|7
-splice|spit|12|16|7|7|TickSpit|TickSpit|2|0010G0|Tick Spit|1.000|7
-splice|spit|13|15|7|7|TickSpit|TickSpit|2|0010H0|Tick Spit|1.000|7
-splice|spit|14|14|7|7|TickSpit|TickSpit|2|0010I0|Tick Spit|1.000|7
-splice|spit|15|13|7|7|TickSpit|TickSpit|2|0010J0|Tick Spit|1.000|7
-splice|spit|16|12|7|7|TickSpit|TickSpit|2|0010K0|Tick Spit|1.000|7
-splice|spit|17|11|7|7|TickSpit|TickSpit|2|0010L0|Tick Spit|1.000|7
-splice|spit|18|10|7|7|TickSpit|TickSpit|2|0010M0|Tick Spit|1.000|7
-splice|spit|19|9|7|7|TickSpit|TickSpit|2|0010N0|Tick Spit|1.000|7
-splice|spit|20|8|7|7|TickSpit|TickSpit|2|0010O0|Tick Spit|1.000|7
-splice|spit|21|7|7|7|TickSpit|TickSpit|2|0010P0|Tick Spit|1.000|7
-splice|spit|22|6|7|7|TickSpit|TickSpit|2|0010Q0|Tick Spit|1.000|7
-splice|spit|23|5|7|7|TickSpit|TickSpit|2|0010R0|Tick Spit|1.000|7
-splice|spit|24|4|7|7|TickSpit|TickSpit|2|0010S0|Tick Spit|1.000|7
-splice|spit|25|3|7|7|TickSpit|TickSpit|2|0010T0|Tick Spit|1.000|7
-splice|spit|26|2|7|7|TickSpit|TickSpit|2|0010U0|Tick Spit|1.000|7
-splice|spit|27|1|7|7|TickSpit|TickSpit|2|0010V0|Tick Spit|1.000|7
-tick_sleeping|attackdelayed|0|23|0|0|tick_MELEE_40|None|4|AITEA0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|1|16|0|0|tick_MELEE_40|-|6|0010W0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|2|15|0|0|tick_MELEE_40|-|6|0010X0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|3|14|0|0|tick_MELEE_40|-|6|0010Y0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|4|13|0|0|tick_MELEE_40|-|6|0010Z0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|5|12|0|0|tick_MELEE_40|-|6|0011A0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|6|11|0|0|tick_MELEE_40|-|6|0011B0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|7|10|0|0|tick_MELEE_40|-|6|0011C0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|8|9|0|0|tick_MELEE_40|-|6|0011D0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|9|8|0|0|tick_MELEE_40|-|6|0011E0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|10|7|0|0|tick_MELEE_40|-|6|0011F0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|11|6|0|0|tick_MELEE_40|-|6|0011G0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|12|5|0|0|tick_MELEE_40|-|6|0011H0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|13|4|0|0|tick_MELEE_40|-|6|0011I0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|14|3|0|0|tick_MELEE_40|-|6|0010J0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|15|2|0|0|tick_MELEE_40|-|6|0010K0|Tick Melee|1.000|0
-tick_sleeping|attackdoubleend1|16|1|0|0|tick_MELEE_40|-|6|0010L0|Tick Melee|1.000|0
-tick_sleeping|melee|4|22|0|0|tick_MELEE_40|None|2|0001Y0|Tick Melee|1.000|0
-tick_sleeping|melee|5|21|0|0|tick_MELEE_40|None|2|0001Z0|Tick Melee|1.000|0
-tick_sleeping|melee|6|20|0|0|tick_MELEE_40|None|2|0002A0|Tick Melee|1.000|0
-tick_sleeping|melee|7|19|0|0|tick_MELEE_40|None|2|0002B0|Tick Melee|1.000|0
-tick_sleeping|melee|8|18|0|0|tick_MELEE_40|None|2|0002C0|Tick Melee|1.000|0
-tick_sleeping|melee|9|17|0|0|tick_MELEE_40|None|2|0002D0|Tick Melee|1.000|0
-tick_sleeping|melee|10|16|0|0|tick_MELEE_40|None|2|0002E0|Tick Melee|1.000|0
-tick_sleeping|melee|11|15|0|0|tick_MELEE_40|None|2|0002F0|Tick Melee|1.000|0
-tick_sleeping|melee|12|14|0|0|tick_MELEE_40|None|2|0002G0|Tick Melee|1.000|0
-tick_sleeping|melee|13|13|0|0|tick_MELEE_40|None|2|0002H0|Tick Melee|1.000|0
-tick_sleeping|melee|14|12|0|0|tick_MELEE_40|None|2|0002I0|Tick Melee|1.000|0
-tick_sleeping|melee|15|11|0|0|tick_MELEE_40|None|2|0002J0|Tick Melee|1.000|0
-tick_sleeping|melee|16|10|0|0|tick_MELEE_40|None|2|0002K0|Tick Melee|1.000|0
-tick_sleeping|melee|17|9|0|0|tick_MELEE_40|None|2|0002L0|Tick Melee|1.000|0
-tick_sleeping|melee|18|8|0|0|tick_MELEE_40|None|2|0002M0|Tick Melee|1.000|0
-tick_sleeping|melee|19|7|0|0|tick_MELEE_40|None|2|0002N0|Tick Melee|1.000|0
-tick_sleeping|melee|20|6|0|0|tick_MELEE_40|None|2|0002O0|Tick Melee|1.000|0
-tick_sleeping|melee|21|5|0|0|tick_MELEE_40|None|2|0002P0|Tick Melee|1.000|0
-tick_sleeping|melee|22|4|0|0|tick_MELEE_40|None|2|0002Q0|Tick Melee|1.000|0
-tick_sleeping|melee|23|3|0|0|tick_MELEE_40|None|2|0002R0|Tick Melee|1.000|0
-tick_sleeping|melee|24|2|0|0|tick_MELEE_40|None|2|0002S0|Tick Melee|1.000|0
-tick_sleeping|melee|25|1|0|0|tick_MELEE_40|None|2|0002T0|Tick Melee|1.000|0
+miner|attackchasing1|16|45|60|60|-|Melee|2|0006G0|Attack Chasing 1|1.000|60
+miner|attackchasing1|17|44|60|60|-|Melee|2|0006H0|Attack Chasing 1|1.000|60
+miner|attackchasing1|18|43|60|60|-|Melee|2|0006I0|Attack Chasing 1|1.000|60
+miner|attackchasing1|19|42|60|60|-|Melee|2|0006J0|Attack Chasing 1|1.000|60
+miner|attackchasing1|20|41|60|60|-|Melee|2|0006K0|Attack Chasing 1|1.000|60
+miner|attackchasing1|21|40|60|60|-|Melee|2|0006L0|Attack Chasing 1|1.000|60
+miner|attackchasing1|22|39|60|60|-|Melee|2|0006M0|Attack Chasing 1|1.000|60
+miner|attackchasing1|23|38|60|60|-|Melee|2|0006N0|Attack Chasing 1|1.000|60
+miner|attackchasing1|24|37|60|60|-|Melee|2|0006O0|Attack Chasing 1|1.000|60
+miner|attackchasing1|25|36|60|60|-|Melee|2|0006P0|Attack Chasing 1|1.000|60
+miner|attackchasing1|26|35|60|60|-|Melee|2|0006Q0|Attack Chasing 1|1.000|60
+miner|attackchasing1|27|34|60|60|-|Melee|2|0006R0|Attack Chasing 1|1.000|60
+miner|attackchasing1|28|33|60|60|-|Melee|2|0006S0|Attack Chasing 1|1.000|60
+miner|attackchasing1|29|32|60|60|-|Melee|2|0006T0|Attack Chasing 1|1.000|60
+miner|attackchasing1|30|31|60|60|-|Melee|2|0006U0|Attack Chasing 1|1.000|60
+miner|attackchasing1|31|30|60|60|-|Melee|2|0006V0|Attack Chasing 1|1.000|60
+miner|attackchasing1|32|29|60|60|-|Melee|2|0006W0|Attack Chasing 1|1.000|60
+miner|attackchasing1|33|28|60|60|-|Melee|2|0006X0|Attack Chasing 1|1.000|60
+miner|attackchasing1|34|27|60|60|-|Melee|2|0006Y0|Attack Chasing 1|1.000|60
+miner|attackchasing1|35|26|60|60|-|Melee|2|0006Z0|Attack Chasing 1|1.000|60
+miner|attackchasing1|36|25|60|60|-|Melee|2|0007A0|Attack Chasing 1|1.000|60
+miner|attackchasing1|37|24|60|60|-|Melee|2|0007B0|Attack Chasing 1|1.000|60
+miner|attackchasing1|38|23|60|60|-|Melee|2|0007C0|Attack Chasing 1|1.000|60
+miner|attackchasing1|39|22|60|60|-|Melee|2|0007D0|Attack Chasing 1|1.000|60
+miner|attackchasing1|40|21|60|60|-|Melee|2|0007E0|Attack Chasing 1|1.000|60
+miner|attackchasing1|41|20|60|60|-|Melee|2|0007F0|Attack Chasing 1|1.000|60
+miner|attackchasing1|42|19|60|60|-|Melee|2|0007G0|Attack Chasing 1|1.000|60
+miner|attackchasing1|43|18|60|60|-|Melee|2|0007H0|Attack Chasing 1|1.000|60
+miner|attackchasing1|44|17|60|60|-|Melee|2|0007I0|Attack Chasing 1|1.000|60
+miner|attackchasing1|45|16|60|60|-|Melee|2|0007J0|Attack Chasing 1|1.000|60
+miner|attackchasing1|46|15|60|60|-|Melee|2|0007K0|Attack Chasing 1|1.000|60
+miner|attackchasing1|47|14|60|60|-|Melee|2|0007L0|Attack Chasing 1|1.000|60
+miner|attackchasing1|48|13|60|60|-|Melee|2|0007M0|Attack Chasing 1|1.000|60
+miner|attackchasing1|49|12|60|60|-|Melee|2|0007N0|Attack Chasing 1|1.000|60
+miner|attackchasing1|50|11|60|60|-|Melee|2|0007O0|Attack Chasing 1|1.000|60
+miner|attackchasing1|51|10|60|60|-|Melee|2|0007P0|Attack Chasing 1|1.000|60
+miner|attackchasing1|52|9|60|60|-|Melee|2|0007Q0|Attack Chasing 1|1.000|60
+miner|attackchasing1|53|8|60|60|-|Melee|2|0007R0|Attack Chasing 1|1.000|60
+miner|attackchasing1|54|7|60|60|-|Melee|2|0007S0|Attack Chasing 1|1.000|60
+miner|attackchasing1|55|6|60|60|-|Melee|2|0007T0|Attack Chasing 1|1.000|60
+miner|attackchasing1|56|5|60|60|-|Melee|2|0007U0|Attack Chasing 1|1.000|60
+miner|attackchasing1|57|4|60|60|-|Melee|2|0007V0|Attack Chasing 1|1.000|60
+miner|attackchasing1|58|3|60|60|-|Melee|2|0007W0|Attack Chasing 1|1.000|60
+miner|attackchasing1|59|2|60|60|-|Melee|2|0007X0|Attack Chasing 1|1.000|60
+miner|attackchasing1|60|1|60|60|-|Melee|2|0007Y0|Attack Chasing 1|1.000|60
+rammer|melee|0|8|20|28|-|Melee|12|AITEA0|Melee|1.000|20
+rammer|melee|4|7|20|28|-|Melee|4|0011F0|Melee|1.000|20
+rammer|melee|5|6|20|28|-|Melee|4|0011G0|Melee|1.000|20
+rammer|melee|6|5|20|28|-|Melee|4|0011H0|Melee|1.000|20
+rammer|melee|7|4|20|28|-|Melee|4|0011I0|Melee|1.000|20
+rammer|melee|9|3|20|28|-|Melee|4|0011J0|Melee|1.000|20
+rammer|melee|10|2|20|28|-|Melee|4|0011K0|Melee|1.000|20
+rammer|melee|11|1|20|28|-|Melee|4|0011L0|Melee|1.000|20
+rammer|melee|12|30|20|28|-|Melee|3|0011M0|Melee|1.000|20
+rammer|melee|14|29|20|28|-|Melee|3|0011N0|Melee|1.000|20
+rammer|melee|15|28|20|28|-|Melee|3|0011O0|Melee|1.000|20
+rammer|melee|16|27|20|28|-|Melee|3|0011P0|Melee|1.000|20
+rammer|melee|17|26|20|28|-|Melee|3|0011Q0|Melee|1.000|20
+rammer|melee|18|25|20|28|-|Melee|3|0011R0|Melee|1.000|20
+rammer|melee|19|24|20|28|-|Melee|3|0011S0|Melee|1.000|20
+rammer|melee|20|23|20|28|-|Melee|3|0011T0|Melee|1.000|20
+rammer|melee|21|22|20|28|-|Melee|3|0011U0|Melee|1.000|20
+rammer|melee|22|21|20|28|-|Melee|3|0011V0|Melee|1.000|20
+rammer|melee|23|20|20|28|-|Melee|3|0011W0|Melee|1.000|20
+rammer|melee|24|19|20|28|-|Melee|3|0011X0|Melee|1.000|20
+rammer|melee|25|18|20|28|-|Melee|3|0011Y0|Melee|1.000|20
+rammer|melee|26|17|20|28|-|Melee|3|0011Z0|Melee|1.000|20
+rammer|melee|27|16|20|28|-|Melee|3|0012A0|Melee|1.000|20
+rammer|melee|28|15|20|28|-|Melee|3|0012B0|Melee|1.000|20
+rammer|melee|29|14|20|28|-|Melee|3|0012C0|Melee|1.000|20
+rammer|melee|30|13|20|28|-|Melee|3|0012D0|Melee|1.000|20
+rammer|melee|31|12|20|28|-|Melee|3|0012E0|Melee|1.000|20
+rammer|melee|32|11|20|28|-|Melee|3|0012F0|Melee|1.000|20
+rammer|melee|33|10|20|28|-|Melee|3|0012G0|Melee|1.000|20
+rammer|melee2|2|15|20|28|-|Melee|2|0012H0|Melee 2|1.000|20
+rammer|melee2|3|14|20|28|-|Melee|2|0012I0|Melee 2|1.000|20
+rammer|melee2|4|13|20|28|-|Melee|2|0012J0|Melee 2|1.000|20
+rammer|melee2|5|12|20|28|-|Melee|2|0012K0|Melee 2|1.000|20
+rammer|melee2|6|11|20|28|-|Melee|2|0012L0|Melee 2|1.000|20
+rammer|melee2|7|10|20|28|-|Melee|2|0012M0|Melee 2|1.000|20
+rammer|melee2|8|9|20|28|-|Melee|2|0012N0|Melee 2|1.000|20
+rammer|melee2|9|8|20|28|-|Melee|2|0012O0|Melee 2|1.000|20
+rammer|melee2|10|7|20|28|-|Melee|2|0012P0|Melee 2|1.000|20
+rammer|melee2|11|6|20|28|-|Melee|2|0012Q0|Melee 2|1.000|20
+rammer|melee2|12|5|20|28|-|Melee|2|0012R0|Melee 2|1.000|20
+rammer|melee2|14|4|20|28|-|Melee|2|0012S0|Melee 2|1.000|20
+rammer|melee2|15|3|20|28|-|Melee|2|0012T0|Melee 2|1.000|20
+rammer|melee2|16|2|20|28|-|Melee|2|0012U0|Melee 2|1.000|20
+rammer|melee2|17|1|20|28|-|Melee|2|0012V0|Melee 2|1.000|20
+rammer|melee2|18|15|20|28|-|Melee|1|0012W0|Melee 2|1.000|20
+rammer|melee2|20|14|20|28|-|Melee|1|0012X0|Melee 2|1.000|20
+rammer|melee2|21|13|20|28|-|Melee|1|0012Y0|Melee 2|1.000|20
+rammer|melee2|22|12|20|28|-|Melee|1|0012Z0|Melee 2|1.000|20
+rammer|melee2|23|11|20|28|-|Melee|1|0013A0|Melee 2|1.000|20
+rammer|melee2|24|10|20|28|-|Melee|1|0013B0|Melee 2|1.000|20
+scissor|attackchasing1|0|10|70|70|-|Melee|17|AITEA0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|4|9|70|70|-|Melee|4|0000U0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|5|8|70|70|-|Melee|4|0000V0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|6|7|70|70|-|Melee|4|0000W0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|7|6|70|70|-|Melee|4|0000X0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|8|5|70|70|-|Melee|4|0000Y0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|9|4|70|70|-|Melee|4|0000Z0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|10|3|70|70|-|Melee|4|0001A0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|11|2|70|70|-|Melee|4|0001B0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|12|1|70|70|-|Melee|4|0001C0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|13|27|70|70|-|Melee|1|0001D0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|14|26|70|70|-|Melee|2|0001E0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|15|25|70|70|-|Melee|2|0001F0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|16|24|70|70|-|Melee|2|0001G0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|17|23|70|70|-|Melee|2|0001H0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|18|22|70|70|-|Melee|2|0001I0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|19|21|70|70|-|Melee|2|0001J0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|20|20|70|70|-|Melee|2|0001K0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|21|19|70|70|-|Melee|2|0001L0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|22|18|70|70|-|Melee|2|0001M0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|23|17|70|70|-|Melee|2|0001N0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|24|16|70|70|-|Melee|2|0001O0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|25|15|70|70|-|Melee|2|0001P0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|26|14|70|70|-|Melee|2|0001Q0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|27|13|70|70|-|Melee|2|0001R0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|28|12|70|70|-|Melee|2|0001S0|Attack Chasing 1|1.000|70
+scissor|attackchasing1|58|21|70|70|-|Melee|2|0002Z0|Attack Chasing 1|1.000|70
+scissor|attackchasing2|4|9|70|70|-|Melee|1|0001T0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|5|8|70|70|-|Melee|1|0001U0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|6|7|70|70|-|Melee|1|0001V0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|7|6|70|70|-|Melee|1|0001W0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|8|5|70|70|-|Melee|1|0001X0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|9|4|70|70|-|Melee|1|0001Y0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|10|3|70|70|-|Melee|1|0001Z0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|11|2|70|70|-|Melee|1|0002A0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|12|1|70|70|-|Melee|1|0002B0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|16|45|70|70|-|Melee|1|0002F0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|17|44|70|70|-|Melee|1|0002G0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|18|43|70|70|-|Melee|1|0002H0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|19|42|70|70|-|Melee|1|0002I0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|20|41|70|70|-|Melee|1|0002J0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|21|40|70|70|-|Melee|1|0002K0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|22|39|70|70|-|Melee|1|0002L0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|23|38|70|70|-|Melee|1|0002M0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|24|37|70|70|-|Melee|1|0002N0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|25|36|70|70|-|Melee|1|0002O0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|26|35|70|70|-|Melee|1|0002P0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|27|34|70|70|-|Melee|1|0002Q0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|28|33|70|70|-|Melee|1|0002R0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|29|32|70|70|-|Melee|1|0002S0|Attack Chasing 2|1.000|70
+scissor|attackchasing2|30|31|70|70|-|Melee|1|0002T0|Attack Chasing 2|1.000|70
+scissor|melee|6|26|70|70|-|Melee|2|0002U0|Melee|1.000|70
+scissor|melee|7|25|70|70|-|Melee|2|0002V0|Melee|1.000|70
+scissor|melee|8|24|70|70|-|Melee|2|0002W0|Melee|1.000|70
+scissor|melee|9|23|70|70|-|Melee|2|0002X0|Melee|1.000|70
+scissor|melee|10|22|70|70|-|Melee|2|0002Y0|Melee|1.000|70
+scissor|melee|12|20|70|70|-|Melee|2|0003A0|Melee|1.000|70
+scissor|melee|13|19|70|70|-|Melee|2|0003B0|Melee|1.000|70
+scissor|melee|14|18|70|70|-|Melee|2|0003C0|Melee|1.000|70
+scissor|melee|15|17|70|70|-|Melee|2|0003D0|Melee|1.000|70
+scissor|melee|16|16|70|70|-|Melee|2|0003E0|Melee|1.000|70
+scissor|melee|17|15|70|70|-|Melee|2|0003F0|Melee|1.000|70
+scissor|melee|18|14|70|70|-|Melee|2|0003G0|Melee|1.000|70
+scissor|melee|19|13|70|70|-|Melee|2|0003H0|Melee|1.000|70
+scissor|melee|20|12|70|70|-|Melee|2|0003I0|Melee|1.000|70
+shambler|attackchasing1|0|26|40|40|-|Melee|2|AITEA0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|16|45|40|40|-|Melee|1|0006G0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|17|44|40|40|-|Melee|1|0006H0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|18|43|40|40|-|Melee|1|0006I0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|19|42|40|40|-|Melee|1|0006J0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|20|41|40|40|-|Melee|1|0006K0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|21|40|40|40|-|Melee|1|0006L0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|22|39|40|40|-|Melee|1|0006M0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|23|38|40|40|-|Melee|1|0006N0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|24|37|40|40|-|Melee|1|0006O0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|25|36|40|40|-|Melee|1|0006P0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|26|35|40|40|-|Melee|1|0006Q0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|27|34|40|40|-|Melee|1|0006R0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|28|33|40|40|-|Melee|1|0006S0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|29|32|40|40|-|Melee|1|0006T0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|30|31|40|40|-|Melee|1|0006U0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|31|30|40|40|-|Melee|1|0006V0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|32|29|40|40|-|Melee|1|0006W0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|33|28|40|40|-|Melee|1|0006X0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|34|27|40|40|-|Melee|1|0006Y0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|35|26|40|40|-|Melee|1|0006Z0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|36|25|40|40|-|Melee|1|0007A0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|37|24|40|40|-|Melee|1|0007B0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|38|23|40|40|-|Melee|1|0007C0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|39|22|40|40|-|Melee|1|0007D0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|40|21|40|40|-|Melee|1|0007E0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|41|20|40|40|-|Melee|1|0007F0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|42|19|40|40|-|Melee|1|0007G0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|43|18|40|40|-|Melee|1|0007H0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|44|17|40|40|-|Melee|1|0007I0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|45|16|40|40|-|Melee|1|0007J0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|46|15|40|40|-|Melee|1|0007K0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|47|14|40|40|-|Melee|1|0007L0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|48|13|40|40|-|Melee|1|0007M0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|49|12|40|40|-|Melee|1|0007N0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|50|11|40|40|-|Melee|1|0007O0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|51|10|40|40|-|Melee|1|0007P0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|52|9|40|40|-|Melee|1|0007Q0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|53|8|40|40|-|Melee|1|0007R0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|54|7|40|40|-|Melee|1|0007S0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|55|6|40|40|-|Melee|1|0007T0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|56|5|40|40|-|Melee|1|0007U0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|57|4|40|40|-|Melee|1|0007V0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|58|3|40|40|-|Melee|1|0007W0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|59|2|40|40|-|Melee|1|0007X0|Attack Chasing 1|1.000|40
+shambler|attackchasing1|60|1|40|40|-|Melee|1|0007Y0|Attack Chasing 1|1.000|40
+shambler|melee|5|25|40|40|-|Melee|1|0009X0|Melee|1.000|40
+shambler|melee|6|24|40|40|-|Melee|1|0009Y0|Melee|1.000|40
+shambler|melee|7|23|40|40|-|Melee|1|0009Z0|Melee|1.000|40
+shambler|melee|8|22|40|40|-|Melee|1|0010A0|Melee|1.000|40
+shambler|melee|9|21|40|40|-|Melee|1|0010B0|Melee|1.000|40
+shambler|melee|10|20|40|40|-|Melee|1|0010C0|Melee|1.000|40
+shambler|melee|11|19|40|40|-|Melee|1|0010D0|Melee|1.000|40
+shambler|melee|12|18|40|40|-|Melee|1|0010E0|Melee|1.000|40
+shambler|melee|13|17|40|40|-|Melee|1|0010F0|Melee|1.000|40
+shambler|melee|14|16|40|40|-|Melee|1|0010G0|Melee|1.000|40
+shambler|melee|15|15|40|40|-|Melee|1|0010H0|Melee|1.000|40
+shambler|melee|16|14|40|40|-|Melee|1|0010I0|Melee|1.000|40
+shambler|melee|17|13|40|40|-|Melee|1|0010J0|Melee|1.000|40
+shambler|melee|18|12|40|40|-|Melee|1|0010K0|Melee|1.000|40
+shambler|melee|19|11|40|40|-|Melee|1|0010L0|Melee|1.000|40
+shambler|melee|20|10|40|40|-|Melee|1|0010M0|Melee|1.000|40
+shambler|melee|21|9|40|40|-|Melee|1|0010N0|Melee|1.000|40
+shambler|melee|22|8|40|40|-|Melee|1|0010O0|Melee|1.000|40
+shambler|melee|23|7|40|40|-|Melee|1|0010P0|Melee|1.000|40
+shambler|melee|24|6|40|40|-|Melee|1|0010Q0|Melee|1.000|40
+shambler|melee|25|5|40|40|-|Melee|1|0010R0|Melee|1.000|40
+shambler|melee|26|4|40|40|-|Melee|1|0010S0|Melee|1.000|40
+shambler|melee|27|3|40|40|-|Melee|1|0010T0|Melee|1.000|40
+shambler|melee|28|2|40|40|-|Melee|1|0010U0|Melee|1.000|40
+shambler|melee|29|1|40|40|-|Melee|1|0010V0|Melee|1.000|40
+shambler_end|attackchasing1|0|26|0|0|-|Melee|2|AITEA0|Attack Chasing 1|1.000|0
+shambler_end|attackchasing1|16|45|7|7|-|Melee|1|0006G0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|17|44|7|7|-|Melee|1|0006H0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|18|43|7|7|-|Melee|1|0006I0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|19|42|7|7|-|Melee|1|0006J0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|20|41|7|7|-|Melee|1|0006K0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|21|40|7|7|-|Melee|1|0006L0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|22|39|7|7|-|Melee|1|0006M0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|23|38|7|7|-|Melee|1|0006N0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|24|37|7|7|-|Melee|1|0006O0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|25|36|7|7|-|Melee|1|0006P0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|26|35|7|7|-|Melee|1|0006Q0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|27|34|7|7|-|Melee|1|0006R0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|28|33|7|7|-|Melee|1|0006S0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|29|32|7|7|-|Melee|1|0006T0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|30|31|7|7|-|Melee|1|0006U0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|31|30|7|7|-|Melee|1|0006V0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|32|29|7|7|-|Melee|1|0006W0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|33|28|7|7|-|Melee|1|0006X0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|34|27|7|7|-|Melee|1|0006Y0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|35|26|7|7|-|Melee|1|0006Z0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|36|25|7|7|-|Melee|1|0007A0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|37|24|7|7|-|Melee|1|0007B0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|38|23|7|7|-|Melee|1|0007C0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|39|22|7|7|-|Melee|1|0007D0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|40|21|7|7|-|Melee|1|0007E0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|41|20|7|7|-|Melee|1|0007F0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|42|19|7|7|-|Melee|1|0007G0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|43|18|7|7|-|Melee|1|0007H0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|44|17|7|7|-|Melee|1|0007I0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|45|16|7|7|-|Melee|1|0007J0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|46|15|7|7|-|Melee|1|0007K0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|47|14|7|7|-|Melee|1|0007L0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|48|13|7|7|-|Melee|1|0007M0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|49|12|7|7|-|Melee|1|0007N0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|50|11|7|7|-|Melee|1|0007O0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|51|10|7|7|-|Melee|1|0007P0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|52|9|7|7|-|Melee|1|0007Q0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|53|8|7|7|-|Melee|1|0007R0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|54|7|7|7|-|Melee|1|0007S0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|55|6|7|7|-|Melee|1|0007T0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|56|5|7|7|-|Melee|1|0007U0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|57|4|7|7|-|Melee|1|0007V0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|58|3|7|7|-|Melee|1|0007W0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|59|2|7|7|-|Melee|1|0007X0|Attack Chasing 1|1.000|7
+shambler_end|attackchasing1|60|1|7|7|-|Melee|1|0007Y0|Attack Chasing 1|1.000|7
+shambler_end|melee|5|25|0|0|-|Melee|1|0009X0|Melee|1.000|0
+shambler_end|melee|6|24|0|0|-|Melee|1|0009Y0|Melee|1.000|0
+shambler_end|melee|7|23|0|0|-|Melee|1|0009Z0|Melee|1.000|0
+shambler_end|melee|8|22|0|0|-|Melee|1|0010A0|Melee|1.000|0
+shambler_end|melee|9|21|0|0|-|Melee|1|0010B0|Melee|1.000|0
+shambler_end|melee|10|20|0|0|-|Melee|1|0010C0|Melee|1.000|0
+shambler_end|melee|11|19|0|0|-|Melee|1|0010D0|Melee|1.000|0
+shambler_end|melee|12|18|0|0|-|Melee|1|0010E0|Melee|1.000|0
+shambler_end|melee|13|17|0|0|-|Melee|1|0010F0|Melee|1.000|0
+shambler_end|melee|14|16|0|0|-|Melee|1|0010G0|Melee|1.000|0
+shambler_end|melee|15|15|0|0|-|Melee|1|0010H0|Melee|1.000|0
+shambler_end|melee|16|14|0|0|-|Melee|1|0010I0|Melee|1.000|0
+shambler_end|melee|17|13|0|0|-|Melee|1|0010J0|Melee|1.000|0
+shambler_end|melee|18|12|0|0|-|Melee|1|0010K0|Melee|1.000|0
+shambler_end|melee|19|11|0|0|-|Melee|1|0010L0|Melee|1.000|0
+shambler_end|melee|20|10|0|0|-|Melee|1|0010M0|Melee|1.000|0
+shambler_end|melee|21|9|0|0|-|Melee|1|0010N0|Melee|1.000|0
+shambler_end|melee|22|8|0|0|-|Melee|1|0010O0|Melee|1.000|0
+shambler_end|melee|23|7|0|0|-|Melee|1|0010P0|Melee|1.000|0
+shambler_end|melee|24|6|0|0|-|Melee|1|0010Q0|Melee|1.000|0
+shambler_end|melee|25|5|0|0|-|Melee|1|0010R0|Melee|1.000|0
+shambler_end|melee|26|4|0|0|-|Melee|1|0010S0|Melee|1.000|0
+shambler_end|melee|27|3|0|0|-|Melee|1|0010T0|Melee|1.000|0
+shambler_end|melee|28|2|0|0|-|Melee|1|0010U0|Melee|1.000|0
+shambler_end|melee|29|1|0|0|-|Melee|1|0010V0|Melee|1.000|0
+shambler_god|attackchasing1|16|45|8|8|-|Melee|2|0006G0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|17|44|8|8|-|Melee|2|0006H0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|18|43|8|8|-|Melee|2|0006I0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|19|42|8|8|-|Melee|2|0006J0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|20|41|8|8|-|Melee|2|0006K0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|21|40|8|8|-|Melee|2|0006L0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|22|39|8|8|-|Melee|2|0006M0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|23|38|8|8|-|Melee|2|0006N0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|24|37|8|8|-|Melee|2|0006O0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|25|36|8|8|-|Melee|2|0006P0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|26|35|8|8|-|Melee|2|0006Q0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|27|34|8|8|-|Melee|2|0006R0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|28|33|8|8|-|Melee|2|0006S0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|29|32|8|8|-|Melee|2|0006T0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|30|31|8|8|-|Melee|2|0006U0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|31|30|8|8|-|Melee|2|0006V0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|32|29|8|8|-|Melee|2|0006W0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|33|28|8|8|-|Melee|2|0006X0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|34|27|8|8|-|Melee|2|0006Y0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|35|26|8|8|-|Melee|2|0006Z0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|36|25|8|8|-|Melee|2|0007A0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|37|24|8|8|-|Melee|2|0007B0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|38|23|8|8|-|Melee|2|0007C0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|39|22|8|8|-|Melee|2|0007D0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|40|21|8|8|-|Melee|2|0007E0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|41|20|8|8|-|Melee|2|0007F0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|42|19|8|8|-|Melee|2|0007G0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|43|18|8|8|-|Melee|2|0007H0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|44|17|8|8|-|Melee|2|0007I0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|45|16|8|8|-|Melee|2|0007J0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|46|15|8|8|-|Melee|2|0007K0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|47|14|8|8|-|Melee|2|0007L0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|48|13|8|8|-|Melee|2|0007M0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|49|12|8|8|-|Melee|2|0007N0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|50|11|8|8|-|Melee|2|0007O0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|51|10|8|8|-|Melee|2|0007P0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|52|9|8|8|-|Melee|2|0007Q0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|53|8|8|8|-|Melee|2|0007R0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|54|7|8|8|-|Melee|2|0007S0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|55|6|8|8|-|Melee|2|0007T0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|56|5|8|8|-|Melee|2|0007U0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|57|4|8|8|-|Melee|2|0007V0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|58|3|8|8|-|Melee|2|0007W0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|59|2|8|8|-|Melee|2|0007X0|Attack Chasing 1|1.000|8
+shambler_god|attackchasing1|60|1|8|8|-|Melee|2|0007Y0|Attack Chasing 1|1.000|8
+slammer|melee|0|15|180|180|-|Melee|17|AITEA0|Melee|1.000|180
+slammer|melee|6|16|180|180|-|Melee|3|0001O0|Melee|1.000|180
+slammer|melee|7|15|180|180|-|Melee|3|0001P0|Melee|1.000|180
+slammer|melee|8|14|180|180|-|Melee|3|0001Q0|Melee|1.000|180
+slammer|melee|9|13|180|180|-|Melee|3|0001R0|Melee|1.000|180
+slammer|melee|10|12|180|180|-|Melee|3|0001S0|Melee|1.000|180
+slammer|melee|11|11|180|180|-|Melee|3|0001T0|Melee|1.000|180
+slammer|melee|12|10|180|180|-|Melee|3|0001U0|Melee|1.000|180
+slammer|melee|13|9|180|180|-|Melee|3|0001V0|Melee|1.000|180
+slammer|melee|14|8|180|180|-|Melee|3|0001W0|Melee|1.000|180
+slammer|melee|15|7|180|180|-|Melee|3|0001X0|Melee|1.000|180
+slammer|melee|16|6|180|180|-|Melee|3|0001Y0|Melee|1.000|180
+slammer|melee|17|5|180|180|-|Melee|3|0001Z0|Melee|1.000|180
+slammer|melee|18|4|180|180|-|Melee|3|0002A0|Melee|1.000|180
+slammer|melee|19|3|180|180|-|Melee|3|0002B0|Melee|1.000|180
+slammer|melee|20|2|180|180|-|Melee|3|0002C0|Melee|1.000|180
+slammer|melee|21|1|180|180|-|Melee|3|0002D0|Melee|1.000|180
+slammer|melee|22|35|130|150|-|Melee|1|0002E0|Melee|1.000|130
+slammer|melee|25|34|130|150|-|Melee|1|0002F0|Melee|1.000|130
+slammer|melee|26|33|130|150|-|Melee|1|0002G0|Melee|1.000|130
+slammer|melee|27|32|130|150|-|Melee|1|0002H0|Melee|1.000|130
+slammer|melee|28|31|130|150|-|Melee|1|0002I0|Melee|1.000|130
+slammer|melee|29|30|130|150|-|Melee|1|0002J0|Melee|1.000|130
+slammer|melee|30|29|130|150|-|Melee|1|0002K0|Melee|1.000|130
+slammer|melee|31|28|130|150|-|Melee|1|0002L0|Melee|1.000|130
+slammer|melee|32|27|130|150|-|Melee|1|0002M0|Melee|1.000|130
+slammer|melee|33|26|130|150|-|Melee|1|0002N0|Melee|1.000|130
+slammer|melee|34|25|130|150|-|Melee|1|0002O0|Melee|1.000|130
+slammer|melee|35|24|130|150|-|Melee|1|0002P0|Melee|1.000|130
+slammer|melee|36|23|130|150|-|Melee|1|0002Q0|Melee|1.000|130
+slammer|melee|37|22|130|150|-|Melee|1|0002R0|Melee|1.000|130
+slammer|melee|38|21|130|150|-|Melee|1|0002S0|Melee|1.000|130
+slammer|melee|39|20|130|150|-|Melee|1|0002T0|Melee|1.000|130
+slammer|melee|40|19|130|150|-|Melee|1|0002U0|Melee|1.000|130
+slammer|melee|41|18|130|150|-|Melee|1|0002V0|Melee|1.000|130
+slammer|melee|42|17|130|150|-|Melee|1|0002W0|Melee|1.000|130
+slammer|melee1|3|14|180|180|-|Melee|2|0009I0|Melee 1|1.000|180
+slammer|melee1|4|13|180|180|-|Melee|2|0009J0|Melee 1|1.000|180
+slammer|melee1|5|12|180|180|-|Melee|2|0009K0|Melee 1|1.000|180
+slammer|melee1|6|11|180|180|-|Melee|2|0009L0|Melee 1|1.000|180
+slammer|melee1|7|10|180|180|-|Melee|2|0009M0|Melee 1|1.000|180
+slammer|melee1|8|9|180|180|-|Melee|2|0009N0|Melee 1|1.000|180
+slammer|melee1|9|8|180|180|-|Melee|2|0009O0|Melee 1|1.000|180
+slammer|melee1|10|7|180|180|-|Melee|2|0009P0|Melee 1|1.000|180
+slammer|melee1|11|6|180|180|-|Melee|2|0009Q0|Melee 1|1.000|180
+slammer|melee1|12|5|180|180|-|Melee|2|0009R0|Melee 1|1.000|180
+slammer|melee1|13|4|180|180|-|Melee|2|0009S0|Melee 1|1.000|180
+slammer|melee1|14|3|180|180|-|Melee|2|0009T0|Melee 1|1.000|180
+slammer|melee1|15|2|180|180|-|Melee|2|0009U0|Melee 1|1.000|180
+slammer|melee1|16|1|180|180|-|Melee|2|0009V0|Melee 1|1.000|180
+slammer|melee1|17|35|180|180|-|Melee|2|0009W0|Melee 1|1.000|180
+slammer|melee1|20|34|180|180|-|Melee|2|0009X0|Melee 1|1.000|180
+slammer|melee1|21|33|180|180|-|Melee|2|0009Y0|Melee 1|1.000|180
+slammer|melee1|22|32|180|180|-|Melee|2|0009Z0|Melee 1|1.000|180
+slammer|melee1|23|31|180|180|-|Melee|2|0010A0|Melee 1|1.000|180
+slammer|melee1|24|30|180|180|-|Melee|2|0010B0|Melee 1|1.000|180
+slammer|melee1|25|29|180|180|-|Melee|2|0010C0|Melee 1|1.000|180
+slammer|melee1|26|28|180|180|-|Melee|2|0010D0|Melee 1|1.000|180
+slammer|melee1|27|27|180|180|-|Melee|2|0010E0|Melee 1|1.000|180
+slammer|melee1|28|26|180|180|-|Melee|2|0010F0|Melee 1|1.000|180
+slammer|melee1|29|25|180|180|-|Melee|2|0010G0|Melee 1|1.000|180
+slammer|melee1|30|24|180|180|-|Melee|2|0010H0|Melee 1|1.000|180
+slammer|melee1|31|23|180|180|-|Melee|2|0010I0|Melee 1|1.000|180
+slammer|melee1|32|22|180|180|-|Melee|2|0010J0|Melee 1|1.000|180
+slammer|melee1|33|21|180|180|-|Melee|2|0010K0|Melee 1|1.000|180
+slammer|melee1|34|20|180|180|-|Melee|2|0010L0|Melee 1|1.000|180
+slammer|melee1|35|17|180|180|-|Melee|6|0010M0|Melee 1|1.000|180
+slammer|melee2|3|14|180|180|-|Melee|1|0010N0|Melee 2|1.000|180
+slammer|melee2|4|13|180|180|-|Melee|1|0010O0|Melee 2|1.000|180
+slammer|melee2|5|12|180|180|-|Melee|1|0010P0|Melee 2|1.000|180
+slammer|melee2|6|11|180|180|-|Melee|1|0010Q0|Melee 2|1.000|180
+slammer|melee2|7|10|180|180|-|Melee|1|0010R0|Melee 2|1.000|180
+slammer|melee2|8|9|180|180|-|Melee|1|0010S0|Melee 2|1.000|180
+slammer|melee2|9|8|180|180|-|Melee|1|0010T0|Melee 2|1.000|180
+slammer|melee2|10|7|180|180|-|Melee|1|0010U0|Melee 2|1.000|180
+slammer|melee2|11|6|180|180|-|Melee|1|0010V0|Melee 2|1.000|180
+slammer|melee2|12|5|180|180|-|Melee|1|0010W0|Melee 2|1.000|180
+slammer|melee2|13|4|180|180|-|Melee|1|0010X0|Melee 2|1.000|180
+slammer|melee2|14|3|180|180|-|Melee|1|0010Y0|Melee 2|1.000|180
+slammer|melee2|15|2|180|180|-|Melee|1|0010Z0|Melee 2|1.000|180
+slammer|melee2|16|1|180|180|-|Melee|1|0011A0|Melee 2|1.000|180
+slammer|melee2|17|25|130|150|-|Melee|3|0011B0|Melee 2|1.000|130
+slammer|melee2|20|24|130|150|-|Melee|3|0011C0|Melee 2|1.000|130
+slammer|melee2|21|23|130|150|-|Melee|3|0011D0|Melee 2|1.000|130
+slammer|melee2|22|22|130|150|-|Melee|3|0011E0|Melee 2|1.000|130
+slammer|melee2|23|21|130|150|-|Melee|3|0011F0|Melee 2|1.000|130
+slammer|melee2|24|20|130|150|-|Melee|3|0011G0|Melee 2|1.000|130
+slammer|melee2|25|17|130|150|-|Melee|9|0011H0|Melee 2|1.000|130
+splice|attackchasing1|0|26|6|6|TickSpit|TickSpit|2|AITEA0|Tick Spit|1.000|6
+splice|attackchasing1|104|45|4|6|TickSpit|TickSpit|2|0026C0|Tick Spit|1.000|4
+splice|attackchasing1|105|44|4|6|TickSpit|TickSpit|2|0026D0|Tick Spit|1.000|4
+splice|attackchasing1|106|43|4|6|TickSpit|TickSpit|2|0026E0|Tick Spit|1.000|4
+splice|attackchasing1|107|42|4|6|TickSpit|TickSpit|2|0026F0|Tick Spit|1.000|4
+splice|attackchasing1|108|41|4|6|TickSpit|TickSpit|2|0026G0|Tick Spit|1.000|4
+splice|attackchasing1|109|40|4|6|TickSpit|TickSpit|2|0026H0|Tick Spit|1.000|4
+splice|attackchasing1|110|39|4|6|TickSpit|TickSpit|2|0026I0|Tick Spit|1.000|4
+splice|attackchasing1|111|38|4|6|TickSpit|TickSpit|2|0026J0|Tick Spit|1.000|4
+splice|attackchasing1|112|37|4|6|TickSpit|TickSpit|2|0026K0|Tick Spit|1.000|4
+splice|attackchasing1|113|36|4|6|TickSpit|TickSpit|2|0026L0|Tick Spit|1.000|4
+splice|attackchasing1|114|35|4|6|TickSpit|TickSpit|2|0026M0|Tick Spit|1.000|4
+splice|attackchasing1|115|34|4|6|TickSpit|TickSpit|2|0026N0|Tick Spit|1.000|4
+splice|attackchasing1|116|33|4|6|TickSpit|TickSpit|2|0026O0|Tick Spit|1.000|4
+splice|attackchasing1|117|32|4|6|TickSpit|TickSpit|2|0026P0|Tick Spit|1.000|4
+splice|attackchasing1|118|31|4|6|TickSpit|TickSpit|2|0026Q0|Tick Spit|1.000|4
+splice|attackchasing1|119|30|4|6|TickSpit|TickSpit|2|0026R0|Tick Spit|1.000|4
+splice|attackchasing1|120|29|4|6|TickSpit|TickSpit|2|0026S0|Tick Spit|1.000|4
+splice|attackchasing1|121|28|4|6|TickSpit|TickSpit|2|0026T0|Tick Spit|1.000|4
+splice|attackchasing1|122|27|4|6|TickSpit|TickSpit|2|0026U0|Tick Spit|1.000|4
+splice|attackchasing1|148|45|4|7|TickSpit|TickSpit|1|0002H0|Tick Spit|1.000|4
+splice|attackchasing1|149|44|4|7|TickSpit|TickSpit|1|0002I0|Tick Spit|1.000|4
+splice|attackchasing1|150|43|4|7|TickSpit|TickSpit|1|0002J0|Tick Spit|1.000|4
+splice|attackchasing1|151|42|4|7|TickSpit|TickSpit|1|0002K0|Tick Spit|1.000|4
+splice|attackchasing1|152|41|4|7|TickSpit|TickSpit|1|0002L0|Tick Spit|1.000|4
+splice|attackchasing1|153|40|4|7|TickSpit|TickSpit|1|0002M0|Tick Spit|1.000|4
+splice|attackchasing1|154|39|4|7|TickSpit|TickSpit|1|0002N0|Tick Spit|1.000|4
+splice|attackchasing1|155|38|4|7|TickSpit|TickSpit|1|0002O0|Tick Spit|1.000|4
+splice|attackchasing1|156|37|4|7|TickSpit|TickSpit|1|0002P0|Tick Spit|1.000|4
+splice|attackchasing1|157|36|4|7|TickSpit|TickSpit|1|0002Q0|Tick Spit|1.000|4
+splice|attackchasing1|158|35|4|7|TickSpit|TickSpit|1|0002R0|Tick Spit|1.000|4
+splice|attackchasing1|159|34|4|7|TickSpit|TickSpit|1|0002S0|Tick Spit|1.000|4
+splice|attackchasing2|20|45|6|6|TickSpit|TickSpit|2|0009D0|Tick Spit|1.000|6
+splice|attackchasing2|21|44|6|6|TickSpit|TickSpit|2|0009E0|Tick Spit|1.000|6
+splice|attackchasing2|22|43|6|6|TickSpit|TickSpit|2|0009F0|Tick Spit|1.000|6
+splice|attackchasing2|23|42|6|6|TickSpit|TickSpit|2|0009G0|Tick Spit|1.000|6
+splice|attackchasing2|24|41|6|6|TickSpit|TickSpit|2|0009H0|Tick Spit|1.000|6
+splice|attackchasing2|25|40|6|6|TickSpit|TickSpit|2|0009I0|Tick Spit|1.000|6
+splice|attackchasing2|26|39|6|6|TickSpit|TickSpit|2|0009J0|Tick Spit|1.000|6
+splice|attackchasing2|27|38|6|6|TickSpit|TickSpit|2|0009K0|Tick Spit|1.000|6
+splice|attackchasing2|28|37|6|6|TickSpit|TickSpit|2|0009L0|Tick Spit|1.000|6
+splice|attackchasing2|29|36|6|6|TickSpit|TickSpit|2|0009M0|Tick Spit|1.000|6
+splice|attackchasing2|30|35|6|6|TickSpit|TickSpit|2|0009N0|Tick Spit|1.000|6
+splice|attackchasing2|31|34|6|6|TickSpit|TickSpit|2|0009O0|Tick Spit|1.000|6
+splice|attackchasing2|32|33|6|6|TickSpit|TickSpit|2|0009P0|Tick Spit|1.000|6
+splice|attackchasing2|33|32|6|6|TickSpit|TickSpit|2|0009Q0|Tick Spit|1.000|6
+splice|attackchasing2|34|31|6|6|TickSpit|TickSpit|2|0009R0|Tick Spit|1.000|6
+splice|attackchasing2|35|30|6|6|TickSpit|TickSpit|2|0009S0|Tick Spit|1.000|6
+splice|attackchasing2|36|29|6|6|TickSpit|TickSpit|2|0009T0|Tick Spit|1.000|6
+splice|attackchasing2|37|28|6|6|TickSpit|TickSpit|2|0009U0|Tick Spit|1.000|6
+splice|attackchasing2|38|27|6|6|TickSpit|TickSpit|2|0009V0|Tick Spit|1.000|6
+splice|attackchasing2|76|33|4|7|TickSpit|TickSpit|1|0002T0|Tick Spit|1.000|4
+splice|attackchasing2|77|32|4|7|TickSpit|TickSpit|1|0002U0|Tick Spit|1.000|4
+splice|attackchasing2|78|31|4|7|TickSpit|TickSpit|1|0002V0|Tick Spit|1.000|4
+splice|attackchasing2|79|30|4|7|TickSpit|TickSpit|1|0002W0|Tick Spit|1.000|4
+splice|attackchasing2|80|29|4|7|TickSpit|TickSpit|1|0002X0|Tick Spit|1.000|4
+splice|attackchasing2|81|28|4|7|TickSpit|TickSpit|1|0002Y0|Tick Spit|1.000|4
+splice|attackchasing2|82|27|4|7|TickSpit|TickSpit|1|0002Z0|Tick Spit|1.000|4
+splice|attackrecover|3|45|4|7|TickSpit|TickSpit|2|0026Y0|Tick Spit|1.000|4
+splice|attackrecover|4|44|4|7|TickSpit|TickSpit|2|0026Z0|Tick Spit|1.000|4
+splice|attackrecover|5|43|4|7|TickSpit|TickSpit|2|0027A0|Tick Spit|1.000|4
+splice|attackrecover|6|42|4|7|TickSpit|TickSpit|2|0027B0|Tick Spit|1.000|4
+splice|attackrecover|7|41|4|7|TickSpit|TickSpit|2|0027C0|Tick Spit|1.000|4
+splice|attackrecover|8|40|4|7|TickSpit|TickSpit|2|0027D0|Tick Spit|1.000|4
+splice|attackrecover|9|39|4|7|TickSpit|TickSpit|2|0027E0|Tick Spit|1.000|4
+splice|attackrecover|10|38|4|7|TickSpit|TickSpit|2|0027F0|Tick Spit|1.000|4
+splice|attackrecover|11|37|4|7|TickSpit|TickSpit|2|0027G0|Tick Spit|1.000|4
+splice|attackrecover|12|36|4|7|TickSpit|TickSpit|2|0027H0|Tick Spit|1.000|4
+splice|attackrecover|13|35|4|7|TickSpit|TickSpit|2|0027I0|Tick Spit|1.000|4
+splice|attackrecover|14|34|4|7|TickSpit|TickSpit|2|0027J0|Tick Spit|1.000|4
+splice|attackrecover|15|33|4|7|TickSpit|TickSpit|2|0027K0|Tick Spit|1.000|4
+splice|attackrecover|16|32|4|7|TickSpit|TickSpit|2|0027L0|Tick Spit|1.000|4
+splice|attackrecover|17|31|4|7|TickSpit|TickSpit|2|0027M0|Tick Spit|1.000|4
+splice|attackrecover|18|30|4|7|TickSpit|TickSpit|2|0027N0|Tick Spit|1.000|4
+splice|attackrecover|19|29|4|7|TickSpit|TickSpit|2|0027O0|Tick Spit|1.000|4
+splice|attackrecover|20|28|4|7|TickSpit|TickSpit|2|0027P0|Tick Spit|1.000|4
+splice|attackrecover|21|27|4|7|TickSpit|TickSpit|2|0027Q0|Tick Spit|1.000|4
+splice|spit|3|25|6|6|TickSpit|TickSpit|2|0009X0|Tick Spit|1.000|6
+splice|spit|4|24|6|6|TickSpit|TickSpit|2|0009Y0|Tick Spit|1.000|6
+splice|spit|5|23|6|6|TickSpit|TickSpit|2|0009Z0|Tick Spit|1.000|6
+splice|spit|6|22|6|6|TickSpit|TickSpit|2|0010A0|Tick Spit|1.000|6
+splice|spit|7|21|6|6|TickSpit|TickSpit|2|0010B0|Tick Spit|1.000|6
+splice|spit|8|20|6|6|TickSpit|TickSpit|2|0010C0|Tick Spit|1.000|6
+splice|spit|9|19|6|6|TickSpit|TickSpit|2|0010D0|Tick Spit|1.000|6
+splice|spit|10|18|6|6|TickSpit|TickSpit|2|0010E0|Tick Spit|1.000|6
+splice|spit|11|17|6|6|TickSpit|TickSpit|2|0010F0|Tick Spit|1.000|6
+splice|spit|12|16|6|6|TickSpit|TickSpit|2|0010G0|Tick Spit|1.000|6
+splice|spit|13|15|6|6|TickSpit|TickSpit|2|0010H0|Tick Spit|1.000|6
+splice|spit|14|14|6|6|TickSpit|TickSpit|2|0010I0|Tick Spit|1.000|6
+splice|spit|15|13|6|6|TickSpit|TickSpit|2|0010J0|Tick Spit|1.000|6
+splice|spit|16|12|6|6|TickSpit|TickSpit|2|0010K0|Tick Spit|1.000|6
+splice|spit|17|11|6|6|TickSpit|TickSpit|2|0010L0|Tick Spit|1.000|6
+splice|spit|18|10|6|6|TickSpit|TickSpit|2|0010M0|Tick Spit|1.000|6
+splice|spit|19|9|6|6|TickSpit|TickSpit|2|0010N0|Tick Spit|1.000|6
+splice|spit|20|8|6|6|TickSpit|TickSpit|2|0010O0|Tick Spit|1.000|6
+splice|spit|21|7|6|6|TickSpit|TickSpit|2|0010P0|Tick Spit|1.000|6
+splice|spit|22|6|6|6|TickSpit|TickSpit|2|0010Q0|Tick Spit|1.000|6
+splice|spit|23|5|6|6|TickSpit|TickSpit|2|0010R0|Tick Spit|1.000|6
+splice|spit|24|4|6|6|TickSpit|TickSpit|2|0010S0|Tick Spit|1.000|6
+splice|spit|25|3|6|6|TickSpit|TickSpit|2|0010T0|Tick Spit|1.000|6
+splice|spit|26|2|6|6|TickSpit|TickSpit|2|0010U0|Tick Spit|1.000|6
+splice|spit|27|1|6|6|TickSpit|TickSpit|2|0010V0|Tick Spit|1.000|6
+splinter|attackchasing1|0|18|200|200|-|Melee|2|AITEA0|Attack Chasing 1|1.000|200
+splinter|attackchasing2|5|17|200|200|-|Melee|1|0008N0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|6|16|200|200|-|Melee|1|0008O0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|7|15|200|200|-|Melee|1|0008P0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|8|14|200|200|-|Melee|1|0008Q0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|9|13|200|200|-|Melee|1|0008R0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|10|12|200|200|-|Melee|1|0008S0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|11|11|200|200|-|Melee|1|0008T0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|12|10|200|200|-|Melee|1|0008U0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|13|9|200|200|-|Melee|1|0008V0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|14|8|200|200|-|Melee|1|0008W0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|15|7|200|200|-|Melee|1|0008X0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|16|6|200|200|-|Melee|1|0008Y0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|17|5|200|200|-|Melee|1|0008Z0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|18|4|200|200|-|Melee|1|0009A0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|19|3|200|200|-|Melee|1|0009B0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|20|2|200|200|-|Melee|1|0009C0|Attack Chasing 2|1.000|200
+splinter|attackchasing2|21|1|200|200|-|Melee|1|0009D0|Attack Chasing 2|1.000|200
+splinter|melee|11|45|200|200|-|Melee|1|0011L0|Melee|1.000|200
+splinter|melee|12|44|200|200|-|Melee|1|0011M0|Melee|1.000|200
+splinter|melee|13|43|200|200|-|Melee|1|0011N0|Melee|1.000|200
+splinter|melee|14|42|200|200|-|Melee|1|0011O0|Melee|1.000|200
+splinter|melee|15|41|200|200|-|Melee|1|0011P0|Melee|1.000|200
+splinter|melee|16|40|200|200|-|Melee|1|0011Q0|Melee|1.000|200
+splinter|melee|17|39|200|200|-|Melee|1|0011R0|Melee|1.000|200
+splinter|melee|18|38|200|200|-|Melee|1|0011S0|Melee|1.000|200
+splinter|melee|19|37|200|200|-|Melee|1|0011T0|Melee|1.000|200
+splinter|melee|20|36|200|200|-|Melee|1|0011U0|Melee|1.000|200
+splinter|melee|21|35|200|200|-|Melee|1|0011V0|Melee|1.000|200
+splinter|melee|22|34|200|200|-|Melee|1|0011W0|Melee|1.000|200
+splinter|melee|23|33|200|200|-|Melee|1|0011X0|Melee|1.000|200
+splinter|melee|24|32|200|200|-|Melee|1|0011Y0|Melee|1.000|200
+splinter|melee|25|31|200|200|-|Melee|1|0011Z0|Melee|1.000|200
+splinter|melee|26|30|200|200|-|Melee|1|0012A0|Melee|1.000|200
+splinter|melee|27|29|200|200|-|Melee|1|0012B0|Melee|1.000|200
+splinter|melee|28|28|200|200|-|Melee|1|0012C0|Melee|1.000|200
+splinter|melee|29|27|200|200|-|Melee|1|0012D0|Melee|1.000|200
+splinter|melee|30|26|200|200|-|Melee|1|0012E0|Melee|1.000|200
+splinter|melee|31|25|200|200|-|Melee|1|0012F0|Melee|1.000|200
+splinter|melee|32|24|200|200|-|Melee|1|0012G0|Melee|1.000|200
+splinter|melee|33|23|200|200|-|Melee|1|0012H0|Melee|1.000|200
+splinter|melee|34|22|200|200|-|Melee|1|0012I0|Melee|1.000|200
+splinter|melee|35|21|200|200|-|Melee|1|0012J0|Melee|1.000|200
+splinter|melee|36|20|200|200|-|Melee|1|0012K0|Melee|1.000|200
+splinter|melee|37|19|200|200|-|Melee|1|0012L0|Melee|1.000|200
+splinter|melee|38|18|200|200|-|Melee|1|0012M0|Melee|1.000|200
+splinter|melee|39|17|200|200|-|Melee|1|0012N0|Melee|1.000|200
+splinter|melee|40|16|200|200|-|Melee|1|0012O0|Melee|1.000|200
+splinter|melee|41|15|200|200|-|Melee|1|0012P0|Melee|1.000|200
+splinter|melee|42|14|200|200|-|Melee|1|0012Q0|Melee|1.000|200
+splinter|melee|43|13|200|200|-|Melee|1|0012R0|Melee|1.000|200
+splinter|melee|44|12|200|200|-|Melee|1|0012S0|Melee|1.000|200
+splinter|melee|45|11|200|200|-|Melee|1|0012T0|Melee|1.000|200
+splinter|melee|46|10|200|200|-|Melee|1|0012U0|Melee|1.000|200
+splinter|melee|48|9|200|200|-|Melee|1|0012V0|Melee|1.000|200
+splinter|melee|49|8|200|200|-|Melee|1|0012W0|Melee|1.000|200
+splinter|melee|50|7|200|200|-|Melee|1|0012X0|Melee|1.000|200
+splinter|melee|51|6|200|200|-|Melee|1|0012Y0|Melee|1.000|200
+splinter|melee|52|5|200|200|-|Melee|1|0012Z0|Melee|1.000|200
+splinter|melee|53|4|200|200|-|Melee|1|0013A0|Melee|1.000|200
+splinter|melee|54|3|200|200|-|Melee|1|0013B0|Melee|1.000|200
+splinter|melee|55|2|200|200|-|Melee|1|0013C0|Melee|1.000|200
+splinter|melee|56|1|200|200|-|Melee|1|0013D0|Melee|1.000|200
+stabber|melee|0|22|50|50|-|Melee|4|AITEA0|Melee|1.000|50
+stabber|melee|7|21|50|50|-|Melee|4|0004Y0|Melee|1.000|50
+stabber|melee|8|20|50|50|-|Melee|4|0004Z0|Melee|1.000|50
+stabber|melee|9|19|50|50|-|Melee|4|0005A0|Melee|1.000|50
+stabber|melee|10|18|50|50|-|Melee|4|0005B0|Melee|1.000|50
+stabber|melee|11|17|50|50|-|Melee|4|0005C0|Melee|1.000|50
+stabber|melee|12|16|50|50|-|Melee|4|0005D0|Melee|1.000|50
+stabber|melee|13|15|50|50|-|Melee|4|0005E0|Melee|1.000|50
+stabber|melee|14|14|50|50|-|Melee|4|0005F0|Melee|1.000|50
+stabber|melee|15|13|50|50|-|Melee|4|0005G0|Melee|1.000|50
+stabber|melee|16|12|50|50|-|Melee|4|0005H0|Melee|1.000|50
+stabber|melee|17|11|50|50|-|Melee|4|0005I0|Melee|1.000|50
+stabber|melee|18|10|50|50|-|Melee|4|0005J0|Melee|1.000|50
+stabber|melee|19|9|50|50|-|Melee|4|0005K0|Melee|1.000|50
+stabber|melee|20|8|50|50|-|Melee|4|0005L0|Melee|1.000|50
+stabber|melee|21|7|50|50|-|Melee|4|0005M0|Melee|1.000|50
+stabber|melee|22|6|50|50|-|Melee|4|0005N0|Melee|1.000|50
+stabber|melee|23|5|50|50|-|Melee|4|0005O0|Melee|1.000|50
+stabber|melee|24|4|50|50|-|Melee|4|0005P0|Melee|1.000|50
+stabber|melee|25|3|50|50|-|Melee|4|0005Q0|Melee|1.000|50
+stabber|melee|26|2|50|50|-|Melee|4|0005R0|Melee|1.000|50
+stabber|melee|27|1|50|50|-|Melee|4|0005S0|Melee|1.000|50
+stabber|melee|28|43|50|50|-|Melee|2|0005T0|Melee|1.000|50
+stabber|melee|29|42|50|50|-|Melee|2|0005U0|Melee|1.000|50
+stabber|melee|30|41|50|50|-|Melee|2|0005V0|Melee|1.000|50
+stabber|melee|31|40|50|50|-|Melee|2|0005W0|Melee|1.000|50
+stabber|melee|32|39|50|50|-|Melee|2|0005X0|Melee|1.000|50
+stabber|melee|33|38|50|50|-|Melee|2|0005Y0|Melee|1.000|50
+stabber|melee|34|37|50|50|-|Melee|2|0005Z0|Melee|1.000|50
+stabber|melee|35|36|50|50|-|Melee|2|0006A0|Melee|1.000|50
+stabber|melee|36|35|50|50|-|Melee|2|0006B0|Melee|1.000|50
+stabber|melee|37|34|50|50|-|Melee|2|0006C0|Melee|1.000|50
+stabber|melee|38|33|50|50|-|Melee|2|0006D0|Melee|1.000|50
+stabber|melee|39|32|50|50|-|Melee|2|0006E0|Melee|1.000|50
+stabber|melee|40|31|50|50|-|Melee|2|0006F0|Melee|1.000|50
+stabber|melee|41|30|50|50|-|Melee|2|0006G0|Melee|1.000|50
+stabber|melee|42|29|50|50|-|Melee|2|0006H0|Melee|1.000|50
+stabber|melee|43|28|50|50|-|Melee|2|0006I0|Melee|1.000|50
+stabber|melee|44|27|50|50|-|Melee|2|0006J0|Melee|1.000|50
+stabber|melee|45|26|50|50|-|Melee|2|0006K0|Melee|1.000|50
+stabber|melee|46|25|50|50|-|Melee|2|0006L0|Melee|1.000|50
+stabber|melee|47|24|50|50|-|Melee|2|0006M0|Melee|1.000|50
+stabber|melee|48|23|50|50|-|Melee|2|0006N0|Melee|1.000|50
+stabber_ambush|melee|0|22|50|50|-|Melee|4|AITEA0|Melee|1.000|50
+stabber_ambush|melee|7|21|50|50|-|Melee|4|0004Y0|Melee|1.000|50
+stabber_ambush|melee|8|20|50|50|-|Melee|4|0004Z0|Melee|1.000|50
+stabber_ambush|melee|9|19|50|50|-|Melee|4|0005A0|Melee|1.000|50
+stabber_ambush|melee|10|18|50|50|-|Melee|4|0005B0|Melee|1.000|50
+stabber_ambush|melee|11|17|50|50|-|Melee|4|0005C0|Melee|1.000|50
+stabber_ambush|melee|12|16|50|50|-|Melee|4|0005D0|Melee|1.000|50
+stabber_ambush|melee|13|15|50|50|-|Melee|4|0005E0|Melee|1.000|50
+stabber_ambush|melee|14|14|50|50|-|Melee|4|0005F0|Melee|1.000|50
+stabber_ambush|melee|15|13|50|50|-|Melee|4|0005G0|Melee|1.000|50
+stabber_ambush|melee|16|12|50|50|-|Melee|4|0005H0|Melee|1.000|50
+stabber_ambush|melee|17|11|50|50|-|Melee|4|0005I0|Melee|1.000|50
+stabber_ambush|melee|18|10|50|50|-|Melee|4|0005J0|Melee|1.000|50
+stabber_ambush|melee|19|9|50|50|-|Melee|4|0005K0|Melee|1.000|50
+stabber_ambush|melee|20|8|50|50|-|Melee|4|0005L0|Melee|1.000|50
+stabber_ambush|melee|21|7|50|50|-|Melee|4|0005M0|Melee|1.000|50
+stabber_ambush|melee|22|6|50|50|-|Melee|4|0005N0|Melee|1.000|50
+stabber_ambush|melee|23|5|50|50|-|Melee|4|0005O0|Melee|1.000|50
+stabber_ambush|melee|24|4|50|50|-|Melee|4|0005P0|Melee|1.000|50
+stabber_ambush|melee|25|3|50|50|-|Melee|4|0005Q0|Melee|1.000|50
+stabber_ambush|melee|26|2|50|50|-|Melee|4|0005R0|Melee|1.000|50
+stabber_ambush|melee|27|1|50|50|-|Melee|4|0005S0|Melee|1.000|50
+stabber_ambush|melee|28|43|50|50|-|Melee|2|0005T0|Melee|1.000|50
+stabber_ambush|melee|29|42|50|50|-|Melee|2|0005U0|Melee|1.000|50
+stabber_ambush|melee|30|41|50|50|-|Melee|2|0005V0|Melee|1.000|50
+stabber_ambush|melee|31|40|50|50|-|Melee|2|0005W0|Melee|1.000|50
+stabber_ambush|melee|32|39|50|50|-|Melee|2|0005X0|Melee|1.000|50
+stabber_ambush|melee|33|38|50|50|-|Melee|2|0005Y0|Melee|1.000|50
+stabber_ambush|melee|34|37|50|50|-|Melee|2|0005Z0|Melee|1.000|50
+stabber_ambush|melee|35|36|50|50|-|Melee|2|0006A0|Melee|1.000|50
+stabber_ambush|melee|36|35|50|50|-|Melee|2|0006B0|Melee|1.000|50
+stabber_ambush|melee|37|34|50|50|-|Melee|2|0006C0|Melee|1.000|50
+stabber_ambush|melee|38|33|50|50|-|Melee|2|0006D0|Melee|1.000|50
+stabber_ambush|melee|39|32|50|50|-|Melee|2|0006E0|Melee|1.000|50
+stabber_ambush|melee|40|31|50|50|-|Melee|2|0006F0|Melee|1.000|50
+stabber_ambush|melee|41|30|50|50|-|Melee|2|0006G0|Melee|1.000|50
+stabber_ambush|melee|42|29|50|50|-|Melee|2|0006H0|Melee|1.000|50
+stabber_ambush|melee|43|28|50|50|-|Melee|2|0006I0|Melee|1.000|50
+stabber_ambush|melee|44|27|50|50|-|Melee|2|0006J0|Melee|1.000|50
+stabber_ambush|melee|45|26|50|50|-|Melee|2|0006K0|Melee|1.000|50
+stabber_ambush|melee|46|25|50|50|-|Melee|2|0006L0|Melee|1.000|50
+stabber_ambush|melee|47|24|50|50|-|Melee|2|0006M0|Melee|1.000|50
+stabber_ambush|melee|48|23|50|50|-|Melee|2|0006N0|Melee|1.000|50
+stilt|attack01|0|21|300|300|-|Melee|8|AITEA0|Attack 01|1.000|300
+stilt|attack01|3|20|300|300|-|Melee|2|0007R0|Attack 01|1.000|300
+stilt|attack01|4|19|300|300|-|Melee|2|0007S0|Attack 01|1.000|300
+stilt|attack01|5|18|300|300|-|Melee|2|0007T0|Attack 01|1.000|300
+stilt|attack01|6|17|300|300|-|Melee|2|0007U0|Attack 01|1.000|300
+stilt|attack01|7|16|300|300|-|Melee|2|0007V0|Attack 01|1.000|300
+stilt|attack01|8|15|300|300|-|Melee|2|0007W0|Attack 01|1.000|300
+stilt|attack01|9|14|300|300|-|Melee|2|0007X0|Attack 01|1.000|300
+stilt|attack01|10|13|300|300|-|Melee|2|0007Y0|Attack 01|1.000|300
+stilt|attack01|11|12|300|300|-|Melee|2|0007Z0|Attack 01|1.000|300
+stilt|attack01|12|11|300|300|-|Melee|2|0008A0|Attack 01|1.000|300
+stilt|attack01|13|10|300|300|-|Melee|2|0008B0|Attack 01|1.000|300
+stilt|attack01|14|9|300|300|-|Melee|2|0008C0|Attack 01|1.000|300
+stilt|attack01|15|8|300|300|-|Melee|2|0008D0|Attack 01|1.000|300
+stilt|attack01|16|7|300|300|-|Melee|2|0008E0|Attack 01|1.000|300
+stilt|attack01|17|6|300|300|-|Melee|2|0008F0|Attack 01|1.000|300
+stilt|attack01|18|5|300|300|-|Melee|2|0008G0|Attack 01|1.000|300
+stilt|attack01|19|4|300|300|-|Melee|2|0008H0|Attack 01|1.000|300
+stilt|attack01|20|3|300|300|-|Melee|2|0008I0|Attack 01|1.000|300
+stilt|attack01|21|2|300|300|-|Melee|2|0008J0|Attack 01|1.000|300
+stilt|attack01|22|1|300|300|-|Melee|2|0008K0|Attack 01|1.000|300
+stilt|attack02|3|30|300|300|-|Melee|2|0008Y0|Attack 02|1.000|300
+stilt|attack02|4|29|300|300|-|Melee|2|0008Z0|Attack 02|1.000|300
+stilt|attack02|5|28|300|300|-|Melee|2|0009A0|Attack 02|1.000|300
+stilt|attack02|6|27|300|300|-|Melee|2|0009B0|Attack 02|1.000|300
+stilt|attack02|7|26|300|300|-|Melee|2|0009C0|Attack 02|1.000|300
+stilt|attack02|8|25|300|300|-|Melee|2|0009D0|Attack 02|1.000|300
+stilt|attack02|9|24|300|300|-|Melee|2|0009E0|Attack 02|1.000|300
+stilt|attack02|10|23|300|300|-|Melee|2|0009F0|Attack 02|1.000|300
+stilt|attack02|11|22|300|300|-|Melee|2|0009G0|Attack 02|1.000|300
+stilt|attack02|12|21|300|300|-|Melee|2|0009H0|Attack 02|1.000|300
+stilt|attack02|13|20|300|300|-|Melee|2|0009I0|Attack 02|1.000|300
+stilt|attack02|14|19|300|300|-|Melee|2|0009J0|Attack 02|1.000|300
+stilt|attack02|15|18|300|300|-|Melee|2|0009K0|Attack 02|1.000|300
+stilt|attack02|16|17|300|300|-|Melee|2|0009L0|Attack 02|1.000|300
+stilt|attack02|17|16|300|300|-|Melee|2|0009M0|Attack 02|1.000|300
+stilt|attack02|18|15|300|300|-|Melee|2|0009N0|Attack 02|1.000|300
+stilt|attack02|19|14|300|300|-|Melee|2|0009O0|Attack 02|1.000|300
+stilt|attack02|20|13|300|300|-|Melee|2|0009P0|Attack 02|1.000|300
+stilt|attack02|21|12|300|300|-|Melee|2|0009Q0|Attack 02|1.000|300
+stilt|attack02|22|11|300|300|-|Melee|2|0009R0|Attack 02|1.000|300
+stilt|attack02|23|10|300|300|-|Melee|2|0009S0|Attack 02|1.000|300
+stilt|attack02|24|9|300|300|-|Melee|2|0009T0|Attack 02|1.000|300
+stilt|attack02|25|8|300|300|-|Melee|2|0009U0|Attack 02|1.000|300
+stilt|attack02|26|7|300|300|-|Melee|2|0009V0|Attack 02|1.000|300
+stilt|attack02|27|6|300|300|-|Melee|2|0009W0|Attack 02|1.000|300
+stilt|attack02|28|5|300|300|-|Melee|2|0009X0|Attack 02|1.000|300
+stilt|attack02|29|4|300|300|-|Melee|2|0009Y0|Attack 02|1.000|300
+stilt|attack02|30|3|300|300|-|Melee|2|0009Z0|Attack 02|1.000|300
+stilt|attack02|31|2|300|300|-|Melee|2|0010A0|Attack 02|1.000|300
+stilt|attack02|32|1|300|300|-|Melee|2|0010B0|Attack 02|1.000|300
+stilt|attack02|33|40|300|300|-|Melee|2|0010C0|Attack 02|1.000|300
+stilt|attack02|34|39|300|300|-|Melee|2|0010D0|Attack 02|1.000|300
+stilt|attack02|35|38|300|300|-|Melee|2|0010E0|Attack 02|1.000|300
+stilt|attack02|36|37|300|300|-|Melee|2|0010F0|Attack 02|1.000|300
+stilt|attack02|37|36|300|300|-|Melee|2|0010G0|Attack 02|1.000|300
+stilt|attack02|38|35|300|300|-|Melee|2|0010H0|Attack 02|1.000|300
+stilt|attack02|39|34|300|300|-|Melee|2|0010I0|Attack 02|1.000|300
+stilt|attack02|40|33|300|300|-|Melee|2|0010J0|Attack 02|1.000|300
+stilt|attack02|41|32|300|300|-|Melee|2|0010K0|Attack 02|1.000|300
+stilt|attack02|42|31|300|300|-|Melee|2|0010L0|Attack 02|1.000|300
+stilt|attack02|43|30|300|300|-|Melee|2|0010M0|Attack 02|1.000|300
+stilt|attack02|44|29|300|300|-|Melee|2|0010N0|Attack 02|1.000|300
+stilt|attack02|45|28|300|300|-|Melee|2|0010O0|Attack 02|1.000|300
+stilt|attack02|46|27|300|300|-|Melee|2|0010P0|Attack 02|1.000|300
+stilt|attack02|47|26|300|300|-|Melee|2|0010Q0|Attack 02|1.000|300
+stilt|attack02|48|25|300|300|-|Melee|2|0010R0|Attack 02|1.000|300
+stilt|attack02|49|24|300|300|-|Melee|2|0010S0|Attack 02|1.000|300
+tick_sleeping|attackdelayed|0|8|7|7|tick_MELEE_80|None|1|AITEA0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|3|45|0|0|tick_MELEE_80|-|6|0012O0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|4|44|0|0|tick_MELEE_80|-|6|0012P0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|5|43|0|0|tick_MELEE_80|-|6|0012Q0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|6|42|0|0|tick_MELEE_80|-|6|0012R0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|7|41|0|0|tick_MELEE_80|-|6|0012S0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|8|40|0|0|tick_MELEE_80|-|6|0012T0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|9|39|0|0|tick_MELEE_80|-|6|0012U0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|10|38|0|0|tick_MELEE_80|-|6|0012V0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|11|37|0|0|tick_MELEE_80|-|6|0012W0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|12|36|0|0|tick_MELEE_80|-|6|0012X0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|13|35|0|0|tick_MELEE_80|-|6|0012Y0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|14|34|0|0|tick_MELEE_80|-|6|0012Z0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|15|33|0|0|tick_MELEE_80|-|6|0013A0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|16|32|0|0|tick_MELEE_80|-|6|0013B0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|17|31|0|0|tick_MELEE_80|-|6|0013C0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|18|30|0|0|tick_MELEE_80|-|6|0013D0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|19|29|0|0|tick_MELEE_80|-|6|0013E0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|20|28|0|0|tick_MELEE_80|-|6|0013F0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|21|27|0|0|tick_MELEE_80|-|6|0013G0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|22|26|0|0|tick_MELEE_80|-|6|0013H0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|23|25|0|0|tick_MELEE_80|-|6|0013I0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|24|24|0|0|tick_MELEE_80|-|6|0013J0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|25|23|0|0|tick_MELEE_80|-|6|0013K0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|26|22|0|0|tick_MELEE_80|-|6|0013L0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|27|21|0|0|tick_MELEE_80|-|6|0013M0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|28|20|0|0|tick_MELEE_80|-|6|0013N0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|29|19|0|0|tick_MELEE_80|-|6|0013O0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|30|18|0|0|tick_MELEE_80|-|6|0013P0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|31|17|0|0|tick_MELEE_80|-|6|0013Q0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|32|16|0|0|tick_MELEE_80|-|6|0013R0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|33|15|0|0|tick_MELEE_80|-|6|0013S0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|34|14|0|0|tick_MELEE_80|-|6|0013T0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|35|13|0|0|tick_MELEE_80|-|6|0013U0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|36|12|0|0|tick_MELEE_80|-|6|0013V0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|37|11|0|0|tick_MELEE_80|-|6|0013W0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|38|10|0|0|tick_MELEE_80|-|6|0013X0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|39|9|0|0|tick_MELEE_80|-|6|0013Y0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|40|8|0|0|tick_MELEE_80|-|6|0013Z0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|41|7|0|0|tick_MELEE_80|-|6|0014A0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|42|6|0|0|tick_MELEE_80|-|6|0014B0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|43|5|0|0|tick_MELEE_80|-|6|0014C0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|44|4|0|0|tick_MELEE_80|-|6|0014D0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|45|3|0|0|tick_MELEE_80|-|6|0010E0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|46|2|0|0|tick_MELEE_80|-|6|0010F0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|47|1|0|0|tick_MELEE_80|-|6|0010G0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|48|14|0|0|tick_MELEE_40|-|6|0010H0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|50|13|0|0|tick_MELEE_40|-|6|0010I0|Tick Melee|1.000|0
+tick_sleeping|attackdelayed|59|45|7|7|tick_MELEE_80|None|1|0014R0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|60|44|7|7|tick_MELEE_80|None|1|0014S0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|61|43|7|7|tick_MELEE_80|None|1|0014T0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|62|42|7|7|tick_MELEE_80|None|1|0014U0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|63|41|7|7|tick_MELEE_80|None|1|0014V0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|64|40|7|7|tick_MELEE_80|None|1|0014W0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|65|39|7|7|tick_MELEE_80|None|1|0014X0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|66|38|7|7|tick_MELEE_80|None|1|0014Y0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|67|37|7|7|tick_MELEE_80|None|1|0014Z0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|68|36|7|7|tick_MELEE_80|None|1|0015A0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|69|35|7|7|tick_MELEE_80|None|1|0015B0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|70|34|7|7|tick_MELEE_80|None|1|0015C0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|71|33|7|7|tick_MELEE_80|None|1|0015D0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|72|32|7|7|tick_MELEE_80|None|1|0015E0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|73|31|7|7|tick_MELEE_80|None|1|0015F0|Tick Melee|1.000|7
+tick_sleeping|attackdelayed|74|30|7|7|tick_MELEE_80|None|1|0015G0|Tick Melee|1.000|7
+tick_sleeping|attackdouble|2|22|0|0|tick_MELEE_40|-|6|0009Z0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|3|21|0|0|tick_MELEE_40|-|6|0010A0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|4|20|0|0|tick_MELEE_40|-|6|0010B0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|5|19|0|0|tick_MELEE_40|-|6|0010C0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|6|18|0|0|tick_MELEE_40|-|6|0010D0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|12|3|0|0|tick_MELEE_40|-|12|0010J0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|13|2|0|0|tick_MELEE_40|-|12|0010K0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|14|1|0|0|tick_MELEE_40|-|12|0010L0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|15|9|0|0|tick_MELEE_40|-|6|0010M0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|16|8|0|0|tick_MELEE_40|-|6|0010N0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|17|7|0|0|tick_MELEE_40|-|6|0010O0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|18|6|0|0|tick_MELEE_40|-|6|0010P0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|19|5|0|0|tick_MELEE_40|-|6|0010Q0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|20|4|0|0|tick_MELEE_40|-|6|0010R0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|21|3|0|0|tick_MELEE_40|-|6|0010S0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|22|2|0|0|tick_MELEE_40|-|6|0010T0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|23|1|0|0|tick_MELEE_40|-|6|0010U0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|24|17|0|0|tick_MELEE_40|-|6|0010V0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|26|16|0|0|tick_MELEE_40|-|6|0010W0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|27|15|0|0|tick_MELEE_40|-|6|0010X0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|28|14|0|0|tick_MELEE_40|-|6|0010Y0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|29|13|0|0|tick_MELEE_40|-|6|0010Z0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|30|12|0|0|tick_MELEE_40|-|6|0011A0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|31|11|0|0|tick_MELEE_40|-|6|0011B0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|32|10|0|0|tick_MELEE_40|-|6|0011C0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|33|9|0|0|tick_MELEE_40|-|6|0011D0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|34|8|0|0|tick_MELEE_40|-|6|0011E0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|35|7|0|0|tick_MELEE_40|-|6|0011F0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|36|6|0|0|tick_MELEE_40|-|6|0011G0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|37|5|0|0|tick_MELEE_40|-|6|0011H0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|38|4|0|0|tick_MELEE_40|-|6|0011I0|Tick Melee|1.000|0
+tick_sleeping|attackdouble|54|45|2|2|tick_MELEE_40|TickSpit|1|0011X0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|55|44|2|2|tick_MELEE_40|TickSpit|1|0011Y0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|56|43|2|2|tick_MELEE_40|TickSpit|1|0011Z0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|57|42|2|2|tick_MELEE_40|TickSpit|1|0012A0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|58|41|2|2|tick_MELEE_40|TickSpit|1|0012B0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|59|40|2|2|tick_MELEE_40|TickSpit|1|0012C0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|60|39|2|2|tick_MELEE_40|TickSpit|1|0012D0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|61|38|2|2|tick_MELEE_40|TickSpit|1|0012E0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|62|37|2|2|tick_MELEE_40|TickSpit|1|0012F0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|63|36|2|2|tick_MELEE_40|TickSpit|1|0012G0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|64|35|2|2|tick_MELEE_40|TickSpit|1|0012H0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|65|34|2|2|tick_MELEE_40|TickSpit|1|0012I0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|66|33|2|2|tick_MELEE_40|TickSpit|1|0012J0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|67|32|2|2|tick_MELEE_40|TickSpit|1|0012K0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|68|31|2|2|tick_MELEE_40|TickSpit|1|0012L0|Tick Melee|1.000|2
+tick_sleeping|attackdouble|69|30|2|2|tick_MELEE_40|TickSpit|1|0012M0|Tick Melee|1.000|2
+tick_sleeping|melee|4|22|120|120|tick_MELEE_80|None|1|0001Y0|Tick Melee|1.000|120
+tick_sleeping|melee|5|21|120|120|tick_MELEE_80|None|1|0001Z0|Tick Melee|1.000|120
+tick_sleeping|melee|6|20|120|120|tick_MELEE_80|None|1|0002A0|Tick Melee|1.000|120
+tick_sleeping|melee|7|19|120|120|tick_MELEE_80|None|1|0002B0|Tick Melee|1.000|120
+tick_sleeping|melee|8|18|120|120|tick_MELEE_80|None|1|0002C0|Tick Melee|1.000|120
+tick_sleeping|melee|9|17|120|120|tick_MELEE_80|None|1|0002D0|Tick Melee|1.000|120
+tick_sleeping|melee|10|16|120|120|tick_MELEE_80|None|1|0002E0|Tick Melee|1.000|120
+tick_sleeping|melee|11|15|120|120|tick_MELEE_80|None|1|0002F0|Tick Melee|1.000|120
+tick_sleeping|melee|12|14|120|120|tick_MELEE_80|None|1|0002G0|Tick Melee|1.000|120
+tick_sleeping|melee|13|13|120|120|tick_MELEE_80|None|1|0002H0|Tick Melee|1.000|120
+tick_sleeping|melee|14|12|120|120|tick_MELEE_80|None|1|0002I0|Tick Melee|1.000|120
+tick_sleeping|melee|15|11|120|120|tick_MELEE_80|None|1|0002J0|Tick Melee|1.000|120
+tick_sleeping|melee|16|10|120|120|tick_MELEE_80|None|1|0002K0|Tick Melee|1.000|120
+tick_sleeping|melee|17|9|120|120|tick_MELEE_80|None|1|0002L0|Tick Melee|1.000|120
+tick_sleeping|melee|18|8|120|120|tick_MELEE_80|None|1|0002M0|Tick Melee|1.000|120
+tick_sleeping|melee|19|7|120|120|tick_MELEE_80|None|1|0002N0|Tick Melee|1.000|120
+tick_sleeping|melee|20|6|120|120|tick_MELEE_80|None|1|0002O0|Tick Melee|1.000|120
+tick_sleeping|melee|21|5|120|120|tick_MELEE_80|None|1|0002P0|Tick Melee|1.000|120
+tick_sleeping|melee|22|4|120|120|tick_MELEE_80|None|1|0002Q0|Tick Melee|1.000|120
+tick_sleeping|melee|23|3|120|120|tick_MELEE_80|None|1|0002R0|Tick Melee|1.000|120
+tick_sleeping|melee|24|2|120|120|tick_MELEE_80|None|1|0002S0|Tick Melee|1.000|120
+tick_sleeping|melee|25|1|120|120|tick_MELEE_80|None|1|0002T0|Tick Melee|1.000|120
+tick_sleeping|melee|38|45|120|120|tick_MELEE_80|None|1|0003G0|Tick Melee|1.000|120
+tick_sleeping|melee|39|44|120|120|tick_MELEE_80|None|1|0003H0|Tick Melee|1.000|120
+tick_sleeping|melee|40|43|120|120|tick_MELEE_80|None|1|0003I0|Tick Melee|1.000|120
+tick_sleeping|melee|41|42|120|120|tick_MELEE_80|None|1|0003J0|Tick Melee|1.000|120
+tick_sleeping|melee|42|41|120|120|tick_MELEE_80|None|1|0003K0|Tick Melee|1.000|120
+tick_sleeping|melee|43|40|120|120|tick_MELEE_80|None|1|0003L0|Tick Melee|1.000|120
+tick_sleeping|melee|44|39|120|120|tick_MELEE_80|None|1|0003M0|Tick Melee|1.000|120
+tick_sleeping|melee|45|38|120|120|tick_MELEE_80|None|1|0003N0|Tick Melee|1.000|120
+tick_sleeping|melee|46|37|120|120|tick_MELEE_80|None|1|0003O0|Tick Melee|1.000|120
+tick_sleeping|melee|47|36|120|120|tick_MELEE_80|None|1|0003P0|Tick Melee|1.000|120
+tick_sleeping|melee|48|35|120|120|tick_MELEE_80|None|1|0003Q0|Tick Melee|1.000|120
+tick_sleeping|melee|49|34|120|120|tick_MELEE_80|None|1|0003R0|Tick Melee|1.000|120
+tick_sleeping|melee|50|33|120|120|tick_MELEE_80|None|1|0003S0|Tick Melee|1.000|120
+tick_sleeping|melee|51|32|120|120|tick_MELEE_80|None|1|0003T0|Tick Melee|1.000|120
+tick_sleeping|melee|52|31|120|120|tick_MELEE_80|None|1|0003U0|Tick Melee|1.000|120
+tick_sleeping|melee|53|30|120|120|tick_MELEE_80|None|1|0003V0|Tick Melee|1.000|120
+tick_sleeping|spit|6|29|7|7|tick_MELEE_80|None|1|0007L0|Tick Melee|1.000|7
+tick_sleeping|spit|7|27|7|7|tick_MELEE_80|None|1|0007M0|Tick Melee|1.000|7
+tick_sleeping|spit|8|25|7|7|tick_MELEE_80|None|1|0007N0|Tick Melee|1.000|7
+tick_sleeping|spit|9|23|7|7|tick_MELEE_80|None|1|0007O0|Tick Melee|1.000|7
+tick_sleeping|spit|10|21|7|7|tick_MELEE_80|None|1|0007P0|Tick Melee|1.000|7
+tick_sleeping|spit|11|19|7|7|tick_MELEE_80|None|1|0007Q0|Tick Melee|1.000|7
+tick_sleeping|spit|12|17|7|7|tick_MELEE_80|None|1|0007R0|Tick Melee|1.000|7
+tick_sleeping|spit|13|15|7|7|tick_MELEE_80|None|1|0007S0|Tick Melee|1.000|7
+tick_sleeping|spit|14|13|7|7|tick_MELEE_80|None|1|0007T0|Tick Melee|1.000|7
+tick_sleeping|spit|15|11|7|7|tick_MELEE_80|None|1|0007U0|Tick Melee|1.000|7
+tick_sleeping|spit|16|9|7|7|tick_MELEE_80|None|1|0007V0|Tick Melee|1.000|7
+tick_sleeping|spit|17|7|7|7|tick_MELEE_80|None|1|0007W0|Tick Melee|1.000|7
+tick_sleeping|spit|18|5|7|7|tick_MELEE_80|None|1|0007X0|Tick Melee|1.000|7
+tick_sleeping|spit|19|3|7|7|tick_MELEE_80|None|1|0007Y0|Tick Melee|1.000|7
+tick_sleeping|spit|20|1|7|7|tick_MELEE_80|None|1|0007Z0|Tick Melee|1.000|7
