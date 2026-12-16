@@ -1,12 +1,10 @@
-"""Draws the arcade's headshot and backstab flash and its default hitmarker.
+"""Draws the arcade's headshot and backstab flash.
 
 Run: PYTHONPATH=E:/tmp/pylibs python tools/make_hitfx.py (Pillow and numpy).
 
   sprites/BCKSA0-BCKSL0.png   csh_visual_RoundBlueRedFlash (csh_classes/visuals.txt): 12 frames, 128x128,
                               grAb 64,64. A hot spark, a ragged white burst fringed magenta and cyan, then rays
                               that fade to violet. Drawn with RenderStyle Add, so alpha carries the brightness.
-  graphics/HITMARKR.png       CSH_Effect_Hitmarker (csh_classes/feedback.txt): 40x40, four dark red ticks with a
-                              drop shadow; a kill tints it at draw time.
 
 Seeded, so rebuilds are byte-identical.
 """
@@ -19,7 +17,6 @@ from PIL.PngImagePlugin import PngInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPRITES = os.path.join(HERE, "..", "sprites")
-GRAPHICS = os.path.join(HERE, "..", "graphics")
 RNG = np.random.default_rng(0xC417)
 
 
@@ -80,30 +77,6 @@ def bcks():
              np.clip(v * 1.1, 0, 1), (64, 64))
 
 
-def hitmarker():
-    """Four ticks on the diagonals, 5 to 22 px from the center, 3 px wide, over a shadow 1 px down-right."""
-    ss, size = 4, 40
-    y, x = (np.mgrid[0:size * ss, 0:size * ss].astype(float) + 0.5) / ss - size / 2
-
-    def ticks(ox, oy):
-        u, v = (x - ox + y - oy) / np.sqrt(2), (x - ox - (y - oy)) / np.sqrt(2)
-        out = np.zeros_like(x)
-        for a, b in ((u, v), (v, u)):
-            seg = (np.abs(a) >= 5) & (np.abs(a) <= 22) & (np.abs(b) <= 1.5)
-            out = np.maximum(out, seg.astype(float))
-        return out
-
-    def down(a):
-        return a.reshape(size, ss, size, ss).mean(axis=(1, 3))
-
-    tick, shadow = down(ticks(0, 0)), down(ticks(1, 1))
-    alpha = np.clip(tick + shadow * 0.7 * (1 - tick), 0, 1)
-    red = np.where(alpha > 0, tick / np.maximum(alpha, 1e-6), 0) * 0.5
-    rgb = np.dstack([red, np.zeros_like(red), np.zeros_like(red)])
-    save(os.path.join(GRAPHICS, "HITMARKR.png"), rgb, alpha)
-
-
 if __name__ == "__main__":
     bcks()
-    hitmarker()
-    print("BCKS 12 and HITMARKR written")
+    print("BCKS 12 written")

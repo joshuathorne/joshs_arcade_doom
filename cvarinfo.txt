@@ -105,7 +105,6 @@ server int		csh_pwr_tier4			= 6;	// Soul Sphere
 server int		csh_pwr_tier6			= 4;	// Invulnerability
 server int		csh_pwr_tier8			= 7;	// Megasphere
 server bool		csh_powers_autouse		= false;
-server bool		csh_hitmarker_enabled	= true;
 // Lifetime stats, written from ZScript through CVar.FindCVar.
 nosave cheat int	csh_score_lifetime		= 0;
 nosave cheat int	csh_stat_kills			= 0;
@@ -279,7 +278,7 @@ server noarchive bool	csh_combo_breakondamage = true;
 nosave float	csh_callout_scale = 1.0;
 // Cap per indicator kind on screen, applied in PushEffect so every spawner obeys it.
 server noarchive int	csh_callout_max = 3;
-// Tics one monster waits before it can advance the chain again; separate from the hitmarker token.
+// Tics one monster waits before it can advance the chain again.
 server noarchive int	csh_chain_guard = 10;
 server noarchive int	csh_floater_max = 6;
 server noarchive bool	csh_rankpop_enabled = true;
@@ -339,7 +338,6 @@ server noarchive float	csh_rank_skill_fast = 0.15;
 // Elemental status.
 // Global cap on element pips; 10 covers two monsters carrying every status.
 server noarchive int	csh_elem_pipmax = 10;
-server noarchive int	csh_hitmarker_max = 3;
 // Pips show the element at any range; damage taken and stacks left appear at two inner thirds of
 // csh_elem_pipdist. Nothing draws past csh_elem_pipdist; a status no longer refreshed draws dimmed.
 server noarchive bool	csh_elem_pipinfo = true;
@@ -419,8 +417,6 @@ server noarchive bool	csh_slowmo_btcharge = true;
 // Chain rewards.
 server noarchive int	csh_powers_maxbank = 3;
 server noarchive float	csh_combo_ring_radius = 86.0;
-server noarchive bool	csh_hitmarker_sound = true;
-server noarchive float	csh_hitmarker_vol = 0.45;
 server noarchive bool	csh_rank_sting = true;
 
 // Presentation and the results screen.

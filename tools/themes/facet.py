@@ -104,19 +104,6 @@ def icon(G, fa, name, cp, fill, hot):
     return out.resize((n, n), Image.LANCZOS)
 
 
-def hit(G):
-    """Four short strokes round the point of aim, light on a vector monitor."""
-    k = 8
-    N = G.HIT * k
-    m = Image.new("L", (N, N), 0)
-    d = ImageDraw.Draw(m)
-    c, r0, r1, w = N // 2, 7 * k, 14 * k, max(1, int(1.6 * k))
-    for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-        d.line([(c + sx * r0, c + sy * r0), (c + sx * r1, c + sy * r1)], fill=255, width=w)
-    img = glowing(m, (143, 211, 255), N * 0.12)
-    return S.centered(img, max(N, img.width, img.height)).resize((G.HIT, G.HIT), Image.LANCZOS)
-
-
 # Plates: FACET's glass. Navy, cut at the top-right and bottom-left corners, edged in steel.
 
 NAVY = np.array([8, 17, 28], float)

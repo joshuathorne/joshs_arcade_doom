@@ -77,12 +77,3 @@ class csh_ComicGuard : csh_Delayer
 		inventory.MaxAmount 1;
 		}
 	}
-
-class csh_Hitmarker : csh_Delayer
-	{
-	default
-		{
-		csh_Delayer.lifeSpan 10;
-		inventory.MaxAmount 2;
-		}
-	}

@@ -18,7 +18,7 @@ FONTS = os.environ.get("ARCADE_FONTS", "E:/tmp/grim/fonts")
 WIDE = os.path.join(FONTS, "Michroma-Regular.ttf")
 HUD = os.path.join(FONTS, "Saira.ttf")
 
-# The style: every share is of the letters' size, or of the image's for icons, the hitmarker and plates.
+# The style: every share is of the letters' size, or of the image's for icons and plates.
 TRACK = 0.05       # letter spacing
 HOT = 0.80         # how far the top of a letter goes from the state's color towards white
 SHADOW = 0.035     # the shadow's offset, down and right
@@ -134,19 +134,6 @@ def icon(G, fa, name, cp, fill, hot):
     im.thumbnail(out.size, Image.LANCZOS)
     out.alpha_composite(im, ((out.width - im.width) // 2, (out.height - im.height) // 2))
     return out.resize((n, n), Image.LANCZOS)
-
-
-def hit(G):
-    """Four thin strokes round the point of aim, white into red."""
-    k = 8
-    N = G.HIT * k
-    m = Image.new("L", (N, N), 0)
-    d = ImageDraw.Draw(m)
-    c, r0, r1, w = N // 2, 7 * k, 14 * k, max(1, int(1.4 * k))
-    for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-        d.line([(c + sx * r0, c + sy * r0), (c + sx * r1, c + sy * r1)], fill=255, width=w)
-    img = painted(m, RED, N * 0.5)
-    return S.centered(img, max(N, img.width, img.height)).resize((G.HIT, G.HIT), Image.LANCZOS)
 
 
 def plate(G, name, w, h, ins, scale):

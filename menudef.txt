@@ -105,7 +105,6 @@ OptionMenu "csh_Screen"
 	StaticText " "
 
 	option "$CSH_DAMAGE_FLOATERS",			"csh_score_floaters",		"OnOff"
-	option "$CSH_HITMARKERS",				"csh_hitmarker_enabled",	"OnOff"
 	option "$CSH_CHAIN_RING",				"csh_combo_ring",			"cshRingPos"
 	StaticText " "
 

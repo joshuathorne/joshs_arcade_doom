@@ -2,8 +2,8 @@
 arcade's own sets (BUILTIN) have theirs in tools/themes/ beside this file and write into the arcade, or into --root
 when a run names one; a theme module's sets have theirs in <root>/tools/themes/<set>.py and write into <root>. Every
 hook takes G, the calling generator module, for its constants and helpers: CANVAS, BAND_W, BAND_H (make_callouts);
-mc, the make_callouts module, and WORD_BAND_H (make_comic); SUFFIX, char -> lump suffix (make_font); HIT, signed,
-cover, nine_ready (make_themeart).
+mc, the make_callouts module, and WORD_BAND_H (make_comic); SUFFIX, char -> lump suffix (make_font); signed, cover,
+nine_ready (make_themeart).
 
     WORDS = {"csh_knife": "BLADE!"}             callout words the theme renames (optional)
     BANGS = 2                                     "!" count on a word that has one (optional, default 2)
@@ -14,7 +14,6 @@ cover, nine_ready (make_themeart).
     INKS = ("RangeA", "RangeB")                   textcolo.txt ranges the font sheet also draws in (optional)
     def glyph(G, ch)                           -> (L, A) numpy arrays: luminance and alpha, 65 pixels tall
     def icon(G, fa, name, cp, fill, hot)       -> RGBA image of an element icon (fa: Font Awesome geometry)
-    def hit(G)                                 -> RGBA image, G.HIT square
     def plate(G, name, w, h, ins, scale)       -> RGBA image of a nine-slice plate with insets `ins`
 """
 import importlib.util

@@ -126,7 +126,6 @@ CSH_COMIC_WORD_ON_PUNCHES = "Comic Word On Punches";
 CSH_STYLE_CALLOUTS = "Style Callouts";
 CSH_EQUIPMENT_CALLOUTS = "Equipment Callouts";
 CSH_DAMAGE_FLOATERS = "Points Over Monsters";
-CSH_HITMARKERS = "Hitmarkers";
 CSH_MARK_COUNTERED_MONSTERS = "Mark Staggered Monsters";
 CSH_CHAIN_RING = "Chain Ring";
 CSH_ELEMENTAL_PIPS = "Elemental Pips";

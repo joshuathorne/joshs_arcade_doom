@@ -30,7 +30,7 @@ GROUPS = [
     ("Slow motion", ("slowmo",)),
     ("Chain rewards", ("pwr", "powers")),
     ("Presentation and the results screen",
-     ("callout", "fx", "floater", "hitmarker", "sting", "results", "tally",
+     ("callout", "fx", "floater", "sting", "results", "tally",
       "sources", "records", "record", "set", "equip")),
 ]
 

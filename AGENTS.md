@@ -251,7 +251,7 @@ The arcade's own themes (Grimoire and Charnel, the Hexen and BlooM sets, in `../
 
 | Role | Doom | Facet | Ghost | Praetor | Applied in |
 |---|---|---|---|---|---|
-| Callouts, hitmarker | `graphics/*.png` | `graphics/callouts/facet/` | `graphics/callouts/ghost/` | `graphics/callouts/praetor/` | `CSH_Theme.Art`: `CSH_Effect_Callout_GFX.Init`, the hitmarker draw |
+| Callouts | `graphics/*.png` | `graphics/callouts/facet/` | `graphics/callouts/ghost/` | `graphics/callouts/praetor/` | `CSH_Theme.Art`: `CSH_Effect_Callout_GFX.Init` |
 | Comic words | `graphics/comic/` | `graphics/comic/facet/` | `graphics/comic/ghost/` | `graphics/comic/praetor/` | `CSH_Comic.Card` |
 | Element icons | `graphics/cshicon/` | `graphics/cshicon/facet/` | `graphics/cshicon/ghost/` | `graphics/cshicon/praetor/` | `CSH_Effect_ElemPip` |
 | HUD font | CSHARCADE | ATFACET (Jura 500, plain) | CSHGHOST (Chakra Petch SemiBold, plain) | ATPRAE (Saira 500, width 112, plain) | `CSH_Theme.Hud` through `CSH_Art.Arcade`; cancel label; no-PDA results screen; map title (Doom keeps BIGFONT) |
@@ -270,7 +270,7 @@ Base a theme on a PDA theme, or build one of its own as the module's game themes
 |---|---|
 | The Service | a `Service` answering `theme.name`, `theme.for`, `theme.skin`, `theme.roles` (the arcade's own: `themeservice.txt`); a new role is a reader in `theme.txt` and a row in the table above |
 | Ramps | `textcolo.txt`: four ramps for white, gold/yellow, gray, red; glyphs need relief or a ramp flattens them |
-| Art | a renderer `tools/themes/<set>.py` with the hooks in `tools/theme_plugin.py` (`WORDS` for words that do not fit, `FACE` for the font), its set added to `BUILTIN`, its typefaces to `tools/fetch_fonts.py`; then `make_callouts.py`, `make_comic.py`, `make_font.py` (writes the set's `fontdefs.txt` section) and `make_themeart.py` (icons, `HITMARKR`, plates `cshcard` 256x256 inset 40 and `cshstrip` 160x64 inset 20), each with `--set <name>` then `--sheet DIR`; inspect the sheets |
+| Art | a renderer `tools/themes/<set>.py` with the hooks in `tools/theme_plugin.py` (`WORDS` for words that do not fit, `FACE` for the font), its set added to `BUILTIN`, its typefaces to `tools/fetch_fonts.py`; then `make_callouts.py`, `make_comic.py`, `make_font.py` (writes the set's `fontdefs.txt` section) and `make_themeart.py` (icons, plates `cshcard` 256x256 inset 40 and `cshstrip` 160x64 inset 20), each with `--set <name>` then `--sheet DIR`; inspect the sheets |
 | Motion of its own | a `decode` or `motion` value, read in `Decode` (`theme.txt`) and `CSH_Effect_Callout_GFX.Init` (`feedback.txt`) |
 | Menu | none: the `CshTheme` row and the PDA's UI tab list every offered theme |
 | Docs | the table above, README "Arcade Theme", `credits.txt` for any imported face |
@@ -417,7 +417,7 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 | Fact | Detail |
 |---|---|
 | Push | `CSH_UIEffects.PushEffect` with a `CSH_TimedEffect` |
-| Caps | Per kind (`CeilingFor`): callouts `csh_callout_max` 3, floaters `csh_floater_max` 6, pips `csh_elem_pipmax` 10, hitmarkers `csh_hitmarker_max` 3, others 3; then total `csh_fx_max` 8 over non-persistent effects (`CapTotal`). Pips and cancel marks are persistent |
+| Caps | Per kind (`CeilingFor`): callouts `csh_callout_max` 3, floaters `csh_floater_max` 6, pips `csh_elem_pipmax` 10, others 3; then total `csh_fx_max` 8 over non-persistent effects (`CapTotal`). Pips and cancel marks are persistent |
 | Popup placement | `CSH_Feedback.PopupPos`: jittered R2 sequence around a fixed anchor (`csh_callout_jitter`), rejects `InAimZone`/`InHudZone` for 8 tries, clamps the final sample |
 | Cancel mark | `CSH_Effect_CancelMark`: corner brackets from projected feet and head, arms 26% and thickness 3.5% of the smaller side, skipped under 6 px, `csh_mark_scale`, lives `csh_mark_time` 2 s, label from `CSH_ShotStates` when `csh_mark_label` |
 | HUD text | `CSH_ScoreHUD.Label`, spaced by `Adv(fnt, scale)` |
@@ -544,9 +544,9 @@ Edit the generator and rerun; Python libs at `E:/tmp/pylibs` (`pip install --tar
 | `make_game_names.py` | `csh_classes/names_games.txt` from the curated `tools/names/*.tsv` |
 | `make_icons.py` | 5 element icons + hot variants (`graphics/cshicon`); Font Awesome geometry, rendered by `pda/tools/make_icons.py` (read only) |
 | `make_font.py` | CSHARCADE (46 glyphs, `graphics/cshfont`, `fontdefs.txt`): Anton fitted to Impact's metrics (`ANTON_WIDTH`, `ANTON_FIT`), rendered by `pda/tools/make_font.py` (read only); `--set ghost\|facet\|praetor\|all` writes CSHGHOST (`graphics/cshfont/ghost/`, lumps CSHG*), ATFACET (`graphics/cshfont/facet/`, ATFC*) and ATPRAE (`graphics/cshfont/praetor/`, ATPR*): plain white glyphs, so TEXTCOLO ramps give them their colors; `--sheet DIR` |
-| `make_themeart.py` | `--set ghost\|facet\|praetor\|all`: element icons (`graphics/cshicon/<set>/`), `HITMARKR.png` (`graphics/callouts/<set>/`), plates `cshcard.png` 256x256 inset 40 and `cshstrip.png` 160x64 inset 20 (`graphics/panels/<set>/`); `--sheet DIR` |
-| `make_sounds.py` | 28 WAVs in `sounds/arcade` (23 patches + 5 combos); `arcade_ding.ogg`, `arcade_headshot.ogg` are not generated |
-| `make_hitfx.py` | The headshot and backstab flash of `csh_classes/visuals.txt` (`sprites/BCKSA0`-`BCKSL0`) and the default `graphics/HITMARKR.png` |
+| `make_themeart.py` | `--set ghost\|facet\|praetor\|all`: element icons (`graphics/cshicon/<set>/`), plates `cshcard.png` 256x256 inset 40 and `cshstrip.png` 160x64 inset 20 (`graphics/panels/<set>/`); `--sheet DIR` |
+| `make_sounds.py` | 27 WAVs in `sounds/arcade` (22 patches + 5 combos); `arcade_ding.ogg`, `arcade_headshot.ogg` are not generated |
+| `make_hitfx.py` | The headshot and backstab flash of `csh_classes/visuals.txt` (`sprites/BCKSA0`-`BCKSL0`) |
 | `parry/tools/make_sounds.py` | `sounds/cancel/cancel_clang.wav`, `cancel_perfect.wav` |
 | `make_stings.py` | 6 sting WAVs + `comic_stings.txt`; RMS 0.65, tanh limit, peak 0.95; sources in `tools/stings-src` |
 | `make_comic.py` | 84 words (`WORDS`, 27-color `PALETTE`) in `graphics/comic` + `comic_words.txt`; `save_centered` writes a grAb origin; `--set ghost\|facet\|praetor\|all` letters the same words with each set's renderer into `graphics/comic/<set>/` |

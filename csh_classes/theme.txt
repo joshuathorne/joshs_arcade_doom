@@ -38,8 +38,8 @@ class CSH_Theme
 	clearscope static String Set() { return Role("set"); }
 
 	// This theme's copy of a graphic, by file name; the default when the set lacks it.
-	// Comic words and icons keep a set folder inside their own folder; callouts and the
-	// hitmarker share graphics/callouts/<set>/.
+	// Comic words and icons keep a set folder inside their own folder; callouts keep
+	// graphics/callouts/<set>/.
 	clearscope static String Art(String path)
 	{
 		String set = Set();

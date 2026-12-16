@@ -564,11 +564,7 @@ class csh_Brain : inventory
 		}
 
 		// Compose.
-		if(!shotFlags)
-		{
-			MarkHit(source, monster, damage);
-			return;
-		}
+		if(!shotFlags) return;
 
 		// Asymptotic cap: mult approaches csh_damage_maxmult, so every bonus still moves it.
 		// csh_damage_curve sets the rate.
@@ -587,8 +583,6 @@ class csh_Brain : inventory
 		}
 
 		newDamage = finalDmg;
-
-		if(damage > 0) MarkHit(source, monster, finalDmg);
 
 		// Feedback. Only states this burst has not reported are announced. The window is anchored
 		// to the burst start so sustained fire expires it (chaingun: 4 tics, weaponchaingun.zs:31).
@@ -673,16 +667,6 @@ class csh_Brain : inventory
 		}
 
 		CSH_Feedback.Announce(source, monster, topState, points, label);
-	}
-
-	// Hitmarker for a landed shot, behind a guard token. Takes the composed damage, so a kill made by
-	// the multiplier reads as one.
-	private void MarkHit(Actor source, Actor monster, int dealt)
-	{
-		if(dealt <= 0 || !csh_hitmarker_enabled || monster.CountInv("csh_Hitmarker")) return;
-
-		monster.GiveInventory("csh_Hitmarker", 1);
-		CSH_Feedback.Hitmarker(source, dealt >= monster.health);
 	}
 
 	// Cancel weight from the denied attack's cost, sqrt-scaled to csh_cancel_denied_cap; 0 weighs 1.0.

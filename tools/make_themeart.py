@@ -1,4 +1,4 @@
-"""Draws the HUD art of a theme set through its renderer: element icons, the hitmarker, and nine-slice panel plates.
+"""Draws the HUD art of a theme set through its renderer: element icons and nine-slice panel plates.
 
 Run (cwd anywhere but E:/tmp; numpy, scipy and Pillow):
   python tools/make_themeart.py --set ghost|facet|praetor|all
@@ -8,14 +8,12 @@ Run (cwd anywhere but E:/tmp; numpy, scipy and Pillow):
 
 | Output                                   | Size    | Drops in for                  | Hook (theme_plugin.py) |
 | graphics/cshicon/<set>/csh_el_*.png, *H  | 72x72   | graphics/cshicon/ (same names)| icon                   |
-| graphics/callouts/<set>/HITMARKR.png     | 40x40   | graphics/HITMARKR.png         | hit                    |
 | graphics/panels/<set>/cshcard.png         | 256x256 | results card backing          | plate                  |
 | graphics/panels/<set>/cshstrip.png        | 160x64  | threat panel row list         | plate                  |
 
 Icons keep the default set's glyphs, footprint and center: the glyph masks come from the PDA's
 tools/make_icons.py (ELEMENTS, glyph_mask), which this script only reads, and the fill is each element's pip-bar
-color (CSH_Elements.GetRGB). signed() and cover() turn a mask into a signed distance and its coverage. The
-hitmarker keeps the default's 40x40 canvas, diagonal arms and clear center.
+color (CSH_Elements.GetRGB). signed() and cover() turn a mask into a signed distance and its coverage.
 
 Plates are drawn for a stretching nine-slice: nine_ready() makes every edge row or column between the insets one
 copy and the center one flat color, so stretched and tiled draws theme the same. Light text reads on the center.
@@ -43,8 +41,6 @@ PDA_ICONS = os.path.normpath(os.path.join(HERE, "..", "..", "pda", "tools", "mak
 # Nine-slice insets (left, top, right, bottom) in pixels of the plate.
 INSETS = {"cshcard": (40, 40, 40, 40), "cshstrip": (20, 20, 20, 20)}
 PLATES = {"cshcard": (256, 256), "cshstrip": (160, 64)}
-
-HIT = 40            # hitmarker canvas; the default's arms are centered on it
 
 
 def load(name, path):
@@ -83,15 +79,6 @@ def write_icons(game, fa, P):
             made.append(p)
     print("%-6s icons      %d files in %s" % (game, len(made), out))
     return made
-
-
-def write_hit(game, P):
-    out = os.path.join(GFX, "callouts", game)
-    os.makedirs(out, exist_ok=True)
-    p = os.path.join(out, "HITMARKR.png")
-    P.hit(sys.modules[__name__]).save(p, optimize=True)
-    print("%-6s hitmarker  %s" % (game, p))
-    return p
 
 
 def write_plates(game, P):
@@ -242,14 +229,6 @@ def strip_text(im, scale):
         y += 17 * scale
 
 
-def tint_overlay(im, col):
-    """DTA_ColorOverlay at full alpha: every pixel takes the color, alpha kept (the kill-shot tint)."""
-    a = im.getchannel("A")
-    out = Image.new("RGBA", im.size, col + (255,))
-    out.putalpha(a)
-    return out
-
-
 def sheet(game, path, fa):
     W = 1500
     out = Image.new("RGBA", (W, 2200), (34, 34, 36, 255))
@@ -284,25 +263,6 @@ def sheet(game, path, fa):
         out.alpha_composite(im.resize((36, 36), Image.LANCZOS), (W - 460 + i * 44, y + 4))
         out.alpha_composite(im.resize((24, 24), Image.LANCZOS), (W - 460 + i * 44 + 6, y + 44))
     y += 80
-
-    label(d, (12, y), "hitmarker over a scene with a crosshair: 1x, 2x, 3x, kill-shot tint at 2x; default at 2x last", 16)
-    y += 26
-    hit = Image.open(os.path.join(GFX, "callouts", game, "HITMARKR.png")).convert("RGBA")
-    dflt = Image.open(os.path.join(GFX, "HITMARKR.png")).convert("RGBA")
-    cells = [(hit, 1), (hit, 2), (hit, 3), (tint_overlay(hit, (255, 60, 60)), 2), (dflt, 2)]
-    x = 12
-    for im, k in cells:
-        cw = 220
-        cell = scene(game, cw, 200)
-        cd = ImageDraw.Draw(cell)
-        cx, cy = cw // 2, 100
-        for dxy in ((-5, 0, -2, 0), (2, 0, 5, 0), (0, -5, 0, -2), (0, 2, 0, 5)):
-            cd.line([(cx + dxy[0], cy + dxy[1]), (cx + dxy[2], cy + dxy[3])], fill=(90, 255, 90), width=1)
-        big = im.resize((HIT * k, HIT * k), Image.NEAREST if k > 1 else Image.LANCZOS)
-        cell.alpha_composite(big, (cx - HIT * k // 2, cy - HIT * k // 2))
-        out.alpha_composite(cell, (x, y))
-        x += cw + 10
-    y += 210
 
     label(d, (12, y), "results card plate, nine-sliced at 260x190, 440x300, 640x400 (insets %s)" % (INSETS["cshcard"],), 16)
     y += 26
@@ -353,7 +313,6 @@ def main():
     for game in TP.sets(a.root, a.set):
         P = TP.load(a.root, game)
         write_icons(game, fa, P)
-        write_hit(game, P)
         write_plates(game, P)
         if a.sheet:
             sheet(game, os.path.join(a.sheet, "themeart_sheet_%s.png" % game), fa)

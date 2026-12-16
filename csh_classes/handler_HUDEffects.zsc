@@ -219,7 +219,6 @@ class CSH_UIEffects : EventHandler
 
 		if(n == 'CSH_Effect_FloatText')		return max(1, csh_floater_max);
 		if(n == 'CSH_Effect_ElemPip')		return max(1, csh_elem_pipmax);
-		if(n == 'CSH_Effect_Hitmarker')		return max(1, csh_hitmarker_max);
 
 		// Tier-ups, grades and cancel marks.
 		return 3;

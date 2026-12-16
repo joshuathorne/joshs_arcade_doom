@@ -1,6 +1,6 @@
 """GHOST, after the PDA's GHOST theme: monoline. One style, set below, draws every image: hollow capitals in a fine
 line over a glow of their color with a hairline under the word (callouts, comic words); the same face filled for
-the HUD; icons as outlines; a hitmarker of four strokes; navy glass plates edged in GHOST's blue, a hairline under
+the HUD; icons as outlines; navy glass plates edged in GHOST's blue, a hairline under
 their foot. Drawn from Chakra Petch (SIL OFL 1.1, fetch_fonts.py). Hooks: ../theme_plugin.py.
 """
 import os
@@ -15,7 +15,7 @@ import _shared as S  # noqa: E402
 FONTS = os.environ.get("ARCADE_FONTS", "E:/tmp/grim/fonts")
 FONT = os.path.join(FONTS, "ChakraPetch-SemiBold.ttf")
 
-# The style: every share is of the letters' size, or of the image's for icons, the hitmarker and plates.
+# The style: every share is of the letters' size, or of the image's for icons and plates.
 TRACK = 0.10       # letter spacing
 LINE = 0.055       # the outline's width
 RULE = 0.03        # the hairline under a word
@@ -110,19 +110,6 @@ def icon(G, fa, name, cp, fill, hot):
     im.thumbnail(out.size, Image.LANCZOS)
     out.alpha_composite(im, ((out.width - im.width) // 2, (out.height - im.height) // 2))
     return out.resize((n, n), Image.LANCZOS)
-
-
-def hit(G):
-    """Four short strokes round the point of aim, in GHOST's accent."""
-    k = 8
-    N = G.HIT * k
-    m = Image.new("L", (N, N), 0)
-    d = ImageDraw.Draw(m)
-    c, r0, r1, w = N // 2, 7 * k, 14 * k, max(1, int(1.6 * k))
-    for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-        d.line([(c + sx * r0, c + sy * r0), (c + sx * r1, c + sy * r1)], fill=255, width=w)
-    img = lit(m, ACCENT, N * 0.5)
-    return S.centered(img, max(N, img.width, img.height)).resize((G.HIT, G.HIT), Image.LANCZOS)
 
 
 def plate(G, name, w, h, ins, scale):

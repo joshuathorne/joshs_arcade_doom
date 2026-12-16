@@ -1,4 +1,4 @@
-// Shot feedback: callouts, stings, hitmarkers.
+// Shot feedback: callouts and stings.
 // Art and the CSHARCADE font: tools/make_callouts.py, tools/make_font.py. Canvas 1920x1080 (SBS/sbs_base.zsc).
 
 class CSH_Art
@@ -217,31 +217,6 @@ class CSH_Effect_RankPop : CSH_TimedEffect
 		CSH_TextDraw.Outlined(fnt, text, at,
 							  (CSHSBS.GetBaseWidth(), CSHSBS.GetBaseHeight()),
 							  textColor, alpha, scl, 3);
-	}
-}
-
-// Crosshair hitmarker.
-class CSH_Effect_Hitmarker : CSH_TimedEffect
-{
-	double	baseScale;
-	bool	killShot;
-
-	override void Init()
-	{
-		SetLife(11);
-	}
-
-	override void Draw(double deltaTime)
-	{
-		if(life <= 0) return;
-
-		double t = Age();
-		double s = baseScale * (0.72 + (0.42 * t));
-		double alpha = 1.0 - (t * t);
-
-		CSHSBS.DrawImage(CSH_Theme.Art("graphics/HITMARKR.png"), (0, 0), CSHSBS.SS_SCREEN_CENTER,
-						 clamp(alpha, 0.0, 1.0), (s, s),
-						 tint: killShot ? Color(255, 255, 60, 60) : Color(0, 0, 0, 0));
 	}
 }
 
@@ -1157,27 +1132,6 @@ class CSH_Feedback
 	{
 		if(!source || !csh_combo_enabled) return;
 		source.A_StartSound("csh/combobreak", 104, 0, csh_sting_vol * 0.8);
-	}
-
-	// Hitmarker.
-	play static void Hitmarker(Actor source, bool killShot)
-	{
-		if(!csh_hitmarker_enabled || !source || !source.player) return;
-
-		let fx = CSH_Effect_Hitmarker(new("CSH_Effect_Hitmarker"));
-		if(fx)
-		{
-			fx.baseScale = killShot ? 1.5 : 1.1;
-			fx.killShot = killShot;
-			fx.prop.alpha = 1.0;
-			fx.prop.frames = 1;
-			fx.Init();
-
-			CSH_UIEffects.PushEffect(fx);
-		}
-
-		if(csh_hitmarker_sound)
-			source.A_StartSound("csh/hit", 105, 0, csh_hitmarker_vol);
 	}
 
 	// Announces the loudest state on a shot, tagged with what it earned.

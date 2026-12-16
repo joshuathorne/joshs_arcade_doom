@@ -28,7 +28,7 @@ ARCADE = {
     "csh_loadout_label",
     # screen and sound
     "csh_score_callouts", "csh_style_callouts", "csh_equip_callouts",
-    "csh_score_floaters", "csh_hitmarker_enabled",
+    "csh_score_floaters",
     "csh_mark_enabled", "csh_mark_glow", "csh_combo_ring", "csh_elem_pips",
     "csh_comic_enabled",
     # map title card and threat panel

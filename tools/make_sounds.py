@@ -153,11 +153,6 @@ def write(name, buf):
 
 
 # Patches
-def s_hit():
-    """Hitmarker tick; kept short because it plays on every landed shot."""
-    return env(osc(1760, 0.035, "square", 0.25), a=0.001, d=0.01, s=0.3, r=0.02)
-
-
 def s_perfect():
     return echo(arp([784, 1047, 1319, 1976], 0.045, duty=0.35),
                 delay=0.06, feedback=0.3, taps=2)
@@ -319,7 +314,6 @@ def s_rank():
 
 # Order is fixed by the shared RNG stream; append only.
 PATCHES = [
-    ("arcade_hit",        s_hit),
     ("arcade_perfect",    s_perfect),
     ("arcade_backstab",   s_backstab),
     ("arcade_overkill",   s_overkill),
