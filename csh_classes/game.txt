@@ -1,8 +1,9 @@
-// Which game is running, and that game's own fists, melee swings, kicks and throws.
+// Which game is running, and that game's own fists, melee swings, kicks, throws and finishers.
 // Hexen and Heretic come from the IWAD's game type. Every conversion is a Doom II mod, found by a
 // class only it declares; every such class, and every PB class, is held in a Name variable: a literal
 // binds at compile time (actor.zs:921). The conversions' research, with citations into their pk3s:
-// E:/tmp/gamesprop/<game>/facts.md.
+// E:/tmp/gamesprop/<game>/facts.md. The Doom 2016 family, Doom 64 Retribution and The Golden Souls cite
+// their archives here.
 
 enum CSH_GameId
 {
@@ -15,24 +16,49 @@ enum CSH_GameId
 	CSH_GAME_ASHES,		// Ashes 2063 and Afterglow
 	CSH_GAME_CHAOS,		// Total Chaos
 	CSH_GAME_SIREN,		// Siren, Episode One
+	CSH_GAME_D64RTR,	// Doom 64 Retribution
+	CSH_GAME_GSOULS,	// The Golden Souls
+	CSH_GAME_D4D,		// Doom 4 Doom
+	CSH_GAME_EMBERS,	// Embers of Armageddon, and its Eternal stack
+	CSH_GAME_TITAN,		// Doom 4 Titan
+	CSH_GAME_FORETOLD,	// Doom 4 Death Foretold
+	CSH_GAME_ARGENT,	// Doom 4 Argent
+	CSH_GAME_ZION,		// Doom 4 Zion
+	CSH_GAME_D4V,		// Doom 4 Vanilla
 }
 
 class CSH_Game
 {
+	// D4D's dash overlay, Overlay_DashManager (3-D4D.pk3 ZD4D/Constants.txt:82-92).
+	const D4D_DASH_LAYER = 20010;
+
 	// BlooMClass: Bloom.pk3 Actors/Players.txt:24. D64UE_Player: zscript/d64ue/player.zsc:4.
 	// DefaultBWgun, the base of 28 of Brutal Wolfenstein's 32 weapons: actors/weaps/DefaultWeapon.txt:58.
 	// Ashesmap, the Allmap of both Ashes episodes: E1 POWER.txt:14, E2 :36. tc_player, Total Chaos's
 	// only player class: ACTORS/player/actions.txt:1. Siren_BasePlayer: Siren's player base.
+	// The rest as the PDA's PDA_Presence.Game finds them; no other game's archive under Mods/ or Addons/
+	// declares one.
 	clearscope static int Id()
 	{
-		if(gameinfo.gametype & GAME_Hexen)   return CSH_GAME_HEXEN;
-		if(gameinfo.gametype & GAME_Heretic) return CSH_GAME_HERETIC;
-		if(Loaded('BlooMClass'))             return CSH_GAME_BLOOM;
-		if(Loaded('D64UE_Player'))           return CSH_GAME_D64UE;
-		if(Loaded('DefaultBWgun'))           return CSH_GAME_BWOLF;
-		if(Loaded('Ashesmap'))               return CSH_GAME_ASHES;
-		if(Loaded('tc_player'))              return CSH_GAME_CHAOS;
-		if(Loaded('Siren_BasePlayer'))       return CSH_GAME_SIREN;
+		if(gameinfo.gametype & GAME_Hexen)    return CSH_GAME_HEXEN;
+		if(gameinfo.gametype & GAME_Heretic)  return CSH_GAME_HERETIC;
+		if(Loaded('BlooMClass'))              return CSH_GAME_BLOOM;
+		if(Loaded('D64UE_Player'))            return CSH_GAME_D64UE;
+		if(Loaded('DefaultBWgun'))            return CSH_GAME_BWOLF;
+		if(Loaded('Ashesmap'))                return CSH_GAME_ASHES;
+		if(Loaded('tc_player'))               return CSH_GAME_CHAOS;
+		if(Loaded('Siren_BasePlayer'))        return CSH_GAME_SIREN;
+		if(Loaded('64Unmaker'))               return CSH_GAME_D64RTR;	// D64RTR[v1.5].WAD DECORATE:1274
+		if(Loaded('ZGSPlayer'))               return CSH_GAME_GSOULS;	// GoldenSouls_Remastered_V1.0_hotfix.pk3 zscript/zplayer.zc:1
+		// D4D by its Service: DmgIndicatorsv2.pk3 also declares D4D's D4DHandler.
+		if(Loaded('D4ReplaceService'))        return CSH_GAME_D4D;		// 3-D4D.pk3 ZD4D/Spawners.txt:544
+		if(Loaded('EOA_StaticEventHandler'))  return CSH_GAME_EMBERS;	// EOA Code.pk3, EOA Code v1.9.3.pk3 ZScript/EOA/Base.txt:1
+		// Titan before Death Foretold: Titan's folder ships Doom4PlayerDMWeps in d4t_monsters_standalone.pk3.
+		if(Loaded('Titan_Player'))            return CSH_GAME_TITAN;	// titan_base.pk3 decorate/default_player.txt:6
+		if(Loaded('Doom4PlayerDMWeps'))       return CSH_GAME_FORETOLD;	// D4Tv2.5BFGEdition.pk3 Decorate/Doom4Player.D4T:237
+		if(Loaded('ArgPlayer'))               return CSH_GAME_ARGENT;	// Argent.pk3 zscript/argent/player.txt:7
+		if(Loaded('Dumb4Player'))             return CSH_GAME_ZION;		// ZION_HD.pk3 Dec.Player:2
+		if(Loaded('D4V_Shotgun'))             return CSH_GAME_D4V;		// D4V2.wad DECORATE:823
 		return CSH_GAME_DOOM;
 	}
 
@@ -44,83 +70,110 @@ class CSH_Game
 	// share class names with different definitions, so each has its own measured tables.
 	clearscope static bool AshesTwo() { return Id() == CSH_GAME_ASHES && Loaded('AshesBlueCard'); }
 
+	// Embers' Eternal stack, by its shoulder cannon's frag grenade (EOA-Eternal.pk3
+	// ZScript/EOA/Weapons/DEEquipment.txt:281).
+	clearscope static bool EmbersEternal()
+	{
+		return Id() == CSH_GAME_EMBERS && Loaded('EOAE_FragGrenadeProjectile');
+	}
+
 	// Project Brutality, by its projectile base class.
 	clearscope static bool PB() { return Loaded('PB_Projectile'); }
 
 	// Brutal Doom Platinum 4, by its slide kick (ZScript/Weapons/Slot1/Melee.txt:359). It runs as Doom.
 	clearscope static bool BDP() { return Loaded('MeleeAttackSlide'); }
 
+	// Any class, Actor or not: D4D's marker is a Service, Embers' a StaticEventHandler.
 	clearscope static bool Loaded(Name cls)
 	{
-		class<Actor> c = cls;
+		class<Object> c = cls;
 		return c != null;
 	}
 
-	// The game's name as the PDA's themes write it after a theme (skin.for).
+	// The game's name in a theme's theme.for: the word the PDA's themes write after a theme (skin.for), else the
+	// game's short name.
 	clearscope static String Label()
 	{
 		switch(Id())
 		{
-			case CSH_GAME_HEXEN:   return "Hexen";
-			case CSH_GAME_HERETIC: return "Heretic";
-			case CSH_GAME_BLOOM:   return "BlooM";
-			case CSH_GAME_D64UE:   return "Doom 64";
-			case CSH_GAME_BWOLF:   return "Wolfenstein";
-			case CSH_GAME_ASHES:   return "Ashes";
-			case CSH_GAME_CHAOS:   return "Total Chaos";
-			case CSH_GAME_SIREN:   return "Siren";
+			case CSH_GAME_HEXEN:    return "Hexen";
+			case CSH_GAME_HERETIC:  return "Heretic";
+			case CSH_GAME_BLOOM:    return "BlooM";
+			case CSH_GAME_D64UE:    return "Doom 64";
+			case CSH_GAME_BWOLF:    return "Wolfenstein";
+			case CSH_GAME_ASHES:    return "Ashes";
+			case CSH_GAME_CHAOS:    return "Total Chaos";
+			case CSH_GAME_SIREN:    return "Siren";
+			case CSH_GAME_D64RTR:   return "Retribution";
+			case CSH_GAME_GSOULS:   return "Golden Souls";
+			case CSH_GAME_D4D:      return "D4D";
+			case CSH_GAME_EMBERS:   return "Embers";
+			case CSH_GAME_TITAN:    return "Titan";
+			case CSH_GAME_FORETOLD: return "Death Foretold";
+			case CSH_GAME_ARGENT:   return "Argent";
+			case CSH_GAME_ZION:     return "Zion";
+			case CSH_GAME_D4V:      return "D4V";
 		}
 		return "Doom";
 	}
 
-	// The measured attack table for this game's roster (Addons/CUSTOM/intent_sim). Doom without PB
-	// reads the vanilla and ID24 table, which Plutonia, TNT and Legacy of Rust share; Brutal Doom
-	// Platinum runs as Doom and reads its own.
+	// The game's word in the names of its measured tables (Addons/CUSTOM/intent_sim), "" for PB's own. Doom
+	// without PB reads the vanilla and ID24 tables, which Plutonia, TNT and Legacy of Rust share; Brutal Doom
+	// Platinum runs as Doom and reads its own. A game whose tables are not measured yet loads none: LoadTable
+	// (cancel/intent.zs) and LoadDamaging (threat.txt) return on a lump Wads.CheckNumForFullName does not find.
+	clearscope static String TableKey()
+	{
+		if(BDP()) return "bdp";
+
+		switch(Id())
+		{
+			case CSH_GAME_HEXEN:    return "hexen";
+			case CSH_GAME_HERETIC:  return "heretic";
+			case CSH_GAME_BLOOM:    return "bloom";
+			case CSH_GAME_D64UE:    return "d64ue";
+			case CSH_GAME_BWOLF:    return "bwolf";
+			case CSH_GAME_ASHES:    return AshesTwo() ? "ashes2" : "ashes1";
+			case CSH_GAME_CHAOS:    return "chaos";
+			case CSH_GAME_SIREN:    return "siren";
+			case CSH_GAME_D64RTR:   return "d64rtr";
+			case CSH_GAME_GSOULS:   return "gsouls";
+			case CSH_GAME_D4D:      return "d4d";
+			case CSH_GAME_EMBERS:   return "embers";
+			case CSH_GAME_TITAN:    return "titan";
+			case CSH_GAME_FORETOLD: return "foretold";
+			case CSH_GAME_ARGENT:   return "argent";
+			case CSH_GAME_ZION:     return "zion";
+			case CSH_GAME_D4V:      return "d4v";
+		}
+		return PB() ? "" : "doom";
+	}
+
+	// The measured attack table for this game's roster.
 	clearscope static String AttackTable()
 	{
-		if(BDP()) return "csh_attacks_bdp.txt";
-
-		switch(Id())
-		{
-			case CSH_GAME_HEXEN:   return "csh_attacks_hexen.txt";
-			case CSH_GAME_HERETIC: return "csh_attacks_heretic.txt";
-			case CSH_GAME_BLOOM:   return "csh_attacks_bloom.txt";
-			case CSH_GAME_D64UE:   return "csh_attacks_d64ue.txt";
-			case CSH_GAME_BWOLF:   return "csh_attacks_bwolf.txt";
-			case CSH_GAME_ASHES:   return AshesTwo() ? "csh_attacks_ashes2.txt" : "csh_attacks_ashes1.txt";
-			case CSH_GAME_CHAOS:   return "csh_attacks_chaos.txt";
-			case CSH_GAME_SIREN:   return "csh_attacks_siren.txt";
-		}
-		return PB() ? "csh_attacks.txt" : "csh_attacks_doom.txt";
+		String k = TableKey();
+		return k.Length() > 0 ? "csh_attacks_" .. k .. ".txt" : "csh_attacks.txt";
 	}
 
-	// The projectiles measured to deal damage, for the threat panel and the slide dodge. Brutal Doom
-	// Platinum replaces every vanilla projectile and reads its own list.
+	// The projectiles measured to deal damage, for the threat panel and the slide dodge.
 	clearscope static String ProjectileTable()
 	{
-		if(BDP()) return "csh_projectiles_bdp.txt";
-
-		switch(Id())
-		{
-			case CSH_GAME_HEXEN:   return "csh_projectiles_hexen.txt";
-			case CSH_GAME_HERETIC: return "csh_projectiles_heretic.txt";
-			case CSH_GAME_BLOOM:   return "csh_projectiles_bloom.txt";
-			case CSH_GAME_D64UE:   return "csh_projectiles_d64ue.txt";
-			case CSH_GAME_BWOLF:   return "csh_projectiles_bwolf.txt";
-			case CSH_GAME_ASHES:   return AshesTwo() ? "csh_projectiles_ashes2.txt" : "csh_projectiles_ashes1.txt";
-			case CSH_GAME_CHAOS:   return "csh_projectiles_chaos.txt";
-			case CSH_GAME_SIREN:   return "csh_projectiles_siren.txt";
-		}
-		return PB() ? "csh_projectiles.txt" : "csh_projectiles_doom.txt";
+		String k = TableKey();
+		return k.Length() > 0 ? "csh_projectiles_" .. k .. ".txt" : "csh_projectiles.txt";
 	}
 
-	// A map the game passes through without play: Doom 64's cluster and finale transits 64UEMID and
+	// A map the game passes through without play. Doom 64: Unseen Evil's cluster and finale transits 64UEMID and
 	// 64UEMID1-10, one or two tics titled "?", and its credits (events.zsc:365-391, MAPINFO.txt:100-153).
+	// Retribution's text maps MAP00 and INTER01-INTER14, which freeze the player until Use (D64RTR[v1.5].WAD
+	// MAPINFO:150-161, :612-1383; INTER01 SCRIPTS:14-20, :158-164).
 	clearscope static bool Transit()
 	{
-		if(Id() != CSH_GAME_D64UE) return false;
+		int g = Id();
+		if(g != CSH_GAME_D64UE && g != CSH_GAME_D64RTR) return false;
 
 		String m = level.MapName.MakeUpper();
+		if(g == CSH_GAME_D64RTR) return m.IndexOf("INTER") == 0 || m == "MAP00";
+
 		return m.IndexOf("64UEMID") == 0 || m == "64UECREDITS";
 	}
 
@@ -142,17 +195,20 @@ class CSH_Game
 	}
 
 	// A fist landed this hit; where fists share a type with a tool, the weapon in hand decides.
-	// Doom 'Melee': Fist (weaponfist.zs:72; the chainsaw too, weaponchainsaw.zs:86). Hexen FWeapFist
+	// Doom 'Melee': Fist (weaponfist.zs:72; the chainsaw too, weaponchainsaw.zs:86), which D4V's DH_Fist and
+	// Retribution's 64Fist inherit (D4V2.wad DECORATE:2011, D64RTR[v1.5].WAD DECORATE:290). Hexen FWeapFist
 	// (fighterfist.zs:81-91). Heretic Staff (weaponstaff.zs:78; Gauntlets too, weapongauntlets.zs:113).
 	// BlooM Fist_ (Doom_Weapons.txt:57), BeastHands as ZBloodBullet (Shared.txt:549-554). D64UE
 	// D64UE_Weapon_Fists (core.zsc:162). BW PunchInTheFace (Knife.txt:430-468). Ashes crowdamage with
 	// the crowbar or lantern (Effects.txt:424-431). Chaos ChaosDamage with a blunt tool. Siren: none.
-	clearscope static bool FistHit(Actor source, Name damageType)
+	// The Doom 2016 games by puff, since their quick melee punches from any weapon.
+	clearscope static bool FistHit(Actor source, Name damageType, Actor inflictor)
 	{
 		let w = Held(source);
 		if(!w) return false;
 
 		Name held = w.GetClassName();
+		Name by = inflictor ? inflictor.GetClassName() : 'None';
 
 		switch(Id())
 		{
@@ -163,6 +219,28 @@ class CSH_Game
 					&& (held == 'Crowbar' || held == 'Crowbar2' || held == 'Lantern');
 			case CSH_GAME_CHAOS: return damageType == 'ChaosDamage' && ChaosBlunt(held);
 			case CSH_GAME_SIREN: return false;
+
+			// Fist2's Fist_HitBox: GoldenSouls_Remastered_V1.0_hotfix.pk3 decorate/dec_weps.dec:64-70.
+			case CSH_GAME_GSOULS: return damageType == 'FistDMG';
+
+			// The fist and the quick melee, berserk or not: 3-D4D.pk3 ZD4D/Weapons/Fist.txt:217-242, BaseWeapon.txt:434.
+			case CSH_GAME_D4D:    return by == 'FistPuff' || by == 'BerserkPuff';
+
+			// D4Tv2.5BFGEdition.pk3 Decorate/Weapons/Fist.D4T:174-263.
+			case CSH_GAME_FORETOLD:
+				return by == 'FistPuff' || by == 'CoopFistPuff' || by == 'BerserkPuff'
+					|| by == 'BerserkPuffDM' || by == 'CoopBerserkPuff';
+
+			case CSH_GAME_EMBERS: return by == 'EOA_MeleePuff';	// EOA Code.pk3 ZScript/EOA/Weapons/Base.txt:1565
+
+			// The fists, and a gun's quick melee: titan_base.pk3 decorate/weapons/0_fists.txt:172, DECORATE.XTRAPUFF:103.
+			case CSH_GAME_TITAN:  return by == 'W00Puff' || by == 'Meleepuff';
+
+			case CSH_GAME_ARGENT: return by == 'ArgFistPuff';	// Argent.pk3 zscript/argent/effects/puffs.txt:77
+
+			// The berserk SuperPunch, and the ACS quick melee's MeleePuff, which the chainsaw finisher also fires
+			// as SawSpecial: ZION_HD.pk3 DECORATE.01_Fist:63, DECORATE:123.
+			case CSH_GAME_ZION:   return by == 'SuperPunch' || (by == 'MeleePuff' && damageType == 'Melee');
 		}
 
 		if(damageType == 'Melee')
@@ -176,24 +254,40 @@ class CSH_Game
 	// (fighterfist.zs:81-85), Heretic's Staff under the Tome of Power (StaffPowered,
 	// weaponstaff.zs:88,114), every Werewolf claw, Brutal Wolfenstein's alt-fire hook (PunchAttack2,
 	// Knife.txt:378), and the charged alt-fire swing of Ashes' crowbar and Total Chaos's tools.
+	// The Doom 2016 games' berserk punches.
 	clearscope static bool HeavyFist(Actor source, Actor inflictor)
 	{
 		let w = Held(source);
 		if(!w) return false;
+
+		Name held = w.GetClassName();
 
 		switch(Id())
 		{
 			case CSH_GAME_BWOLF: return inflictor && inflictor.GetClassName() == 'PunchAttack2';
 			case CSH_GAME_ASHES:
 			case CSH_GAME_CHAOS: return w.bAltFire;
+			// PowerStrength, or Death Foretold's PowerD4Strength : PowerStrength (Decorate/Powerups.D4T:899);
+			// 3-D4D.pk3 ZD4D/Weapons/Fist.txt:260-262.
+			case CSH_GAME_D4D:
+			case CSH_GAME_FORETOLD: return source.FindInventory('PowerStrength', true) != null;
+
+			// Their fists under PowerStrength; the quick melee's damage is fixed: titan_base.pk3
+			// decorate/weapons/0_fists.txt:136-143, Argent.pk3 zscript/argent/weapons/fist.txt:69-74.
+			case CSH_GAME_TITAN:  return held == 'D4_Fists' && source.FindInventory('PowerStrength') != null;
+			case CSH_GAME_ARGENT: return held == 'ArgFist' && source.FindInventory('PowerStrength') != null;
+
+			// EOA Code.pk3 ZScript/EOA/Weapons/BerserkFist.txt:1; EOA-Eternal.pk3 the same file:1.
+			case CSH_GAME_EMBERS: return held == 'EOA_BerserkFist' || held == 'EOA_InfiniteBerserkFist';
+			case CSH_GAME_ZION:   return inflictor && inflictor.GetClassName() == 'SuperPunch';
 		}
 
 		if(w is 'FWeapFist')
 			return inflictor && inflictor.GetClassName() == 'HammerPuff';
 
-		if(w is 'StaffPowered' || w.GetClassName() == 'BeastHands') return true;
+		if(w is 'StaffPowered' || held == 'BeastHands') return true;
 
-		return (w is 'Fist' || w.GetClassName() == 'Fist_' || w.GetClassName() == 'D64UE_Weapon_Fists')
+		return (w is 'Fist' || held == 'Fist_' || held == 'D64UE_Weapon_Fists')
 			&& source.FindInventory('PowerStrength') != null;
 	}
 
@@ -208,6 +302,7 @@ class CSH_Game
 	// and Coltello are also gun types.
 	// Total Chaos: every edged tool, ChaosDamage (facts.md section 3).
 	// Siren: the knife's stabs and combo, KnifeAttack (DEC/weapons/PlayerProjectiles.txt:179).
+	// The Doom 2016 games: the chainsaw, and Embers Eternal's Hell Breaker.
 	clearscope static bool CleaveHit(Actor source, Name damageType, Actor inflictor)
 	{
 		let w = Held(source);
@@ -236,6 +331,20 @@ class CSH_Game
 
 			case CSH_GAME_SIREN:
 				return by == 'KnifeAttack';
+
+			// ChainsawKill: 3-D4D.pk3 ZD4D/Weapons/Chainsaw.txt:147, :375; Decorate/Weapons/Chainsaw.D4T:244, :285.
+			case CSH_GAME_D4D:
+			case CSH_GAME_FORETOLD: return by == 'ChainsawPuffDiagonal';
+
+			// The landing's blast: EOA-Eternal.pk3 ZScript/EOA/Weapons/DECrucible.txt:91.
+			case CSH_GAME_EMBERS:   return by == 'HammerStunProjectile';
+
+			case CSH_GAME_TITAN:    return by == 'W10puff';			// titan_base.pk3 DECORATE.XTRAPUFF:113
+			case CSH_GAME_ARGENT:   return by == 'ArgChainsawPuff';	// Argent.pk3 zscript/argent/weapons/chainsaw.txt:115
+			case CSH_GAME_ZION:     return by == 'ChainsawPuff';		// type Saw: ZION_HD.pk3 DECORATE.01_Chainsaw:4-11
+
+			// A_Saw through BulletPuff in both modes, the vortex one too: D4V2.wad DECORATE:2938-3010.
+			case CSH_GAME_D4V:      return damageType == 'Melee' && w.GetClassName() == 'DH_Chainsaw';
 		}
 		return false;
 	}
@@ -293,10 +402,50 @@ class CSH_Game
 	}
 
 	// True while `who` dashes: PB holds PlayerDashed for a dash's first 7 tics (PlayerPawn.zc:1772,
-	// :1787-1790). No other game has a dash.
-	clearscope static bool Dashed(Actor who)
+	// :1787-1790). D4D runs its dash overlay through Overlay.Dashing and Overlay.DashWait (D4DDashing).
+	// Embers Eternal holds PowerDash for its dash's 6 tics (EOA-Eternal.pk3 ZSCRIPT.DE:143-147).
+	play static bool Dashed(Actor who)
 	{
+		switch(Id())
+		{
+			case CSH_GAME_D4D:    return D4DDashing(who);
+			case CSH_GAME_EMBERS: return Holds(who, 'PowerDash');
+		}
 		return PB() && Holds(who, 'PlayerDashed');
+	}
+
+	// D4D's dash overlay in Overlay.Dashing's six frames or the Overlay.DashWait that follows them, which holds
+	// until the player lands or is blocked (3-D4D.pk3 ZD4D/Doom4Player.txt:351-379). The overlay lives between
+	// dashes and DashTimer is protected, so the frame tells.
+	private play static bool D4DDashing(Actor who)
+	{
+		if(!who || !who.player) return false;
+
+		let psp = who.player.FindPSprite(D4D_DASH_LAYER);
+		State st = who.FindStateByString("Overlay.Dashing", true);
+		if(!psp || !st) return false;
+
+		for(int i = 0; i < 7 && st; i++)
+		{
+			if(psp.CurState == st) return true;
+			st = st.NextState;
+		}
+		return false;
+	}
+
+	// The command that dashes, for KEYS rows; "" where the game has no dash (Dashed). PB's +user3
+	// (KEYCONF.txt), D4D's NetEvent Dash (3-D4D.pk3 MENUDEF.txt:149), Embers Eternal's use b5_ddash
+	// (EOA-Eternal.pk3 MENUDEF.txt:351).
+	clearscope static String DashCommand()
+	{
+		if(PB()) return "+user3";
+
+		switch(Id())
+		{
+			case CSH_GAME_D4D:    return "NetEvent Dash";
+			case CSH_GAME_EMBERS: return EmbersEternal() ? "use b5_ddash" : "";
+		}
+		return "";
 	}
 
 	// This game's kicks: PB's, Brutal Doom's and Brutal Wolfenstein's KickAttack family (BDP4's MeleeAttack),
@@ -325,18 +474,42 @@ class CSH_Game
 
 	// The quick melee any weapon in hand throws, for KEYS rows: PB's knife on +user2, Ashes' Bootknife on
 	// +user1 (KEYCONF.txt:4), Siren's Quick Knife on +user2 (SirenMaster/KEYCONF.txt), Brutal Wolfenstein's
-	// punchem alias, its Quick Melee Attack (KEYCONF.txt).
+	// punchem alias, its Quick Melee Attack (KEYCONF.txt). The Doom 2016 games' punch (QuickPunch).
 	clearscope static String KnifeCommand()
 	{
 		if(PB()) return "+user2";
 
 		switch(Id())
 		{
-			case CSH_GAME_ASHES: return "+user1";
-			case CSH_GAME_SIREN: return "+user2";
-			case CSH_GAME_BWOLF: return "punchem";
+			case CSH_GAME_ASHES:    return "+user1";
+			case CSH_GAME_SIREN:    return "+user2";
+			case CSH_GAME_BWOLF:    return "punchem";
+			case CSH_GAME_D4D:      return "+user2";	// 3-D4D.pk3 MENUDEF.txt:141
+			case CSH_GAME_FORETOLD:						// D4Tv2.5BFGEdition.pk3 MENUDEF.D4T:71
+			case CSH_GAME_TITAN:    return "+zoom";		// titan_base.pk3 keyconf.txt:28
+
+			// EOA Code.pk3 MENUDEF.txt:243; EOA-Eternal.pk3 KEYCONF.txt:12, MENUDEF.txt:345.
+			case CSH_GAME_EMBERS:   return EmbersEternal() ? "+hitanduse" : "+zoom";
+			case CSH_GAME_ZION:     return "punchem";	// ZION_HD.pk3 KEYCONF:21-23
 		}
 		return "";
+	}
+
+	// True when the quick melee (KnifeCommand) is a punch, which FistHit takes: the Doom 2016 games'.
+	clearscope static bool QuickPunch()
+	{
+		if(PB()) return false;
+
+		switch(Id())
+		{
+			case CSH_GAME_D4D:
+			case CSH_GAME_FORETOLD:
+			case CSH_GAME_EMBERS:
+			case CSH_GAME_TITAN:
+			case CSH_GAME_ZION:
+				return true;
+		}
+		return false;
 	}
 
 	clearscope static String SlideCommand()
@@ -363,6 +536,7 @@ class CSH_Game
 	// Total Chaos: the player's six throws; the monsters' copies end in Ai (throw/actions.txt:18-50).
 	// Siren: the grenade's FragGrenadeExplosion (Explosions.zs:243-273), the player's own; mines,
 	// barrels and monster blasts inherit it or credit someone else.
+	// The Doom 2016 games' grenades explode themselves, with the player as target.
 	clearscope static bool ThrowHit(Name damageType, Actor inflictor, Actor source)
 	{
 		if(!inflictor) return Id() == CSH_GAME_BLOOM && damageType == 'Dynamite';
@@ -389,6 +563,26 @@ class CSH_Game
 
 			case CSH_GAME_SIREN:
 				return by == 'FragGrenadeExplosion' && source && source.player;
+
+			// 3-D4D.pk3 ZD4D/Weapons/Grenades.txt:342, :666.
+			case CSH_GAME_D4D:
+				return by == 'D4FragGrenade' || by == 'D4SyphonGrenade';
+
+			// The frags and a frag's shrapnel, the syphon grenade, the tesla rocket, the kinetic mine:
+			// D4Tv2.5BFGEdition.pk3 Decorate/Weapons/Grenades.D4T:478-1699.
+			case CSH_GAME_FORETOLD:
+				return by == 'D4FragGrenade' || by == 'D4FragGrenade1' || by == 'D4FragGrenade2'
+					|| by == 'FragShrapnel' || by == 'D4SyphonGrenade' || by == 'D4TeslaRocket'
+					|| by == 'D4KineticMine';
+
+			// The frag, and Eternal's from the shoulder cannon: EOA Code.pk3 ZScript/EOA/Weapons/Equipment.txt:372,
+			// EOA-Eternal.pk3 ZScript/EOA/Weapons/DEEquipment.txt:281.
+			case CSH_GAME_EMBERS:
+				return by == 'EOA_FragGrenadeProjectile' || by == 'EOAE_FragGrenadeProjectile';
+
+			case CSH_GAME_TITAN:  return by == 'DBTGrenade05';		// titan_base.pk3 decorate/grenade.txt:129
+			case CSH_GAME_ARGENT: return by == 'ArgFragGrenade';	// Argent.pk3 zscript/argent/items/equipment/grenade.txt:20
+			case CSH_GAME_ZION:   return by == 'ThrownGrenade1';	// ZION_HD.pk3 DECORATE:178
 		}
 		return false;
 	}
@@ -407,13 +601,63 @@ class CSH_Game
 	{
 		switch(Id())
 		{
-			case CSH_GAME_HEXEN:   return "CLEAVE";
-			case CSH_GAME_HERETIC: return "GAUNTLET";
-			case CSH_GAME_BLOOM:   return "SKEWER";
-			case CSH_GAME_BWOLF:   return "BLADE";
-			case CSH_GAME_CHAOS:   return "SLASH";
+			case CSH_GAME_HEXEN:    return "CLEAVE";
+			case CSH_GAME_HERETIC:  return "GAUNTLET";
+			case CSH_GAME_BLOOM:    return "SKEWER";
+			case CSH_GAME_BWOLF:    return "BLADE";
+			case CSH_GAME_CHAOS:    return "SLASH";
+			case CSH_GAME_EMBERS:   return "HAMMER";
+			case CSH_GAME_D4D:
+			case CSH_GAME_FORETOLD:
+			case CSH_GAME_TITAN:
+			case CSH_GAME_ARGENT:
+			case CSH_GAME_ZION:
+			case CSH_GAME_D4V:      return "SAW";
 		}
 		return "KNIFE";
+	}
+
+	// A finisher the game deals with its own damage, as a CSH_FIN_* kind: a glory kill is an execution, a chainsaw kill
+	// an execution with its own callout, SAW GLORY KILL! (user, 2026-12-16).
+	clearscope static int Finisher(Name damageType, Actor victim, Actor inflictor)
+	{
+		Name by = inflictor ? inflictor.GetClassName() : 'None';
+
+		switch(Id())
+		{
+			// GloryKillPuff's GloryKill, the punch's and Death Foretold's chainsaw's (3-D4D.pk3 ZD4D/Weapons/BaseWeapon.txt:462,
+			// :640; D4TVanillaMonstersSkin.pk3 Decorate/Weapons/BaseWeapon.D4T:2681); the chainsaw's lethal ChainsawPinata
+			// (Chainsaw.txt:385-447, Chainsaw.D4T:268-275); D4D's MeleePunchPuff with D4D_ExecutionAnimation off
+			// (BaseWeapon.txt:430, :661).
+			case CSH_GAME_D4D:
+			case CSH_GAME_FORETOLD:
+				if(damageType == 'ChainsawPinata') return CSH_FIN_SAW;
+				if(damageType == 'GloryKill' || by == 'MeleePunchPuff') return CSH_FIN_EXECUTION;
+				break;
+
+			// Eternal's blood punch (EOA-Eternal.pk3 ZScript/EOA/Weapons/DEEquipment.txt:211). A glory or chainsaw kill:
+			// the victim kills itself as the player, Melee, holding its counter (EOA Code.pk3 ZScript/EOA/GloryKill.txt:36,
+			// :142-154; Weapons/Chainsaw.txt:2); the stagger's timeout deals Normal or Extreme (GloryKill.txt:394-398).
+			case CSH_GAME_EMBERS:
+				if(by == 'BloodpunchWave') return CSH_FIN_BLOODPUNCH;
+				if(!inflictor || inflictor != victim || damageType != 'Melee') break;
+				if(Holds(victim, 'ChainsawGloryKillCounter')) return CSH_FIN_SAW;
+				if(Holds(victim, 'GloryKillCounter')) return CSH_FIN_EXECUTION;
+				break;
+
+			// The chainsaw finisher ACS GloryKillDetect deals (ZION_HD.pk3 ACS/ACSStuff.o; Imp:49-53).
+			case CSH_GAME_ZION:
+				if(damageType == 'SawSpecial') return CSH_FIN_SAW;
+				break;
+		}
+		return CSH_FIN_NONE;
+	}
+
+	// This game executes monsters of its own (Finisher), with its quick melee (KnifeCommand).
+	clearscope static bool GloryKills()
+	{
+		int g = Id();
+		return g == CSH_GAME_D4D || g == CSH_GAME_FORETOLD || g == CSH_GAME_EMBERS || g == CSH_GAME_ZION;
 	}
 
 	// Total Chaos's blunt tools and shotgun butts, its fists (facts.md section 3).

@@ -21,7 +21,7 @@ Requires GZDoom 4.12.2 or newer, UZDoom or VKDoom. Do not load AxeL Arcade DooM 
 
 ## Games
 
-Runs on Doom with or without Project Brutality, Heretic, Hexen, BlooM, Doom 64: Unseen Evil, Brutal Wolfenstein, Ashes, Total Chaos and Siren. Each game gets its own moves, rewards and names; three of them:
+Runs on Doom with or without Project Brutality, Heretic, Hexen, BlooM, Doom 64: Unseen Evil, Doom 64 Retribution, Brutal Wolfenstein, Ashes, Total Chaos, Siren, The Golden Souls, and the Doom 4 games: D4D, Embers of Armageddon, Death Foretold, Titan, Argent, Zion and Doom 4 Vanilla. Each game gets its own moves, rewards and names; three of them:
 
 | | Doom | Hexen | BlooM |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Runs on Doom with or without Project Brutality, Heretic, Hexen, BlooM, Doom 64: 
 | Results | at the intermission | as the next map opens | at the intermission, or as the next map opens |
 | Monster names | Tags | Tags | BlooM name table |
 
-Screen & Sound -> Arcade Theme, or the PDA's UI tab, picks the arcade's theme. The arcade ships Doom, Facet, Ghost and Praetor, each matching the PDA's theme of that name (Doom matches DEFAULT); `arcade_themes.pk3` adds Grimoire (Hexen, Heretic), Charnel (BlooM), Castle (Brutal Wolfenstein), Wasteland (Ashes) and Decay (Total Chaos). Follows Theme wears the theme that matches the PDA's theme, else the one made for the game, else Doom's. A chosen theme whose mod is not loaded follows the same way. A theme dresses the callouts, beatdown words, score card, threat panel, results card, map title, element icons, hitmarker and cancel marks.
+Screen & Sound -> Arcade Theme, or the PDA's UI tab, picks the arcade's theme. The arcade ships Doom, Facet, Ghost and Praetor, each matching the PDA's theme of that name (Doom matches DEFAULT); Praetor is also made for the Doom 4 games. `arcade_themes.pk3` adds Grimoire (Hexen, Heretic), Charnel (BlooM), Castle (Brutal Wolfenstein), Wasteland (Ashes) and Decay (Total Chaos). Follows Theme wears the theme that matches the PDA's theme, else the one made for the game, else Doom's. A chosen theme whose mod is not loaded follows the same way. A theme dresses the callouts, beatdown words, score card, threat panel, results card, map title, element icons, hitmarker and cancel marks.
 
 In a Hexen hub, banked rewards travel with you between maps. A hub map keeps its own score across visits.
 
@@ -69,6 +69,7 @@ Each hit is checked against the named shots below. One hit can earn several; the
 | JAMMED! | A returned shot jams a boss's gun mid-volley | 320 |
 | METEOR! | A shot kicked back from the air lands | 240 |
 | GLORY KILL! | An execution (see [Glory kills](#glory-kills)) | 300 |
+| SAW GLORY KILL! | A chainsaw kill in D4D, Embers of Armageddon, Death Foretold and Zion | 300 |
 
 The seven parry callouts need the Parryable Projectiles mod and Features -> Parry Scoring on. RETURNED!, PARRY KILL!, SOUL PUNT!, STAGGER!, JAMMED! and METEOR! score 3x on a boss. Shots a Meteor Smash catches on its way down score no parry.
 
@@ -151,7 +152,7 @@ Situational kills:
 | Kill | Points | Callout |
 |---|---|---|
 | Within 2 s of a Project Brutality taunt | 300 | yes |
-| Within 2 s of a Project Brutality dash | 150 | yes |
+| Within 2 s of a dash: Project Brutality, D4D, Embers of Armageddon Eternal | 150 | yes |
 | During a slide or within 2 s after it; one kill a slide | 300 | yes |
 | Any kill during slow motion or bullet time | 200 | no |
 
@@ -172,7 +173,7 @@ The window is a countdown to each attack's blow, timed per attack from a measure
 With Cancels -> Gate Cancels To Only These Attacks on (default), a cancel needs one of the attacks switched on under it:
 
 - Melee: a melee weapon's hit (Project Brutality's axe and chainsaw included), and the quick melee: Project Brutality's knife, Ashes' boot knife, Siren's quick knife, Brutal Wolfenstein's quick melee.
-- Punch / Knuckles: fists, Doom's Brass Knuckles included.
+- Punch / Knuckles: fists, Doom's Brass Knuckles included, and the Doom 4 games' quick melee.
 - Kick: a standing kick.
 - Jump Kick: a kick in the air, or Project Brutality's kick out of a dash.
 - Slide: a hit from your slide.
@@ -187,7 +188,7 @@ Nothing warns you an attack is coming. You get:
 
 - A sound when a cancel lands, with a different one for PERFECT. Screen & Sound -> Cancel Volume.
 - Corner brackets on the staggered monster (Screen & Sound -> Mark Staggered Monsters) and a glow (Screen & Sound -> Glow On A Staggered Monster).
-- The callout names the route and the canceled attack, for example `LOW BLOW  MANCUBUS FLAME`.
+- The callout names the route and the canceled attack, for example `LOW BLOW  MANCUBUS FLAME`. A cancel landed with a kick, punch, knife or slide shows that move's callout.
 
 ### Payouts
 
@@ -202,7 +203,7 @@ The built-in slow motion slows monsters and projectiles to a quarter speed for 3
 
 ## Glory kills
 
-Executions (Project Brutality fatalities or the GloryKills add-on, including Crucible and Blood Punch) score 300 each on their own chain. At 5 in a row the callout becomes RIP AND TEAR. Every 3 bank a reward. An execution keeps your shooting chain alive while it plays.
+Executions (Project Brutality fatalities or the GloryKills add-on, including Crucible and Blood Punch) score 300 each on their own chain, as do glory kills and chainsaw kills in D4D, Embers of Armageddon, Death Foretold and Zion; a chainsaw kill calls out SAW GLORY KILL. At 5 in a row the callout becomes RIP AND TEAR. Every 3 bank a reward. An execution keeps your shooting chain alive while it plays.
 
 Toggle: Features -> Glory Kill Scoring.
 
@@ -232,7 +233,7 @@ With the Champions mod loaded, killing a champion pays 300; a Gold, Silver or Br
 
 ## Batman beatdowns
 
-When a punch is the hit's callout, a comic word (POW!, BAM!) appears behind the monster with a brass sting, in place of the callout popup. Fists: Doom's Brass Knuckles, Project Brutality's fists, Hexen's Spiked Gauntlets, BlooM's Brass Knuckles and the Werewolf's claws. A berserk punch, Hexen's third punch in a row and every claw play the heavy sting. A punch that kills outright shows OVERKILL! instead, and a punch that cancels an attack shows CANCEL!.
+When a punch is the hit's callout, a comic word (POW!, BAM!) appears behind the monster with a brass sting, in place of the callout popup. Fists: Doom's Brass Knuckles, Project Brutality's fists, Hexen's Spiked Gauntlets, BlooM's Brass Knuckles and the Werewolf's claws. A berserk punch, Hexen's third punch in a row and every claw play the heavy sting. A punch that kills outright shows OVERKILL! instead.
 
 Toggle: Batman Beatdowns -> Comic Word On Punches. The sting follows Screen & Sound -> Callout Volume.
 
@@ -244,7 +245,7 @@ Incoming menu: panel on/off, the aiming count, size, banner or column layout, X/
 
 ## Instant replays
 
-With Satan's Recall loaded, big chains and damage bursts add to the replay moment they land in. Kills still decide: a moment needs kills worth at least half its trigger. Toggle: Features -> Replays Of Big Chains. The chain's clock waits while a replay plays.
+With Satan's Recall loaded, big chains and damage bursts add to the replay moment they land in. A moment needs kills worth at least half its trigger. Toggle: Features -> Replays Of Big Chains. The chain's clock waits while a replay plays.
 
 ## DamNums
 
@@ -278,7 +279,7 @@ Each record shows the map's own title. A map that only inherits the IWAD's level
 
 With the PDA loaded, its SKILLS destination carries an ARCADE group, each figure read from your current settings: SCORING, COMBOS, BANKING POWERUPS, STYLE, ELEMENTS, BEATDOWNS, CANCELS, REASONING, DEVELOPERS.
 
-Under Project Brutality it also carries GLORY KILLS. With GloryKills loaded that is a group of EXECUTIONS, BLOOD PUNCH, CRUCIBLE, FLAME BELCH, ICE BOMB and SCORING, read from GloryKills' own settings; without it, one page of scoring.
+Under Project Brutality it also carries GLORY KILLS. With GloryKills loaded that is a group of EXECUTIONS, BLOOD PUNCH, CRUCIBLE, FLAME BELCH, ICE BOMB and SCORING, read from GloryKills' own settings; without it, and in D4D, Embers of Armageddon, Death Foretold and Zion, one page of scoring.
 
 A page is hidden while its feature is switched off. BEATDOWNS is hidden in Siren.
 

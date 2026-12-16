@@ -182,8 +182,8 @@ class CSH_ThemeGhost : Service
 
 // PRAETOR: the Doom 2016-style games, lean rather than heavy. Wide square capitals that run from white into each
 // state's color over a faint ember glow, a red hairline under the word; light semi-expanded HUD letters; thin dark
-// glass panels cut at two corners. Worn on Follows Theme while the PDA wears PRAETOR, which goes on first in each of
-// those games.
+// glass panels cut at two corners. Worn on Follows Theme while the PDA wears PRAETOR, and in the seven Doom 2016-style
+// games by their CSH_Game.Label (theme.for).
 class CSH_ThemePraetor : Service
 {
 	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
@@ -191,6 +191,7 @@ class CSH_ThemePraetor : Service
 	{
 		if(request == "theme.name") return "Praetor";
 		if(request == "theme.skin") return "PRAETOR";
+		if(request == "theme.for")  return "D4D,Embers,Death Foretold,Titan,Argent,Zion,D4V";
 		if(request == "theme.roles")
 			return "set=praetor|hud=ATPRAE|title=hud"
 				.. "|ink.white=ATPrWhite|ink.gold=ATPrAmber|ink.gray=ATPrSteel|ink.red=ATPrRed"

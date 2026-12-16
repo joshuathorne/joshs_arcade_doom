@@ -79,9 +79,20 @@ METEOR_SMASH = {
     # meteor_debug is a console-only readout.
 }
 
+ELEMENTS = {
+    "elements_toxic", "elements_barrels", "elements_emp_jam", "elements_prop_voxels",
+    # how hard an EMP scrambles the screen
+    "elements_hud_static",
+    # the EMP readout: whether it shows, where, how big
+    "elements_emp_readout", "elements_emp_readout_x", "elements_emp_readout_y", "elements_emp_readout_size",
+    # elements_debug is a console-only readout.
+}
+
 # Mod folder name -> (cvar prefixes it declares, player-settings set name, set).
 # pda_themes: none; its themes follow the PDA's Navigation and Bar Position.
 PDA_THEMES = set()
+# haptics: none; the engine's haptics_* settings apply.
+HAPTICS = set()
 
 MODS = {
     "joshs_arcade_doom": (("csh_",), "ARCADE", ARCADE),
@@ -89,6 +100,8 @@ MODS = {
     "pda_themes": (("pda_themes_",), "PDA_THEMES", PDA_THEMES),
     "cook_grenades": (("cookgren_",), "COOK_GRENADES", COOK_GRENADES),
     "meteor_smash": (("meteor_",), "METEOR_SMASH", METEOR_SMASH),
+    "elements": (("elements_",), "ELEMENTS", ELEMENTS),
+    "haptics": (("haptics_hpt_",), "HAPTICS", HAPTICS),
 }
 
 # Option menu items whose second argument is a command, a menu or a color (optionmenuitems.zs:111-627).

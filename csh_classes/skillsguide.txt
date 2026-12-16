@@ -40,13 +40,13 @@ class CSH_SkillsGuide : Service
 	}
 
 	// GLORY KILLS, a top-level group under Project Brutality: GloryKills' moves when it is loaded,
-	// found by its BPtoken (BloodPunch.txt), and the arcade's scoring. Without GloryKills, the
-	// scoring page alone.
+	// found by its BPtoken (BloodPunch.txt), and the arcade's scoring. Without GloryKills, and in a
+	// game that executes monsters of its own (CSH_Game.GloryKills), the scoring page alone.
 	private ui String GloryEntries()
 	{
-		if (!CSH_Game.PB()) return "";
-
 		bool score = CvBool('csh_gk_enabled');
+
+		if (!CSH_Game.PB()) return score && CSH_Game.GloryKills() ? "|GLORY KILLS;gk" : "";
 
 		if (!GloryKills()) return score ? "|GLORY KILLS;gk" : "";
 
@@ -117,6 +117,13 @@ class CSH_SkillsGuide : Service
 				case CSH_GAME_SIREN:   doc = doc .. ", kick, knife, grenade"; break;
 				case CSH_GAME_D64UE:   break;
 				case CSH_GAME_BLOOM:   doc = doc .. ", skewered, TNT"; break;
+				case CSH_GAME_D4D:
+				case CSH_GAME_TITAN:
+				case CSH_GAME_ARGENT:
+				case CSH_GAME_ZION:    doc = doc .. ", saw, grenade"; break;
+				case CSH_GAME_FORETOLD: doc = doc .. ", saw, thrown"; break;
+				case CSH_GAME_EMBERS:  doc = doc .. (CSH_Game.EmbersEternal() ? ", hammer, grenade" : ", grenade"); break;
+				case CSH_GAME_D4V:     doc = doc .. ", saw"; break;
 				default:
 					if (CSH_Game.PB())       doc = doc .. ", kick, slide, knife, thrown";
 					else if (CSH_Game.BDP()) doc = doc .. ", kick, slide";
@@ -221,6 +228,10 @@ class CSH_SkillsGuide : Service
 			doc = doc .. "|TEXT;" .. String.Format(
 				"Kills within %s of a slide score %d. Kills in slow motion score %d.",
 				after, CvInt('csh_style_slide'), CvInt('csh_style_slowmo'));
+		else if (CSH_Game.DashCommand().Length() > 0)
+			doc = doc .. "|TEXT;" .. String.Format(
+				"Kills within %s of a dash score %d. Kills in slow motion score %d.",
+				after, CvInt('csh_style_dash'), CvInt('csh_style_slowmo'));
 		else
 			doc = doc .. "|TEXT;" .. String.Format("Kills in slow motion score %d.", CvInt('csh_style_slowmo'));
 
@@ -238,18 +249,19 @@ class CSH_SkillsGuide : Service
 		return doc .. StyleKeys();
 	}
 
-	// PB's KEYCONF: RequestTaunt, +user3 (Dash). Brutal Wolfenstein's slider (CSH_Game.SlideCommand).
+	// PB's KEYCONF: RequestTaunt. Dashes and slides: CSH_Game.DashCommand, SlideCommand.
 	// Bullet Time X's KEYCONF: bullettime; its BtAdrenaline is resolved by name, as score.txt does.
 	private ui String StyleKeys()
 	{
-		String spec = CSH_Game.PB() ? "TAUNT=RequestTaunt,DASH=+user3" : "";
+		String spec = CSH_Game.PB() ? "TAUNT=RequestTaunt" : "";
+
+		String dash = CSH_Game.DashCommand();
+		if (dash.Length() > 0) spec = AddKey(spec, "DASH=" .. dash);
 
 		String slide = CSH_Game.SlideCommand();
-		if (slide.Length() > 0)
-			spec = spec .. (spec.Length() > 0 ? "," : "") .. "SLIDE=" .. slide;
+		if (slide.Length() > 0) spec = AddKey(spec, "SLIDE=" .. slide);
 
-		if (CSH_Game.Loaded('BtAdrenaline'))
-			spec = spec .. (spec.Length() > 0 ? "," : "") .. "BULLET TIME=bullettime";
+		if (CSH_Game.Loaded('BtAdrenaline')) spec = AddKey(spec, "BULLET TIME=bullettime");
 
 		return spec.Length() > 0 ? "|KEYS;" .. spec : "";
 	}
@@ -272,23 +284,28 @@ class CSH_SkillsGuide : Service
 
 	// PB executes on +user2 (KEYCONF "Quick Melee/Execution"). GloryKills binds Flame Belch,
 	// Crucible and Ice Bomb (its KEYCONF.txt); Blood Punch is +user2 with five charges
-	// (BaseWeapon_Glorykill.zsc, QuickMelee).
+	// (BaseWeapon_Glorykill.zsc, QuickMelee). The Doom 2016 games execute with their quick melee and
+	// count chainsaw kills (CSH_Game.KnifeCommand, Finisher).
 	private ui String PageGlory()
 	{
 		bool gk = GloryKills();
+		bool pb = CSH_Game.PB();
+		String kills = pb ? "Executions" : "Glory kills and chainsaw kills";
+		String key = pb ? "+user2" : CSH_Game.KnifeCommand();
 
 		String doc = (gk ? "HEAD;SCORING" : "HEAD;GLORY KILLS")
+			.. "|TEXT;" .. kills
 			.. (CvBool('csh_gk_holdchain')
-				? "|TEXT;Executions score on a chain of their own and keep your combo alive."
-				: "|TEXT;Executions score on a chain of their own.")
+				? " score on a chain of their own and keep your combo alive."
+				: " score on a chain of their own.")
 			.. (gk ? "|TEXT;Crucible and Blood Punch kills count." : "")
-			.. "|KEYS;EXECUTE=+user2"
+			.. (key.Length() > 0 ? "|KEYS;EXECUTE=" .. key : "")
 			.. (gk ? ",BLOOD PUNCH=+user2,FLAME BELCH=shouldercannon,CRUCIBLE=+glorysaw,ICE BOMB=shouldercannonswitch" : "");
 
 		if (!CvBool('csh_powers_enabled')) return doc;
 
-		return doc .. "|TEXT;" .. String.Format("Every %d executions bank a powerup.",
-												CvInt('csh_gk_bankevery'));
+		return doc .. "|TEXT;" .. String.Format("Every %d %s bank a powerup.",
+												CvInt('csh_gk_bankevery'), pb ? "executions" : "glory kills");
 	}
 
 	// GloryKills' pages read its cvars (its CVARINFO) and its classes by name. "Glorykills" is its
@@ -413,6 +430,11 @@ class CSH_SkillsGuide : Service
 			case CSH_GAME_ASHES:   return "the Crow-bar";
 			case CSH_GAME_CHAOS:   return "blunt tools and the shotgun butt";
 			case CSH_GAME_BLOOM:   return "Brass Knuckles and the Werewolf's claws";
+			case CSH_GAME_D4D:     return "the Brass Knuckles and the quick melee";
+			case CSH_GAME_FORETOLD: return "the Praetor Gauntlets and the quick melee";
+			case CSH_GAME_EMBERS:  return "the quick melee and the Berserk Fist";
+			case CSH_GAME_TITAN:   return "the fists and the quick melee";
+			case CSH_GAME_ZION:    return "the quick melee and the Berserk punch";
 		}
 		return "";
 	}
@@ -535,7 +557,8 @@ class CSH_SkillsGuide : Service
 
 	// KEYS row for the switched-on cancel moves, in Qualifying's order, as commands: punch is +attack with
 	// fists; a game's quick melee, kicks and slides are CSH_Game.KnifeCommand, KickCommand and SlideCommand.
-	// Without PB the melee and punch routes are also the weapon in hand.
+	// Without PB the melee and punch routes are also the weapon in hand; the quick melee is a punch in the
+	// Doom 2016 games (CSH_Game.QuickPunch) and the game's blade elsewhere.
 	private ui String CancelKeys()
 	{
 		if (!CvBool('csh_cancel_deliberate')) return "";
@@ -556,7 +579,10 @@ class CSH_SkillsGuide : Service
 		else
 		{
 			if (melee || punch) keys = AddKey(keys, "MELEE=+attack");
-			if (melee && knifeCmd.Length() > 0) keys = AddKey(keys, CSH_Game.CleaveWord() .. "=" .. knifeCmd);
+
+			bool quickPunch = CSH_Game.QuickPunch();
+			if ((quickPunch ? punch : melee) && knifeCmd.Length() > 0)
+				keys = AddKey(keys, (quickPunch ? "PUNCH" : CSH_Game.CleaveWord()) .. "=" .. knifeCmd);
 		}
 
 		String kickCmd = CSH_Game.KickCommand();

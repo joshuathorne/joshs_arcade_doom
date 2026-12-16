@@ -247,15 +247,12 @@ class CSH_ShotStates
 			case 11: return CSH_OVERKILL;
 			case 12: return CSH_COOKED;
 			case 13: return CSH_THROWN;
-
-			// A cancel outranks the move that landed it, so the callout carries the route and the
-			// denied attack (KICK  GUNFIRE): with csh_cancel_deliberate every cancel is a move.
-			case 14: return CSH_CRITICAL;
-			case 15: return CSH_KNIFE;
-			case 16: return CSH_PUNCH;
-			case 17: return CSH_SLIDE;
-			case 18: return CSH_KICK;
-			case 19: return CSH_HEADSHOT;
+			case 14: return CSH_KNIFE;
+			case 15: return CSH_PUNCH;
+			case 16: return CSH_SLIDE;
+			case 17: return CSH_KICK;
+			case 18: return CSH_HEADSHOT;
+			case 19: return CSH_CRITICAL;
 			case 20: return CSH_REVENGE;
 			case 21: return CSH_AIRSHOT;
 			case 22: return CSH_LONGSHOT;
@@ -329,6 +326,15 @@ class CSH_ShotStates
 		return m;
 	}
 
+	// The KNIFE state's word where the game's swing is no blade: the Doom 2016 games' chainsaw (SAW) and Embers
+	// Eternal's Hell Breaker (HAMMER), after CSH_Game.CleaveWord. Every other game keeps KNIFE, which a theme set
+	// may reword (its WORDS).
+	clearscope static String SwingWord()
+	{
+		String w = CSH_Game.CleaveWord();
+		return (w == "SAW" || w == "HAMMER") ? w : "KNIFE";
+	}
+
 	clearscope static String GetName(int bit)
 	{
 		switch(bit)
@@ -356,7 +362,7 @@ class CSH_ShotStates
 			case CSH_PUNCH:			return "PUNCH!";
 			case CSH_SLIDE:			return "SLIDE!";
 			case CSH_KICK:			return "KICK!";
-			case CSH_KNIFE:			return "KNIFE!";
+			case CSH_KNIFE:			return SwingWord() .. "!";
 			case CSH_THROWN:		return "THROWN!";
 			case CSH_SMASH:		return "SMASH!";
 			case CSH_COOKED:		return "COOKED!";
@@ -459,7 +465,7 @@ class CSH_ShotStates
 			case CSH_REVENGE:		return "Graphics/csh_revenge.png";
 			case CSH_SLIDE:			return "Graphics/csh_slide.png";
 			case CSH_KICK:			return "Graphics/csh_kick.png";
-			case CSH_KNIFE:			return "Graphics/csh_knife.png";
+			case CSH_KNIFE:			return "Graphics/csh_" .. SwingWord().MakeLower() .. ".png";
 			case CSH_THROWN:		return "Graphics/csh_thrown.png";
 			case CSH_SMASH:		return "Graphics/csh_smash.png";
 			case CSH_COOKED:		return "Graphics/csh_cooked.png";

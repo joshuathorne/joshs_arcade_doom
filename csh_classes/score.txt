@@ -794,7 +794,7 @@ class CSH_ScoreHandler : EventHandler
 	// Every other game's fists: CSH_Game.FistHit.
 	int PunchFlags(Actor inflictor, Actor source, Name damageType)
 	{
-		if(CSH_Game.FistHit(source, damageType)) return CSH_PUNCH;
+		if(CSH_Game.FistHit(source, damageType, inflictor)) return CSH_PUNCH;
 		return inflictor ? PunchByName(inflictor.GetClassName()) : 0;
 	}
 
@@ -1221,7 +1221,7 @@ class CSH_ScoreHandler : EventHandler
 		// DamageSource. Stashed on the victim and consumed at death.
 		if(csh_gk_enabled && e.Thing.bISMONSTER)
 		{
-			int kind = CSH_Finishers.Classify(e.DamageType);
+			int kind = CSH_Finishers.Classify(e.DamageType, e.Thing, e.Inflictor);
 			if(kind != CSH_FIN_NONE)
 			{
 				let brain = csh_Brain(e.Thing.FindInventory("csh_Brain"));
@@ -1376,7 +1376,8 @@ class CSH_ScoreHandler : EventHandler
 		}
 
 		// Finishers (executions, brutalities, Crucible, Blood Punch) arrive as
-		// A_Die("Execution") with no source. A stale stash is ignored.
+		// A_Die("Execution") with no source, or as the Doom 2016 games' own blows
+		// (CSH_Game.Finisher). A stale stash is ignored.
 		if(csh_gk_enabled && brain &&
 		   brain.finisherKind != CSH_FIN_NONE &&
 		   (level.maptime - brain.finisherTic) <= max(1, csh_gk_stale))

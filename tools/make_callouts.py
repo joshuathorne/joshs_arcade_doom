@@ -105,6 +105,8 @@ CALLOUTS = {
     # Glory kills: the "Execution" damage type (PB fatalities and the GloryKills add-on).
     "csh_glorykill":  ("GLORY KILL!!",  (255, 120, 0)),
     "csh_ripandtear": ("RIP AND TEAR!", (255, 40, 40)),
+    # The Doom 2016 games' chainsaw kill, scored as a glory kill (CSH_FIN_SAW).
+    "csh_sawglorykill": ("SAW GLORY KILL!", (255, 120, 0)),
 
     # GloryKills execution-class kills; see its AGENTS.md damage-type table.
     "csh_crucible":   ("CRUCIBLE!!!",   (90, 220, 255)),
@@ -130,6 +132,9 @@ CALLOUTS = {
     "csh_kick":       ("KICK!!!",       (255, 214, 0)),
     "csh_slide":      ("SLIDE!!!",      (255, 150, 50)),
     "csh_knife":      ("KNIFE!!!",      (215, 235, 255)),
+    # The KNIFE state where the game's swing is a chainsaw or a hammer (CSH_ShotStates.SwingWord).
+    "csh_saw":        ("SAW!!!",        (215, 235, 255)),
+    "csh_hammer":     ("HAMMER!!!",     (215, 235, 255)),
     "csh_thrown":     ("THROWN!!!",     (0, 220, 190)),
 
     # Moves from other mods: Meteor Smash's blast, and a grenade Cook Grenades reports cooked.

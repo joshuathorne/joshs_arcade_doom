@@ -351,6 +351,31 @@ class CSH_ThreatPanel : EventHandler
 					names.Push("GARGOYLE"); tics.Push(38.0);
 					names.Push("CULTIST");  tics.Push(62.0);
 					break;
+				case CSH_GAME_D4D:
+				case CSH_GAME_EMBERS:
+				case CSH_GAME_FORETOLD:
+					names.Push("IMP");            tics.Push(14.0);
+					names.Push("CYBER MANCUBUS"); tics.Push(38.0);
+					names.Push("REVENANT");       tics.Push(62.0);
+					break;
+				case CSH_GAME_TITAN:
+				case CSH_GAME_ARGENT:
+				case CSH_GAME_ZION:
+				case CSH_GAME_D4V:
+					names.Push("IMP");       tics.Push(14.0);
+					names.Push("CACODEMON"); tics.Push(38.0);
+					names.Push("REVENANT");  tics.Push(62.0);
+					break;
+				case CSH_GAME_D64RTR:
+					names.Push("NIGHTMARE IMP"); tics.Push(14.0);
+					names.Push("CACODEMON");     tics.Push(38.0);
+					names.Push("MANCUBUS");      tics.Push(62.0);
+					break;
+				case CSH_GAME_GSOULS:
+					names.Push("CACOLICH"); tics.Push(14.0);
+					names.Push("IMP");      tics.Push(38.0);
+					names.Push("REVENANT"); tics.Push(62.0);
+					break;
 				default:
 					names.Push("REVENANT MISSILE"); tics.Push(14.0);
 					names.Push("IMP FIREBALL");     tics.Push(38.0);

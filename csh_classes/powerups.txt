@@ -134,6 +134,8 @@ class CSH_Powers
 	// ravenartifacts.zs, artiegg.zs:48, hereticartifacts.zs:45-71, hereticammo.zs, hereticarmor.zs:23-44.
 	// The conversions: E:/tmp/gamesprop/<game>/facts.md, reward section. Total Chaos's items are
 	// world props its ACS adds to a grid on use, so spending drops one at the player's feet (DropClass).
+	// The Doom 2016 games give, by name, what their maps put in each item's place: a spawner or a replacement
+	// handler stands between.
 	clearscope static String OwnItem(int t)
 	{
 		switch(CSH_Game.Id())
@@ -228,6 +230,93 @@ class CSH_Powers
 				case CSH_PWR_BLUEARMOR:	return "Helmet;HELMET";
 			}
 			break;
+
+		// Through D4DHandlerStatic.CheckReplacement, at random (3-D4D.pk3 ZD4D/Spawners.txt:205-359): its Soulsphere is
+		// Supercharge, its BlurSphere Haste (ZD4D/Powerups.txt:87-1016, Pickups.txt:53-432, Weapons/Fist.txt:8).
+		case CSH_GAME_D4D:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "D4Regeneration;SUPERCHARGE";
+				case CSH_PWR_MEGA:		return "D4Megasphere;MEGACHARGE";
+				case CSH_PWR_BERSERK:	return "D4DBerserk;BERSERK";
+				case CSH_PWR_INVIS:		return "D4Haste;HASTE";
+				case CSH_PWR_BACKPACK:	return "D4Backpack";
+				case CSH_PWR_INFRARED:	return "D4Infrared";
+				case CSH_PWR_RADSUIT:	return "D4RadSuit";
+				case CSH_PWR_MEDIKIT:	return "D4Medikit";
+				case CSH_PWR_ARMOR:		return "D4GreenArmor";
+				case CSH_PWR_BLUEARMOR:	return "D4BlueArmor";
+			}
+			break;
+
+		// Its BlurSphere and RadSuit behind RandomSpawners (D4Tv2.5BFGEdition.pk3 Decorate/Powerups.D4T:28-1072,
+		// HealthArmor.D4T:44-171).
+		case CSH_GAME_FORETOLD:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "D4SoulSphere";
+				case CSH_PWR_MEGA:		return "D4Megasphere";
+				case CSH_PWR_BERSERK:	return "D4DBerserk;BERSERK";
+				case CSH_PWR_INVIS:		return "D4BlurSphere";
+				case CSH_PWR_BACKPACK:	return "D4DBackPackGiver";
+				case CSH_PWR_INFRARED:	return "D4Infrared";
+				case CSH_PWR_RADSUIT:	return "D4Radsuit";
+				case CSH_PWR_MEDIKIT:	return "D4Medikit";
+				case CSH_PWR_ARMOR:		return "D4GreenArmor";
+				case CSH_PWR_BLUEARMOR:	return "D4BlueArmor";
+			}
+			break;
+
+		// Through EOA_StaticEventHandler's spawners (EOA Code.pk3 ZScript/EOA/Base.txt:117-270): Mega Health for both
+		// spheres, Haste and Quad Damage where its BlurSphere and RadSuit alternate them, the ammo crate prop where a
+		// backpack stood (Items/Powerups.txt:505-724, Items/Ammo.txt:610, Items/Health.txt:203, Items/Armor.txt:275).
+		case CSH_GAME_EMBERS:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:
+				case CSH_PWR_MEGA:		return "EOA_MegaHealth;MEGA HEALTH";
+				case CSH_PWR_BERSERK:	return "EOA_Berserk;BERSERK";
+				case CSH_PWR_INVIS:		return "EOA_Haste;HASTE";
+				case CSH_PWR_BACKPACK:	return "EOA_AmmoCrate;AMMO CRATE";
+				case CSH_PWR_RADSUIT:	return "EOA_QuadDamage;QUAD DAMAGE";
+				case CSH_PWR_MEDIKIT:	return "EOA_LargeHealth";
+				case CSH_PWR_ARMOR:
+				case CSH_PWR_BLUEARMOR:	return "EOA_LargeArmor";
+			}
+			break;
+
+		// Its backpack is a mod kit, so that slot keeps Doom's (Argent.pk3 zscript/argent/items/powerups.txt:23-241,
+		// health.txt:50-71, armor.txt:34-58).
+		case CSH_GAME_ARGENT:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "ArgSoulsphere";
+				case CSH_PWR_MEGA:		return "SphereMega";
+				case CSH_PWR_BERSERK:	return "ArgVerserkWow;BERSERK";
+				case CSH_PWR_INVIS:		return "ArgBlurSphere";
+				case CSH_PWR_INFRARED:	return "ArgInfrared";
+				case CSH_PWR_RADSUIT:	return "ArgRadsuit";
+				case CSH_PWR_MEDIKIT:	return "ArgMedikit";
+				case CSH_PWR_ARMOR:		return "ArgArmorGreen";
+				case CSH_PWR_BLUEARMOR:	return "ArgArmorBlue";
+			}
+			break;
+
+		// Its Berserk is Quad Damage and its BlurSphere Haste (ZION_HD.pk3 DECORATE.Replacers:25-38,
+		// DECORATE.00Items:51-756, Powerups.wad DECORATE:7, :88).
+		case CSH_GAME_ZION:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "Dumb4SoulSphere";
+				case CSH_PWR_MEGA:		return "Dumb4Megasphere";
+				case CSH_PWR_BERSERK:	return "DoomSphere;QUAD DAMAGE";
+				case CSH_PWR_INVIS:		return "HasteSphere;HASTE";
+				case CSH_PWR_BACKPACK:	return "D4Backpack";
+				case CSH_PWR_MEDIKIT:	return "Dumb4Medkit";
+				case CSH_PWR_ARMOR:		return "Dumb4GreenArmor";
+				case CSH_PWR_BLUEARMOR:	return "Dumb4BlueArmor";
+			}
+			break;
 		}
 		return "";
 	}
@@ -240,9 +329,14 @@ class CSH_Powers
 		return part < f.Size() ? f[part] : "";
 	}
 
-	// The class given for slot t: the game's own item, or Doom's. BlooM's and Doom 64's own where
-	// they replace Doom's with another item: Berserk_ turns Caleb into the Werewolf
-	// (Powerups.txt:134-173). PB's replacements are spawners, so PB gets Doom's classes.
+	// The class given for slot t: the game's own item, or Doom's. The replacement where a game replaces Doom's
+	// items with its own, Doom 64: Unseen Evil's among them: BlooM's Berserk_ turns Caleb into the Werewolf
+	// (Powerups.txt:134-173); Retribution's
+	// Berserk selects its 64Fist and its visor lasts 30 s (D64RTR[v1.5].WAD DECORATE:2068-2182); D4V's DH_Berserk
+	// selects DH_Fist (D4V2.wad DECORATE:50); Titan's and Golden Souls' replace a few one for one (titan_base.pk3
+	// decorate/legacy_pickups.txt:154-260, GoldenSouls_Remastered_V1.0_hotfix.pk3 dec_item.txt:398). A replacement
+	// that is a spawner or a prop casts to null and leaves Doom's. PB's replacements are spawners, so PB gets
+	// Doom's classes.
 	clearscope static class<Inventory> Giver(int t)
 	{
 		String own = OwnPart(t, 0);
@@ -253,13 +347,28 @@ class CSH_Powers
 		}
 
 		class<Inventory> c = GiverClass(t);
-		int g = CSH_Game.Id();
-		if(c && (g == CSH_GAME_BLOOM || g == CSH_GAME_D64UE))
+		if(c && ByReplacement())
 		{
 			class<Inventory> rep = (class<Inventory>)(Actor.GetReplacement(c));
 			if(rep) return rep;
 		}
 		return c;
+	}
+
+	// The games whose rewards are their replacements of Doom's items (Giver).
+	private clearscope static bool ByReplacement()
+	{
+		switch(CSH_Game.Id())
+		{
+			case CSH_GAME_BLOOM:
+			case CSH_GAME_D64UE:
+			case CSH_GAME_D64RTR:
+			case CSH_GAME_D4V:
+			case CSH_GAME_TITAN:
+			case CSH_GAME_GSOULS:
+				return true;
+		}
+		return false;
 	}
 
 	// The game's own item for slot t when it is a world prop rather than an Inventory (Total Chaos);

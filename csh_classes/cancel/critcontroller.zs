@@ -87,7 +87,7 @@ class Cancel_Controller : inventory
 
 		if(source && !CSH_Game.PB())
 		{
-			if(CSH_Game.FistHit(source, damageType))              return CANCEL_PUNCH;
+			if(CSH_Game.FistHit(source, damageType, inflictor))   return CANCEL_PUNCH;
 			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CANCEL_KNIFE;
 
 			if(CSH_Game.KickHit(damageType, inflictor))
@@ -199,7 +199,8 @@ class Cancel_Controller : inventory
 		return roll <= clamp(csh_cancel_groin_chance, 0, 100);
 	}
 
-	clearscope static String RouteName(int route)
+	// The route's word; `inflictor` is the hit that took it.
+	clearscope static String RouteName(int route, Actor inflictor)
 	{
 		switch(route)
 		{
@@ -207,12 +208,23 @@ class Cancel_Controller : inventory
 			case CANCEL_JUMPKICK: return "JUMP KICK";
 			case CANCEL_SLIDE: return "SLIDE";
 			case CANCEL_PUNCH: return "PUNCH";
-			case CANCEL_KNIFE: return CSH_Game.CleaveWord();
+			case CANCEL_KNIFE: return KnifeWord(inflictor);
 			case CANCEL_GROIN: return "LOW BLOW";
 			case CANCEL_MELEE: return "MELEE";
 			case CANCEL_CLOSE: return "POINT BLANK";
 		}
 		return "";
+	}
+
+	// PB's quick knife, KnifeSwing and SuperKnifeSwing : KnifeSwing (MELEE.dec:1851, :1892), is KNIFE in every
+	// game, PB over Hexen included; any other swing is the game's own (CSH_Game.CleaveWord).
+	clearscope static String KnifeWord(Actor inflictor)
+	{
+		Name pbKnife = 'KnifeSwing';
+		class<Actor> knife = pbKnife;
+
+		if(inflictor && CSH_ScoreHandler.DescendsFrom(inflictor.GetClass(), knife)) return "KNIFE";
+		return CSH_Game.CleaveWord();
 	}
 
 	override void ModifyDamage(int damage, Name damageType, out int newdamage, bool passive, Actor inflictor, Actor source, int flags)
@@ -291,7 +303,7 @@ class Cancel_Controller : inventory
 			// Before initStun: IntentMove() needs intentTics > 0, and the
 			// stagger zeros the countdown.
 			OnCancelLanded();
-			PublishRoute(route);
+			PublishRoute(route, inflictor);
 
 			// Confirmation sound on the owner, distance-attenuated. CHAN_7 is
 			// otherwise unused.
@@ -370,9 +382,9 @@ class Cancel_Controller : inventory
 		ct.SetInt(level.maptime);
 	}
 
-	private void PublishRoute(int route)
+	private void PublishRoute(int route, Actor inflictor)
 	{
-		String r = RouteName(route);
+		String r = RouteName(route, inflictor);
 		if(r.Length() == 0)
 			return;
 
@@ -500,7 +512,10 @@ class Cancel_Controller : inventory
 								(0, 0, owner.height * 0.5), 0.4);
 		}
 
-		State st = owner.FindState("Pain.Stun");
+		// Zion's own Pain.Stun gives its IsStunned token and runs 35 frames of 5 tics (ZION_HD.pk3 Imp:33-41), which
+		// outlasts this stagger and can leave the token held; Zion staggers through Pain.
+		State st = null;
+		if(CSH_Game.Id() != CSH_GAME_ZION) st = owner.FindState("Pain.Stun");
 		if(!st) st = owner.FindState("Pain");
 		if(!st) st = owner.FindState("Spawn");
 

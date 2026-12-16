@@ -18,6 +18,8 @@ BUDGET = {
     "recall":  ("satans_recall",      0),
     "cook":    ("cook_grenades",      0),
     "meteor":  ("meteor_smash",       0),
+    "elements": ("elements",          0),
+    "haptics": ("haptics",            0),
 }
 
 RUN = 15        # consecutive // lines that count as an essay

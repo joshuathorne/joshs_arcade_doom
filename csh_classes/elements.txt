@@ -26,28 +26,30 @@ enum CSH_ElemCombo
 	CSH_CB_PRISM		// three or more elements held at once
 }
 
-// Finisher kinds. Each arrives as A_Die(<type>) with null source and inflictor,
-// so only WorldThingDamaged sees it.
+// Finisher kinds. PB's and GloryKills' arrive as A_Die(<type>) with null source and inflictor,
+// so only WorldThingDamaged sees them; the Doom 2016 games' carry the player (CSH_Game.Finisher).
 enum CSH_FinisherKind
 {
 	CSH_FIN_NONE = -1,
-	CSH_FIN_EXECUTION,	// glory kill, GloryKills add-on or PB
+	CSH_FIN_EXECUTION,	// glory kill: GloryKills add-on, PB, the Doom 2016 games
 	CSH_FIN_CRUCIBLE,	// GloryKills add-on energy sword
 	CSH_FIN_BLOODPUNCH,	// GloryKills add-on charged melee
-	CSH_FIN_FATALITY	// PB brutalities; the most common
+	CSH_FIN_FATALITY,	// PB brutalities; the most common
+	CSH_FIN_SAW			// the Doom 2016 games' chainsaw kill, a glory kill with its own callout
 }
 
 class CSH_Finishers
 {
-	// Name compares are case-insensitive: superfasthash.cpp:75-76, name.cpp:116.
-	clearscope static int Classify(Name damageType)
+	// Name compares are case-insensitive: superfasthash.cpp:75-76, name.cpp:116. A game's own
+	// finishers, which need the victim and inflictor: CSH_Game.Finisher.
+	clearscope static int Classify(Name damageType, Actor victim, Actor inflictor)
 	{
 		if(damageType == 'Execution')  return CSH_FIN_EXECUTION;
 		if(damageType == 'Fatality')   return CSH_FIN_FATALITY;
 		if(damageType == 'Crucible')   return CSH_FIN_CRUCIBLE;
 		if(damageType == 'BloodPunch') return CSH_FIN_BLOODPUNCH;
 
-		return CSH_FIN_NONE;
+		return CSH_Game.Finisher(damageType, victim, inflictor);
 	}
 
 	clearscope static String GetGraphic(int k, int chain)
@@ -56,6 +58,9 @@ class CSH_Finishers
 		{
 			case CSH_FIN_CRUCIBLE:   return "Graphics/csh_crucible.png";
 			case CSH_FIN_BLOODPUNCH: return "Graphics/csh_bloodpunch.png";
+			case CSH_FIN_SAW:        return chain >= csh_gk_ripandtear
+									  ? "Graphics/csh_ripandtear.png"
+									  : "Graphics/csh_sawglorykill.png";
 			case CSH_FIN_FATALITY:   return chain >= csh_gk_ripandtear
 									  ? "Graphics/csh_ripandtear.png"
 									  : "Graphics/csh_brutality.png";
@@ -148,7 +153,8 @@ class CSH_Elements
 	// of a species' factors (score.txt, ProbeResist): a monster takes its own factor from each, and its normal
 	// one from a type it does not list, so a type no weapon here deals would read as a false normal. Measured
 	// from the weapons' DamageType properties and damage calls. PB on any IWAD, and Platinum, which runs as
-	// Doom, come before the game. Another game (Doom itself, the conversions) keeps the two spellings of each.
+	// Doom, come before the game. Another game keeps the two spellings of each: Doom itself, and a conversion
+	// whose weapons deal no elemental type outside them.
 	clearscope static String WeaponTypes(int el)
 	{
 		int game = CSH_Game.Id();
@@ -206,6 +212,69 @@ class CSH_Elements
 		}
 
 		if(game == CSH_GAME_HERETIC) return el == CSH_EL_FIRE ? "Fire" : "";
+
+		// Embers' Eternal stack: the shoulder flamethrower (EOA-Eternal.pk3 Decorate/Flame.dec:68,115) and the
+		// plasma beam (ZScript/EOA/Weapons/PlasmaRifle.txt:736). The ice bomb freezes and deals untyped damage
+		// (ZSCRIPT.DE:530).
+		if(CSH_Game.EmbersEternal())
+		{
+			switch(el)
+			{
+				case CSH_EL_FIRE: return "Flamethrower";
+				case CSH_EL_ELEC: return "Electric";
+			}
+			return "";
+		}
+
+		// Death Foretold: the Mancubus rune's flamethrower (D4Tv2.5BFGEdition.pk3
+		// Decorate/Demon/PlayerFatso.D4T:199), the gauss cannon (Decorate/Weapons/Gauss.D4T:872,1292), the
+		// upgraded grenade (GrenLaunch.D4T:399).
+		if(game == CSH_GAME_FORETOLD)
+		{
+			switch(el)
+			{
+				case CSH_EL_FIRE:  return "PlayerFatsoFlameThrower";
+				case CSH_EL_BLAST: return "GaussExplosion|IonGrenade";
+			}
+			return "";
+		}
+
+		// Titan: the BFG ball (titan_base.pk3 decorate/weapons/fx_0_bfg.txt:18), the gauss puff
+		// (fx_snap_gauss.txt:118) and the rocket's fragments (fx_0_rocket.txt:969).
+		if(game == CSH_GAME_TITAN)
+		{
+			switch(el)
+			{
+				case CSH_EL_ACID:  return "Desintegrate";
+				case CSH_EL_BLAST: return "GaussExplosion|RocketParticle";
+			}
+			return "";
+		}
+
+		// Argent: the plasma ball, the rocket and the shotgun's explosive shot (Argent.pk3
+		// zscript/argent/weapons/plasma.txt:269, rocket.txt:395, shotgun.txt:284).
+		if(game == CSH_GAME_ARGENT)
+		{
+			switch(el)
+			{
+				case CSH_EL_ELEC:  return "ArgPlasma";
+				case CSH_EL_BLAST: return "ArgPlayerRocket|ArgShotgunExplosiveShot";
+			}
+			return "";
+		}
+
+		// Zion: the plasma ball and stun bomb (ZION_HD.pk3 DECORATE.06_PlasmaGun:320,415), the shotgun grenade
+		// and the rocket (DECORATE.03_Shotgun:446, DECORATE.05_RocketLauncher:245), the heat blast
+		// (DECORATE.06_PlasmaGun:689).
+		if(game == CSH_GAME_ZION)
+		{
+			switch(el)
+			{
+				case CSH_EL_ELEC:  return "Plasma|Stun";
+				case CSH_EL_BLAST: return "Explosive|HeeatBlast";
+			}
+			return "";
+		}
 
 		switch(el)
 		{
