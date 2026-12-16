@@ -1310,6 +1310,23 @@ class CSH_ScoreHandler : EventHandler
 					let b = csh_Brain(e.Thing.FindInventory("csh_Brain"));
 					if(b) b.AddElemDamage(el, dealt);
 				}
+
+				// CHEMICAL FIRE or TOXIC SMOKE on the monster's first hit from each; the answer stays 0 without Elements.
+				// Elements deals them as Fire (flame) and Disintegrate (smoke), so only those elements pay for the
+				// service lookup.
+				let cb = (el == CSH_EL_FIRE || el == CSH_EL_ACID)
+						 ? csh_Brain(e.Thing.FindInventory("csh_Brain")) : null;
+				int chem = (cb && e.Inflictor && cb.chemSeen != 6)
+						   ? CSH_ElementsAsk.Ask("elements.chemfire", e.Inflictor) : 0;
+				if((chem == 1 || chem == 2) && !(cb.chemSeen & (1 << chem)))
+				{
+					cb.chemSeen |= 1 << chem;
+					if(csh_debug_elements)
+						Console.Printf("csh elem: %s first hit on %s from %s (answer %d)",
+									   chem == 1 ? "CHEMICAL FIRE" : "TOXIC SMOKE", e.Thing.GetClassName(),
+									   e.Inflictor.GetClassName(), chem);
+					CSH_Feedback.ChemFireHit(e.Thing, chem == 2);
+				}
 			}
 		}
 

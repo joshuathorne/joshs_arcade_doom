@@ -87,6 +87,8 @@ ELEMENTS = {
     "elements_rumble",
     # the EMP readout: whether it shows, where, how big
     "elements_emp_readout", "elements_emp_readout_x", "elements_emp_readout_y", "elements_emp_readout_size",
+    # the chemical fire, its smoke volume and the frozen barrels' fog, each on or off
+    "elements_chem_fire", "elements_smoke_volume", "elements_barrel_fog",
     # elements_debug is a console-only readout.
 }
 

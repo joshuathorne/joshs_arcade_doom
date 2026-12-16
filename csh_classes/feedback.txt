@@ -807,6 +807,16 @@ class CSH_Feedback
 		CalloutGraphic(gfx, 1.25, 0, Color(70, 255, 255, 255));
 	}
 
+	// A monster's first hit from chemical fire (a burning crate, wreck, tank vent or goo) or from its toxic smoke
+	// (Elements' "elements.chemfire" 1 and 2). Drawn at an element proc's size; the kill's callout carries the points.
+	play static void ChemFireHit(Actor victim, bool smoke)
+	{
+		if(!victim || !csh_score_callouts) return;
+
+		CalloutGraphic(smoke ? "Graphics/csh_toxicsmoke.png" : "Graphics/csh_chemfire.png", 1.25, 0,
+					   Color(70, 255, 255, 255));
+	}
+
 	// Brackets on the monster a cancel just landed on.
 	play static void CancelMark(Actor source, Actor victim, bool perfect)
 	{

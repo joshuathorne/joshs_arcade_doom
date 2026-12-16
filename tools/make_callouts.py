@@ -168,8 +168,11 @@ CALLOUTS = {
     "csh_slidedodge": ("SLIDE DODGE!",  (110, 200, 255)),
 
     # Elemental kills (CSH_ElemKill), each in its element's fill: Blast, Electric, Fire, Acid; LI-ION in the
-    # lithium-ion bank's white-hot thermite.
+    # lithium-ion bank's white-hot thermite; CHEMICAL FIRE in the yellow-green of Elements' burning crates, TOXIC SMOKE
+    # in its smoke's grey-green (each also its first-hit callout, CSH_Feedback.ChemFireHit).
     "csh_liion":         ("LI-ION PUNCTURE!", (255, 200, 90)),
+    "csh_chemfire":      ("CHEMICAL FIRE!",  (200, 235, 60)),
+    "csh_toxicsmoke":    ("TOXIC SMOKE!",    (185, 205, 150)),
     "csh_chainreaction": ("CHAIN REACTION!", (255, 120, 95)),
     "csh_shortcircuit":  ("SHORT CIRCUIT!",  (255, 232, 40)),
     "csh_spreadfire":    ("SPREAD FIRE!",    (255, 118, 10)),

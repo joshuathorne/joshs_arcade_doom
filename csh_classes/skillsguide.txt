@@ -225,6 +225,12 @@ class CSH_SkillsGuide : Service
 		if (elements)
 			doc = doc .. "|TEXT;" .. String.Format("Li-ion puncture: a kill by a punctured lithium-ion bank going up, %d.",
 				CvInt('csh_style_liion'));
+		if (elements)
+			doc = doc .. "|TEXT;" .. String.Format("Chemical fire: a kill by a burning crate, wreck or goo, %d.",
+				CvInt('csh_style_chemfire'));
+		if (elements)
+			doc = doc .. "|TEXT;" .. String.Format("Toxic smoke: a kill by a chemical fire's smoke, %d.",
+				CvInt('csh_style_toxicsmoke'));
 		if (CSH_Game.PB() || elements)
 			doc = doc .. "|TEXT;" .. String.Format("Short circuit: a kill on a monster stunned by electricity, %d.",
 				CvInt('csh_style_shortcircuit'));

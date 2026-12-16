@@ -461,6 +461,8 @@ class CSH_Elements
 enum CSH_ElemKillKind
 {
 	CSH_EK_LIION,	// a punctured lithium-ion bank going up: its blast, fragments, fire (Elements' answer alone)
+	CSH_EK_CHEMFIRE,	// chemical fire: a burning crate, wreck, tank vent or goo (Elements' answer alone)
+	CSH_EK_SMOKE,	// a chemical fire's toxic smoke (Elements' answer alone)
 	CSH_EK_CHAIN,	// an exploding object's blast, the object set off by another's blast
 	CSH_EK_SHORT,	// the victim electrically stunned or shorted out
 	CSH_EK_SPREAD,	// fire passed on from a burning monster
@@ -490,6 +492,9 @@ class CSH_ElemKill
 	{
 		if(!victim) return -1;
 		if(inflictor && CSH_ElementsAsk.Ask("elements.lithium", inflictor) > 0) return CSH_EK_LIION;
+		int chem = inflictor ? CSH_ElementsAsk.Ask("elements.chemfire", inflictor) : 0;
+		if(chem == 1) return CSH_EK_CHEMFIRE;
+		if(chem == 2) return CSH_EK_SMOKE;
 		int blast = Blast(inflictor);
 		if(blast == 2) return CSH_EK_CHAIN;
 		if(Stunned(victim) || CSH_ElementsAsk.Ask("elements.shorted", victim) > 0) return CSH_EK_SHORT;
@@ -544,6 +549,8 @@ class CSH_ElemKill
 		switch(k)
 		{
 			case CSH_EK_LIION:  return CSH_EL_FIRE;
+			case CSH_EK_CHEMFIRE: return CSH_EL_FIRE;
+			case CSH_EK_SMOKE:  return CSH_EL_ACID;
 			case CSH_EK_CHAIN:  return CSH_EL_BLAST;
 			case CSH_EK_SHORT:  return CSH_EL_ELEC;
 			case CSH_EK_SPREAD: return CSH_EL_FIRE;
@@ -558,6 +565,8 @@ class CSH_ElemKill
 		switch(k)
 		{
 			case CSH_EK_LIION:  return max(0, csh_style_liion);
+			case CSH_EK_CHEMFIRE: return max(0, csh_style_chemfire);
+			case CSH_EK_SMOKE:  return max(0, csh_style_toxicsmoke);
 			case CSH_EK_CHAIN:  return max(0, csh_style_chainreaction);
 			case CSH_EK_SHORT:  return max(0, csh_style_shortcircuit);
 			case CSH_EK_SPREAD: return max(0, csh_style_spreadfire);
@@ -572,6 +581,8 @@ class CSH_ElemKill
 		switch(k)
 		{
 			case CSH_EK_LIION:  return "LI-ION PUNCTURE";
+			case CSH_EK_CHEMFIRE: return "CHEMICAL FIRE";
+			case CSH_EK_SMOKE:  return "TOXIC SMOKE";
 			case CSH_EK_CHAIN:  return "CHAIN REACTION";
 			case CSH_EK_SHORT:  return "SHORT CIRCUIT";
 			case CSH_EK_SPREAD: return "SPREAD FIRE";
@@ -587,6 +598,8 @@ class CSH_ElemKill
 		switch(k)
 		{
 			case CSH_EK_LIION:  return "Graphics/csh_liion.png";
+			case CSH_EK_CHEMFIRE: return "Graphics/csh_chemfire.png";
+			case CSH_EK_SMOKE:  return "Graphics/csh_toxicsmoke.png";
 			case CSH_EK_CHAIN:  return "Graphics/csh_chainreaction.png";
 			case CSH_EK_SHORT:  return "Graphics/csh_shortcircuit.png";
 			case CSH_EK_SPREAD: return "Graphics/csh_spreadfire.png";
@@ -602,6 +615,8 @@ class CSH_ElemKill
 		switch(k)
 		{
 			case CSH_EK_LIION:  return "csh/overkill";
+			case CSH_EK_CHEMFIRE: return "csh/overkill";
+			case CSH_EK_SMOKE:  return "csh/backstab";
 			case CSH_EK_CHAIN:  return "csh/overkill";
 			case CSH_EK_SHORT:  return "csh/airshot";
 			case CSH_EK_SPREAD: return "csh/overkill";

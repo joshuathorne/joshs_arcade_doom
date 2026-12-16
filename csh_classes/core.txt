@@ -8,6 +8,7 @@ class csh_Brain : inventory
 	int		elemLast[CSH_EL_COUNT];		// maptime of the last application
 	bool	elemActive[CSH_EL_COUNT];	// crossed the proc threshold
 	int		decayTick;
+	int		chemSeen;		// bit 1 << answer: the first hit of chemical fire (1) and of its smoke (2) called out
 
 	// Burst state. ModifyDamage runs once per pellet; these collapse one blast
 	// (8-12 pellets in one tic) into one set of announced states.

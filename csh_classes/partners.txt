@@ -41,7 +41,9 @@ class CSH_CookGrenadesListener : Service
 // blast set off. "elements.spread", the inflictor: 1 fire passed on from a burning monster. "elements.shorted", the
 // victim: 1 held or shorted out by an EMP. "elements.melted", the victim: 1 melting in a toxic burst.
 // "elements.lithium", the inflictor: 1 a lithium-ion bank going up (its blast, fragments, fire and jets, and burning
-// they lit directly).
+// they lit directly). "elements.chemfire", the inflictor: 1 chemical flame (a burning crate or wreck, a burning tank's
+// vent, lit goo, all Fire), 2 its toxic smoke (Disintegrate); asked at the kill (CHEMICAL FIRE, TOXIC SMOKE) and at a
+// monster's first hit from each (CSH_ScoreHandler.WorldThingDamaged).
 class CSH_ElementsAsk
 {
 	play static int Ask(String request, Actor a)
