@@ -158,6 +158,17 @@ Situational kills:
 
 A monster's shot that passes over you mid-slide, where it would have hit you standing, scores 400: SLIDE DODGE!, once a tic, up to 3 a slide.
 
+Elemental kills, each kill once, the loudest kind first:
+
+| Kill | Points | Callout | Comes from |
+|---|---|---|---|
+| By a barrel's blast, the barrel set off by another blast | 400 | CHAIN REACTION! | Any barrel or pod; Elements' barrels and props |
+| On a monster stunned by electricity | 300 | SHORT CIRCUIT! | Project Brutality's stun grenade; Elements' EMP |
+| By fire caught from a burning monster | 250 | SPREAD FIRE! | Elements' fire |
+| By acid that melts the body | 150 | MELTED!!! | Project Brutality's acid; Elements' toxic bursts |
+
+Kills of one kind in the same instant share one callout, the count above it.
+
 Slides: Project Brutality's crouch while running, Brutal Doom Platinum's kick while crouched, Brutal Wolfenstein's Slide key.
 
 Toggle: Features -> Style & Variety.
@@ -277,7 +288,7 @@ Each record shows the map's own title. A map that only inherits the IWAD's level
 
 ## SKILLS pages
 
-With the PDA loaded, its SKILLS destination carries an ARCADE group, each figure read from your current settings: SCORING, COMBOS, BANKING POWERUPS, STYLE, ELEMENTS, BEATDOWNS, CANCELS, REASONING, DEVELOPERS.
+With the PDA loaded, its SKILLS destination carries an ARCADE group, each figure read from your current settings: SCORING, COMBOS, BANKING POWERUPS, STYLE, ELEMENTS, BEATDOWNS, CANCELS, THEMES, INTEGRATIONS, REASONING, DEVELOPERS. INTEGRATIONS names each mod this one reads and what it adds, loaded or not.
 
 Under Project Brutality it also carries GLORY KILLS. With GloryKills loaded that is a group of EXECUTIONS, BLOOD PUNCH, CRUCIBLE, FLAME BELCH, ICE BOMB and SCORING, read from GloryKills' own settings; without it, and in D4D, Embers of Armageddon, Death Foretold and Zion, one page of scoring.
 

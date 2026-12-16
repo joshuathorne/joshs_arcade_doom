@@ -170,6 +170,9 @@ class CSH_PlayerScore
 	int		smashPoints;
 	bool	smashSlid;
 
+	// Elemental kills this tic by kind (CSH_ElemKill), paid together next tic (FlushElemKills).
+	int		elemKills[CSH_EK_COUNT];
+
 	// Smoothed value the HUD counts up toward.
 	double	displayScore;
 
@@ -253,6 +256,7 @@ class CSH_PlayerScore
 		smashHits = 0;
 		smashPoints = 0;
 		smashSlid = false;
+		for(int i = 0; i < CSH_EK_COUNT; i++) elemKills[i] = 0;
 		displayScore = 0;
 		scorePunch = 0;
 		multFlash = 0;
@@ -1332,6 +1336,10 @@ class CSH_ScoreHandler : EventHandler
 	override void WorldThingDied(WorldEvent e)
 	{
 		if(!csh_score_enabled) return;
+
+		// An object a blast set off: its own blast's kills are CHAIN REACTION.
+		if(csh_style_enabled && e.Thing && !e.Thing.bISMONSTER) CSH_ElemKill.ObjectDied(e.Thing, e.Inflictor);
+
 		if(!e.Thing || !e.Thing.bISMONSTER) return;
 		if(e.Thing.bFRIENDLY) return;
 
@@ -1403,6 +1411,7 @@ class CSH_ScoreHandler : EventHandler
 
 		ChampionKill(killer.PlayerNumber(), e.Thing);
 		StyleKill(killer.PlayerNumber());
+		ElemKill(killer.PlayerNumber(), e.Thing, e.Inflictor);
 
 		int gained = KillValue(e.Thing) * ComboMult(sc.combo);
 		sc.score += gained;
@@ -2086,7 +2095,43 @@ class CSH_ScoreHandler : EventHandler
 		}
 	}
 
-	private void PayStyle(int pnum, int value, String gfx, int col, Sound sting)
+	// An elemental kill (CSH_ElemKill), counted toward next tic's payout.
+	private void ElemKill(int pnum, Actor victim, Actor inflictor)
+	{
+		if(!csh_style_enabled) return;
+
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		int k = CSH_ElemKill.Classify(victim, inflictor);
+		if(k >= 0 && k < CSH_EK_COUNT) sc.elemKills[k]++;
+	}
+
+	// Pays last tic's elemental kills: one award a kind, priced per kill, the count above the word.
+	private void FlushElemKills()
+	{
+		for(int p = 0; p < MAXPLAYERS; p++)
+		{
+			let sc = GetScore(p);
+			if(!sc || !playeringame[p]) continue;
+
+			for(int k = 0; k < CSH_EK_COUNT; k++)
+			{
+				int n = sc.elemKills[k];
+				if(n <= 0) continue;
+				sc.elemKills[k] = 0;
+
+				if(csh_debug_style)
+					Console.Printf("csh elements: %s x%d, %d each", CSH_ElemKill.Word(k), n, CSH_ElemKill.Value(k));
+
+				PayStyle(p, CSH_ElemKill.Value(k) * n, CSH_ElemKill.Graphic(k),
+						 CSH_Elements.GetColor(CSH_ElemKill.Element(k)), CSH_ElemKill.Sting(k),
+						 n > 1 ? String.Format("%d KILLS", n) : "");
+			}
+		}
+	}
+
+	private void PayStyle(int pnum, int value, String gfx, int col, Sound sting, String tag = "")
 	{
 		if(value <= 0) return;
 
@@ -2100,7 +2145,7 @@ class CSH_ScoreHandler : EventHandler
 		sc.lastGainTic = level.maptime;
 
 		if(csh_style_callouts)
-			CSH_Feedback.StyleAward(players[pnum].mo, gfx, col, gained, sting);
+			CSH_Feedback.StyleAward(players[pnum].mo, gfx, col, gained, sting, tag);
 	}
 
 	// Dash and slide context for StyleKill, SmashStart and the slide dodge. A dash arms as it starts
@@ -2247,6 +2292,7 @@ class CSH_ScoreHandler : EventHandler
 	override void WorldTick()
 	{
 		SampleLevel();
+		FlushElemKills();
 
 		if(resTimer > 0) resTimer--;
 

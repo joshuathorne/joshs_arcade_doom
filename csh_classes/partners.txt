@@ -36,6 +36,24 @@ class CSH_CookGrenadesListener : Service
 	}
 }
 
+// Elements (elements service.zs Elem_ElementsService) answers about a death, asked at the kill (CSH_ElemKill):
+// GetInt(request, "", 0, 0, actor). "elements.blast", the inflictor: 1 an exploding object's blast, 2 one another's
+// blast set off. "elements.spread", the inflictor: 1 fire passed on from a burning monster. "elements.shorted", the
+// victim: 1 held or shorted out by an EMP. "elements.melted", the victim: 1 melting in a toxic burst.
+class CSH_ElementsAsk
+{
+	play static int Ask(String request, Actor a)
+	{
+		if(!a) return 0;
+
+		int best = 0;
+		let it = ServiceIterator.Find("Elements");
+		Service s;
+		while((s = it.Next())) best = max(best, s.GetInt(request, "", 0, 0, a));
+		return best;
+	}
+}
+
 // Rides a grenade cooked past csh_cook_share; its blast's hits score COOKED (csh_Brain.ModifyDamage).
 class csh_CookMark : Inventory
 {

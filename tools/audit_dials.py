@@ -80,9 +80,11 @@ METEOR_SMASH = {
 }
 
 ELEMENTS = {
-    "elements_toxic", "elements_barrels", "elements_emp_jam", "elements_prop_voxels",
+    "elements_toxic", "elements_frost", "elements_barrels", "elements_emp_jam", "elements_prop_voxels",
     # how hard an EMP scrambles the screen
     "elements_hud_static",
+    # gamepad rumble on or off
+    "elements_rumble",
     # the EMP readout: whether it shows, where, how big
     "elements_emp_readout", "elements_emp_readout_x", "elements_emp_readout_y", "elements_emp_readout_size",
     # elements_debug is a console-only readout.

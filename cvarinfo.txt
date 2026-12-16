@@ -255,6 +255,12 @@ server noarchive int	csh_style_dodge = 400;
 server noarchive int	csh_style_dodge_max = 3;
 server noarchive int	csh_style_slidesmash = 800;
 server noarchive int	csh_style_slowmo = 200;
+// Elemental kills (CSH_ElemKill), per kill, one callout a kind a tic: the blast of an object another's blast set
+// off; a kill while electrically stunned or shorted out; fire passed on from a burning monster; acid that melts.
+server noarchive int	csh_style_chainreaction = 400;
+server noarchive int	csh_style_shortcircuit = 300;
+server noarchive int	csh_style_spreadfire = 250;
+server noarchive int	csh_style_melted = 150;
 server noarchive bool	csh_combo_enabled = true;
 // Chain timeout in tics. The window grows with the built multiplier, capped at csh_combo_window_max.
 server noarchive int	csh_combo_window = 50;

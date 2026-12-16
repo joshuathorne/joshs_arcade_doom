@@ -454,3 +454,145 @@ class CSH_Elements
 		return "";
 	}
 }
+
+// Elemental kills: a style award on top of the kill (CSH_ScoreHandler.ElemKill), one kind a kill, in this order.
+// Each kind is caught from the engine and Doom's own things first, then PB's, then the Elements mod's answers
+// (partners.txt CSH_ElementsAsk).
+enum CSH_ElemKillKind
+{
+	CSH_EK_CHAIN,	// an exploding object's blast, the object set off by another's blast
+	CSH_EK_SHORT,	// the victim electrically stunned or shorted out
+	CSH_EK_SPREAD,	// fire passed on from a burning monster
+	CSH_EK_MELTED,	// acid, and the victim melts
+
+	CSH_EK_COUNT
+}
+
+// On an object another object's blast set off; its own blast's kills are CHAIN REACTION.
+class csh_ChainMark : Inventory
+{
+	Default
+	{
+		Inventory.MaxAmount 1;
+		+INVENTORY.UNDROPPABLE
+		+INVENTORY.UNTOSSABLE
+		+INVENTORY.QUIET
+	}
+}
+
+class CSH_ElemKill
+{
+	// The kind of a monster's death, or -1. WorldThingDied runs before Die sets the death state
+	// (p_interaction.cpp:395, :761), so the victim still shows the state it died in.
+	play static int Classify(Actor victim, Actor inflictor)
+	{
+		if(!victim) return -1;
+		if(Blast(inflictor) == 2) return CSH_EK_CHAIN;
+		if(Stunned(victim) || CSH_ElementsAsk.Ask("elements.shorted", victim) > 0) return CSH_EK_SHORT;
+		if(CSH_ElementsAsk.Ask("elements.spread", inflictor) > 0) return CSH_EK_SPREAD;
+		if(Melts(victim) || CSH_ElementsAsk.Ask("elements.melted", victim) > 0) return CSH_EK_MELTED;
+		return -1;
+	}
+
+	// 0: no exploding object's blast; 1: one; 2: the blast of an object another's blast set off. Doom's
+	// exploding object blasts from its own dead body (BEXP's A_Explode; PB's Barrels.zsc ExplosiveDeath).
+	play static int Blast(Actor a)
+	{
+		if(!a) return 0;
+		if(Exploded(a)) return a.CountInv("csh_ChainMark") > 0 ? 2 : 1;
+		return CSH_ElementsAsk.Ask("elements.blast", a);
+	}
+
+	// A thing that could be shot, no monster, player or missile, now dead: a barrel, a pod.
+	clearscope static bool Exploded(Actor a)
+	{
+		return a.health <= 0 && !a.bISMONSTER && !a.player && !a.bMISSILE && a.default.bSHOOTABLE;
+	}
+
+	// An object's death: set off by a blast, it carries csh_ChainMark.
+	play static void ObjectDied(Actor thing, Actor inflictor)
+	{
+		if(thing && !thing.bISMONSTER && !thing.player && Blast(inflictor) > 0)
+			thing.GiveInventoryType("csh_ChainMark");
+	}
+
+	// PB's stun (ThrownGrenades.zs PB_StunGrenadeExplosion, type Stun): the victim in its Pain.Stun run.
+	// 18 of PB's 19 are one straight run ending in Goto See, which InStateSequence walks whole
+	// (ZombieSergeant.zc); the jawless Cacodemon's jumps to its own label.
+	clearscope static bool Stunned(Actor victim)
+	{
+		let run = victim.FindStateByString("Pain.Stun", true);
+		return run && Actor.InStateSequence(victim.CurState, run);
+	}
+
+	// Acid where the victim has a death of its own for it: PB's Death.Disintegrate melt. Die stores the
+	// lethal type in DamageType before WorldThingDied (p_interaction.cpp:1477-1500).
+	clearscope static bool Melts(Actor victim)
+	{
+		Name t = victim.DamageType;
+		return CSH_Elements.Classify(t) == CSH_EL_ACID
+			&& victim.FindStateByString(String.Format("Death.%s", t), true) != null;
+	}
+
+	clearscope static int Element(int k)
+	{
+		switch(k)
+		{
+			case CSH_EK_CHAIN:  return CSH_EL_BLAST;
+			case CSH_EK_SHORT:  return CSH_EL_ELEC;
+			case CSH_EK_SPREAD: return CSH_EL_FIRE;
+			case CSH_EK_MELTED: return CSH_EL_ACID;
+		}
+		return -1;
+	}
+
+	clearscope static int Value(int k)
+	{
+		switch(k)
+		{
+			case CSH_EK_CHAIN:  return max(0, csh_style_chainreaction);
+			case CSH_EK_SHORT:  return max(0, csh_style_shortcircuit);
+			case CSH_EK_SPREAD: return max(0, csh_style_spreadfire);
+			case CSH_EK_MELTED: return max(0, csh_style_melted);
+		}
+		return 0;
+	}
+
+	clearscope static String Word(int k)
+	{
+		switch(k)
+		{
+			case CSH_EK_CHAIN:  return "CHAIN REACTION";
+			case CSH_EK_SHORT:  return "SHORT CIRCUIT";
+			case CSH_EK_SPREAD: return "SPREAD FIRE";
+			case CSH_EK_MELTED: return "MELTED";
+		}
+		return "";
+	}
+
+	// Callout art, tools/make_callouts.py.
+	clearscope static String Graphic(int k)
+	{
+		switch(k)
+		{
+			case CSH_EK_CHAIN:  return "Graphics/csh_chainreaction.png";
+			case CSH_EK_SHORT:  return "Graphics/csh_shortcircuit.png";
+			case CSH_EK_SPREAD: return "Graphics/csh_spreadfire.png";
+			case CSH_EK_MELTED: return "Graphics/csh_melted.png";
+		}
+		return "";
+	}
+
+	// Combos reuse shot-state stings, as ComboSting does.
+	clearscope static Sound Sting(int k)
+	{
+		switch(k)
+		{
+			case CSH_EK_CHAIN:  return "csh/overkill";
+			case CSH_EK_SHORT:  return "csh/airshot";
+			case CSH_EK_SPREAD: return "csh/overkill";
+			case CSH_EK_MELTED: return "csh/backstab";
+		}
+		return "";
+	}
+}

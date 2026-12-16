@@ -51,7 +51,11 @@ def parse_classify(path):
     body = text.split("clearscope static int Classify(Name damageType)", 1)
     if len(body) < 2:
         raise SystemExit("Classify not found in %s" % path)
-    body = body[1].split("// Does this damage type count", 1)[0]
+    # The method ends at the first brace at the class's member indent; the switch and ifs close deeper. Read past
+    # it and the needles of the members below (IsConcussive's heavy blows) attach to a later return.
+    body = re.split(r"\n\t\}[ \t]*\r?\n", body[1], maxsplit=1)[0]
+    if "return -1;" not in body.split("String d = String.Format", 1)[-1]:
+        raise SystemExit("Classify's end not found - the shape of it changed")
 
     # Name switch: case labels accumulate until a return names the element.
     exact = {}

@@ -966,8 +966,9 @@ class CSH_Feedback
 		source.A_StartSound("csh/style", 112, 0, csh_sting_vol);
 	}
 
-	// A style award: a kill after a taunt, out of a dash or from a slide, or a slide dodge.
-	play static void StyleAward(Actor source, String gfx, int col, int points, Sound sting)
+	// A style award: a kill after a taunt, out of a dash or from a slide, a slide dodge, or elemental kills,
+	// `tag` their count above the word.
+	play static void StyleAward(Actor source, String gfx, int col, int points, Sound sting, String tag = "")
 	{
 		if(!source || !csh_score_callouts || gfx.Length() == 0) return;
 
@@ -977,6 +978,12 @@ class CSH_Feedback
 		fx.graphic = gfx;
 		fx.baseScale = 1.7 * frandom[CSHFx](0.94, 1.08);
 		Place(fx);
+
+		if(tag.Length() > 0)
+		{
+			fx.tagMult = tag;
+			fx.tagColor = col;
+		}
 
 		if(csh_tag_points && points > 0)
 		{
