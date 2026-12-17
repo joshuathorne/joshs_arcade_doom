@@ -6,108 +6,111 @@
 # hurt the player at all.
 # roster|206|144
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/d64ue_b.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim3_d64ue.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
-D64UE_Arachnotron|missile|0|14|24|24|D64UE_ArachnotronBall|None|2|BSPIA1|Arachnotron Ball|1.000|24
-D64UE_Arachnotron|missile|1|6|24|24|D64UE_ArachnotronBall|None|10|BSPIE1|Arachnotron Ball|1.000|24
-D64UE_Archvile|missile|4|39|86|86|-|None|2|VILEJ1|Missile|1.000|86
-D64UE_Archvile|missile|5|31|86|86|-|None|2|VILEK1|Missile|1.000|86
-D64UE_Archvile|missile|6|23|86|86|-|None|2|VILEL1|Missile|1.000|86
-D64UE_Archvile|missile|7|15|86|86|-|None|2|VILEM1|Missile|1.000|86
-D64UE_Archvile|missile|8|7|86|86|-|None|2|VILEN1|Missile|1.000|86
-D64UE_BaronOfHell|melee|0|15|70|70|-|Melee|6|BOS2E1|Melee|1.000|70
-D64UE_BaronOfHell|melee|1|7|70|70|-|Melee|6|BOS2F1|Melee|1.000|70
-D64UE_BaronOfHell|melee|2|23|70|70|-|Melee|4|BOS2G1|Melee|1.000|70
-D64UE_Cacodemon|missile|0|14|10|15|D64UE_CacodemonBall|None|5|HEADE1|Cacodemon Ball|1.000|10
-D64UE_Cacodemon|missile|1|9|10|15|D64UE_CacodemonBall|None|5|HEADF1|Cacodemon Ball|1.000|10
-D64UE_Cacodemon|missile|2|4|10|15|D64UE_CacodemonBall|None|5|HEADG1|Cacodemon Ball|1.000|10
-D64UE_Cacodemon|missile|4|23|10|15|D64UE_CacodemonBall|None|6|HEADA1|Cacodemon Ball|1.000|10
-D64UE_Cacodemon|missile|6|17|10|15|D64UE_CacodemonBall|None|8|HEADB1|Cacodemon Ball|1.000|10
-D64UE_Cacodemon|missile|8|20|10|15|D64UE_CacodemonBall|None|6|HEADC1|Cacodemon Ball|1.000|10
-D64UE_Cacodemon|missile|10|17|10|15|D64UE_CacodemonBall|None|5|HEADD1|Cacodemon Ball|1.000|10
-D64UE_ChaingunGuy|missile|0|4|12|36|-|Hitscan|15|CPOSE1|Gunfire|1.000|12
-D64UE_ChaingunGuy|missile|1|3|12|36|-|Hitscan|28|CPOSF1|Gunfire|1.000|12
-D64UE_Cyberdemon|missile|0|5|221|251|D64UE_Rocket|None|4|CYBRE1|Rocket|1.000|221
-D64UE_Cyberdemon|missile|1|23|221|251|D64UE_Rocket|None|2|CYBRF1|Rocket|1.000|221
-D64UE_HellKnight|melee|0|15|70|80|-|Melee|6|BOSSE1|Melee|1.000|70
-D64UE_HellKnight|melee|1|7|70|80|-|Melee|6|BOSSF1|Melee|1.000|70
-D64UE_HellKnight|melee|2|23|70|80|-|Melee|4|BOSSG1|Melee|1.000|70
-D64UE_HellKnight|melee|3|36|32|32|D64UE_KnightBall|None|2|BOSSA1|Knight Ball|1.000|32
-D64UE_HellKnight|melee|5|30|32|32|D64UE_KnightBall|None|2|BOSSB1|Knight Ball|1.000|32
-D64UE_HellKnight|melee|7|24|32|32|D64UE_KnightBall|None|2|BOSSC1|Knight Ball|1.000|32
-D64UE_HellKnight|melee|9|18|32|32|D64UE_KnightBall|None|4|BOSSD1|Knight Ball|1.000|32
-D64UE_Imp|melee|0|15|12|15|-|Melee|6|TROOE1|Melee|1.000|12
-D64UE_Imp|melee|1|7|12|15|-|Melee|6|TROOF1|Melee|1.000|12
-D64UE_Imp|melee|2|21|12|15|-|Melee|4|TROOG1|Melee|1.000|12
-D64UE_Imp|missile|0|15|9|9|D64UE_DoomImpBall|None|2|TROOI1|Doom Imp Ball|1.000|9
-D64UE_Imp|missile|1|7|9|9|D64UE_DoomImpBall|None|2|TROOJ1|Doom Imp Ball|1.000|9
-D64UE_LostSoul|missile|0|6|21|21|-|Melee|6|SKULD1|Missile|1.000|21
-D64UE_LostSoul|missile|1|2|21|21|-|Melee|6|SKULE1|Missile|1.000|21
-D64UE_Mancubus|missile|0|9|60|64|D64UE_MancubusProjectile|None|6|FATTH1|Mancubus|1.000|60
-D64UE_Mancubus|missile|1|19|60|64|D64UE_MancubusProjectile|None|4|FATTG1|Mancubus|1.000|60
-D64UE_MarinePistol|attack.bfg|0|2|75|75|-|Hitscan|2|-|Gunfire|1.000|75
-D64UE_MarinePistol|attack.bfg|1|3|9|9|-|Hitscan|5|-|Gunfire|1.000|9
-D64UE_MarinePistol|attack.bfg|7|1|270|270|D64UE_PlasmaBall|None|28|-|Plasma Ball|1.000|270
-D64UE_MarinePistol|attack.pistol|8|11|9|9|-|Hitscan|3|PLAYA1|Gunfire|1.000|9
-D64UE_MarinePistol|attack.pistol|9|7|9|9|-|Hitscan|3|PLAYB1|Gunfire|1.000|9
-D64UE_MarinePistol|attack.pistol|10|3|9|9|-|Hitscan|3|PLAYC1|Gunfire|1.000|9
-D64UE_MarinePistol|attack.pistol|11|3|16|33|-|Hitscan|4|PLAYD1|Gunfire|1.000|16
-D64UE_MarineShotgun|attack.bfg|0|2|21|60|-|Hitscan|2|-|Gunfire|1.000|21
-D64UE_MarineShotgun|attack.bfg|1|3|21|60|-|Hitscan|6|-|Gunfire|1.000|21
-D64UE_MarineShotgun|attack.bfg|7|1|265|265|D64UE_PlasmaBall|None|26|-|Plasma Ball|1.000|265
-D64UE_MarineShotgun|attack.pistol|8|6|75|75|-|Hitscan|5|PLAYA1|Gunfire|1.000|75
-D64UE_MarineShotgun|attack.pistol|9|10|21|60|-|Hitscan|4|PLAYB1|Gunfire|1.000|21
-D64UE_MarineShotgun|attack.pistol|10|6|21|60|-|Hitscan|4|PLAYC1|Gunfire|1.000|21
-D64UE_MarineShotgun|attack.pistol|11|10|75|75|-|Hitscan|4|PLAYD1|Gunfire|1.000|75
-D64UE_NightmareImp|melee|0|15|15|24|-|Melee|6|TROOE1|Melee|1.000|15
-D64UE_NightmareImp|melee|1|7|15|24|-|Melee|6|TROOF1|Melee|1.000|15
-D64UE_NightmareImp|melee|2|21|15|24|-|Melee|4|TROOG1|Melee|1.000|15
-D64UE_NightmareImp|melee|3|30|7|12|D64UE_NightmareImpBall|None|2|TROOA1|Nightmare Imp Ball|1.000|7
-D64UE_NightmareImp|melee|5|24|7|12|D64UE_NightmareImpBall|None|2|TROOB1|Nightmare Imp Ball|1.000|7
-D64UE_NightmareImp|melee|7|18|7|12|D64UE_NightmareImpBall|None|4|TROOC1|Nightmare Imp Ball|1.000|7
-D64UE_NightmareImp|melee|9|36|7|12|D64UE_NightmareImpBall|None|2|TROOD1|Nightmare Imp Ball|1.000|7
-D64UE_NightmareImp|missile|0|15|7|12|D64UE_NightmareImpBall|None|3|TROOI1|Nightmare Imp Ball|1.000|7
-D64UE_NightmareImp|missile|1|7|7|12|D64UE_NightmareImpBall|None|3|TROOJ1|Nightmare Imp Ball|1.000|7
-D64UE_NightmareSpectre|melee|0|15|28|32|-|Melee|6|SARGE1|Melee|1.000|28
-D64UE_NightmareSpectre|melee|1|7|28|32|-|Melee|6|SARGF1|Melee|1.000|28
-D64UE_NightmareSpectre|melee|2|23|28|32|-|Melee|4|SARGG1|Melee|1.000|28
-D64UE_Ninja_Ermac|missile|0|5|25|35|D64UE_Ninja_ErmacProjectile|None|4|NINJH1|Ninja Ermac|1.000|25
-D64UE_Ninja_Ermac|missile|3|8|25|35|D64UE_Ninja_ErmacProjectile|None|7|NINJA1|Ninja Ermac|1.000|25
-D64UE_Ninja_Ermac|missile|6|17|25|35|D64UE_Ninja_ErmacProjectile|None|6|NINJB1|Ninja Ermac|1.000|25
-D64UE_Ninja_Ermac|missile|8|11|25|35|D64UE_Ninja_ErmacProjectile|None|6|NINJC1|Ninja Ermac|1.000|25
-D64UE_Ninja_Ermac|missile|10|8|25|35|D64UE_Ninja_ErmacProjectile|None|5|NINJD1|Ninja Ermac|1.000|25
-D64UE_Ninja_Rain|missile|0|5|24|28|D64UE_Ninja_RainProjectile|None|4|NINJH1|Ninja Rain|1.000|24
-D64UE_Ninja_Rain|missile|3|8|24|28|D64UE_Ninja_RainProjectile|None|8|NINJA1|Ninja Rain|1.000|24
-D64UE_Ninja_Rain|missile|6|14|24|28|D64UE_Ninja_RainProjectile|None|6|NINJB1|Ninja Rain|1.000|24
-D64UE_Ninja_Rain|missile|8|8|24|28|D64UE_Ninja_RainProjectile|None|6|NINJC1|Ninja Rain|1.000|24
-D64UE_Ninja_Rain|missile|10|14|24|28|D64UE_Ninja_RainProjectile|None|4|NINJD1|Ninja Rain|1.000|24
-D64UE_Ninja_Reptile|missile|0|5|48|48|D64UE_Ninja_ReptileProjectile|None|4|NINJH1|Ninja Reptile|1.000|48
-D64UE_Ninja_Reptile|missile|3|8|48|48|D64UE_Ninja_ReptileProjectile|None|9|NINJA1|Ninja Reptile|1.000|48
-D64UE_Ninja_Reptile|missile|6|8|48|48|D64UE_Ninja_ReptileProjectile|None|5|NINJB1|Ninja Reptile|1.000|48
-D64UE_Ninja_Reptile|missile|8|20|48|48|D64UE_Ninja_ReptileProjectile|None|5|NINJC1|Ninja Reptile|1.000|48
-D64UE_Ninja_Reptile|missile|10|14|48|48|D64UE_Ninja_ReptileProjectile|None|6|NINJD1|Ninja Reptile|1.000|48
-D64UE_Ninja_Scorpion|comehere|0|9|16|16|D64UE_Ninja_ScorpDart|None|2|NINJF1|Scorpion Dart|1.000|16
-D64UE_Ninja_SubZero|missile|0|5|64|64|D64UE_Ninja_SubZeroProjectile|None|4|NINJH1|Ninja Sub Zero|1.000|64
-D64UE_Ninja_SubZero|missile|3|20|64|64|D64UE_Ninja_SubZeroProjectile|None|5|NINJA1|Ninja Sub Zero|1.000|64
-D64UE_Ninja_SubZero|missile|6|14|64|64|D64UE_Ninja_SubZeroProjectile|None|8|NINJB1|Ninja Sub Zero|1.000|64
-D64UE_Ninja_SubZero|missile|8|8|64|64|D64UE_Ninja_SubZeroProjectile|None|8|NINJC1|Ninja Sub Zero|1.000|64
-D64UE_Ninja_SubZero|missile|10|8|64|64|D64UE_Ninja_SubZeroProjectile|None|5|NINJD1|Ninja Sub Zero|1.000|64
-D64UE_Pinky|melee|0|15|16|20|-|Melee|6|SARGE1|Melee|1.000|16
-D64UE_Pinky|melee|1|7|16|20|-|Melee|6|SARGF1|Melee|1.000|16
-D64UE_Pinky|melee|2|23|16|20|-|Melee|4|SARGG1|Melee|1.000|16
-D64UE_Revenant|melee|0|11|60|60|-|Melee|6|SKELG1|Melee|1.000|60
-D64UE_Revenant|melee|2|5|60|60|-|Melee|6|SKELH1|Melee|1.000|60
-D64UE_Revenant|melee|3|17|60|60|-|Melee|4|SKELI1|Melee|1.000|60
-D64UE_Revenant|missile|0|9|15|15|D64_RevenantMissile|None|2|SKELJ1|Revenant Missile|1.000|15
-D64UE_ShotgunGuy|missile|0|9|9|15|-|Hitscan|5|SPOSE1|Gunfire|1.000|9
-D64UE_ShotgunGuy|missile|3|12|9|15|-|Hitscan|5|SPOSA1|Gunfire|1.000|9
-D64UE_ShotgunGuy|missile|5|24|9|15|-|Hitscan|4|SPOSB1|Gunfire|1.000|9
-D64UE_ShotgunGuy|missile|7|18|9|15|-|Hitscan|4|SPOSC1|Gunfire|1.000|9
-D64UE_ShotgunGuy|missile|9|12|9|15|-|Hitscan|4|SPOSD1|Gunfire|1.000|9
-D64UE_Spectre|melee|0|15|28|40|-|Melee|6|SARGE1|Melee|1.000|28
-D64UE_Spectre|melee|1|7|28|40|-|Melee|6|SARGF1|Melee|1.000|28
-D64UE_Spectre|melee|2|23|28|40|-|Melee|4|SARGG1|Melee|1.000|28
-D64UE_SpiderMastermind|missile|0|4|18|33|-|Hitscan|28|SPIDG1|Gunfire|1.000|18
-D64UE_SpiderMastermind|missile|1|3|18|33|-|Hitscan|15|SPIDH1|Gunfire|1.000|18
-D64UE_ZombieMan|missile|0|9|12|12|-|Hitscan|1|POSSE1|Gunfire|1.000|12
+D64UE_Arachnotron|missile|0|14|18|24|D64UE_ArachnotronBall|None|2|BSPIA1|Arachnotron Ball|1.000|18
+D64UE_Arachnotron|missile|1|6|18|24|D64UE_ArachnotronBall|None|10|BSPIE1|Arachnotron Ball|1.000|18
+D64UE_Archvile|missile|4|39|82|82|-|None|2|VILEJ1|Missile|1.000|82
+D64UE_Archvile|missile|5|31|82|82|-|None|2|VILEK1|Missile|1.000|82
+D64UE_Archvile|missile|6|23|82|82|-|None|2|VILEL1|Missile|1.000|82
+D64UE_Archvile|missile|7|15|82|82|-|None|2|VILEM1|Missile|1.000|82
+D64UE_Archvile|missile|8|7|82|82|-|None|2|VILEN1|Missile|1.000|82
+D64UE_BaronOfHell|melee|0|15|20|70|-|Melee|6|BOS2E1|Melee|1.000|20
+D64UE_BaronOfHell|melee|1|7|20|70|-|Melee|6|BOS2F1|Melee|1.000|20
+D64UE_BaronOfHell|melee|2|23|20|70|-|Melee|4|BOS2G1|Melee|1.000|20
+D64UE_Cacodemon|missile|0|14|22|35|D64UE_CacodemonBall|None|4|HEADE1|Cacodemon Ball|1.000|22
+D64UE_Cacodemon|missile|1|9|22|35|D64UE_CacodemonBall|None|4|HEADF1|Cacodemon Ball|1.000|22
+D64UE_Cacodemon|missile|2|4|22|35|D64UE_CacodemonBall|None|4|HEADG1|Cacodemon Ball|1.000|22
+D64UE_Cacodemon|missile|4|20|22|35|D64UE_CacodemonBall|None|5|HEADA1|Cacodemon Ball|1.000|22
+D64UE_Cacodemon|missile|6|17|22|35|D64UE_CacodemonBall|None|5|HEADB1|Cacodemon Ball|1.000|22
+D64UE_Cacodemon|missile|8|23|22|35|D64UE_CacodemonBall|None|4|HEADC1|Cacodemon Ball|1.000|22
+D64UE_Cacodemon|missile|10|17|22|35|D64UE_CacodemonBall|None|4|HEADD1|Cacodemon Ball|1.000|22
+D64UE_ChaingunGuy|missile|0|4|15|24|-|Hitscan|16|CPOSE1|Gunfire|1.000|15
+D64UE_ChaingunGuy|missile|1|3|15|24|-|Hitscan|30|CPOSF1|Gunfire|1.000|15
+D64UE_Cyberdemon|missile|0|5|211|271|D64UE_Rocket|None|4|CYBRE1|Rocket|1.000|211
+D64UE_Cyberdemon|missile|1|23|211|271|D64UE_Rocket|None|2|CYBRF1|Rocket|1.000|211
+D64UE_HellKnight|melee|0|15|40|70|-|Melee|6|BOSSE1|Melee|1.000|40
+D64UE_HellKnight|melee|1|7|40|70|-|Melee|6|BOSSF1|Melee|1.000|40
+D64UE_HellKnight|melee|2|23|40|70|-|Melee|4|BOSSG1|Melee|1.000|40
+D64UE_Imp|melee|0|15|12|21|-|Melee|6|TROOE1|Melee|1.000|12
+D64UE_Imp|melee|1|7|12|21|-|Melee|6|TROOF1|Melee|1.000|12
+D64UE_Imp|melee|2|21|12|21|-|Melee|4|TROOG1|Melee|1.000|12
+D64UE_Imp|missile|0|15|15|15|D64UE_DoomImpBall|None|2|TROOI1|Doom Imp Ball|1.000|15
+D64UE_Imp|missile|1|7|15|15|D64UE_DoomImpBall|None|2|TROOJ1|Doom Imp Ball|1.000|15
+D64UE_LostSoul|missile|0|6|6|6|-|Melee|6|SKULD1|Missile|1.000|6
+D64UE_LostSoul|missile|1|2|6|6|-|Melee|6|SKULE1|Missile|1.000|6
+D64UE_Mancubus|missile|0|9|40|64|D64UE_MancubusProjectile|None|6|FATTH1|Mancubus|1.000|40
+D64UE_Mancubus|missile|1|19|40|64|D64UE_MancubusProjectile|None|4|FATTG1|Mancubus|1.000|40
+D64UE_MarinePistol|attack.bfg|0|2|55|55|-|Hitscan|2|-|Gunfire|1.000|55
+D64UE_MarinePistol|attack.bfg|1|3|31|42|-|Hitscan|4|-|Gunfire|1.000|31
+D64UE_MarinePistol|attack.bfg|7|1|165|165|D64UE_PlasmaBall|None|22|-|Plasma Ball|1.000|165
+D64UE_MarinePistol|attack.pistol|8|3|13|18|-|Hitscan|5|PLAYA1|Gunfire|1.000|13
+D64UE_MarinePistol|attack.pistol|9|7|13|18|-|Hitscan|4|PLAYB1|Gunfire|1.000|13
+D64UE_MarinePistol|attack.pistol|10|3|13|18|-|Hitscan|5|PLAYC1|Gunfire|1.000|13
+D64UE_MarinePistol|attack.pistol|11|3|31|42|-|Hitscan|3|PLAYD1|Gunfire|1.000|31
+D64UE_MarineShotgun|attack.bfg|0|2|48|75|-|Hitscan|2|-|Gunfire|1.000|48
+D64UE_MarineShotgun|attack.bfg|1|3|48|75|-|Hitscan|6|-|Gunfire|1.000|48
+D64UE_MarineShotgun|attack.bfg|7|1|260|260|D64UE_PlasmaBall|None|36|-|Plasma Ball|1.000|260
+D64UE_MarineShotgun|attack.pistol|8|6|48|75|-|Hitscan|5|PLAYA1|Gunfire|1.000|48
+D64UE_MarineShotgun|attack.pistol|9|6|65|65|-|Hitscan|5|PLAYB1|Gunfire|1.000|65
+D64UE_MarineShotgun|attack.pistol|10|6|48|75|-|Hitscan|4|PLAYC1|Gunfire|1.000|48
+D64UE_MarineShotgun|attack.pistol|11|6|65|65|-|Hitscan|5|PLAYD1|Gunfire|1.000|65
+D64UE_NightmareImp|melee|0|15|21|24|-|Melee|6|TROOE1|Melee|1.000|21
+D64UE_NightmareImp|melee|1|7|21|24|-|Melee|6|TROOF1|Melee|1.000|21
+D64UE_NightmareImp|melee|2|21|21|24|-|Melee|4|TROOG1|Melee|1.000|21
+D64UE_NightmareImp|melee|3|33|18|18|D64UE_NightmareImpBall|None|2|TROOA1|Nightmare Imp Ball|1.000|18
+D64UE_NightmareImp|melee|5|27|18|18|D64UE_NightmareImpBall|None|2|TROOB1|Nightmare Imp Ball|1.000|18
+D64UE_NightmareImp|melee|7|21|18|18|D64UE_NightmareImpBall|None|2|TROOC1|Nightmare Imp Ball|1.000|18
+D64UE_NightmareImp|melee|9|18|18|18|D64UE_NightmareImpBall|None|1|TROOD1|Nightmare Imp Ball|1.000|18
+D64UE_NightmareImp|missile|0|15|18|18|D64UE_NightmareImpBall|None|3|TROOI1|Nightmare Imp Ball|1.000|18
+D64UE_NightmareImp|missile|1|7|18|18|D64UE_NightmareImpBall|None|3|TROOJ1|Nightmare Imp Ball|1.000|18
+D64UE_NightmareImp|missile|2|42|18|18|D64UE_NightmareImpBall|None|1|TROOK1|Nightmare Imp Ball|1.000|18
+D64UE_NightmareSpectre|melee|0|15|8|28|-|Melee|6|SARGE1|Melee|1.000|8
+D64UE_NightmareSpectre|melee|1|7|8|28|-|Melee|6|SARGF1|Melee|1.000|8
+D64UE_NightmareSpectre|melee|2|23|8|28|-|Melee|4|SARGG1|Melee|1.000|8
+D64UE_Ninja_Ermac|missile|0|5|7|10|D64UE_Ninja_ErmacProjectile|None|4|NINJH1|Ninja Ermac|1.000|7
+D64UE_Ninja_Ermac|missile|3|14|7|10|D64UE_Ninja_ErmacProjectile|None|8|NINJA1|Ninja Ermac|1.000|7
+D64UE_Ninja_Ermac|missile|6|8|7|10|D64UE_Ninja_ErmacProjectile|None|8|NINJB1|Ninja Ermac|1.000|7
+D64UE_Ninja_Ermac|missile|8|8|7|10|D64UE_Ninja_ErmacProjectile|None|5|NINJC1|Ninja Ermac|1.000|7
+D64UE_Ninja_Ermac|missile|10|20|7|10|D64UE_Ninja_ErmacProjectile|None|4|NINJD1|Ninja Ermac|1.000|7
+D64UE_Ninja_Rain|missile|0|5|10|12|D64UE_Ninja_RainProjectile|None|5|NINJH1|Ninja Rain|1.000|10
+D64UE_Ninja_Rain|missile|3|20|10|12|D64UE_Ninja_RainProjectile|None|6|NINJA1|Ninja Rain|1.000|10
+D64UE_Ninja_Rain|missile|6|14|10|12|D64UE_Ninja_RainProjectile|None|6|NINJB1|Ninja Rain|1.000|10
+D64UE_Ninja_Rain|missile|8|8|10|12|D64UE_Ninja_RainProjectile|None|6|NINJC1|Ninja Rain|1.000|10
+D64UE_Ninja_Rain|missile|10|8|10|12|D64UE_Ninja_RainProjectile|None|4|NINJD1|Ninja Rain|1.000|10
+D64UE_Ninja_Reptile|missile|0|5|9|12|D64UE_Ninja_ReptileProjectile|None|5|NINJH1|Ninja Reptile|1.000|9
+D64UE_Ninja_Reptile|missile|3|8|9|12|D64UE_Ninja_ReptileProjectile|None|7|NINJA1|Ninja Reptile|1.000|9
+D64UE_Ninja_Reptile|missile|6|14|9|12|D64UE_Ninja_ReptileProjectile|None|6|NINJB1|Ninja Reptile|1.000|9
+D64UE_Ninja_Reptile|missile|8|8|9|12|D64UE_Ninja_ReptileProjectile|None|6|NINJC1|Ninja Reptile|1.000|9
+D64UE_Ninja_Reptile|missile|10|11|9|12|D64UE_Ninja_ReptileProjectile|None|4|NINJD1|Ninja Reptile|1.000|9
+D64UE_Ninja_Scorpion|comehere|0|9|10|10|D64UE_Ninja_ScorpDart|None|2|NINJF1|Scorpion Dart|1.000|10
+D64UE_Ninja_SubZero|missile|0|5|56|56|D64UE_Ninja_SubZeroProjectile|None|5|NINJH1|Ninja Sub Zero|1.000|56
+D64UE_Ninja_SubZero|missile|3|8|56|56|D64UE_Ninja_SubZeroProjectile|None|8|NINJA1|Ninja Sub Zero|1.000|56
+D64UE_Ninja_SubZero|missile|6|8|56|56|D64UE_Ninja_SubZeroProjectile|None|6|NINJB1|Ninja Sub Zero|1.000|56
+D64UE_Ninja_SubZero|missile|8|17|56|56|D64UE_Ninja_SubZeroProjectile|None|4|NINJC1|Ninja Sub Zero|1.000|56
+D64UE_Ninja_SubZero|missile|10|11|56|56|D64UE_Ninja_SubZeroProjectile|None|4|NINJD1|Ninja Sub Zero|1.000|56
+D64UE_PainElemental|missile|0|9|222|222|-|None|4|PAINB1|Missile|1.000|222
+D64UE_PainElemental|missile|2|4|222|222|-|None|2|PAINC1|Missile|1.000|222
+D64UE_Pinky|melee|0|15|8|20|-|Melee|6|SARGE1|Melee|1.000|8
+D64UE_Pinky|melee|1|7|8|20|-|Melee|6|SARGF1|Melee|1.000|8
+D64UE_Pinky|melee|2|23|8|20|-|Melee|4|SARGG1|Melee|1.000|8
+D64UE_Revenant|melee|0|11|36|48|-|Melee|6|SKELG1|Melee|1.000|36
+D64UE_Revenant|melee|2|5|36|48|-|Melee|6|SKELH1|Melee|1.000|36
+D64UE_Revenant|melee|3|17|36|48|-|Melee|4|SKELI1|Melee|1.000|36
+D64UE_Revenant|missile|0|9|70|70|D64_RevenantMissile|None|2|SKELJ1|Revenant Missile|1.000|70
+D64UE_ShotgunGuy|missile|0|9|18|21|-|Hitscan|3|SPOSE1|Gunfire|1.000|18
+D64UE_ShotgunGuy|missile|3|21|18|21|-|Hitscan|3|SPOSA1|Gunfire|1.000|18
+D64UE_ShotgunGuy|missile|5|15|18|21|-|Hitscan|4|SPOSB1|Gunfire|1.000|18
+D64UE_ShotgunGuy|missile|7|12|18|21|-|Hitscan|3|SPOSC1|Gunfire|1.000|18
+D64UE_ShotgunGuy|missile|9|27|18|21|-|Hitscan|2|SPOSD1|Gunfire|1.000|18
+D64UE_Spectre|melee|0|15|32|40|-|Melee|6|SARGE1|Melee|1.000|32
+D64UE_Spectre|melee|1|7|32|40|-|Melee|6|SARGF1|Melee|1.000|32
+D64UE_Spectre|melee|2|23|32|40|-|Melee|4|SARGG1|Melee|1.000|32
+D64UE_SpiderMastermind|missile|0|4|15|24|-|Hitscan|30|SPIDG1|Gunfire|1.000|15
+D64UE_SpiderMastermind|missile|1|3|15|24|-|Hitscan|16|SPIDH1|Gunfire|1.000|15
+D64UE_ZombieMan|missile|0|9|10|12|-|Hitscan|4|POSSE1|Gunfire|1.000|10
+D64UE_ZombieMan|missile|3|13|10|12|-|Hitscan|5|POSSA1|Gunfire|1.000|10
+D64UE_ZombieMan|missile|5|13|10|12|-|Hitscan|5|POSSB1|Gunfire|1.000|10
+D64UE_ZombieMan|missile|7|29|10|12|-|Hitscan|4|POSSC1|Gunfire|1.000|10
+D64UE_ZombieMan|missile|9|21|10|12|-|Hitscan|4|POSSD1|Gunfire|1.000|10

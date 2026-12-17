@@ -12,7 +12,9 @@ MGTracer
 MasterFirebomb
 MusketTracer
 OverseerBolt
+PsychicBall
 PsychicBallSmall
 PsychicMissile
 RJBulletTracerSmall
 SporeBomb
+TraumaBall

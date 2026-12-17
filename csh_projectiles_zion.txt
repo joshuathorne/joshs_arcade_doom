@@ -8,6 +8,5 @@ D4FatShot
 HellKnightBall
 ImpBall
 NewRocket
-RevenantTracer4
 RevieRocket
 ShotgunPellet

@@ -6,4 +6,3 @@ BursterBlood
 FiendSpit
 MGTracer
 MasterFirebomb
-PsychicBall

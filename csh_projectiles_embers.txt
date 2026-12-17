@@ -6,13 +6,15 @@ D16CyberdemonRocket
 D4BaronBallBig
 D4BaronBallNormal
 D4DoomImpBall
+D4DoomImpBallHuge
 D4FatsoFire
+D4FatsoPoison
 FatsoFlamethrower
+HKLunge2
 HKLunge3
 HellRazerPlasmaBall
 LostSoulExploder
 PlasmaExploder320
-PoisonAcidFloor
 RevenantRocketFast
 RevenantRocketSpinning
 ShieldGuyTracer

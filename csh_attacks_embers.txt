@@ -6,166 +6,202 @@
 # hurt the player at all.
 # roster|223|162
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_embers.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/embers3.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
 D16Cyberdemon|chargeshot|0|9|72|72|D16CyberdemonRocket|None|12|CYRKA1|Cyberdemon Rocket|1.000|72
-D4Arachnotron|burstshot|0|1|24|42|ArachnoPlasmaBig|None|6|ARACG1|Arachno Plasma Big|1.000|24
-D4Arachnotron|burstshot|1|3|154|154|ArachnoPlasma|None|17|ARACH1|Arachno Plasma|1.000|154
-D4Arachnotron|burstshot|6|21|154|154|ArachnoPlasma|None|4|ARACA1D1|Arachno Plasma|1.000|154
-D4Archvile|missile|2|7|0|0|SummonerProjectile|None|39|ARGNA1|Summoner|1.000|0
-D4Archvile|missile|55|3|0|0|SummonerProjectile|None|2|ARGNB1|Summoner|1.000|0
-D4BaronOfHell|fireball|2|11|23|24|D4BaronBallNormal|None|10|BHRMA1|Baron Ball Normal|1.000|23
-D4BaronOfHell|fireball|6|8|23|24|D4BaronBallNormal|None|2|BHRMB1|Baron Ball Normal|1.000|23
-D4BaronOfHell|fireball|7|5|23|24|D4BaronBallNormal|None|2|BHRMC1|Baron Ball Normal|1.000|23
-D4BaronOfHell|fireball|12|1|23|24|D4BaronBallNormal|None|3|BHRMD1|Baron Ball Normal|1.000|23
-D4BaronOfHellGN|fireball|2|11|74|85|D4BaronBallBig|None|19|BHRMA1|Baron Ball Big|1.000|74
-D4BaronOfHellGN|fireball|6|8|74|85|D4BaronBallBig|None|3|BHRMB1|Baron Ball Big|1.000|74
-D4BaronOfHellGN|fireball|7|5|74|85|D4BaronBallBig|None|3|BHRMC1|Baron Ball Big|1.000|74
-D4BaronOfHellGN|fireball|12|1|74|85|D4BaronBallBig|None|4|BHRMD1|Baron Ball Big|1.000|74
-D4BaronOfHellGN|fireball|16|22|26|29|-|0|2|BHRME1|Fireball|1.000|26
-D4BaronOfHellGN|fireball|17|19|26|29|-|0|2|BHRMF1|Fireball|1.000|26
-D4BaronOfHellGN|fireball|18|16|26|29|-|0|2|BHRMG1|Fireball|1.000|26
-D4BaronOfHellGN|fireball|19|20|86|86|D4BaronBallBig|None|2|BH_WA1|Baron Ball Big|1.000|86
-D4BaronOfHellGN|fireball|20|41|86|86|D4BaronBallBig|None|1|BH_WB1|Baron Ball Big|1.000|86
-D4BaronOfHellGN|fireball|21|38|86|86|D4BaronBallBig|None|1|BH_WC1|Baron Ball Big|1.000|86
-D4BaronOfHellGN|fireball|22|35|86|86|D4BaronBallBig|None|1|BH_WD1|Baron Ball Big|1.000|86
-D4BaronOfHellGN|fireball|23|32|86|86|D4BaronBallBig|None|1|BH_WE1|Baron Ball Big|1.000|86
-D4BaronOfHellGN|fireball|24|29|86|86|D4BaronBallBig|None|1|BH_WF1|Baron Ball Big|1.000|86
-D4BaronOfHellGN|fireball|25|26|86|86|D4BaronBallBig|None|1|BH_WG1|Baron Ball Big|1.000|86
-D4BaronOfHellGN|fireball|26|23|86|86|D4BaronBallBig|None|1|BH_WH1|Baron Ball Big|1.000|86
-D4Cacodemon|melee|0|9|38|45|-|0|6|CAC2B1|Melee|1.000|38
-D4Cacodemon|melee|2|4|38|45|-|0|6|CAC2C1|Melee|1.000|38
-D4Cacodemon|melee|3|14|38|45|-|0|4|CAC2D1|Melee|1.000|38
+D4Arachnotron|burstshot|0|1|42|42|ArachnoPlasmaBig|None|6|ARACG1|Arachno Plasma Big|1.000|42
+D4Arachnotron|burstshot|1|3|36|42|ArachnoPlasma|None|17|ARACH1|Arachno Plasma|1.000|36
+D4Arachnotron|burstshot|6|21|36|42|ArachnoPlasma|None|4|ARACA1D1|Arachno Plasma|1.000|36
+D4Archvile|missile|2|7|39|41|SummonerProjectile|None|78|ARGNA1|Summoner|1.000|39
+D4Archvile|missile|55|3|39|41|SummonerProjectile|None|4|ARGNB1|Summoner|1.000|39
+D4BaronOfHell|fireball|2|11|64|64|D4BaronBallNormal|None|9|BHRMA1|Baron Ball Normal|1.000|64
+D4BaronOfHell|fireball|6|8|64|64|D4BaronBallNormal|None|1|BHRMB1|Baron Ball Normal|1.000|64
+D4BaronOfHell|fireball|7|5|64|64|D4BaronBallNormal|None|1|BHRMC1|Baron Ball Normal|1.000|64
+D4BaronOfHell|fireball|12|2|64|64|D4BaronBallNormal|None|1|BHRMD1|Baron Ball Normal|1.000|64
+D4BaronOfHell|gslam|2|25|5|5|-|None|4|BH_LB1|Gslam|1.000|5
+D4BaronOfHell|gslam|3|9|5|5|-|None|24|BH_LC1|Gslam|1.000|5
+D4BaronOfHell|gslam|4|7|5|5|-|None|2|BH_LD1|Gslam|1.000|5
+D4BaronOfHell|gslam|5|3|5|5|-|None|2|BH_LE1|Gslam|1.000|5
+D4BaronOfHell|gslam|9|25|25|27|-|0|1|BH_LF1|Gslam|1.000|25
+D4BaronOfHell|gslam|10|21|25|27|-|0|1|BH_LG1|Gslam|1.000|25
+D4BaronOfHell|gslam|11|17|25|27|-|0|1|BH_LH1|Gslam|1.000|25
+D4BaronOfHell|leftfireball|0|14|25|27|-|0|3|BHLMA1|Leftfireball|1.000|25
+D4BaronOfHell|leftfireball|4|10|25|27|-|0|3|BHLMB1|Leftfireball|1.000|25
+D4BaronOfHell|leftfireball|5|6|25|27|-|0|3|BHLMC1|Leftfireball|1.000|25
+D4BaronOfHell|leftfireball|10|1|64|64|D4BaronBallNormal|None|2|BHLMD1|Baron Ball Normal|1.000|64
+D4BaronOfHell|leftfireball|14|22|25|27|-|0|3|BHLME1|Leftfireball|1.000|25
+D4BaronOfHell|leftfireball|15|19|25|27|-|0|3|BHLMF1|Leftfireball|1.000|25
+D4BaronOfHell|leftfireball|16|16|25|27|-|0|3|BHLMG1|Leftfireball|1.000|25
+D4BaronOfHell|missile|2|35|5|5|-|None|6|BH_LA1|Missile|1.000|5
+D4BaronOfHellGN|fireball|2|11|94|94|D4BaronBallBig|None|9|BHRMA1|Baron Ball Big|1.000|94
+D4BaronOfHellGN|fireball|6|8|94|94|D4BaronBallBig|None|1|BHRMB1|Baron Ball Big|1.000|94
+D4BaronOfHellGN|fireball|7|5|94|94|D4BaronBallBig|None|1|BHRMC1|Baron Ball Big|1.000|94
+D4BaronOfHellGN|fireball|12|2|94|94|D4BaronBallBig|None|1|BHRMD1|Baron Ball Big|1.000|94
+D4BaronOfHellGN|fireball|16|23|22|29|-|0|1|BHRME1|Fireball|1.000|22
+D4BaronOfHellGN|fireball|17|20|22|29|-|0|1|BHRMF1|Fireball|1.000|22
+D4BaronOfHellGN|fireball|18|17|22|29|-|0|1|BHRMG1|Fireball|1.000|22
+D4BaronOfHellGN|leftfireball|0|14|22|29|-|0|5|BHLMA1|Leftfireball|1.000|22
+D4BaronOfHellGN|leftfireball|4|10|22|29|-|0|5|BHLMB1|Leftfireball|1.000|22
+D4BaronOfHellGN|leftfireball|5|6|22|29|-|0|5|BHLMC1|Leftfireball|1.000|22
+D4BaronOfHellGN|leftfireball|10|1|94|94|D4BaronBallBig|None|2|BHLMD1|Baron Ball Big|1.000|94
+D4BaronOfHellGN|leftfireball|14|22|22|29|-|0|3|BHLME1|Leftfireball|1.000|22
+D4BaronOfHellGN|leftfireball|15|19|22|29|-|0|3|BHLMF1|Leftfireball|1.000|22
+D4BaronOfHellGN|leftfireball|16|16|22|29|-|0|3|BHLMG1|Leftfireball|1.000|22
+D4Cacodemon|melee|0|9|31|45|-|0|6|CAC2B1|Melee|1.000|31
+D4Cacodemon|melee|2|4|31|45|-|0|6|CAC2C1|Melee|1.000|31
+D4Cacodemon|melee|3|14|31|45|-|0|4|CAC2D1|Melee|1.000|31
 D4Demon|melee|0|3|32|32|-|Melee|2|PATKA1|Melee|1.000|32
 D4Demon|missile|4|33|30|30|-|PinkieRam|4|PRCHA1|Pinkie Ram|1.000|30
 D4Demon|missile|8|7|30|30|-|PinkieRam|4|PCHRA1|Pinkie Ram|1.000|30
 D4Demon|missile|11|3|30|30|-|PinkieRam|6|PCHRB1|Pinkie Ram|1.000|30
 D4Demon|missile|15|15|30|30|-|PinkieRam|2|PCHRC1|Pinkie Ram|1.000|30
-D4DemonGN|melee|0|3|28|28|-|Melee|2|PATKA1|Melee|1.000|28
+D4DemonGN|melee|0|3|20|20|-|Melee|2|PATKA1|Melee|1.000|20
 D4DemonGN|missile|4|33|30|30|-|PinkieRam|4|PRCHA1|Pinkie Ram|1.000|30
 D4DemonGN|missile|8|7|30|30|-|PinkieRam|4|PCHRA1|Pinkie Ram|1.000|30
 D4DemonGN|missile|11|3|30|30|-|PinkieRam|6|PCHRB1|Pinkie Ram|1.000|30
 D4DemonGN|missile|15|15|30|30|-|PinkieRam|2|PCHRC1|Pinkie Ram|1.000|30
-D4DoomImp|fireball|1|3|19|21|D4DoomImpBall|None|16|ROACF1|Doom Imp Ball|1.000|19
-D4DoomImp|fireball|5|21|9|24|D4DoomImpBall|None|4|ROACG1|Doom Imp Ball|1.000|9
-D4DoomImp|fireball|6|24|19|24|D4DoomImpBall|None|2|ROACB1|Doom Imp Ball|1.000|19
-D4DoomImp|fireball|8|18|19|24|D4DoomImpBall|None|4|ROACC1|Doom Imp Ball|1.000|19
-D4DoomImp|fireball|10|21|19|21|D4DoomImpBall|None|5|ROACD1|Doom Imp Ball|1.000|19
-D4DoomImp|fireball|12|18|19|21|D4DoomImpBall|None|7|ROACE1|Doom Imp Ball|1.000|19
-D4DoomImpGN|fireball|1|3|15|15|D4DoomImpBall|None|16|ROACF1|Doom Imp Ball|1.000|15
-D4DoomImpGN|fireball|5|30|15|15|D4DoomImpBall|None|2|ROACG1|Doom Imp Ball|1.000|15
-D4DoomImpGN|fireball|6|21|15|15|D4DoomImpBall|None|4|ROACB1|Doom Imp Ball|1.000|15
-D4DoomImpGN|fireball|8|18|15|15|D4DoomImpBall|None|3|ROACC1|Doom Imp Ball|1.000|15
-D4DoomImpGN|fireball|10|18|15|15|D4DoomImpBall|None|1|ROACD1|Doom Imp Ball|1.000|15
-D4DoomImpGN|fireball|12|27|3|3|D4DoomImpBall|None|2|ROACE1|Doom Imp Ball|1.000|3
-D4FatsoHell|fire|0|1|16|27|FatsoFlamethrower|None|30|FATAC1|Fatso Flamethrower|1.000|16
-D4FatsoHell|fire|6|7|42|48|D4FatsoFire|None|6|FATAE1|Fatso Fire|1.000|42
-D4FatsoHell|fire|7|4|16|27|FatsoFlamethrower|None|2|FATAB1|Fatso Flamethrower|1.000|16
-D4FatsoHell|fire|8|3|42|48|D4FatsoFire|None|8|FATAA1|Fatso Fire|1.000|42
-D4FatsoHell|fire|9|33|33|33|FatsoFlamethrower|None|2|CRISA1|Fatso Flamethrower|1.000|33
-D4FatsoHell|fire|10|29|33|33|FatsoFlamethrower|None|2|CRISB1|Fatso Flamethrower|1.000|33
-D4FatsoHell|fire|11|25|33|33|FatsoFlamethrower|None|2|CRISC1|Fatso Flamethrower|1.000|33
-D4FatsoHell|fire|12|21|33|33|FatsoFlamethrower|None|2|CRISD1|Fatso Flamethrower|1.000|33
-D4FatsoHell|fire|13|17|33|33|FatsoFlamethrower|None|2|CRISE1|Fatso Flamethrower|1.000|33
-D4FatsoHell|fire|14|13|33|33|FatsoFlamethrower|None|2|CRISF1|Fatso Flamethrower|1.000|33
-D4FatsoHell|fire|15|9|33|33|FatsoFlamethrower|None|2|CRISG1|Fatso Flamethrower|1.000|33
-D4FatsoHell|fire|16|13|16|27|FatsoFlamethrower|None|2|CRISH1|Fatso Flamethrower|1.000|16
-D4FatsoHell|fireballs|2|13|42|48|D4FatsoFire|None|4|FATAF1|Fatso Fire|1.000|42
-D4FatsoHell|fireballs|5|13|42|48|D4FatsoFire|None|2|FATAG1|Fatso Fire|1.000|42
-D4FatsoTech|melee|1|2|203|203|PoisonAcidFloor|PlasmaPool|4|FATTG1|Poison Acid Floor|1.000|203
-D4FatsoTech|missile|3|1|203|203|PoisonAcidFloor|PlasmaPool|1|FATTV1|Poison Acid Floor|1.000|203
-D4FatsoTech|missile|4|2|203|203|PoisonAcidFloor|PlasmaPool|2|FATTI1|Poison Acid Floor|1.000|203
-D4FatsoTech|missile|6|1|203|203|PoisonAcidFloor|PlasmaPool|1|FATTU1|Poison Acid Floor|1.000|203
-D4HellKnight|chargeattack|2|4|9|18|HKLunge3|None|6|HKMRA1|HK Lunge|1.000|9
-D4HellKnight|chargeattack|6|1|9|18|HKLunge3|None|4|HK_WC1|HK Lunge|1.000|9
-D4HellKnight|chargeattack|11|1|9|18|HKLunge3|None|4|HK_WD1|HK Lunge|1.000|9
-D4HellKnight|chargeattack|16|1|9|18|HKLunge3|None|4|HK_WE1|HK Lunge|1.000|9
-D4HellKnight|chargeattack|21|1|9|18|HKLunge3|None|4|HK_WF1|HK Lunge|1.000|9
-D4HellKnight|chargeattack|26|1|9|18|HKLunge3|None|4|HK_WG1|HK Lunge|1.000|9
-D4HellKnight|chargeattack|31|1|9|18|HKLunge3|None|2|HK_WH1|HK Lunge|1.000|9
-D4HellKnight|chargeattack|39|5|20|23|-|None|4|HKMRB1|Charge Attack|1.000|20
-D4HellKnight|chargeattack|41|3|20|23|-|None|4|HKMRC1|Charge Attack|1.000|20
-D4HellKnight|chargeattack|42|1|20|23|-|None|4|HKMRD1|Charge Attack|1.000|20
-D4HellKnight|chargeattack|44|22|22|27|-|0|3|HKMRE1|Charge Attack|1.000|22
-D4HellKnight|chargeattack|45|19|22|27|-|0|3|HKMRF1|Charge Attack|1.000|22
-D4HellKnight|chargeattack|49|16|22|27|-|0|3|HKMRG1|Charge Attack|1.000|22
+D4DoomImp|fireball|1|3|25|25|D4DoomImpBall|None|18|ROACF1|Doom Imp Ball|1.000|25
+D4DoomImp|fireball|5|21|30|40|D4DoomImpBallHuge|None|3|ROACG1|Doom Imp Ball Huge|1.000|30
+D4DoomImp|fireball|6|18|35|35|D4DoomImpBallHuge|None|3|ROACB1|Doom Imp Ball Huge|1.000|35
+D4DoomImp|fireball|8|27|25|25|D4DoomImpBall|None|2|ROACC1|Doom Imp Ball|1.000|25
+D4DoomImp|fireball|10|21|25|25|D4DoomImpBall|None|3|ROACD1|Doom Imp Ball|1.000|25
+D4DoomImp|fireball|12|18|25|25|D4DoomImpBall|None|3|ROACE1|Doom Imp Ball|1.000|25
+D4DoomImpGN|fireball|1|3|5|5|D4DoomImpBallHuge|None|20|ROACF1|Doom Imp Ball Huge|1.000|5
+D4DoomImpGN|fireball|8|42|21|21|D4DoomImpBall|None|2|ROACC1|Doom Imp Ball|1.000|21
+D4FatsoHell|Pain|0|11|24|36|D4FatsoFire|None|1|FAPPA1|Fatso Fire|1.000|24
+D4FatsoHell|Pain|1|8|24|36|D4FatsoFire|None|1|FAPPB1|Fatso Fire|1.000|24
+D4FatsoHell|fire|0|1|15|24|FatsoFlamethrower|None|16|FATAC1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|6|7|15|24|FatsoFlamethrower|None|2|FATAE1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|7|4|15|24|FatsoFlamethrower|None|2|FATAB1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|8|3|15|24|FatsoFlamethrower|None|6|FATAA1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|9|37|15|24|FatsoFlamethrower|None|2|CRISA1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|10|33|15|24|FatsoFlamethrower|None|2|CRISB1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|11|29|15|24|FatsoFlamethrower|None|2|CRISC1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|12|25|15|24|FatsoFlamethrower|None|2|CRISD1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|13|21|15|24|FatsoFlamethrower|None|2|CRISE1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|14|17|15|24|FatsoFlamethrower|None|2|CRISF1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|15|13|15|24|FatsoFlamethrower|None|2|CRISG1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fire|16|9|15|24|FatsoFlamethrower|None|2|CRISH1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fireballs|2|13|15|24|FatsoFlamethrower|None|1|FATAF1|Fatso Flamethrower|1.000|15
+D4FatsoHell|fireballs|5|13|15|24|FatsoFlamethrower|None|1|FATAG1|Fatso Flamethrower|1.000|15
+D4FatsoTech|melee|1|3|20|40|D4FatsoPoison|None|6|FATTG1|Fatso Poison|1.000|20
+D4FatsoTech|missile|3|13|20|40|D4FatsoPoison|None|1|FATTV1|Fatso Poison|1.000|20
+D4FatsoTech|missile|4|7|20|40|D4FatsoPoison|None|2|FATTI1|Fatso Poison|1.000|20
+D4FatsoTech|missile|6|13|20|40|D4FatsoPoison|None|1|FATTU1|Fatso Poison|1.000|20
+D4HellKnight|chargeattack|2|4|10|18|HKLunge3|None|6|HKMRA1|HK Lunge|1.000|10
+D4HellKnight|chargeattack|6|1|10|18|HKLunge3|None|4|HK_WC1|HK Lunge|1.000|10
+D4HellKnight|chargeattack|11|1|10|18|HKLunge3|None|4|HK_WD1|HK Lunge|1.000|10
+D4HellKnight|chargeattack|16|1|10|18|HKLunge3|None|4|HK_WE1|HK Lunge|1.000|10
+D4HellKnight|chargeattack|21|1|10|18|HKLunge3|None|4|HK_WF1|HK Lunge|1.000|10
+D4HellKnight|chargeattack|26|1|10|18|HKLunge3|None|4|HK_WG1|HK Lunge|1.000|10
+D4HellKnight|chargeattack|31|1|10|18|HKLunge3|None|2|HK_WH1|HK Lunge|1.000|10
+D4HellKnight|chargeattack|39|5|17|28|-|0|6|HKMRB1|Charge Attack|1.000|17
+D4HellKnight|chargeattack|41|3|17|28|-|0|6|HKMRC1|Charge Attack|1.000|17
+D4HellKnight|chargeattack|42|1|17|28|-|0|8|HKMRD1|Charge Attack|1.000|17
+D4HellKnight|chargeattack|44|22|17|28|-|0|4|HKMRE1|Charge Attack|1.000|17
+D4HellKnight|chargeattack|45|19|17|28|-|0|6|HKMRF1|Charge Attack|1.000|17
+D4HellKnight|chargeattack|49|16|17|28|-|0|4|HKMRG1|Charge Attack|1.000|17
+D4HellKnight|gslam|2|25|21|21|-|None|4|HK_LB1|Gslam|1.000|21
+D4HellKnight|gslam|3|9|21|21|-|None|24|HK_LC1|Gslam|1.000|21
+D4HellKnight|gslam|4|7|21|21|-|None|2|HK_LD1|Gslam|1.000|21
+D4HellKnight|gslam|5|3|21|21|-|None|2|HK_LE1|Gslam|1.000|21
+D4HellKnight|gslam|9|26|21|26|-|0|1|HK_LF1|Gslam|1.000|21
+D4HellKnight|gslam|10|22|21|26|-|0|1|HK_LG1|Gslam|1.000|21
+D4HellKnight|gslam|11|18|21|26|-|0|1|HK_LH1|Gslam|1.000|21
+D4HellKnight|leftfireball|0|14|17|28|-|0|2|HKMLA1|Leftfireball|1.000|17
+D4HellKnight|leftfireball|4|10|17|28|-|0|2|HKMLB1|Leftfireball|1.000|17
+D4HellKnight|leftfireball|5|6|17|28|-|0|2|HKMLC1|Leftfireball|1.000|17
+D4HellKnight|leftfireball|10|2|17|28|-|0|2|HKMLD1|Leftfireball|1.000|17
+D4HellKnight|leftfireball|14|22|17|28|-|0|2|HKMLE1|Leftfireball|1.000|17
+D4HellKnight|leftfireball|15|19|17|28|-|0|2|HKMLF1|Leftfireball|1.000|17
+D4HellKnight|leftfireball|16|16|17|28|-|0|2|HKMLG1|Leftfireball|1.000|17
 D4HellKnight|missile|2|35|21|21|-|None|6|HK_LA1|Missile|1.000|21
-D4HellKnightGN|chargeattack|2|4|16|16|HKLunge3|None|8|HKMRA1|HK Lunge|1.000|16
-D4HellKnightGN|chargeattack|6|1|16|16|HKLunge3|None|4|HK_WC1|HK Lunge|1.000|16
-D4HellKnightGN|chargeattack|11|1|16|16|HKLunge3|None|4|HK_WD1|HK Lunge|1.000|16
-D4HellKnightGN|chargeattack|16|1|16|16|HKLunge3|None|4|HK_WE1|HK Lunge|1.000|16
-D4HellKnightGN|chargeattack|21|1|16|16|HKLunge3|None|4|HK_WF1|HK Lunge|1.000|16
-D4HellKnightGN|chargeattack|26|1|16|16|HKLunge3|None|4|HK_WG1|HK Lunge|1.000|16
-D4HellKnightGN|chargeattack|31|1|16|16|HKLunge3|None|4|HK_WH1|HK Lunge|1.000|16
-D4HellKnightGN|chargeattack|39|5|16|16|HKLunge3|None|2|HKMRB1|HK Lunge|1.000|16
-D4HellKnightGN|chargeattack|41|3|16|16|HKLunge3|None|2|HKMRC1|HK Lunge|1.000|16
-D4HellKnightGN|chargeattack|42|1|16|16|HKLunge3|None|2|HKMRD1|HK Lunge|1.000|16
-D4HellKnightGN|missile|2|36|24|24|-|None|6|HK_LA1|Missile|1.000|24
-D4HellRazer|missile|2|3|11|11|-|Railgun|16|HRZRE1|Railgun|1.000|11
-D4HellRazerGN|missile|2|3|84|84|HellRazerPlasmaBall|None|16|HRZRE1|Hell Razer Plasma Ball|1.000|84
+D4HellKnightGN|chargeattack|2|4|13|26|HKLunge3|None|6|HKMRA1|HK Lunge|1.000|13
+D4HellKnightGN|chargeattack|6|1|13|26|HKLunge3|None|4|HK_WC1|HK Lunge|1.000|13
+D4HellKnightGN|chargeattack|11|1|13|26|HKLunge3|None|4|HK_WD1|HK Lunge|1.000|13
+D4HellKnightGN|chargeattack|16|1|13|26|HKLunge3|None|4|HK_WE1|HK Lunge|1.000|13
+D4HellKnightGN|chargeattack|21|1|13|26|HKLunge3|None|4|HK_WF1|HK Lunge|1.000|13
+D4HellKnightGN|chargeattack|26|1|13|26|HKLunge3|None|4|HK_WG1|HK Lunge|1.000|13
+D4HellKnightGN|chargeattack|31|1|13|26|HKLunge3|None|2|HK_WH1|HK Lunge|1.000|13
+D4HellKnightGN|chargeattack|39|5|18|18|HKLunge2|None|2|HKMRB1|HK Lunge|1.000|18
+D4HellKnightGN|chargeattack|41|3|18|18|HKLunge2|None|2|HKMRC1|HK Lunge|1.000|18
+D4HellKnightGN|chargeattack|42|1|18|18|HKLunge2|None|2|HKMRD1|HK Lunge|1.000|18
+D4HellKnightGN|chargeattack|44|22|26|28|-|0|1|HKMRE1|Charge Attack|1.000|26
+D4HellKnightGN|chargeattack|45|19|26|28|-|0|1|HKMRF1|Charge Attack|1.000|26
+D4HellKnightGN|chargeattack|49|16|26|28|-|0|1|HKMRG1|Charge Attack|1.000|26
+D4HellKnightGN|gslam|2|26|19|19|HKLunge3|None|2|HK_LB1|HK Lunge|1.000|19
+D4HellKnightGN|gslam|3|9|19|19|HKLunge3|None|13|HK_LC1|HK Lunge|1.000|19
+D4HellKnightGN|gslam|4|7|19|19|HKLunge3|None|1|HK_LD1|HK Lunge|1.000|19
+D4HellKnightGN|gslam|5|3|19|19|HKLunge3|None|1|HK_LE1|HK Lunge|1.000|19
+D4HellKnightGN|missile|2|36|19|19|HKLunge3|None|3|HK_LA1|HK Lunge|1.000|19
+D4HellRazer|missile|2|3|83|83|HellRazerPlasmaBall|None|16|HRZRE1|Hell Razer Plasma Ball|1.000|83
+D4HellRazerGN|missile|2|3|11|11|HellRazerPlasmaBall|None|16|HRZRE1|Hell Razer Plasma Ball|1.000|11
 D4PainElemental|fireskullmissile|0|6|33|33|LostSoulExploder|None|4|PAIND1|Lost Soul Exploder|1.000|33
 D4PainElemental|fireskullmissile|1|1|33|33|LostSoulExploder|None|4|PAINE1|Lost Soul Exploder|1.000|33
 D4PainElemental|fireskullmissile|2|10|33|33|LostSoulExploder|None|4|PAINF1|Lost Soul Exploder|1.000|33
-D4PossessedSecurity|melee|1|11|11|11|ShieldGuyTracer|None|4|RFTRA1|Shield Guy Tracer|1.000|11
-D4PossessedSecurity|melee|3|5|11|11|ShieldGuyTracer|None|4|RFTRB1|Shield Guy Tracer|1.000|11
-D4PossessedSecurity|melee|5|2|11|11|ShieldGuyTracer|None|2|RFTRC1|Shield Guy Tracer|1.000|11
-D4PossessedSecurity|melee|6|4|6|6|PlasmaExploder320|PlasmaExploder|14|RFTRE1|Plasma Exploder|1.000|6
-D4Revenant|firerocketsfromjetpack|0|2|41|51|RevenantRocketFast|None|6|SKELJ1|Revenant Rocket Fast|1.000|41
+D4PossessedSecurity|melee|1|11|9|9|ShieldGuyTracer|None|2|RFTRA1|Shield Guy Tracer|1.000|9
+D4PossessedSecurity|melee|3|5|9|9|ShieldGuyTracer|None|2|RFTRB1|Shield Guy Tracer|1.000|9
+D4PossessedSecurity|melee|5|2|9|9|ShieldGuyTracer|None|1|RFTRC1|Shield Guy Tracer|1.000|9
+D4PossessedSecurity|melee|6|4|9|9|ShieldGuyTracer|None|7|RFTRE1|Shield Guy Tracer|1.000|9
+D4PossessedSecurity|melee|8|39|18|18|PlasmaExploder320|PlasmaExploder|1|RFTRF1|Plasma Exploder|1.000|18
+D4Revenant|firerocketsfromjetpack|0|2|54|57|RevenantRocketFast|None|6|SKELJ1|Revenant Rocket Fast|1.000|54
 D4Revenant|firerocketsfromjetpack|17|4|15|15|RevenantRocketSpinning|None|4|SKELK1|Revenant Rocket Spinning|1.000|15
-D4Revenant|melee|0|11|36|42|-|Melee|6|SKELG1|Melee|1.000|36
-D4Revenant|melee|2|5|36|42|-|Melee|6|SKELH1|Melee|1.000|36
-D4Revenant|melee|3|17|36|42|-|Melee|4|SKELI1|Melee|1.000|36
-D4RevenantGN|firerocketsfromjetpack|0|2|15|30|RevenantRocketSpinning|None|12|SKELJ1|Revenant Rocket Spinning|1.000|15
-D4RevenantGN|firerocketsfromjetpack|17|4|15|30|RevenantRocketSpinning|None|4|SKELK1|Revenant Rocket Spinning|1.000|15
-D4RevenantGN|firerocketsfromjetpack|21|13|18|48|RevenantRocketSpinning|None|6|SKELA1D1|Revenant Rocket Spinning|1.000|18
-D4RevenantGN|firerocketsfromjetpack|23|11|18|48|RevenantRocketSpinning|None|5|SKELB1E1|Revenant Rocket Spinning|1.000|18
-D4RevenantGN|firerocketsfromjetpack|25|11|15|30|RevenantRocketSpinning|None|1|SKELC1F1|Revenant Rocket Spinning|1.000|15
-D4RevenantGN|firerocketsfromjetpack|27|13|18|48|RevenantRocketSpinning|None|4|SKELA1D1|Revenant Rocket Spinning|1.000|18
-D4RevenantGN|firerocketsfromjetpack|29|21|18|48|RevenantRocketSpinning|None|2|SKELB1E1|Revenant Rocket Spinning|1.000|18
-D4RevenantGN|firerocketsfromjetpack|31|17|18|48|RevenantRocketSpinning|None|2|SKELC1F1|Revenant Rocket Spinning|1.000|18
-D4RevenantGN|melee|0|11|18|48|RevenantRocketSpinning|None|4|SKELG1|Revenant Rocket Spinning|1.000|18
-D4RevenantGN|melee|2|5|18|48|RevenantRocketSpinning|None|4|SKELH1|Revenant Rocket Spinning|1.000|18
-D4RevenantGN|melee|3|17|18|48|RevenantRocketSpinning|None|4|SKELI1|Revenant Rocket Spinning|1.000|18
-D4ShotgunGuy|See|2|5|7|7|ShotgunnerPlasmaBall|None|5|RPZMB1|Shotgunner Plasma Ball|1.000|7
-D4ShotgunGuy|See|4|2|7|7|ShotgunnerPlasmaBall|None|3|RPZMC1|Shotgunner Plasma Ball|1.000|7
-D4ShotgunGuy|See|6|21|7|7|ShotgunnerPlasmaBall|None|2|RPZMD1|Shotgunner Plasma Ball|1.000|7
-D4ShotgunGuy|Spawn|1|11|7|7|ShotgunnerPlasmaBall|None|6|RPZMA1|Shotgunner Plasma Ball|1.000|7
-D4ShotgunGuy|missile|3|9|7|7|ShotgunnerPlasmaBall|None|2|RPZME1|Shotgunner Plasma Ball|1.000|7
-D4ShotgunGuyGN|See|2|5|13|13|ShotgunnerTracer|None|2|RPZMB1|Shotgunner Tracer|1.000|13
-D4ShotgunGuyGN|See|4|2|13|13|ShotgunnerTracer|None|1|RPZMC1|Shotgunner Tracer|1.000|13
-D4ShotgunGuyGN|Spawn|1|11|13|13|ShotgunnerTracer|None|2|RPZMA1|Shotgunner Tracer|1.000|13
-D4ShotgunGuyGN|missile|3|9|13|13|ShotgunnerTracer|None|1|RPZME1|Shotgunner Tracer|1.000|13
-D4ShotgunGuyReplacer|missile|4|4|26|26|ShotgunnerPlasmaBall|None|5|RFTRE1|Shotgunner Plasma Ball|1.000|26
-D4ShotgunGuyReplacer|missile|26|9|26|26|ShotgunnerPlasmaBall|None|3|RFTRF1|Shotgunner Plasma Ball|1.000|26
-D4Spectre|melee|0|3|12|12|-|Melee|2|SATKA1|Melee|1.000|12
+D4Revenant|melee|0|11|18|18|-|Melee|6|SKELG1|Melee|1.000|18
+D4Revenant|melee|2|5|18|18|-|Melee|6|SKELH1|Melee|1.000|18
+D4Revenant|melee|3|17|18|18|-|Melee|4|SKELI1|Melee|1.000|18
+D4RevenantGN|firerocketsfromjetpack|0|2|43|56|RevenantRocketFast|None|6|SKELJ1|Revenant Rocket Fast|1.000|43
+D4RevenantGN|firerocketsfromjetpack|17|4|22|30|RevenantRocketSpinning|None|6|SKELK1|Revenant Rocket Spinning|1.000|22
+D4RevenantGN|firerocketsfromjetpack|21|23|39|54|-|Melee|4|SKELA1D1|Firerocketsfromjetpack|1.000|39
+D4RevenantGN|firerocketsfromjetpack|23|19|39|54|-|Melee|6|SKELB1E1|Firerocketsfromjetpack|1.000|39
+D4RevenantGN|firerocketsfromjetpack|25|15|39|54|-|Melee|8|SKELC1F1|Firerocketsfromjetpack|1.000|39
+D4RevenantGN|firerocketsfromjetpack|27|13|39|54|-|Melee|7|SKELA1D1|Firerocketsfromjetpack|1.000|39
+D4RevenantGN|firerocketsfromjetpack|29|13|39|54|-|Melee|5|SKELB1E1|Firerocketsfromjetpack|1.000|39
+D4RevenantGN|firerocketsfromjetpack|31|27|39|54|-|Melee|4|SKELC1F1|Firerocketsfromjetpack|1.000|39
+D4RevenantGN|melee|0|11|39|54|-|Melee|4|SKELG1|Melee|1.000|39
+D4RevenantGN|melee|2|5|39|54|-|Melee|4|SKELH1|Melee|1.000|39
+D4RevenantGN|melee|3|17|39|54|-|Melee|2|SKELI1|Melee|1.000|39
+D4ShotgunGuy|See|2|5|16|16|ShotgunnerTracer|None|2|RPZMB1|Shotgunner Tracer|1.000|16
+D4ShotgunGuy|See|4|2|16|16|ShotgunnerTracer|None|1|RPZMC1|Shotgunner Tracer|1.000|16
+D4ShotgunGuy|Spawn|1|11|16|16|ShotgunnerTracer|None|2|RPZMA1|Shotgunner Tracer|1.000|16
+D4ShotgunGuy|missile|3|9|16|16|ShotgunnerTracer|None|1|RPZME1|Shotgunner Tracer|1.000|16
+D4ShotgunGuyGN|See|2|5|21|21|ShotgunnerTracer|None|4|RPZMB1|Shotgunner Tracer|1.000|21
+D4ShotgunGuyGN|See|4|2|21|21|ShotgunnerTracer|None|2|RPZMC1|Shotgunner Tracer|1.000|21
+D4ShotgunGuyGN|Spawn|1|11|21|21|ShotgunnerTracer|None|4|RPZMA1|Shotgunner Tracer|1.000|21
+D4ShotgunGuyGN|missile|3|4|21|21|ShotgunnerTracer|None|9|RPZME1|Shotgunner Tracer|1.000|21
+D4ShotgunGuyReplacer|missile|4|9|14|14|ShotgunnerPlasmaBall|None|3|RFTRE1|Shotgunner Plasma Ball|1.000|14
+D4ShotgunGuyReplacer|missile|28|12|14|14|ShotgunnerPlasmaBall|None|4|RFTRA1|Shotgunner Plasma Ball|1.000|14
+D4ShotgunGuyReplacer|missile|30|30|14|14|ShotgunnerPlasmaBall|None|2|RFTRB1|Shotgunner Plasma Ball|1.000|14
+D4ShotgunGuyReplacer|missile|32|24|14|14|ShotgunnerPlasmaBall|None|2|RFTRC1|Shotgunner Plasma Ball|1.000|14
+D4ShotgunGuyReplacer|missile|34|18|14|14|ShotgunnerPlasmaBall|None|2|RFTRD1|Shotgunner Plasma Ball|1.000|14
+D4Spectre|melee|0|3|24|24|-|Melee|2|SATKA1|Melee|1.000|24
 D4Spectre|missile|8|7|30|30|-|PinkieRam|4|SCHRA1|Pinkie Ram|1.000|30
 D4Spectre|missile|11|3|30|30|-|PinkieRam|6|SCHRB1|Pinkie Ram|1.000|30
 D4Spectre|missile|15|15|30|30|-|PinkieRam|2|SCHRC1|Pinkie Ram|1.000|30
-D4SpectreGN|melee|0|21|30|30|-|PinkieRam|4|SATKA1|Pinkie Ram|1.000|30
-D4SpectreGN|melee|3|44|30|30|-|PinkieRam|1|SMOVA1|Pinkie Ram|1.000|30
-D4SpectreGN|melee|13|40|30|30|-|PinkieRam|2|SMOVB1|Pinkie Ram|1.000|30
-D4SpectreGN|melee|17|38|30|30|-|PinkieRam|3|SMOVC1|Pinkie Ram|1.000|30
-D4SpectreGN|missile|0|36|30|30|-|PinkieRam|2|SINKA1|Pinkie Ram|1.000|30
+D4SpectreGN|melee|0|3|32|32|-|Melee|4|SATKA1|Melee|1.000|32
+D4SpectreGN|melee|2|41|32|32|-|Melee|1|SATKB1|Melee|1.000|32
+D4SpectreGN|melee|3|13|32|32|-|Melee|5|SMOVA1|Melee|1.000|32
+D4SpectreGN|melee|13|9|32|32|-|Melee|4|SMOVB1|Melee|1.000|32
+D4SpectreGN|melee|17|5|32|32|-|Melee|4|SMOVC1|Melee|1.000|32
+D4SpectreGN|missile|0|36|32|32|-|Melee|1|SINKA1|Missile|1.000|32
 D4SpectreGN|missile|8|7|30|30|-|PinkieRam|4|SCHRA1|Pinkie Ram|1.000|30
-D4SpectreGN|missile|11|3|30|30|-|PinkieRam|3|SCHRB1|Pinkie Ram|1.000|30
-D4SpectreGN|missile|15|3|30|30|-|PinkieRam|2|SCHRC1|Pinkie Ram|1.000|30
-D4SpiderMastermind|melee|6|3|9|9|-|SMMGas|6|SPIDG1|Smm Gas|1.000|9
-D4SpiderMastermind|melee|8|1|42|42|SmallLaserBeamLongTrail|None|33|SPIDH1|Small Laser Beam Long|1.000|42
-D4Unwilling|melee|0|11|9|12|-|Melee|4|-|Melee|1.000|9
-D4Unwilling|melee|4|5|9|12|-|Melee|4|-|Melee|1.000|9
-D4Unwilling|melee|6|23|9|12|-|Melee|4|-|Melee|1.000|9
-D4Unwilling|melee|8|15|9|12|-|Melee|4|-|Melee|1.000|9
-D4Unwilling|melee|10|39|9|12|-|Melee|4|-|Melee|1.000|9
-D4Unwilling|melee|12|31|9|12|-|Melee|4|-|Melee|1.000|9
-D4Unwilling|missile|0|9|15|15|-|Hitscan|3|POSSE1|Gunfire|1.000|15
-D4Unwilling|missile|3|13|15|15|-|Hitscan|3|POSSA1|Gunfire|1.000|15
-D4Unwilling|missile|5|33|15|15|-|Hitscan|2|POSSB1|Gunfire|1.000|15
-D4Unwilling|missile|7|25|15|15|-|Hitscan|2|POSSC1|Gunfire|1.000|15
-D4Unwilling|missile|9|17|15|15|-|Hitscan|2|POSSD1|Gunfire|1.000|15
-D4Zombieman|missile|0|4|13|14|ZombiemanPlasmaBall|None|13|RFTRE1|Zombieman Plasma Ball|1.000|13
-D4Zombieman|missile|27|9|13|14|ZombiemanPlasmaBall|None|6|RFTRF1|Zombieman Plasma Ball|1.000|13
-D4ZombiemanGN|missile|0|4|6|8|ZombiemanPlasmaBall|None|16|RFTRE1|Zombieman Plasma Ball|1.000|6
-D4ZombiemanGN|missile|27|9|6|8|ZombiemanPlasmaBall|None|3|RFTRF1|Zombieman Plasma Ball|1.000|6
-WolfensteinSS|missile|1|5|3|3|-|Hitscan|12|SSWVF0|Gunfire|1.000|3
-WolfensteinSS|missile|2|9|3|3|-|Hitscan|6|SSWVG0|Gunfire|1.000|3
+D4SpectreGN|missile|11|3|30|30|-|PinkieRam|6|SCHRB1|Pinkie Ram|1.000|30
+D4SpectreGN|missile|15|3|32|32|-|Melee|1|SCHRC1|Missile|1.000|32
+D4SpiderMastermind|melee|0|19|23|26|SmallLaserBeamLongTrail|None|1|SPIDA1D1|Small Laser Beam Long|1.000|23
+D4SpiderMastermind|melee|6|1|23|26|SmallLaserBeamLongTrail|None|23|SPIDG1|Small Laser Beam Long|1.000|23
+D4SpiderMastermind|melee|8|1|23|26|SmallLaserBeamLongTrail|None|51|SPIDH1|Small Laser Beam Long|1.000|23
+D4Unwilling|melee|0|11|11|12|-|Melee|4|-|Melee|1.000|11
+D4Unwilling|melee|4|5|11|12|-|Melee|4|-|Melee|1.000|11
+D4Unwilling|melee|6|23|11|12|-|Melee|4|-|Melee|1.000|11
+D4Unwilling|melee|8|15|11|12|-|Melee|4|-|Melee|1.000|11
+D4Unwilling|melee|10|39|11|12|-|Melee|4|-|Melee|1.000|11
+D4Unwilling|melee|12|31|11|12|-|Melee|4|-|Melee|1.000|11
+D4Unwilling|missile|0|9|13|15|-|Hitscan|4|POSSE1|Gunfire|1.000|13
+D4Unwilling|missile|1|27|13|15|-|Hitscan|2|POSSF1|Gunfire|1.000|13
+D4Zombieman|missile|0|4|12|13|ZombiemanPlasmaBall|None|13|RFTRE1|Zombieman Plasma Ball|1.000|12
+D4Zombieman|missile|27|9|12|13|ZombiemanPlasmaBall|None|6|RFTRF1|Zombieman Plasma Ball|1.000|12
+D4ZombiemanGN|missile|0|4|9|15|ZombiemanPlasmaBall|None|16|RFTRE1|Zombieman Plasma Ball|1.000|9
+D4ZombiemanGN|missile|27|9|9|15|ZombiemanPlasmaBall|None|6|RFTRF1|Zombieman Plasma Ball|1.000|9
+WolfensteinSS|missile|0|19|12|12|-|Hitscan|1|SSWVE0|Gunfire|1.000|12
+WolfensteinSS|missile|1|9|12|12|-|Hitscan|7|SSWVF0|Gunfire|1.000|12
+WolfensteinSS|missile|2|14|12|12|-|Hitscan|3|SSWVG0|Gunfire|1.000|12

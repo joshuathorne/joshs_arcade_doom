@@ -6,73 +6,76 @@
 # hurt the player at all.
 # roster|190|135
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/zion.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim3_zion.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
-4ChaingunGuy|missile|0|3|8|8|ChaingunPellet|CutLess|11|CPOSE1|Chaingun Pellet|1.000|8
-4ChaingunGuy|missile|2|4|8|8|ChaingunPellet|CutLess|7|CPOSF1|Chaingun Pellet|1.000|8
-4ShotgunGuy|missile|0|7|9|15|-|Bullet|6|SPOSE1|Gunfire|1.000|9
-4ShotgunGuy|missile|5|10|9|15|-|Bullet|7|SPOSA1|Gunfire|1.000|9
-4ShotgunGuy|missile|7|25|9|15|-|Bullet|4|SPOSB1|Gunfire|1.000|9
-4ShotgunGuy|missile|9|19|9|15|-|Bullet|4|SPOSC1|Gunfire|1.000|9
-4ShotgunGuy|missile|11|13|9|15|-|Bullet|4|SPOSD1|Gunfire|1.000|9
-4Wolfss|missile|0|29|6|6|-|Bullet|1|SSWVE0|Gunfire|1.000|6
-4Wolfss|missile|1|5|6|6|-|Bullet|7|SSWVF0|Gunfire|1.000|6
-4Wolfss|missile|2|9|6|6|-|Bullet|4|SSWVG0|Gunfire|1.000|6
-4Zombieman|missile|0|9|4|4|ShotgunPellet|None|4|POSSE1|Shotgun Pellet|1.000|4
-4Zombieman|missile|4|21|4|4|ShotgunPellet|None|5|POSSA1|Shotgun Pellet|1.000|4
-4Zombieman|missile|6|15|4|4|ShotgunPellet|None|7|POSSB1|Shotgun Pellet|1.000|4
-4Zombieman|missile|10|12|4|4|ShotgunPellet|None|7|POSSC1|Shotgun Pellet|1.000|4
-4Zombieman|missile|12|12|4|4|ShotgunPellet|None|5|POSSD1|Shotgun Pellet|1.000|4
-D4Arachnotron|missile|0|19|10|30|ArachnotronPlasma|None|2|BSPIA1D1|Arachnotron Plasma|1.000|10
-D4Arachnotron|missile|1|8|10|30|ArachnotronPlasma|None|14|BSPIG1|Arachnotron Plasma|1.000|10
-D4Arachnotron|missile|2|4|10|30|ArachnotronPlasma|None|26|BSPIH1|Arachnotron Plasma|1.000|10
-D4ArchVile|missile|4|39|86|86|-|None|2|VILEJ1|Missile|1.000|86
-D4ArchVile|missile|5|31|86|86|-|None|2|VILEK1|Missile|1.000|86
-D4ArchVile|missile|6|23|86|86|-|None|2|VILEL1|Missile|1.000|86
-D4ArchVile|missile|7|15|86|86|-|None|2|VILEM1|Missile|1.000|86
-D4ArchVile|missile|8|7|86|86|-|None|2|VILEN1|Missile|1.000|86
-D4BaronOfHell|melee|1|15|48|56|-|Melee|6|BOSSE1|Melee|1.000|48
-D4BaronOfHell|melee|2|7|48|56|-|Melee|6|BOSSF1|Melee|1.000|48
-D4BaronOfHell|melee|3|27|48|56|-|Melee|4|BOSSG1|Melee|1.000|48
-D4BaronOfHell|melee|4|30|61|61|D4BaronBall|None|4|BOSSA1|Baron Ball|1.000|61
-D4BaronOfHell|melee|6|24|61|61|D4BaronBall|None|4|BOSSB1|Baron Ball|1.000|61
-D4BaronOfHell|melee|8|18|61|61|D4BaronBall|None|6|BOSSC1|Baron Ball|1.000|61
-D4BaronOfHell|melee|10|18|61|61|D4BaronBall|None|3|BOSSD1|Baron Ball|1.000|61
-D4Cacodemon|missile|0|9|35|35|CacodemonBall4|None|2|HEADB1|Cacodemon Ball|1.000|35
-D4Cacodemon|missile|1|4|35|35|CacodemonBall4|None|2|HEADC1|Cacodemon Ball|1.000|35
+4ChaingunGuy|missile|0|3|10|10|ChaingunPellet|CutLess|13|CPOSE1|Chaingun Pellet|1.000|10
+4ChaingunGuy|missile|2|4|10|10|ChaingunPellet|CutLess|9|CPOSF1|Chaingun Pellet|1.000|10
+4ShotgunGuy|missile|0|7|15|15|-|Bullet|3|SPOSE1|Gunfire|1.000|15
+4ShotgunGuy|missile|5|19|15|15|-|Bullet|3|SPOSA1|Gunfire|1.000|15
+4ShotgunGuy|missile|7|13|15|15|-|Bullet|4|SPOSB1|Gunfire|1.000|15
+4ShotgunGuy|missile|9|10|15|15|-|Bullet|3|SPOSC1|Gunfire|1.000|15
+4ShotgunGuy|missile|11|25|15|15|-|Bullet|2|SPOSD1|Gunfire|1.000|15
+4Wolfss|missile|0|19|6|15|-|Bullet|2|SSWVE0|Gunfire|1.000|6
+4Wolfss|missile|1|5|6|15|-|Bullet|8|SSWVF0|Gunfire|1.000|6
+4Wolfss|missile|2|9|6|15|-|Bullet|4|SSWVG0|Gunfire|1.000|6
+4Zombieman|missile|0|9|3|3|ShotgunPellet|None|7|POSSE1|Shotgun Pellet|1.000|3
+4Zombieman|missile|1|45|3|3|ShotgunPellet|None|1|POSSF1|Shotgun Pellet|1.000|3
+4Zombieman|missile|4|12|3|3|ShotgunPellet|None|12|POSSA1|Shotgun Pellet|1.000|3
+4Zombieman|missile|6|12|3|3|ShotgunPellet|None|8|POSSB1|Shotgun Pellet|1.000|3
+4Zombieman|missile|10|24|3|3|ShotgunPellet|None|6|POSSC1|Shotgun Pellet|1.000|3
+4Zombieman|missile|12|18|3|3|ShotgunPellet|None|7|POSSD1|Shotgun Pellet|1.000|3
+D4Arachnotron|missile|0|19|25|40|ArachnotronPlasma|None|2|BSPIA1D1|Arachnotron Plasma|1.000|25
+D4Arachnotron|missile|1|8|25|40|ArachnotronPlasma|None|14|BSPIG1|Arachnotron Plasma|1.000|25
+D4Arachnotron|missile|2|4|25|40|ArachnotronPlasma|None|26|BSPIH1|Arachnotron Plasma|1.000|25
+D4ArchVile|missile|4|39|82|82|-|None|2|VILEJ1|Missile|1.000|82
+D4ArchVile|missile|5|31|82|82|-|None|2|VILEK1|Missile|1.000|82
+D4ArchVile|missile|6|23|82|82|-|None|2|VILEL1|Missile|1.000|82
+D4ArchVile|missile|7|15|82|82|-|None|2|VILEM1|Missile|1.000|82
+D4ArchVile|missile|8|7|82|82|-|None|2|VILEN1|Missile|1.000|82
+D4BaronOfHell|melee|1|15|8|40|-|Melee|6|BOSSE1|Melee|1.000|8
+D4BaronOfHell|melee|2|7|8|40|-|Melee|6|BOSSF1|Melee|1.000|8
+D4BaronOfHell|melee|3|27|8|40|-|Melee|4|BOSSG1|Melee|1.000|8
+D4BaronOfHell|melee|4|33|29|29|D4BaronBall|None|2|BOSSA1|Baron Ball|1.000|29
+D4BaronOfHell|melee|6|27|29|29|D4BaronBall|None|2|BOSSB1|Baron Ball|1.000|29
+D4BaronOfHell|melee|8|21|29|29|D4BaronBall|None|3|BOSSC1|Baron Ball|1.000|29
+D4BaronOfHell|melee|10|18|29|29|D4BaronBall|None|3|BOSSD1|Baron Ball|1.000|29
+D4Cacodemon|missile|0|9|40|40|CacodemonBall4|None|4|HEADB1|Cacodemon Ball|1.000|40
+D4Cacodemon|missile|1|4|40|40|CacodemonBall4|None|4|HEADC1|Cacodemon Ball|1.000|40
+D4Cacodemon|missile|2|32|40|40|CacodemonBall4|None|2|HEADD1|Cacodemon Ball|1.000|40
+D4Cacodemon|missile|4|27|40|40|CacodemonBall4|None|2|HEADA1|Cacodemon Ball|1.000|40
 D4Cyberdemon|missile|0|5|214|254|NewRocket|Explosive|4|CYBRE1|Rocket|1.000|214
 D4Cyberdemon|missile|1|23|214|254|NewRocket|Explosive|2|CYBRF1|Rocket|1.000|214
-D4Imp|melee|0|15|9|18|-|Melee|6|TROOE1|Melee|1.000|9
-D4Imp|melee|1|7|9|18|-|Melee|6|TROOF1|Melee|1.000|9
-D4Imp|melee|2|21|9|18|-|Melee|4|TROOG1|Melee|1.000|9
-D4Imp|melee|3|18|12|18|ImpBall|None|6|TROOA1|Imp Ball|1.000|12
-D4Imp|melee|5|33|12|18|ImpBall|None|4|TROOB1|Imp Ball|1.000|12
-D4Imp|melee|7|27|12|18|ImpBall|None|4|TROOC1|Imp Ball|1.000|12
-D4Imp|melee|9|21|12|18|ImpBall|None|4|TROOD1|Imp Ball|1.000|12
-D4Mancubi|missile|0|4|18|28|D4FatShot|None|6|FATTG1|Fat Shot|1.000|18
-D4Mancubi|missile|1|19|18|28|D4FatShot|None|4|FATTH1|Fat Shot|1.000|18
-D4Mancubi|missile|2|9|18|28|D4FatShot|None|4|FATTI1|Fat Shot|1.000|18
-D4Pinky|melee|0|15|12|32|-|Melee|6|SARGE1|Melee|1.000|12
-D4Pinky|melee|1|7|12|32|-|Melee|6|SARGF1|Melee|1.000|12
-D4Pinky|melee|2|23|12|32|-|Melee|4|SARGG1|Melee|1.000|12
-D4Revenant|melee|0|11|6|18|-|Melee|6|SKELG1|Melee|1.000|6
-D4Revenant|melee|1|5|6|18|-|Melee|6|SKELH1|Melee|1.000|6
-D4Revenant|melee|2|17|6|18|-|Melee|4|SKELI1|Melee|1.000|6
-D4Revenant|missile|1|9|70|70|RevenantTracer4|None|2|SKELJ1|Revenant Tracer|1.000|70
-D4Revenant|missile|2|2|96|96|RevieRocket|None|10|SKELK1|Revie Rocket|1.000|96
-D4Spectre|melee|0|15|16|36|-|Melee|6|SARGE1|Melee|1.000|16
-D4Spectre|melee|1|7|16|36|-|Melee|6|SARGF1|Melee|1.000|16
-D4Spectre|melee|2|23|16|36|-|Melee|4|SARGG1|Melee|1.000|16
-D4SpiderMastermind|missile|0|19|18|57|-|Bullet|2|SPIDA1D1|Gunfire|1.000|18
-D4SpiderMastermind|missile|1|3|18|57|-|Bullet|15|SPIDG1|Gunfire|1.000|18
-D4SpiderMastermind|missile|2|4|18|57|-|Bullet|26|SPIDH1|Gunfire|1.000|18
-HellKnight4|melee|0|15|40|60|-|Melee|6|BOS2E1|Melee|1.000|40
-HellKnight4|melee|1|7|40|60|-|Melee|6|BOS2F1|Melee|1.000|40
-HellKnight4|melee|2|7|40|56|HellKnightBall|None|1|BOS2G1|Hell Knight Ball|1.000|40
-HellKnight4|melee|3|21|40|56|HellKnightBall|None|3|BOS2A1C1|Hell Knight Ball|1.000|40
-HellKnight4|melee|5|18|40|56|HellKnightBall|None|3|BOS2B1D1|Hell Knight Ball|1.000|40
-HellKnight4|melee|7|33|40|56|HellKnightBall|None|2|BOS2A1C1|Hell Knight Ball|1.000|40
-HellKnight4|melee|9|27|40|56|HellKnightBall|None|2|BOS2B1D1|Hell Knight Ball|1.000|40
-LostSoul|missile|0|1|15|15|-|Melee|6|SKULC1|Missile|1.000|15
-LostSoul|missile|1|5|15|15|-|Melee|4|SKULD1|Missile|1.000|15
+D4Imp|melee|0|15|18|18|-|Melee|6|TROOE1|Melee|1.000|18
+D4Imp|melee|1|7|18|18|-|Melee|6|TROOF1|Melee|1.000|18
+D4Imp|melee|2|21|18|18|-|Melee|4|TROOG1|Melee|1.000|18
+D4Imp|melee|3|21|19|21|ImpBall|None|5|TROOA1|Imp Ball|1.000|19
+D4Imp|melee|5|18|19|21|ImpBall|None|5|TROOB1|Imp Ball|1.000|19
+D4Imp|melee|7|24|19|21|ImpBall|None|4|TROOC1|Imp Ball|1.000|19
+D4Imp|melee|9|18|19|21|ImpBall|None|6|TROOD1|Imp Ball|1.000|19
+D4Mancubi|missile|0|4|20|32|D4FatShot|None|6|FATTG1|Fat Shot|1.000|20
+D4Mancubi|missile|1|19|20|32|D4FatShot|None|4|FATTH1|Fat Shot|1.000|20
+D4Mancubi|missile|2|9|20|32|D4FatShot|None|4|FATTI1|Fat Shot|1.000|20
+D4Pinky|melee|0|15|32|40|-|Melee|6|SARGE1|Melee|1.000|32
+D4Pinky|melee|1|7|32|40|-|Melee|6|SARGF1|Melee|1.000|32
+D4Pinky|melee|2|23|32|40|-|Melee|4|SARGG1|Melee|1.000|32
+D4Revenant|melee|0|11|18|42|-|Melee|6|SKELG1|Melee|1.000|18
+D4Revenant|melee|1|5|18|42|-|Melee|6|SKELH1|Melee|1.000|18
+D4Revenant|melee|2|17|18|42|-|Melee|4|SKELI1|Melee|1.000|18
+D4Revenant|missile|1|9|80|80|RevieRocket|None|2|SKELJ1|Revie Rocket|1.000|80
+D4Revenant|missile|2|2|80|80|RevieRocket|None|10|SKELK1|Revie Rocket|1.000|80
+D4Spectre|melee|0|15|36|40|-|Melee|6|SARGE1|Melee|1.000|36
+D4Spectre|melee|1|7|36|40|-|Melee|6|SARGF1|Melee|1.000|36
+D4Spectre|melee|2|23|36|40|-|Melee|4|SARGG1|Melee|1.000|36
+D4SpiderMastermind|missile|0|19|12|24|-|Bullet|2|SPIDA1D1|Gunfire|1.000|12
+D4SpiderMastermind|missile|1|3|12|24|-|Bullet|15|SPIDG1|Gunfire|1.000|12
+D4SpiderMastermind|missile|2|4|12|24|-|Bullet|27|SPIDH1|Gunfire|1.000|12
+HellKnight4|melee|0|15|30|80|-|Melee|6|BOS2E1|Melee|1.000|30
+HellKnight4|melee|1|7|30|80|-|Melee|6|BOS2F1|Melee|1.000|30
+HellKnight4|melee|2|7|95|95|HellKnightBall|None|1|BOS2G1|Hell Knight Ball|1.000|95
+HellKnight4|melee|3|36|95|95|HellKnightBall|None|2|BOS2A1C1|Hell Knight Ball|1.000|95
+HellKnight4|melee|5|30|95|95|HellKnightBall|None|2|BOS2B1D1|Hell Knight Ball|1.000|95
+HellKnight4|melee|7|24|95|95|HellKnightBall|None|2|BOS2A1C1|Hell Knight Ball|1.000|95
+HellKnight4|melee|9|18|95|95|HellKnightBall|None|2|BOS2B1D1|Hell Knight Ball|1.000|95
+LostSoul|missile|0|1|9|9|-|Melee|6|SKULC1|Missile|1.000|9
+LostSoul|missile|1|5|9|9|-|Melee|4|SKULD1|Missile|1.000|9

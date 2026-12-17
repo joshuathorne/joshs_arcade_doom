@@ -3,7 +3,6 @@
 D64UE_ArachnotronBall
 D64UE_CacodemonBall
 D64UE_DoomImpBall
-D64UE_KnightBall
 D64UE_MancubusProjectile
 D64UE_NightmareImpBall
 D64UE_Ninja_ErmacProjectile

@@ -6,23 +6,27 @@
 # hurt the player at all.
 # roster|303|175
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/ashes2_b.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim3_ashes2.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
-BanditTalkative|missile|0|9|23|23|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|23
-BarrettInsane|missile|0|15|22|22|BulletTracerSmall|None|2|BRT1W1|Bullet Tracer Small|1.000|22
-BarrettInsane|missile|1|10|22|22|BulletTracerSmall|None|2|BRT1E1|Bullet Tracer Small|1.000|22
-CLYDE|missile|0|19|5|5|BulletTracerSmall|None|4|VUL1W1|Bullet Tracer Small|1.000|5
-CLYDE|missile|1|9|5|5|BulletTracerSmall|None|7|VUL1E1|Bullet Tracer Small|1.000|5
-CLYDE|missile|4|14|5|5|BulletTracerSmall|None|3|VUL1F1|Bullet Tracer Small|1.000|5
-CLYDE|missile|13|25|5|5|BulletTracerSmall|None|6|VUL1A1|Bullet Tracer Small|1.000|5
-CLYDE|missile|23|21|5|5|BulletTracerSmall|None|6|VUL1B1|Bullet Tracer Small|1.000|5
-CLYDE|missile|25|23|5|5|BulletTracerSmall|None|4|VUL1C1|Bullet Tracer Small|1.000|5
-CLYDE|missile|27|21|5|5|BulletTracerSmall|None|3|VUL1D1|Bullet Tracer Small|1.000|5
-Destroyer|melee|0|12|339|339|DestroyerStream|Fire|2|DTYRL0|Destroyer Stream|1.000|339
-Destroyer|melee|3|10|339|339|DestroyerStream|Fire|2|DTYRE0|Destroyer Stream|1.000|339
-Destroyer|melee|4|6|339|339|DestroyerStream|Fire|2|DTYRF0|Destroyer Stream|1.000|339
-Destroyer|melee|5|1|339|339|DestroyerStream|Fire|18|DTYRG0|Destroyer Stream|1.000|339
+BanditTalkative|missile|0|9|22|22|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|22
+BarrettInsane|missile|0|15|23|23|BulletTracerSmall|None|2|BRT1W1|Bullet Tracer Small|1.000|23
+BarrettInsane|missile|1|10|23|23|BulletTracerSmall|None|2|BRT1E1|Bullet Tracer Small|1.000|23
+CLYDE|missile|0|19|6|6|BulletTracerSmall|None|4|VUL1W1|Bullet Tracer Small|1.000|6
+CLYDE|missile|1|9|6|6|BulletTracerSmall|None|8|VUL1E1|Bullet Tracer Small|1.000|6
+CLYDE|missile|4|14|6|6|BulletTracerSmall|None|3|VUL1F1|Bullet Tracer Small|1.000|6
+CLYDE|missile|13|21|6|6|BulletTracerSmall|None|6|VUL1A1|Bullet Tracer Small|1.000|6
+CLYDE|missile|23|27|6|6|BulletTracerSmall|None|4|VUL1B1|Bullet Tracer Small|1.000|6
+CLYDE|missile|25|23|6|6|BulletTracerSmall|None|4|VUL1C1|Bullet Tracer Small|1.000|6
+CLYDE|missile|27|21|6|6|BulletTracerSmall|None|3|VUL1D1|Bullet Tracer Small|1.000|6
+Destroyer|flamer|9|1|348|348|DestroyerStream|Fire|6|DTYRH0|Destroyer Stream|1.000|348
+Destroyer|flamer|15|1|348|348|DestroyerStream|Fire|8|DTYRI0|Destroyer Stream|1.000|348
+Destroyer|flamer|17|1|348|348|DestroyerStream|Fire|8|DTYRJ0|Destroyer Stream|1.000|348
+Destroyer|flamer|20|1|348|348|DestroyerStream|Fire|6|DTYRK0|Destroyer Stream|1.000|348
+Destroyer|melee|0|12|348|348|DestroyerStream|Fire|2|DTYRL0|Destroyer Stream|1.000|348
+Destroyer|melee|3|10|348|348|DestroyerStream|Fire|2|DTYRE0|Destroyer Stream|1.000|348
+Destroyer|melee|4|6|348|348|DestroyerStream|Fire|2|DTYRF0|Destroyer Stream|1.000|348
+Destroyer|melee|5|1|348|348|DestroyerStream|Fire|18|DTYRG0|Destroyer Stream|1.000|348
 GasBagNursery|missile|0|36|40|40|EyeballSeeker|None|2|CLNYA0|Eyeball Seeker|1.000|40
 GasBagNursery|missile|1|32|40|40|EyeballSeeker|None|2|CLNYB0|Eyeball Seeker|1.000|40
 GasBagNursery|missile|2|28|40|40|EyeballSeeker|None|2|CLNYC0|Eyeball Seeker|1.000|40
@@ -32,241 +36,253 @@ GasBagNursery|missile|5|14|40|40|EyeballSeeker|None|2|CLNYH0|Eyeball Seeker|1.00
 GasBagNursery|missile|6|1|40|40|EyeballSeeker|None|8|CLNYI0|Eyeball Seeker|1.000|40
 GasBagNursery|missile|7|3|40|40|EyeballSeeker|None|4|CLNYJ0|Eyeball Seeker|1.000|40
 GasBagNursery|missile|8|1|40|40|EyeballSeeker|None|8|CLNYK0|Eyeball Seeker|1.000|40
-Gasbag|Death|0|2|64|64|BursterBlood|None|2|GBAGL0|Burster Blood|1.000|64
-Gasbag|Death|1|1|64|64|BursterBlood|None|2|GBAGM0|Burster Blood|1.000|64
-Gasbag|melee|0|12|64|64|BursterBlood|None|2|GBAGF1|Burster Blood|1.000|64
-Gasbag|melee|2|9|64|64|BursterBlood|None|2|GBAGI0|Burster Blood|1.000|64
-Gasbag|melee|3|6|64|64|BursterBlood|None|2|GBAGJ0|Burster Blood|1.000|64
-Gasbag|melee|4|3|64|64|BursterBlood|None|2|GBAGK0|Burster Blood|1.000|64
-Gemini|missile|2|1|36|36|MGTracer|None|16|GEMIE1|MG Tracer|1.000|36
-Gemini|missile|6|3|36|36|MGTracer|None|12|GEMIF1|MG Tracer|1.000|36
-Gemini|missile|11|3|36|36|MGTracer|None|8|GEMIG1|MG Tracer|1.000|36
-GoonsBoss|missile|0|9|12|16|BulletTracerLarge|None|9|VULBE0|Bullet Tracer Large|1.000|12
-GoonsBoss|missile|4|2|12|16|BulletTracerLarge|None|12|VULBF0|Bullet Tracer Large|1.000|12
-GoonsBoss|missile|9|2|12|16|BulletTracerLarge|None|7|VULBV0|Bullet Tracer Large|1.000|12
-GoonsBoss|missile|25|33|12|16|BulletTracerLarge|None|2|VULBA1|Bullet Tracer Large|1.000|12
-GoonsBoss|missile|28|29|12|16|BulletTracerLarge|None|2|VULBB1|Bullet Tracer Large|1.000|12
-GoonsBoss|missile|30|25|12|16|BulletTracerLarge|None|2|VULBC1|Bullet Tracer Large|1.000|12
-GoonsBoss|missile|32|21|12|16|BulletTracerLarge|None|2|VULBD1|Bullet Tracer Large|1.000|12
-GrrlThug|See|2|18|8|13|BulletTracerSmall|None|4|RGALB1|Bullet Tracer Small|1.000|8
-GrrlThug|See|4|16|8|13|BulletTracerSmall|None|3|RGALC1|Bullet Tracer Small|1.000|8
-GrrlThug|See|6|26|8|13|BulletTracerSmall|None|2|RGALD1|Bullet Tracer Small|1.000|8
-GrrlThug|missile|0|2|8|13|BulletTracerSmall|None|23|RGALE1|Bullet Tracer Small|1.000|8
-GrrlThug|missile|2|22|8|13|BulletTracerSmall|None|4|RGALA1|Bullet Tracer Small|1.000|8
-GrrlThug|missile|5|5|8|13|BulletTracerSmall|None|13|RGALF1|Bullet Tracer Small|1.000|8
-Hauer|missile|0|14|23|23|MusketTracer|None|2|HAURE0|Musket Tracer|1.000|23
-HauerHostile|missile|0|14|27|27|MusketTracer|None|2|HAURE0|Musket Tracer|1.000|27
-Haunt|melee|0|20|10|10|-|Melee|6|GHSTE0|Melee|1.000|10
-Haunt|melee|1|17|10|10|-|Melee|6|GHSTF0|Melee|1.000|10
-Haunt|melee|2|5|10|10|-|Melee|12|GHSTG0|Melee|1.000|10
-Haunt|melee|4|30|10|10|-|Melee|4|GHSTH0|Melee|1.000|10
-LaughingTom|melee|0|20|40|40|-|Melee|2|LTOMG0|Melee|1.000|40
-LaughingTom|melee|3|14|40|40|-|Melee|2|LTOMI0|Melee|1.000|40
-LaughingTom|melee|4|9|40|40|-|Melee|2|LTOMJ0|Melee|1.000|40
-LaughingTom|melee|6|4|40|40|-|Melee|2|LTOMK0|Melee|1.000|40
-LaughingTom|missile|3|24|32|32|MusketTracer|None|2|LTOME0|Musket Tracer|1.000|32
-LaughingTom|missile|5|4|32|32|MusketTracer|None|2|LTOMF0|Musket Tracer|1.000|32
-Lurker|melee|0|8|8|12|-|Melee|6|LURKF1I1|Melee|1.000|8
-Lurker|melee|1|2|8|12|-|Melee|4|LURKE1H1|Melee|1.000|8
-Lurker|melee|3|9|8|12|-|Melee|4|LURKG1J1|Melee|1.000|8
-Lurker|melee|4|5|8|12|-|Melee|4|LURKE1H1|Melee|1.000|8
-Lurker|melee|6|2|8|12|-|Melee|4|LURKF1I1|Melee|1.000|8
-Lurker|melee|7|15|8|12|-|Melee|2|LURKG1J1|Melee|1.000|8
-Master|melee|0|35|37|54|MasterFirebomb|Fire|2|BOSSP0|Master Firebomb|1.000|37
-Master|melee|1|29|37|54|MasterFirebomb|Fire|2|BOSSQ0|Master Firebomb|1.000|37
-Master|melee|2|23|37|54|MasterFirebomb|Fire|2|BOSSR0|Master Firebomb|1.000|37
-Master|melee|3|9|37|54|MasterFirebomb|Fire|4|BOSSV1|Master Firebomb|1.000|37
-Master|melee|7|12|44|44|MasterFirebomb|Fire|2|BOSSB1|Master Firebomb|1.000|44
-Master|melee|9|39|44|44|MasterFirebomb|Fire|2|BOSSC1|Master Firebomb|1.000|44
-Master|melee|11|33|44|44|MasterFirebomb|Fire|2|BOSSD1|Master Firebomb|1.000|44
-Master|melee|13|27|44|44|MasterFirebomb|Fire|2|BOSSE1|Master Firebomb|1.000|44
-Master|melee|15|21|44|44|MasterFirebomb|Fire|2|BOSSF1|Master Firebomb|1.000|44
-Master|melee|17|15|44|44|MasterFirebomb|Fire|2|BOSSA1|Master Firebomb|1.000|44
-Matango|charge|0|2|19|19|-|Melee|22|MTN2A1|Charge|1.000|19
-Matango|charge|3|2|19|19|-|Melee|20|MTN2B1|Charge|1.000|19
-Matango|charge|7|2|19|19|-|Melee|20|MTN2C1|Charge|1.000|19
-Matango|charge|10|2|19|19|-|Melee|18|MTN2D1|Charge|1.000|19
-Matango|charge|14|4|58|58|-|Melee|6|MTNGO0|Charge|1.000|58
-Matango|charge|17|16|58|58|-|Melee|2|MTNGN0|Charge|1.000|58
-Matango|charge|18|20|58|58|-|Melee|2|MTNGM0|Charge|1.000|58
-Matango|charge|19|24|58|58|-|Melee|2|MTNGL0|Charge|1.000|58
-Matango|melee|0|27|58|58|-|Melee|2|MTNGK0|Melee|1.000|58
-Matango|missile|1|13|48|48|Creeperspray|acid|2|MTNGZ1|Creeper Spray|1.000|48
-Matango|missile|6|3|48|48|Creeperspray|acid|2|MTNGG0|Creeper Spray|1.000|48
-Matango|missile|7|3|48|48|Creeperspray|acid|2|MTNGH0|Creeper Spray|1.000|48
-Matango|missile|8|7|48|48|Creeperspray|acid|2|MTNGI0|Creeper Spray|1.000|48
-NewGuardTrooper|missile|0|3|60|60|BulletTracermedium|None|16|NGRDE1|Bullet Tracer Medium|1.000|60
-NewGuardTrooper|missile|4|2|60|60|BulletTracermedium|None|10|NGRDF1|Bullet Tracer Medium|1.000|60
-Overseer|melee|0|10|24|30|-|Melee|6|BOS2E1|Melee|1.000|24
-Overseer|melee|1|6|24|30|-|Melee|6|BOS2F1|Melee|1.000|24
-Overseer|melee|2|17|24|30|-|Melee|4|BOS2G1|Melee|1.000|24
-Overseer|melee|3|35|17|17|OverseerBolt|Explosion|4|BOS2A1|Overseer Bolt|1.000|17
-Overseer|melee|5|31|17|17|OverseerBolt|Explosion|4|BOS2B1|Overseer Bolt|1.000|17
-Overseer|melee|7|27|17|17|OverseerBolt|Explosion|5|BOS2C1|Overseer Bolt|1.000|17
-Overseer|melee|9|25|17|17|OverseerBolt|Explosion|5|BOS2D1|Overseer Bolt|1.000|17
-Overseer|missile|2|7|17|17|OverseerBolt|Explosion|8|BOS2Y1|Overseer Bolt|1.000|17
-Overseer|missile|5|44|17|17|OverseerBolt|Explosion|1|BOS2Z1|Overseer Bolt|1.000|17
-Phantom|charge|0|7|6|10|-|Melee|6|DUKHE1|Charge|1.000|6
-Phantom|charge|1|3|6|10|-|Melee|4|DUKHF1|Charge|1.000|6
-Phantom|charge|2|9|6|10|-|Melee|4|DUKHH1|Charge|1.000|6
-Phantom|charge|4|5|6|10|-|Melee|2|DUKHI1|Charge|1.000|6
-Phantom|charge|5|1|6|10|-|Melee|2|DUKHJ1|Charge|1.000|6
-PistolThug|missile|0|19|5|5|BulletTracerSmall|None|2|VUL1W1|Bullet Tracer Small|1.000|5
-PistolThug|missile|1|9|5|5|BulletTracerSmall|None|4|VUL1E1|Bullet Tracer Small|1.000|5
-PistolThug|missile|4|14|5|5|BulletTracerSmall|None|2|VUL1F1|Bullet Tracer Small|1.000|5
-Pitfiend|melee|0|15|15|18|-|Melee|6|TROOE1|Melee|1.000|15
-Pitfiend|melee|1|7|15|18|-|Melee|6|TROOF1|Melee|1.000|15
-Pitfiend|melee|2|25|15|18|-|Melee|4|TROOG1|Melee|1.000|15
-Pitfiend|melee|3|17|9|12|FiendSpit|None|8|TROOA1|Fiend Spit|1.000|9
-Pitfiend|melee|6|17|9|12|FiendSpit|None|5|TROOB1|Fiend Spit|1.000|9
-Pitfiend|melee|8|25|9|12|FiendSpit|None|4|TROOC1|Fiend Spit|1.000|9
-Pitfiend|melee|10|21|9|12|FiendSpit|None|4|TROOD1|Fiend Spit|1.000|9
-ProjectionMinor|missile|0|9|13|13|PsychicMissile|None|14|PSY2D0|Psychic Missile|1.000|13
-ProjectionMinor|missile|5|24|13|13|PsychicMissile|None|4|PSY2E0|Psychic Missile|1.000|13
-ProjectionMinor|missile|6|26|13|13|PsychicMissile|None|2|PSY2F0|Psychic Missile|1.000|13
-ProjectionMinor|missile|12|5|13|13|PsychicMissile|None|2|PSY2G0|Psychic Missile|1.000|13
-ProjectionMinor|missile|13|3|13|13|PsychicMissile|None|2|PSY2H0|Psychic Missile|1.000|13
-ProjectionMinor|missile|14|1|13|13|PsychicMissile|None|2|PSY2I0|Psychic Missile|1.000|13
-ProjectionMinor|missile|15|1|13|13|PsychicMissile|None|30|PSY2J0|Psychic Missile|1.000|13
-ProjectionPrime|missile|0|9|11|11|PsychicMissile|None|14|PSY2D0|Psychic Missile|1.000|11
-ProjectionPrime|missile|5|24|11|11|PsychicMissile|None|4|PSY2E0|Psychic Missile|1.000|11
-ProjectionPrime|missile|6|26|11|11|PsychicMissile|None|2|PSY2F0|Psychic Missile|1.000|11
-ProjectionPrime|missile|12|5|11|11|PsychicMissile|None|2|PSY2G0|Psychic Missile|1.000|11
-ProjectionPrime|missile|13|3|11|11|PsychicMissile|None|2|PSY2H0|Psychic Missile|1.000|11
-ProjectionPrime|missile|14|1|11|11|PsychicMissile|None|2|PSY2I0|Psychic Missile|1.000|11
-ProjectionPrime|missile|15|1|11|11|PsychicMissile|None|30|PSY2J0|Psychic Missile|1.000|11
-RJCrateGuy|missile|0|14|18|18|BulletTracerLarge|None|5|VUL2W1|Bullet Tracer Large|1.000|18
-RJCrateGuy|missile|1|4|18|18|BulletTracerLarge|None|4|VUL2E1|Bullet Tracer Large|1.000|18
-RJCrateGuy|missile|7|16|18|18|BulletTracerLarge|None|8|VUL2A1|Bullet Tracer Large|1.000|18
-RJCrateGuy|missile|17|16|18|18|BulletTracerLarge|None|6|VUL2B1|Bullet Tracer Large|1.000|18
-RJCrateGuy|missile|19|24|18|18|BulletTracerLarge|None|5|VUL2C1|Bullet Tracer Large|1.000|18
-RJCrateGuy|missile|21|20|18|18|BulletTracerLarge|None|6|VUL2D1|Bullet Tracer Large|1.000|18
-RJGateGuardA|See|2|28|6|6|BulletTracerSmall|None|2|RGALB1|Bullet Tracer Small|1.000|6
-RJGateGuardA|See|4|24|6|6|BulletTracerSmall|None|2|RGALC1|Bullet Tracer Small|1.000|6
-RJGateGuardA|See|6|20|6|6|BulletTracerSmall|None|2|RGALD1|Bullet Tracer Small|1.000|6
-RJGateGuardA|missile|0|2|6|6|BulletTracerSmall|None|21|RGALE1|Bullet Tracer Small|1.000|6
-RJGateGuardA|missile|2|16|6|6|BulletTracerSmall|None|4|RGALA1|Bullet Tracer Small|1.000|6
-RJGateGuardA|missile|5|5|6|6|BulletTracerSmall|None|11|RGALF1|Bullet Tracer Small|1.000|6
-RJGateGuardB|missile|0|14|15|15|BulletTracerLarge|None|5|VUL2W1|Bullet Tracer Large|1.000|15
-RJGateGuardB|missile|1|4|15|15|BulletTracerLarge|None|4|VUL2E1|Bullet Tracer Large|1.000|15
-RJGateGuardB|missile|7|16|15|15|BulletTracerLarge|None|8|VUL2A1|Bullet Tracer Large|1.000|15
-RJGateGuardB|missile|17|22|15|15|BulletTracerLarge|None|6|VUL2B1|Bullet Tracer Large|1.000|15
-RJGateGuardB|missile|19|18|15|15|BulletTracerLarge|None|6|VUL2C1|Bullet Tracer Large|1.000|15
-RJGateGuardB|missile|21|16|15|15|BulletTracerLarge|None|5|VUL2D1|Bullet Tracer Large|1.000|15
-RJMachinegunThugNeutral|missile|0|2|6|9|BulletTracerSmall|None|36|RGALE1|Bullet Tracer Small|1.000|6
-RJMachinegunThugNeutral|missile|5|5|6|9|BulletTracerSmall|None|20|RGALF1|Bullet Tracer Small|1.000|6
-RJMachinegunThugTalkative|missile|0|2|13|14|BulletTracerSmall|None|23|RGALE1|Bullet Tracer Small|1.000|13
-RJMachinegunThugTalkative|missile|5|5|13|14|BulletTracerSmall|None|13|RGALF1|Bullet Tracer Small|1.000|13
-RJMainGateGuard|missile|0|9|32|32|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|32
-RJPistolThugNeutral|missile|0|19|6|6|BulletTracerSmall|None|3|VUL1W1|Bullet Tracer Small|1.000|6
-RJPistolThugNeutral|missile|1|9|6|6|BulletTracerSmall|None|6|VUL1E1|Bullet Tracer Small|1.000|6
-RJPistolThugNeutral|missile|4|14|6|6|BulletTracerSmall|None|2|VUL1F1|Bullet Tracer Small|1.000|6
-RJPistolThugNeutral|missile|13|21|6|6|BulletTracerSmall|None|3|VUL1A1|Bullet Tracer Small|1.000|6
-RJPistolThugNeutral|missile|23|31|6|6|BulletTracerSmall|None|2|VUL1B1|Bullet Tracer Small|1.000|6
-RJPistolThugNeutral|missile|25|27|6|6|BulletTracerSmall|None|2|VUL1C1|Bullet Tracer Small|1.000|6
-RJPistolThugNeutral|missile|27|23|6|6|BulletTracerSmall|None|2|VUL1D1|Bullet Tracer Small|1.000|6
-RJPistolThugTalkative|missile|0|19|6|8|BulletTracerSmall|None|7|VUL1W1|Bullet Tracer Small|1.000|6
-RJPistolThugTalkative|missile|1|9|6|8|BulletTracerSmall|None|14|VUL1E1|Bullet Tracer Small|1.000|6
-RJPistolThugTalkative|missile|4|14|6|8|BulletTracerSmall|None|6|VUL1F1|Bullet Tracer Small|1.000|6
-RJPistolThugTalkative|missile|13|21|6|8|BulletTracerSmall|None|5|VUL1A1|Bullet Tracer Small|1.000|6
-RJPistolThugTalkative|missile|23|27|6|8|BulletTracerSmall|None|4|VUL1B1|Bullet Tracer Small|1.000|6
-RJPistolThugTalkative|missile|25|23|6|8|BulletTracerSmall|None|4|VUL1C1|Bullet Tracer Small|1.000|6
-RJPistolThugTalkative|missile|27|21|6|8|BulletTracerSmall|None|3|VUL1D1|Bullet Tracer Small|1.000|6
-RJPitfiendNeutral|melee|0|15|15|24|-|Melee|6|TROOE1|Melee|1.000|15
-RJPitfiendNeutral|melee|1|7|15|24|-|Melee|6|TROOF1|Melee|1.000|15
-RJPitfiendNeutral|melee|2|25|15|24|-|Melee|4|TROOG1|Melee|1.000|15
-RJPitfiendNeutral|melee|3|29|3|3|FiendSpit|None|5|TROOA1|Fiend Spit|1.000|3
-RJPitfiendNeutral|melee|6|25|3|3|FiendSpit|None|6|TROOB1|Fiend Spit|1.000|3
-RJPitfiendNeutral|melee|8|21|3|3|FiendSpit|None|6|TROOC1|Fiend Spit|1.000|3
-RJPitfiendNeutral|melee|10|17|3|3|FiendSpit|None|6|TROOD1|Fiend Spit|1.000|3
-RJRevolverThugNeutral|missile|0|14|15|17|BulletTracerLarge|None|7|VUL2W1|Bullet Tracer Large|1.000|15
-RJRevolverThugNeutral|missile|1|4|15|17|BulletTracerLarge|None|6|VUL2E1|Bullet Tracer Large|1.000|15
-RJRevolverThugNeutral|missile|7|16|15|17|BulletTracerLarge|None|11|VUL2A1|Bullet Tracer Large|1.000|15
-RJRevolverThugNeutral|missile|17|16|15|17|BulletTracerLarge|None|10|VUL2B1|Bullet Tracer Large|1.000|15
-RJRevolverThugNeutral|missile|19|18|15|17|BulletTracerLarge|None|8|VUL2C1|Bullet Tracer Large|1.000|15
-RJRevolverThugNeutral|missile|21|16|15|17|BulletTracerLarge|None|7|VUL2D1|Bullet Tracer Large|1.000|15
-RJRevolverThugTalkative|missile|0|14|13|17|BulletTracerLarge|None|6|VUL2W1|Bullet Tracer Large|1.000|13
-RJRevolverThugTalkative|missile|1|4|13|17|BulletTracerLarge|None|4|VUL2E1|Bullet Tracer Large|1.000|13
-RJRevolverThugTalkative|missile|2|43|13|17|BulletTracerLarge|None|1|VUL2F1|Bullet Tracer Large|1.000|13
-RJRevolverThugTalkative|missile|7|16|13|17|BulletTracerLarge|None|5|VUL2A1|Bullet Tracer Large|1.000|13
-RJRevolverThugTalkative|missile|17|22|13|17|BulletTracerLarge|None|4|VUL2B1|Bullet Tracer Large|1.000|13
-RJRevolverThugTalkative|missile|19|18|13|17|BulletTracerLarge|None|4|VUL2C1|Bullet Tracer Large|1.000|13
-RJRevolverThugTalkative|missile|21|16|13|17|BulletTracerLarge|None|3|VUL2D1|Bullet Tracer Large|1.000|13
-RJRoamerCrusherGuy|missile|0|14|16|16|BulletTracerLarge|None|5|VUL2W1|Bullet Tracer Large|1.000|16
-RJRoamerCrusherGuy|missile|1|4|16|16|BulletTracerLarge|None|4|VUL2E1|Bullet Tracer Large|1.000|16
-RJRoamerCrusherGuy|missile|2|45|16|16|BulletTracerLarge|None|1|VUL2F1|Bullet Tracer Large|1.000|16
-RJRoamerCrusherGuy|missile|7|20|16|16|BulletTracerLarge|None|6|VUL2A1|Bullet Tracer Large|1.000|16
-RJRoamerCrusherGuy|missile|17|16|16|16|BulletTracerLarge|None|6|VUL2B1|Bullet Tracer Large|1.000|16
-RJRoamerCrusherGuy|missile|19|20|16|16|BulletTracerLarge|None|4|VUL2C1|Bullet Tracer Large|1.000|16
-RJRoamerCrusherGuy|missile|21|16|16|16|BulletTracerLarge|None|4|VUL2D1|Bullet Tracer Large|1.000|16
-RJRoamerDoc|missile|0|9|33|33|BulletTracerSmall|None|4|VMLNE0|Bullet Tracer Small|1.000|33
-RJRoamerShopDude|missile|0|9|12|12|BulletTracerSmall|None|4|VSTNE1|Bullet Tracer Small|1.000|12
-RJSassy|missile|0|2|7|9|BulletTracerSmall|None|28|RGALE1|Bullet Tracer Small|1.000|7
-RJSassy|missile|5|5|7|9|BulletTracerSmall|None|16|RGALF1|Bullet Tracer Small|1.000|7
+Gasbag|Death|0|2|40|40|BursterBlood|None|2|GBAGL0|Burster Blood|1.000|40
+Gasbag|Death|1|1|40|40|BursterBlood|None|2|GBAGM0|Burster Blood|1.000|40
+Gasbag|melee|0|12|40|40|BursterBlood|None|2|GBAGF1|Burster Blood|1.000|40
+Gasbag|melee|2|9|40|40|BursterBlood|None|2|GBAGI0|Burster Blood|1.000|40
+Gasbag|melee|3|6|40|40|BursterBlood|None|2|GBAGJ0|Burster Blood|1.000|40
+Gasbag|melee|4|3|40|40|BursterBlood|None|2|GBAGK0|Burster Blood|1.000|40
+Gasbag|missile|2|22|66|66|BursterBlood|None|2|GBAGG1|Burster Blood|1.000|66
+Gasbag|missile|3|14|66|66|BursterBlood|None|4|GBAGH1|Burster Blood|1.000|66
+Gemini|missile|2|1|19|19|MGTracer|None|16|GEMIE1|MG Tracer|1.000|19
+Gemini|missile|6|3|19|19|MGTracer|None|12|GEMIF1|MG Tracer|1.000|19
+Gemini|missile|11|3|19|19|MGTracer|None|8|GEMIG1|MG Tracer|1.000|19
+GoonsBoss|missile|0|9|16|18|BulletTracerLarge|None|4|VULBE0|Bullet Tracer Large|1.000|16
+GoonsBoss|missile|4|2|16|18|BulletTracerLarge|None|8|VULBF0|Bullet Tracer Large|1.000|16
+GoonsBoss|missile|9|2|16|18|BulletTracerLarge|None|4|VULBV0|Bullet Tracer Large|1.000|16
+GrrlThug|See|2|16|6|6|BulletTracerSmall|None|3|RGALB1|Bullet Tracer Small|1.000|6
+GrrlThug|See|4|26|6|6|BulletTracerSmall|None|4|RGALC1|Bullet Tracer Small|1.000|6
+GrrlThug|See|6|22|6|6|BulletTracerSmall|None|4|RGALD1|Bullet Tracer Small|1.000|6
+GrrlThug|missile|0|2|6|6|BulletTracerSmall|None|15|RGALE1|Bullet Tracer Small|1.000|6
+GrrlThug|missile|2|18|6|6|BulletTracerSmall|None|4|RGALA1|Bullet Tracer Small|1.000|6
+GrrlThug|missile|5|5|6|6|BulletTracerSmall|None|7|RGALF1|Bullet Tracer Small|1.000|6
+Hauer|missile|0|14|37|37|MusketTracer|None|2|HAURE0|Musket Tracer|1.000|37
+HauerHostile|missile|0|14|40|40|MusketTracer|None|2|HAURE0|Musket Tracer|1.000|40
+Haunt|melee|0|20|12|12|-|Melee|6|GHSTE0|Melee|1.000|12
+Haunt|melee|1|17|12|12|-|Melee|6|GHSTF0|Melee|1.000|12
+Haunt|melee|2|5|12|12|-|Melee|12|GHSTG0|Melee|1.000|12
+Haunt|melee|4|30|12|12|-|Melee|4|GHSTH0|Melee|1.000|12
+Haunt|melee|7|32|16|16|PsychicBall|None|1|GHSTA1|Psychic Ball|1.000|16
+Haunt|melee|9|28|16|16|PsychicBall|None|2|GHSTB1|Psychic Ball|1.000|16
+Haunt|melee|11|24|16|16|PsychicBall|None|2|GHSTC1|Psychic Ball|1.000|16
+Haunt|melee|13|36|16|16|PsychicBall|None|1|GHSTD1|Psychic Ball|1.000|16
+LaughingTom|melee|0|20|30|30|-|Melee|2|LTOMG0|Melee|1.000|30
+LaughingTom|melee|3|14|30|30|-|Melee|2|LTOMI0|Melee|1.000|30
+LaughingTom|melee|4|9|30|30|-|Melee|2|LTOMJ0|Melee|1.000|30
+LaughingTom|melee|6|4|30|30|-|Melee|2|LTOMK0|Melee|1.000|30
+LaughingTom|missile|3|24|27|27|MusketTracer|None|2|LTOME0|Musket Tracer|1.000|27
+LaughingTom|missile|5|4|27|27|MusketTracer|None|2|LTOMF0|Musket Tracer|1.000|27
+Lurker|melee|0|8|10|12|-|Melee|6|LURKF1I1|Melee|1.000|10
+Lurker|melee|1|2|10|12|-|Melee|4|LURKE1H1|Melee|1.000|10
+Lurker|melee|3|9|10|12|-|Melee|4|LURKG1J1|Melee|1.000|10
+Lurker|melee|4|5|10|12|-|Melee|4|LURKE1H1|Melee|1.000|10
+Lurker|melee|6|2|10|12|-|Melee|4|LURKF1I1|Melee|1.000|10
+Lurker|melee|7|15|10|12|-|Melee|2|LURKG1J1|Melee|1.000|10
+Master|melee|0|35|35|50|MasterFirebomb|Fire|2|BOSSP0|Master Firebomb|1.000|35
+Master|melee|1|29|35|50|MasterFirebomb|Fire|2|BOSSQ0|Master Firebomb|1.000|35
+Master|melee|2|23|35|50|MasterFirebomb|Fire|2|BOSSR0|Master Firebomb|1.000|35
+Master|melee|3|9|35|50|MasterFirebomb|Fire|4|BOSSV1|Master Firebomb|1.000|35
+Master|melee|7|12|51|53|MasterFirebomb|Fire|4|BOSSB1|Master Firebomb|1.000|51
+Master|melee|9|18|51|53|MasterFirebomb|Fire|4|BOSSC1|Master Firebomb|1.000|51
+Master|melee|11|12|51|53|MasterFirebomb|Fire|4|BOSSD1|Master Firebomb|1.000|51
+Master|melee|13|27|51|53|MasterFirebomb|Fire|4|BOSSE1|Master Firebomb|1.000|51
+Master|melee|15|21|51|53|MasterFirebomb|Fire|4|BOSSF1|Master Firebomb|1.000|51
+Master|melee|17|15|51|53|MasterFirebomb|Fire|4|BOSSA1|Master Firebomb|1.000|51
+Matango|charge|0|2|10|13|-|Melee|22|MTN2A1|Charge|1.000|10
+Matango|charge|3|2|10|13|-|Melee|20|MTN2B1|Charge|1.000|10
+Matango|charge|7|2|10|13|-|Melee|20|MTN2C1|Charge|1.000|10
+Matango|charge|10|2|10|13|-|Melee|16|MTN2D1|Charge|1.000|10
+Matango|charge|14|4|10|13|-|Melee|3|MTNGO0|Charge|1.000|10
+Matango|charge|17|16|10|13|-|Melee|1|MTNGN0|Charge|1.000|10
+Matango|charge|18|20|10|13|-|Melee|2|MTNGM0|Charge|1.000|10
+Matango|charge|19|24|10|13|-|Melee|4|MTNGL0|Charge|1.000|10
+Matango|melee|0|27|10|13|-|Melee|1|MTNGK0|Melee|1.000|10
+Matango|missile|1|13|49|49|Creeperspray|acid|2|MTNGZ1|Creeper Spray|1.000|49
+Matango|missile|6|3|49|49|Creeperspray|acid|2|MTNGG0|Creeper Spray|1.000|49
+Matango|missile|7|3|49|49|Creeperspray|acid|2|MTNGH0|Creeper Spray|1.000|49
+Matango|missile|8|7|49|49|Creeperspray|acid|2|MTNGI0|Creeper Spray|1.000|49
+NewGuardTrooper|missile|0|3|39|39|BulletTracermedium|None|16|NGRDE1|Bullet Tracer Medium|1.000|39
+NewGuardTrooper|missile|4|2|39|39|BulletTracermedium|None|10|NGRDF1|Bullet Tracer Medium|1.000|39
+Overseer|melee|0|10|18|24|-|Melee|6|BOS2E1|Melee|1.000|18
+Overseer|melee|1|6|18|24|-|Melee|6|BOS2F1|Melee|1.000|18
+Overseer|melee|2|17|18|24|-|Melee|4|BOS2G1|Melee|1.000|18
+Overseer|melee|3|33|18|19|OverseerBolt|Explosion|4|BOS2A1|Overseer Bolt|1.000|18
+Overseer|melee|5|29|18|19|OverseerBolt|Explosion|5|BOS2B1|Overseer Bolt|1.000|18
+Overseer|melee|7|25|18|19|OverseerBolt|Explosion|6|BOS2C1|Overseer Bolt|1.000|18
+Overseer|melee|9|25|18|19|OverseerBolt|Explosion|4|BOS2D1|Overseer Bolt|1.000|18
+Overseer|missile|2|7|18|19|OverseerBolt|Explosion|8|BOS2Y1|Overseer Bolt|1.000|18
+Phantom|charge|0|7|2|2|-|Melee|6|DUKHE1|Charge|1.000|2
+Phantom|charge|1|3|2|2|-|Melee|4|DUKHF1|Charge|1.000|2
+Phantom|charge|2|9|2|2|-|Melee|4|DUKHH1|Charge|1.000|2
+Phantom|charge|4|5|2|2|-|Melee|2|DUKHI1|Charge|1.000|2
+Phantom|charge|5|1|2|2|-|Melee|2|DUKHJ1|Charge|1.000|2
+Phantom|melee|6|22|4|4|TraumaBall|None|4|DUKHA1|Trauma Ball|1.000|4
+Phantom|melee|11|18|4|4|TraumaBall|None|4|DUKHB1|Trauma Ball|1.000|4
+Phantom|melee|13|30|4|4|TraumaBall|None|2|DUKHC1|Trauma Ball|1.000|4
+Phantom|melee|15|26|4|4|TraumaBall|None|4|DUKHD1|Trauma Ball|1.000|4
+PistolThug|missile|0|19|0|0|BulletTracerSmall|None|6|VUL1W1|Bullet Tracer Small|1.000|0
+PistolThug|missile|1|9|0|0|BulletTracerSmall|None|11|VUL1E1|Bullet Tracer Small|1.000|0
+PistolThug|missile|4|14|0|0|BulletTracerSmall|None|4|VUL1F1|Bullet Tracer Small|1.000|0
+PistolThug|missile|13|21|0|0|BulletTracerSmall|None|8|VUL1A1|Bullet Tracer Small|1.000|0
+PistolThug|missile|23|21|0|0|BulletTracerSmall|None|6|VUL1B1|Bullet Tracer Small|1.000|0
+PistolThug|missile|25|29|0|0|BulletTracerSmall|None|4|VUL1C1|Bullet Tracer Small|1.000|0
+PistolThug|missile|27|25|0|0|BulletTracerSmall|None|4|VUL1D1|Bullet Tracer Small|1.000|0
+Pitfiend|melee|0|15|12|18|-|Melee|6|TROOE1|Melee|1.000|12
+Pitfiend|melee|1|7|12|18|-|Melee|6|TROOF1|Melee|1.000|12
+Pitfiend|melee|2|25|12|18|-|Melee|4|TROOG1|Melee|1.000|12
+Pitfiend|melee|3|17|3|3|FiendSpit|None|7|TROOA1|Fiend Spit|1.000|3
+Pitfiend|melee|6|17|3|3|FiendSpit|None|7|TROOB1|Fiend Spit|1.000|3
+Pitfiend|melee|8|23|3|3|FiendSpit|None|6|TROOC1|Fiend Spit|1.000|3
+Pitfiend|melee|10|19|3|3|FiendSpit|None|6|TROOD1|Fiend Spit|1.000|3
+ProjectionMinor|missile|0|9|15|15|PsychicMissile|None|14|PSY2D0|Psychic Missile|1.000|15
+ProjectionMinor|missile|5|24|15|15|PsychicMissile|None|4|PSY2E0|Psychic Missile|1.000|15
+ProjectionMinor|missile|6|26|15|15|PsychicMissile|None|2|PSY2F0|Psychic Missile|1.000|15
+ProjectionMinor|missile|12|5|15|15|PsychicMissile|None|2|PSY2G0|Psychic Missile|1.000|15
+ProjectionMinor|missile|13|3|15|15|PsychicMissile|None|2|PSY2H0|Psychic Missile|1.000|15
+ProjectionMinor|missile|14|1|15|15|PsychicMissile|None|2|PSY2I0|Psychic Missile|1.000|15
+ProjectionMinor|missile|15|1|15|15|PsychicMissile|None|30|PSY2J0|Psychic Missile|1.000|15
+ProjectionPrime|missile|0|9|14|14|PsychicMissile|None|14|PSY2D0|Psychic Missile|1.000|14
+ProjectionPrime|missile|5|24|14|14|PsychicMissile|None|4|PSY2E0|Psychic Missile|1.000|14
+ProjectionPrime|missile|6|26|14|14|PsychicMissile|None|2|PSY2F0|Psychic Missile|1.000|14
+ProjectionPrime|missile|12|5|14|14|PsychicMissile|None|2|PSY2G0|Psychic Missile|1.000|14
+ProjectionPrime|missile|13|3|14|14|PsychicMissile|None|2|PSY2H0|Psychic Missile|1.000|14
+ProjectionPrime|missile|14|1|14|14|PsychicMissile|None|2|PSY2I0|Psychic Missile|1.000|14
+ProjectionPrime|missile|15|1|14|14|PsychicMissile|None|30|PSY2J0|Psychic Missile|1.000|14
+RJCrateGuy|missile|0|14|14|14|BulletTracerLarge|None|4|VUL2W1|Bullet Tracer Large|1.000|14
+RJCrateGuy|missile|1|4|14|14|BulletTracerLarge|None|4|VUL2E1|Bullet Tracer Large|1.000|14
+RJCrateGuy|missile|7|20|14|14|BulletTracerLarge|None|8|VUL2A1|Bullet Tracer Large|1.000|14
+RJCrateGuy|missile|17|16|14|14|BulletTracerLarge|None|8|VUL2B1|Bullet Tracer Large|1.000|14
+RJCrateGuy|missile|19|16|14|14|BulletTracerLarge|None|5|VUL2C1|Bullet Tracer Large|1.000|14
+RJCrateGuy|missile|21|24|14|14|BulletTracerLarge|None|4|VUL2D1|Bullet Tracer Large|1.000|14
+RJGateGuardA|missile|0|2|6|6|BulletTracerSmall|None|23|RGALE1|Bullet Tracer Small|1.000|6
+RJGateGuardA|missile|5|5|6|6|BulletTracerSmall|None|13|RGALF1|Bullet Tracer Small|1.000|6
+RJGateGuardB|missile|0|14|10|10|BulletTracerLarge|None|8|VUL2W1|Bullet Tracer Large|1.000|10
+RJGateGuardB|missile|1|4|10|10|BulletTracerLarge|None|8|VUL2E1|Bullet Tracer Large|1.000|10
+RJGateGuardB|missile|7|16|10|10|BulletTracerLarge|None|15|VUL2A1|Bullet Tracer Large|1.000|10
+RJGateGuardB|missile|17|16|10|10|BulletTracerLarge|None|15|VUL2B1|Bullet Tracer Large|1.000|10
+RJGateGuardB|missile|19|16|10|10|BulletTracerLarge|None|12|VUL2C1|Bullet Tracer Large|1.000|10
+RJGateGuardB|missile|21|18|10|10|BulletTracerLarge|None|10|VUL2D1|Bullet Tracer Large|1.000|10
+RJMachinegunThugNeutral|See|2|18|9|25|BulletTracerSmall|None|4|RGALB1|Bullet Tracer Small|1.000|9
+RJMachinegunThugNeutral|See|4|16|9|25|BulletTracerSmall|None|3|RGALC1|Bullet Tracer Small|1.000|9
+RJMachinegunThugNeutral|See|6|26|9|25|BulletTracerSmall|None|2|RGALD1|Bullet Tracer Small|1.000|9
+RJMachinegunThugNeutral|missile|0|2|9|25|BulletTracerSmall|None|27|RGALE1|Bullet Tracer Small|1.000|9
+RJMachinegunThugNeutral|missile|2|22|9|25|BulletTracerSmall|None|4|RGALA1|Bullet Tracer Small|1.000|9
+RJMachinegunThugNeutral|missile|5|5|9|25|BulletTracerSmall|None|15|RGALF1|Bullet Tracer Small|1.000|9
+RJMachinegunThugTalkative|missile|0|2|14|14|BulletTracerSmall|None|27|RGALE1|Bullet Tracer Small|1.000|14
+RJMachinegunThugTalkative|missile|5|5|14|14|BulletTracerSmall|None|15|RGALF1|Bullet Tracer Small|1.000|14
+RJMainGateGuard|missile|0|9|18|18|BulletTracerSmall|None|6|VUL3E1|Bullet Tracer Small|1.000|18
+RJPistolThugNeutral|missile|0|19|7|7|BulletTracerSmall|None|3|VUL1W1|Bullet Tracer Small|1.000|7
+RJPistolThugNeutral|missile|1|9|7|7|BulletTracerSmall|None|6|VUL1E1|Bullet Tracer Small|1.000|7
+RJPistolThugNeutral|missile|4|14|7|7|BulletTracerSmall|None|2|VUL1F1|Bullet Tracer Small|1.000|7
+RJPistolThugNeutral|missile|13|21|7|7|BulletTracerSmall|None|3|VUL1A1|Bullet Tracer Small|1.000|7
+RJPistolThugNeutral|missile|23|31|7|7|BulletTracerSmall|None|2|VUL1B1|Bullet Tracer Small|1.000|7
+RJPistolThugNeutral|missile|25|27|7|7|BulletTracerSmall|None|2|VUL1C1|Bullet Tracer Small|1.000|7
+RJPistolThugNeutral|missile|27|23|7|7|BulletTracerSmall|None|2|VUL1D1|Bullet Tracer Small|1.000|7
+RJPistolThugTalkative|missile|0|19|6|6|BulletTracerSmall|None|4|VUL1W1|Bullet Tracer Small|1.000|6
+RJPistolThugTalkative|missile|1|9|6|6|BulletTracerSmall|None|8|VUL1E1|Bullet Tracer Small|1.000|6
+RJPistolThugTalkative|missile|4|14|6|6|BulletTracerSmall|None|3|VUL1F1|Bullet Tracer Small|1.000|6
+RJPistolThugTalkative|missile|13|21|6|6|BulletTracerSmall|None|3|VUL1A1|Bullet Tracer Small|1.000|6
+RJPistolThugTalkative|missile|23|31|6|6|BulletTracerSmall|None|2|VUL1B1|Bullet Tracer Small|1.000|6
+RJPistolThugTalkative|missile|25|27|6|6|BulletTracerSmall|None|2|VUL1C1|Bullet Tracer Small|1.000|6
+RJPistolThugTalkative|missile|27|23|6|6|BulletTracerSmall|None|2|VUL1D1|Bullet Tracer Small|1.000|6
+RJPitfiendNeutral|melee|0|15|12|24|-|Melee|6|TROOE1|Melee|1.000|12
+RJPitfiendNeutral|melee|1|7|12|24|-|Melee|6|TROOF1|Melee|1.000|12
+RJPitfiendNeutral|melee|2|25|12|24|-|Melee|4|TROOG1|Melee|1.000|12
+RJPitfiendNeutral|melee|3|17|10|12|FiendSpit|None|8|TROOA1|Fiend Spit|1.000|10
+RJPitfiendNeutral|melee|6|21|10|12|FiendSpit|None|6|TROOB1|Fiend Spit|1.000|10
+RJPitfiendNeutral|melee|8|17|10|12|FiendSpit|None|6|TROOC1|Fiend Spit|1.000|10
+RJPitfiendNeutral|melee|10|21|10|12|FiendSpit|None|4|TROOD1|Fiend Spit|1.000|10
+RJRevolverThugNeutral|missile|0|14|10|10|BulletTracerLarge|None|6|VUL2W1|Bullet Tracer Large|1.000|10
+RJRevolverThugNeutral|missile|1|4|10|10|BulletTracerLarge|None|4|VUL2E1|Bullet Tracer Large|1.000|10
+RJRevolverThugNeutral|missile|7|16|10|10|BulletTracerLarge|None|7|VUL2A1|Bullet Tracer Large|1.000|10
+RJRevolverThugNeutral|missile|17|26|10|10|BulletTracerLarge|None|4|VUL2B1|Bullet Tracer Large|1.000|10
+RJRevolverThugNeutral|missile|19|22|10|10|BulletTracerLarge|None|4|VUL2C1|Bullet Tracer Large|1.000|10
+RJRevolverThugNeutral|missile|21|18|10|10|BulletTracerLarge|None|4|VUL2D1|Bullet Tracer Large|1.000|10
+RJRevolverThugTalkative|missile|0|14|17|17|BulletTracerLarge|None|7|VUL2W1|Bullet Tracer Large|1.000|17
+RJRevolverThugTalkative|missile|1|4|17|17|BulletTracerLarge|None|6|VUL2E1|Bullet Tracer Large|1.000|17
+RJRevolverThugTalkative|missile|7|16|17|17|BulletTracerLarge|None|10|VUL2A1|Bullet Tracer Large|1.000|17
+RJRevolverThugTalkative|missile|17|24|17|17|BulletTracerLarge|None|10|VUL2B1|Bullet Tracer Large|1.000|17
+RJRevolverThugTalkative|missile|19|20|17|17|BulletTracerLarge|None|10|VUL2C1|Bullet Tracer Large|1.000|17
+RJRevolverThugTalkative|missile|21|16|17|17|BulletTracerLarge|None|10|VUL2D1|Bullet Tracer Large|1.000|17
+RJRoamerCrusherGuy|missile|0|14|14|14|BulletTracerLarge|None|9|VUL2W1|Bullet Tracer Large|1.000|14
+RJRoamerCrusherGuy|missile|1|4|14|14|BulletTracerLarge|None|6|VUL2E1|Bullet Tracer Large|1.000|14
+RJRoamerCrusherGuy|missile|2|43|14|14|BulletTracerLarge|None|2|VUL2F1|Bullet Tracer Large|1.000|14
+RJRoamerCrusherGuy|missile|7|16|14|14|BulletTracerLarge|None|7|VUL2A1|Bullet Tracer Large|1.000|14
+RJRoamerCrusherGuy|missile|17|22|14|14|BulletTracerLarge|None|6|VUL2B1|Bullet Tracer Large|1.000|14
+RJRoamerCrusherGuy|missile|19|18|14|14|BulletTracerLarge|None|6|VUL2C1|Bullet Tracer Large|1.000|14
+RJRoamerCrusherGuy|missile|21|16|14|14|BulletTracerLarge|None|5|VUL2D1|Bullet Tracer Large|1.000|14
+RJRoamerDoc|missile|0|9|16|16|BulletTracerSmall|None|4|VMLNE0|Bullet Tracer Small|1.000|16
+RJRoamerShopDude|missile|0|9|10|10|BulletTracerSmall|None|4|VSTNE1|Bullet Tracer Small|1.000|10
+RJSassy|missile|0|2|10|12|BulletTracerSmall|None|18|RGALE1|Bullet Tracer Small|1.000|10
+RJSassy|missile|5|5|10|12|BulletTracerSmall|None|10|RGALF1|Bullet Tracer Small|1.000|10
 RJShotgunThugNeutral|missile|0|9|14|14|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|14
-RJShotgunThugTalkative|missile|0|9|31|31|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|31
-RJWarehouseGuard|missile|0|9|21|21|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|21
-RaiderTalkative|missile|0|2|15|16|BulletTracerSmall|None|27|RGALE1|Bullet Tracer Small|1.000|15
-RaiderTalkative|missile|5|5|15|16|BulletTracerSmall|None|15|RGALF1|Bullet Tracer Small|1.000|15
-RevolverThug|missile|0|14|18|18|BulletTracerLarge|None|4|VUL2W1|Bullet Tracer Large|1.000|18
-RevolverThug|missile|1|4|18|18|BulletTracerLarge|None|4|VUL2E1|Bullet Tracer Large|1.000|18
-RevolverThug|missile|7|18|18|18|BulletTracerLarge|None|8|VUL2A1|Bullet Tracer Large|1.000|18
-RevolverThug|missile|17|16|18|18|BulletTracerLarge|None|7|VUL2B1|Bullet Tracer Large|1.000|18
-RevolverThug|missile|19|16|18|18|BulletTracerLarge|None|6|VUL2C1|Bullet Tracer Large|1.000|18
-RevolverThug|missile|21|22|18|18|BulletTracerLarge|None|4|VUL2D1|Bullet Tracer Large|1.000|18
-ScabbieSavage|charge|0|11|12|15|-|Melee|2|SARGW1|Charge|1.000|12
-ScabbieSavage|charge|1|2|12|15|-|Melee|4|SARGX1|Charge|1.000|12
-ScabbieSavage|charge|4|23|12|15|-|Melee|2|SARGY1|Charge|1.000|12
-ScabbieSavage|charge|5|18|12|15|-|Melee|4|SARGZ1|Charge|1.000|12
-ScabbieSavage|charge|6|17|12|15|-|Melee|8|SARGA1|Charge|1.000|12
-ScabbieSavage|charge|8|13|12|15|-|Melee|8|SARGB1|Charge|1.000|12
-ScabbieSavage|charge|11|25|12|15|-|Melee|4|SARGC1|Charge|1.000|12
-ScabbieSavage|charge|13|21|12|15|-|Melee|4|SARGD1|Charge|1.000|12
-ScabbieSavage|melee|0|11|12|15|-|Melee|2|SARGE1|Melee|1.000|12
-ScabbieSavage|melee|1|5|12|15|-|Melee|2|SARGF1|Melee|1.000|12
+RJShotgunThugTalkative|missile|0|9|22|22|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|22
+RJWarehouseGuard|missile|0|9|20|23|BulletTracerSmall|None|6|VUL3E1|Bullet Tracer Small|1.000|20
+RaiderTalkative|missile|0|2|8|18|BulletTracerSmall|None|28|RGALE1|Bullet Tracer Small|1.000|8
+RaiderTalkative|missile|5|5|8|18|BulletTracerSmall|None|16|RGALF1|Bullet Tracer Small|1.000|8
+RevolverThug|missile|0|14|11|11|BulletTracerLarge|None|8|VUL2W1|Bullet Tracer Large|1.000|11
+RevolverThug|missile|1|4|11|11|BulletTracerLarge|None|6|VUL2E1|Bullet Tracer Large|1.000|11
+RevolverThug|missile|2|45|11|11|BulletTracerLarge|None|1|VUL2F1|Bullet Tracer Large|1.000|11
+RevolverThug|missile|7|16|11|11|BulletTracerLarge|None|9|VUL2A1|Bullet Tracer Large|1.000|11
+RevolverThug|missile|17|20|11|11|BulletTracerLarge|None|8|VUL2B1|Bullet Tracer Large|1.000|11
+RevolverThug|missile|19|16|11|11|BulletTracerLarge|None|8|VUL2C1|Bullet Tracer Large|1.000|11
+RevolverThug|missile|21|16|11|11|BulletTracerLarge|None|6|VUL2D1|Bullet Tracer Large|1.000|11
+ScabbieSavage|charge|0|11|17|20|-|Melee|2|SARGW1|Charge|1.000|17
+ScabbieSavage|charge|1|2|17|20|-|Melee|4|SARGX1|Charge|1.000|17
+ScabbieSavage|charge|4|23|17|20|-|Melee|2|SARGY1|Charge|1.000|17
+ScabbieSavage|charge|5|18|17|20|-|Melee|4|SARGZ1|Charge|1.000|17
+ScabbieSavage|charge|6|17|17|20|-|Melee|8|SARGA1|Charge|1.000|17
+ScabbieSavage|charge|8|13|17|20|-|Melee|8|SARGB1|Charge|1.000|17
+ScabbieSavage|charge|11|25|17|20|-|Melee|4|SARGC1|Charge|1.000|17
+ScabbieSavage|charge|13|21|17|20|-|Melee|4|SARGD1|Charge|1.000|17
+ScabbieSavage|melee|0|11|17|20|-|Melee|2|SARGE1|Melee|1.000|17
+ScabbieSavage|melee|1|5|17|20|-|Melee|2|SARGF1|Melee|1.000|17
 ScabbieSavage|melee|2|19|10|15|-|Melee|4|SARGG1|Melee|1.000|10
-SporeMortar|missile|0|19|33|33|SporeBomb|Spores|8|SBMBF0|Spore Bomb|1.000|33
-SporeMortar|missile|1|17|33|33|SporeBomb|Spores|4|SBMBG0|Spore Bomb|1.000|33
-SporeMortar|missile|2|14|33|33|SporeBomb|Spores|4|SBMBH0|Spore Bomb|1.000|33
-SporeMortar|missile|3|11|33|33|SporeBomb|Spores|4|SBMBI0|Spore Bomb|1.000|33
-SporeMortar|missile|4|8|33|33|SporeBomb|Spores|4|SBMBJ0|Spore Bomb|1.000|33
-SporeMortar|missile|5|5|33|33|SporeBomb|Spores|6|SBMBK0|Spore Bomb|1.000|33
-SporeMortar|missile|6|2|33|33|SporeBomb|Spores|8|SBMBL0|Spore Bomb|1.000|33
-SporeMortar|missile|7|45|33|33|SporeBomb|Spores|2|SBMBM0|Spore Bomb|1.000|33
-ThugTalkative|missile|0|19|5|7|BulletTracerSmall|None|4|VUL1W1|Bullet Tracer Small|1.000|5
-ThugTalkative|missile|1|9|5|7|BulletTracerSmall|None|7|VUL1E1|Bullet Tracer Small|1.000|5
-ThugTalkative|missile|4|14|5|7|BulletTracerSmall|None|3|VUL1F1|Bullet Tracer Small|1.000|5
-ThugTalkative|missile|13|23|5|7|BulletTracerSmall|None|4|VUL1A1|Bullet Tracer Small|1.000|5
-ThugTalkative|missile|23|21|5|7|BulletTracerSmall|None|3|VUL1B1|Bullet Tracer Small|1.000|5
-ThugTalkative|missile|25|31|5|7|BulletTracerSmall|None|2|VUL1C1|Bullet Tracer Small|1.000|5
-ThugTalkative|missile|27|27|5|7|BulletTracerSmall|None|2|VUL1D1|Bullet Tracer Small|1.000|5
-ThugTalkative2|missile|0|14|10|10|BulletTracerLarge|None|4|VUL2W1|Bullet Tracer Large|1.000|10
-ThugTalkative2|missile|1|4|10|10|BulletTracerLarge|None|4|VUL2E1|Bullet Tracer Large|1.000|10
-ThugTalkative2|missile|7|20|10|10|BulletTracerLarge|None|8|VUL2A1|Bullet Tracer Large|1.000|10
-ThugTalkative2|missile|17|16|10|10|BulletTracerLarge|None|8|VUL2B1|Bullet Tracer Large|1.000|10
-ThugTalkative2|missile|19|18|10|10|BulletTracerLarge|None|6|VUL2C1|Bullet Tracer Large|1.000|10
-ThugTalkative2|missile|21|16|10|10|BulletTracerLarge|None|5|VUL2D1|Bullet Tracer Large|1.000|10
-ThugTalkative3|missile|0|19|7|7|BulletTracerSmall|None|6|VUL1W1|Bullet Tracer Small|1.000|7
-ThugTalkative3|missile|1|9|7|7|BulletTracerSmall|None|12|VUL1E1|Bullet Tracer Small|1.000|7
-ThugTalkative3|missile|4|14|7|7|BulletTracerSmall|None|5|VUL1F1|Bullet Tracer Small|1.000|7
-ThugTalkative3|missile|13|21|7|7|BulletTracerSmall|None|6|VUL1A1|Bullet Tracer Small|1.000|7
-ThugTalkative3|missile|23|27|7|7|BulletTracerSmall|None|4|VUL1B1|Bullet Tracer Small|1.000|7
-ThugTalkative3|missile|25|23|7|7|BulletTracerSmall|None|4|VUL1C1|Bullet Tracer Small|1.000|7
-ThugTalkative3|missile|27|21|7|7|BulletTracerSmall|None|3|VUL1D1|Bullet Tracer Small|1.000|7
-Vinaya|missile|0|6|146|146|PsychicBallSmall|None|1|PSYBA1|Psychic Ball Small|1.000|146
-Vinaya|missile|1|17|146|146|PsychicBallSmall|None|2|PSYBE1|Psychic Ball Small|1.000|146
-Vinaya|missile|2|13|146|146|PsychicBallSmall|None|2|PSYBF1|Psychic Ball Small|1.000|146
-Vinaya|missile|3|9|146|146|PsychicBallSmall|None|2|PSYBG1|Psychic Ball Small|1.000|146
-Vinaya|missile|4|5|146|146|PsychicBallSmall|None|2|PSYBH1|Psychic Ball Small|1.000|146
-Vinaya|missile|7|2|146|146|PsychicBallSmall|None|13|PSYBP1|Psychic Ball Small|1.000|146
-Vinaya|missile|10|2|146|146|PsychicBallSmall|None|12|PSYBQ1|Psychic Ball Small|1.000|146
-Vinaya|missile|13|2|146|146|PsychicBallSmall|None|12|PSYBR1|Psychic Ball Small|1.000|146
-Vinaya|missile|16|2|146|146|PsychicBallSmall|None|12|PSYBS1|Psychic Ball Small|1.000|146
-ZManslayer|shieldmelee|0|5|25|25|-|Melee|6|SLYRW0|Shield Melee|1.000|25
-ZManslayer|shieldmelee|2|17|25|25|-|Melee|4|SLYRX0|Shield Melee|1.000|25
-ZManslayer|shieldmelee|4|13|25|25|-|Melee|4|SLYRY0|Shield Melee|1.000|25
-ZManslayer|shieldmissile|0|35|31|31|RJBulletTracerSmall|None|2|SLYRE1|Gunfire|1.000|31
-ZManslayer|shieldmissile|2|17|31|31|RJBulletTracerSmall|None|6|SLYRF1|Gunfire|1.000|31
-ZManslayer|shieldmissile|6|21|31|31|RJBulletTracerSmall|None|4|SLYRG1|Gunfire|1.000|31
-ZManslayer|shieldmissile|11|5|31|31|RJBulletTracerSmall|None|6|SLYRH1|Gunfire|1.000|31
-shotgunthug|missile|0|9|7|7|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|7
+SporeMortar|missile|0|19|32|35|SporeBomb|Spores|8|SBMBF0|Spore Bomb|1.000|32
+SporeMortar|missile|1|17|32|35|SporeBomb|Spores|4|SBMBG0|Spore Bomb|1.000|32
+SporeMortar|missile|2|14|32|35|SporeBomb|Spores|4|SBMBH0|Spore Bomb|1.000|32
+SporeMortar|missile|3|11|32|35|SporeBomb|Spores|4|SBMBI0|Spore Bomb|1.000|32
+SporeMortar|missile|4|8|32|35|SporeBomb|Spores|4|SBMBJ0|Spore Bomb|1.000|32
+SporeMortar|missile|5|5|32|35|SporeBomb|Spores|6|SBMBK0|Spore Bomb|1.000|32
+SporeMortar|missile|6|2|32|35|SporeBomb|Spores|8|SBMBL0|Spore Bomb|1.000|32
+SporeMortar|missile|7|45|32|35|SporeBomb|Spores|2|SBMBM0|Spore Bomb|1.000|32
+ThugTalkative|missile|0|19|7|7|BulletTracerSmall|None|3|VUL1W1|Bullet Tracer Small|1.000|7
+ThugTalkative|missile|1|9|7|7|BulletTracerSmall|None|6|VUL1E1|Bullet Tracer Small|1.000|7
+ThugTalkative|missile|4|14|7|7|BulletTracerSmall|None|3|VUL1F1|Bullet Tracer Small|1.000|7
+ThugTalkative|missile|13|33|7|7|BulletTracerSmall|None|2|VUL1A1|Bullet Tracer Small|1.000|7
+ThugTalkative|missile|23|29|7|7|BulletTracerSmall|None|2|VUL1B1|Bullet Tracer Small|1.000|7
+ThugTalkative|missile|25|25|7|7|BulletTracerSmall|None|2|VUL1C1|Bullet Tracer Small|1.000|7
+ThugTalkative|missile|27|21|7|7|BulletTracerSmall|None|2|VUL1D1|Bullet Tracer Small|1.000|7
+ThugTalkative2|missile|0|14|16|16|BulletTracerLarge|None|4|VUL2W1|Bullet Tracer Large|1.000|16
+ThugTalkative2|missile|1|4|16|16|BulletTracerLarge|None|4|VUL2E1|Bullet Tracer Large|1.000|16
+ThugTalkative2|missile|7|22|16|16|BulletTracerLarge|None|8|VUL2A1|Bullet Tracer Large|1.000|16
+ThugTalkative2|missile|17|18|16|16|BulletTracerLarge|None|8|VUL2B1|Bullet Tracer Large|1.000|16
+ThugTalkative2|missile|19|16|16|16|BulletTracerLarge|None|7|VUL2C1|Bullet Tracer Large|1.000|16
+ThugTalkative2|missile|21|26|16|16|BulletTracerLarge|None|4|VUL2D1|Bullet Tracer Large|1.000|16
+ThugTalkative3|missile|0|19|5|5|BulletTracerSmall|None|4|VUL1W1|Bullet Tracer Small|1.000|5
+ThugTalkative3|missile|1|9|5|5|BulletTracerSmall|None|8|VUL1E1|Bullet Tracer Small|1.000|5
+ThugTalkative3|missile|4|14|5|5|BulletTracerSmall|None|2|VUL1F1|Bullet Tracer Small|1.000|5
+ThugTalkative3|missile|13|21|5|5|BulletTracerSmall|None|7|VUL1A1|Bullet Tracer Small|1.000|5
+ThugTalkative3|missile|23|31|5|5|BulletTracerSmall|None|4|VUL1B1|Bullet Tracer Small|1.000|5
+ThugTalkative3|missile|25|27|5|5|BulletTracerSmall|None|4|VUL1C1|Bullet Tracer Small|1.000|5
+ThugTalkative3|missile|27|23|5|5|BulletTracerSmall|None|4|VUL1D1|Bullet Tracer Small|1.000|5
+Vinaya|missile|0|6|11|14|PsychicBallSmall|None|1|PSYBA1|Psychic Ball Small|1.000|11
+Vinaya|missile|1|17|11|14|PsychicBallSmall|None|2|PSYBE1|Psychic Ball Small|1.000|11
+Vinaya|missile|2|13|11|14|PsychicBallSmall|None|2|PSYBF1|Psychic Ball Small|1.000|11
+Vinaya|missile|3|9|11|14|PsychicBallSmall|None|2|PSYBG1|Psychic Ball Small|1.000|11
+Vinaya|missile|4|5|11|14|PsychicBallSmall|None|2|PSYBH1|Psychic Ball Small|1.000|11
+Vinaya|missile|7|2|11|14|PsychicBallSmall|None|13|PSYBP1|Psychic Ball Small|1.000|11
+Vinaya|missile|10|2|11|14|PsychicBallSmall|None|12|PSYBQ1|Psychic Ball Small|1.000|11
+Vinaya|missile|13|2|11|14|PsychicBallSmall|None|12|PSYBR1|Psychic Ball Small|1.000|11
+Vinaya|missile|16|2|11|14|PsychicBallSmall|None|12|PSYBS1|Psychic Ball Small|1.000|11
+Vinaya|seekerattack|1|1|11|14|PsychicBallSmall|None|8|PSYBT0|Psychic Ball Small|1.000|11
+Vinaya|seekerattack|2|1|11|14|PsychicBallSmall|None|8|PSYBU0|Psychic Ball Small|1.000|11
+Vinaya|seekerattack|3|1|11|14|PsychicBallSmall|None|8|PSYBV0|Psychic Ball Small|1.000|11
+ZManslayer|shieldmelee|0|5|20|20|-|Melee|6|SLYRW0|Shield Melee|1.000|20
+ZManslayer|shieldmelee|2|17|20|20|-|Melee|4|SLYRX0|Shield Melee|1.000|20
+ZManslayer|shieldmelee|4|13|20|20|-|Melee|4|SLYRY0|Shield Melee|1.000|20
+ZManslayer|shieldmissile|0|35|13|13|RJBulletTracerSmall|None|2|SLYRE1|Gunfire|1.000|13
+ZManslayer|shieldmissile|2|17|13|13|RJBulletTracerSmall|None|6|SLYRF1|Gunfire|1.000|13
+ZManslayer|shieldmissile|6|21|13|13|RJBulletTracerSmall|None|4|SLYRG1|Gunfire|1.000|13
+ZManslayer|shieldmissile|11|5|13|13|RJBulletTracerSmall|None|6|SLYRH1|Gunfire|1.000|13
+shotgunthug|missile|0|9|27|27|BulletTracerSmall|None|4|VUL3E1|Bullet Tracer Small|1.000|27

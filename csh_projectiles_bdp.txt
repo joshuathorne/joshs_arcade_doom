@@ -9,6 +9,7 @@ CacodemonBite
 CyberBalls
 CyberStomp
 DemonAttack
+EnemyHelicopterRocket
 EnemyPlasmaBall
 FastCyberballs
 FireBall_
@@ -17,11 +18,11 @@ GAtekeeperFireball
 GreenPlasmaBall
 HeavyMachinegunProjectileEnemy
 ImpAttack
+ImpAttack2
 KnightSlam
 LiquidExplosionEffectSpawner
 MastermindTracer
 MonsterMinigunTracer
-MortarBombs
 PurplePlasmaBall
 RevenantAttack
 ShotgunguyTracer

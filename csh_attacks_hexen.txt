@@ -6,107 +6,98 @@
 # hurt the player at all.
 # roster|170|116
 # GENERATED - do not edit. Regenerate with
-#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/hexen_d.merged.log
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/gaprun/hexen3h.merged.log
 # Measured at skill 3, point blank, against a non-player
 # dummy held at full health.
-Bishop|missile|0|11|18|18|BishopFX|None|2|BISHA1|Bishop|1.000|18
-Bishop|missile|1|8|18|18|BishopFX|None|2|BISHD1|Bishop|1.000|18
-Bishop|missile|2|5|18|18|BishopFX|None|2|BISHE1|Bishop|1.000|18
-Bishop|missile|3|2|18|18|BishopFX|None|4|BISHF1|Bishop|1.000|18
-Centaur|melee|0|8|7|9|-|Melee|6|CENTH1|Melee|1.000|7
-Centaur|melee|1|3|7|9|-|Melee|6|CENTI1|Melee|1.000|7
-Centaur|melee|2|15|7|9|-|Melee|4|CENTJ1|Melee|1.000|7
-CentaurLeader|melee|0|8|6|6|-|Melee|6|CENTH1|Melee|1.000|6
-CentaurLeader|melee|1|3|6|6|-|Melee|6|CENTI1|Melee|1.000|6
-CentaurLeader|melee|2|15|6|6|-|Melee|4|CENTJ1|Melee|1.000|6
-CentaurLeader|missile|0|9|24|24|CentaurFX|None|4|CENTE1|Centaur|1.000|24
-CentaurLeader|missile|1|17|24|24|CentaurFX|None|2|CENTF1|Centaur|1.000|24
-CentaurMash|melee|0|8|6|6|-|Melee|6|CENTH1|Melee|1.000|6
-CentaurMash|melee|1|3|6|6|-|Melee|6|CENTI1|Melee|1.000|6
-CentaurMash|melee|2|15|6|6|-|Melee|4|CENTJ1|Melee|1.000|6
-ClericBoss|melee|0|15|213|213|HolySpirit|None|2|CLERE1|Holy Spirit|1.000|213
-ClericBoss|melee|1|7|213|213|HolySpirit|None|2|CLERF1|Holy Spirit|1.000|213
-ClericBoss|melee|2|7|259|259|HolySpirit|None|2|CLERG1|Holy Spirit|1.000|259
-Demon1|melee|0|10|30|30|Demon1FX1|Fire|4|DEMNE1|Demon|1.000|30
-Demon1|melee|1|5|30|30|Demon1FX1|Fire|4|DEMNF1|Demon|1.000|30
-Demon1|melee|2|19|4|16|-|Melee|4|DEMNG1|Melee|1.000|4
-Demon1|melee|3|22|30|30|Demon1FX1|Fire|4|DEMNA1|Demon|1.000|30
-Demon1|melee|4|18|30|30|Demon1FX1|Fire|4|DEMNB1|Demon|1.000|30
-Demon1|melee|5|14|30|30|Demon1FX1|Fire|4|DEMNC1|Demon|1.000|30
-Demon1|melee|6|26|30|30|Demon1FX1|Fire|4|DEMND1|Demon|1.000|30
-Demon1Mash|melee|0|10|27|30|Demon1FX1|Fire|4|DEMNE1|Demon|1.000|27
-Demon1Mash|melee|1|5|27|30|Demon1FX1|Fire|4|DEMNF1|Demon|1.000|27
-Demon1Mash|melee|2|19|14|14|-|Melee|4|DEMNG1|Melee|1.000|14
-Demon1Mash|melee|3|14|27|30|Demon1FX1|Fire|4|DEMNA1|Demon|1.000|27
-Demon1Mash|melee|4|22|27|30|Demon1FX1|Fire|4|DEMNB1|Demon|1.000|27
-Demon1Mash|melee|5|18|27|30|Demon1FX1|Fire|4|DEMNC1|Demon|1.000|27
-Demon1Mash|melee|6|14|27|30|Demon1FX1|Fire|4|DEMND1|Demon|1.000|27
-Demon2|melee|0|10|30|35|Demon2FX1|Fire|4|DEM2E1|Demon|1.000|30
-Demon2|melee|1|5|30|35|Demon2FX1|Fire|4|DEM2F1|Demon|1.000|30
-Demon2|melee|2|19|6|10|-|Melee|4|DEM2G1|Melee|1.000|6
-Demon2|melee|3|18|30|35|Demon2FX1|Fire|4|DEM2A1|Demon|1.000|30
-Demon2|melee|4|14|30|35|Demon2FX1|Fire|4|DEM2B1|Demon|1.000|30
-Demon2|melee|5|18|30|35|Demon2FX1|Fire|4|DEM2C1|Demon|1.000|30
-Demon2|melee|6|14|30|35|Demon2FX1|Fire|4|DEM2D1|Demon|1.000|30
-Demon2Mash|melee|0|10|22|35|Demon2FX1|Fire|3|DEM2E1|Demon|1.000|22
-Demon2Mash|melee|1|5|22|35|Demon2FX1|Fire|3|DEM2F1|Demon|1.000|22
-Demon2Mash|melee|2|19|4|6|-|Melee|4|DEM2G1|Melee|1.000|4
-Demon2Mash|melee|3|18|22|35|Demon2FX1|Fire|2|DEM2A1|Demon|1.000|22
-Demon2Mash|melee|4|14|22|35|Demon2FX1|Fire|2|DEM2B1|Demon|1.000|22
-Demon2Mash|melee|5|26|22|35|Demon2FX1|Fire|2|DEM2C1|Demon|1.000|22
-Demon2Mash|melee|6|22|22|35|Demon2FX1|Fire|2|DEM2D1|Demon|1.000|22
-Dragon|missile|0|7|6|48|DragonFireball|Fire|2|DRAGE1|Dragon Fireball|1.000|6
-Ettin|melee|0|11|10|14|-|Melee|6|ETTNE1|Melee|1.000|10
-Ettin|melee|1|5|10|14|-|Melee|6|ETTNF1|Melee|1.000|10
-Ettin|melee|2|19|10|14|-|Melee|4|ETTNG1|Melee|1.000|10
-EttinMash|melee|0|11|12|14|-|Melee|6|ETTNE1|Melee|1.000|12
-EttinMash|melee|1|5|12|14|-|Melee|6|ETTNF1|Melee|1.000|12
-EttinMash|melee|2|19|12|14|-|Melee|4|ETTNG1|Melee|1.000|12
-FighterBoss|melee|0|7|208|208|-|None|2|PLAYE1|Melee|1.000|208
-FireDemon|missile|0|2|11|11|FireDemonMissile|Fire|6|FDMNK1|Fire Demon Missile|1.000|11
-Heresiarch|attack1|0|1|259|259|SorcFX4|None|14|SORCE1|Heresiarch Spell|1.000|259
-IceGuy|missile|0|5|21|21|IceGuyFX2|Ice|4|ICEYE1|Ice Guy|1.000|21
-IceGuy|missile|1|2|21|21|IceGuyFX2|Ice|6|ICEYF1|Ice Guy|1.000|21
-IceGuy|missile|2|21|21|21|IceGuyFX2|Ice|2|ICEYG1|Ice Guy|1.000|21
-IceGuy|missile|4|9|21|21|IceGuyFX2|Ice|6|ICEYA1|Ice Guy|1.000|21
-IceGuy|missile|5|5|21|21|IceGuyFX2|Ice|7|ICEYB1|Ice Guy|1.000|21
-IceGuy|missile|6|1|21|21|IceGuyFX2|Ice|8|ICEYC1|Ice Guy|1.000|21
-IceGuy|missile|7|9|21|21|IceGuyFX2|Ice|5|ICEYD1|Ice Guy|1.000|21
-Korax|attack|0|3|100|100|CentaurFX|None|4|KORXE1|Centaur|1.000|100
-Korax|attack|1|24|125|125|WraithFX1|Fire|1|KORXF1|Wraith|1.000|125
-Korax|attack|3|8|125|125|WraithFX1|Fire|1|KORXA1|Wraith|1.000|125
-Korax|attack|6|23|100|100|CentaurFX|None|4|KORXB1|Centaur|1.000|100
-Korax|attack|10|11|100|100|CentaurFX|None|4|KORXC1|Centaur|1.000|100
-Korax|attack|14|8|100|100|CentaurFX|None|1|KORXD1|Centaur|1.000|100
-MageBoss|melee|0|7|150|150|MageStaffFX2|Fire|2|MAGEE1|Mage Staff|1.000|150
-Serpent|attack|0|10|17|25|-|Melee|5|SSPTK1|Attack|1.000|17
-Serpent|attack|1|4|17|25|-|Melee|5|SSPTL1|Attack|1.000|17
-Serpent|attack|6|42|17|25|-|Melee|2|SSDVD0|Attack|1.000|17
-Serpent|attack|7|38|17|25|-|Melee|2|SSDVE0|Attack|1.000|17
-Serpent|attack|8|35|17|25|-|Melee|2|SSDVF0|Attack|1.000|17
-Serpent|attack|9|32|17|25|-|Melee|2|SSDVG0|Attack|1.000|17
-Serpent|attack|10|28|17|25|-|Melee|2|SSDVH0|Attack|1.000|17
-Serpent|attack|11|24|17|25|-|Melee|2|SSDVI0|Attack|1.000|17
-Serpent|attack|12|21|17|25|-|Melee|2|SSDVJ0|Attack|1.000|17
-Serpent|melee|0|17|17|25|-|Melee|8|SSPTA0|Melee|1.000|17
-Serpent|melee|2|16|17|25|-|Melee|4|SSPTB0|Melee|1.000|17
-Serpent|melee|3|13|17|25|-|Melee|4|SSPTC0|Melee|1.000|17
-SerpentLeader|attack|0|5|8|8|SerpentFX|None|2|SSPTK1|Serpent|1.000|8
-SerpentLeader|attack|1|4|35|40|-|Melee|5|SSPTL1|Attack|1.000|35
-SerpentLeader|attack|6|42|35|40|-|Melee|2|SSDVD0|Attack|1.000|35
-SerpentLeader|attack|7|38|35|40|-|Melee|2|SSDVE0|Attack|1.000|35
-SerpentLeader|attack|8|35|35|40|-|Melee|2|SSDVF0|Attack|1.000|35
-SerpentLeader|attack|9|32|35|40|-|Melee|2|SSDVG0|Attack|1.000|35
-SerpentLeader|attack|10|28|35|40|-|Melee|2|SSDVH0|Attack|1.000|35
-SerpentLeader|attack|11|24|35|40|-|Melee|2|SSDVI0|Attack|1.000|35
-SerpentLeader|attack|12|21|35|40|-|Melee|2|SSDVJ0|Attack|1.000|35
-SerpentLeader|attack|13|14|8|8|SerpentFX|None|11|SSPTH1|Serpent|1.000|8
-SerpentLeader|melee|0|12|8|8|SerpentFX|None|2|SSPTA0|Serpent|1.000|8
-SerpentLeader|melee|2|11|8|8|SerpentFX|None|1|SSPTB0|Serpent|1.000|8
-SerpentLeader|melee|3|8|8|8|SerpentFX|None|1|SSPTC0|Serpent|1.000|8
-Wraith|melee|0|11|8|14|-|Melee|7|WRTHE1|Melee|1.000|8
-Wraith|melee|1|5|8|14|-|Melee|7|WRTHF1|Melee|1.000|8
-Wraith|melee|2|17|8|14|-|Melee|5|WRTHG1|Melee|1.000|8
-WraithBuried|melee|0|11|12|16|-|Melee|6|WRTHE1|Melee|1.000|12
-WraithBuried|melee|1|5|12|16|-|Melee|6|WRTHF1|Melee|1.000|12
-WraithBuried|melee|2|17|12|16|-|Melee|4|WRTHG1|Melee|1.000|12
+Bishop|missile|0|11|11|11|BishopFX|None|2|BISHA1|Bishop|1.000|11
+Bishop|missile|1|8|11|11|BishopFX|None|2|BISHD1|Bishop|1.000|11
+Bishop|missile|2|5|11|11|BishopFX|None|2|BISHE1|Bishop|1.000|11
+Bishop|missile|3|2|11|11|BishopFX|None|4|BISHF1|Bishop|1.000|11
+Centaur|melee|0|8|7|8|-|Melee|6|CENTH1|Melee|1.000|7
+Centaur|melee|1|3|7|8|-|Melee|6|CENTI1|Melee|1.000|7
+Centaur|melee|2|15|7|8|-|Melee|4|CENTJ1|Melee|1.000|7
+CentaurLeader|melee|0|8|8|9|-|Melee|6|CENTH1|Melee|1.000|8
+CentaurLeader|melee|1|3|8|9|-|Melee|6|CENTI1|Melee|1.000|8
+CentaurLeader|melee|2|15|8|9|-|Melee|4|CENTJ1|Melee|1.000|8
+CentaurLeader|missile|0|9|12|16|CentaurFX|None|4|CENTE1|Centaur|1.000|12
+CentaurLeader|missile|1|17|12|16|CentaurFX|None|2|CENTF1|Centaur|1.000|12
+CentaurMash|melee|0|8|8|8|-|Melee|6|CENTH1|Melee|1.000|8
+CentaurMash|melee|1|3|8|8|-|Melee|6|CENTI1|Melee|1.000|8
+CentaurMash|melee|2|15|8|8|-|Melee|4|CENTJ1|Melee|1.000|8
+ClericBoss|melee|0|15|166|166|HolySpirit|None|2|CLERE1|Holy Spirit|1.000|166
+ClericBoss|melee|1|7|166|166|HolySpirit|None|2|CLERF1|Holy Spirit|1.000|166
+ClericBoss|melee|2|7|192|192|HolySpirit|None|2|CLERG1|Holy Spirit|1.000|192
+Demon1|melee|0|10|15|15|Demon1FX1|Fire|2|DEMNE1|Demon|1.000|15
+Demon1|melee|1|5|15|15|Demon1FX1|Fire|2|DEMNF1|Demon|1.000|15
+Demon1|melee|2|19|10|16|-|Melee|4|DEMNG1|Melee|1.000|10
+Demon1Mash|melee|0|10|27|30|Demon1FX1|Fire|3|DEMNE1|Demon|1.000|27
+Demon1Mash|melee|1|5|27|30|Demon1FX1|Fire|3|DEMNF1|Demon|1.000|27
+Demon1Mash|melee|2|19|4|10|-|Melee|4|DEMNG1|Melee|1.000|4
+Demon1Mash|melee|3|26|27|30|Demon1FX1|Fire|2|DEMNA1|Demon|1.000|27
+Demon1Mash|melee|4|22|27|30|Demon1FX1|Fire|2|DEMNB1|Demon|1.000|27
+Demon1Mash|melee|5|18|27|30|Demon1FX1|Fire|2|DEMNC1|Demon|1.000|27
+Demon1Mash|melee|6|14|27|30|Demon1FX1|Fire|2|DEMND1|Demon|1.000|27
+Demon2|melee|0|10|30|30|Demon2FX1|Fire|2|DEM2E1|Demon|1.000|30
+Demon2|melee|1|5|30|30|Demon2FX1|Fire|2|DEM2F1|Demon|1.000|30
+Demon2|melee|2|19|8|14|-|Melee|4|DEM2G1|Melee|1.000|8
+Demon2Mash|melee|0|10|25|25|Demon2FX1|Fire|2|DEM2E1|Demon|1.000|25
+Demon2Mash|melee|1|5|25|25|Demon2FX1|Fire|2|DEM2F1|Demon|1.000|25
+Demon2Mash|melee|2|19|12|12|-|Melee|4|DEM2G1|Melee|1.000|12
+Dragon|missile|0|7|18|24|DragonFireball|Fire|2|DRAGE1|Dragon Fireball|1.000|18
+Ettin|melee|0|11|4|12|-|Melee|6|ETTNE1|Melee|1.000|4
+Ettin|melee|1|5|4|12|-|Melee|6|ETTNF1|Melee|1.000|4
+Ettin|melee|2|19|4|12|-|Melee|4|ETTNG1|Melee|1.000|4
+EttinMash|melee|0|11|2|10|-|Melee|6|ETTNE1|Melee|1.000|2
+EttinMash|melee|1|5|2|10|-|Melee|6|ETTNF1|Melee|1.000|2
+EttinMash|melee|2|19|2|10|-|Melee|4|ETTNG1|Melee|1.000|2
+FighterBoss|melee|0|7|192|192|-|None|2|PLAYE1|Melee|1.000|192
+FireDemon|missile|0|2|16|16|FireDemonMissile|Fire|6|FDMNK1|Fire Demon Missile|1.000|16
+Heresiarch|attack1|0|1|306|306|SorcFX4|None|10|SORCE1|Heresiarch Spell|1.000|306
+IceGuy|missile|0|5|28|28|IceGuyFX2|Ice|4|ICEYE1|Ice Guy|1.000|28
+IceGuy|missile|1|2|28|28|IceGuyFX2|Ice|6|ICEYF1|Ice Guy|1.000|28
+IceGuy|missile|2|21|28|28|IceGuyFX2|Ice|2|ICEYG1|Ice Guy|1.000|28
+IceGuy|missile|4|9|28|28|IceGuyFX2|Ice|6|ICEYA1|Ice Guy|1.000|28
+IceGuy|missile|5|5|28|28|IceGuyFX2|Ice|7|ICEYB1|Ice Guy|1.000|28
+IceGuy|missile|6|1|28|28|IceGuyFX2|Ice|7|ICEYC1|Ice Guy|1.000|28
+IceGuy|missile|7|9|28|28|IceGuyFX2|Ice|5|ICEYD1|Ice Guy|1.000|28
+Korax|attack|0|3|125|125|Demon1FX1|Fire|6|KORXE1|Demon|1.000|125
+Korax|attack|3|26|104|104|Demon1FX1|None|6|KORXA1|Demon|1.000|104
+Korax|attack|6|14|104|104|Demon1FX1|None|8|KORXB1|Demon|1.000|104
+Korax|attack|10|8|104|104|Demon1FX1|None|5|KORXC1|Demon|1.000|104
+Korax|attack|14|8|125|125|Demon1FX1|Fire|3|KORXD1|Demon|1.000|125
+MageBoss|melee|0|7|120|120|MageStaffFX2|Fire|2|MAGEE1|Mage Staff|1.000|120
+Serpent|attack|0|10|35|40|-|Melee|5|SSPTK1|Attack|1.000|35
+Serpent|attack|1|4|35|40|-|Melee|5|SSPTL1|Attack|1.000|35
+Serpent|attack|6|42|35|40|-|Melee|2|SSDVD0|Attack|1.000|35
+Serpent|attack|7|38|35|40|-|Melee|2|SSDVE0|Attack|1.000|35
+Serpent|attack|8|35|35|40|-|Melee|2|SSDVF0|Attack|1.000|35
+Serpent|attack|9|32|35|40|-|Melee|2|SSDVG0|Attack|1.000|35
+Serpent|attack|10|28|35|40|-|Melee|2|SSDVH0|Attack|1.000|35
+Serpent|attack|11|24|35|40|-|Melee|2|SSDVI0|Attack|1.000|35
+Serpent|attack|12|21|35|40|-|Melee|2|SSDVJ0|Attack|1.000|35
+Serpent|melee|0|17|35|40|-|Melee|4|SSPTA0|Melee|1.000|35
+Serpent|melee|2|16|35|40|-|Melee|2|SSPTB0|Melee|1.000|35
+Serpent|melee|3|13|35|40|-|Melee|2|SSPTC0|Melee|1.000|35
+SerpentLeader|attack|0|5|14|24|SerpentFX|None|3|SSPTK1|Serpent|1.000|14
+SerpentLeader|attack|1|4|17|25|-|Melee|4|SSPTL1|Attack|1.000|17
+SerpentLeader|attack|6|42|17|25|-|Melee|2|SSDVD0|Attack|1.000|17
+SerpentLeader|attack|7|38|17|25|-|Melee|2|SSDVE0|Attack|1.000|17
+SerpentLeader|attack|8|35|17|25|-|Melee|2|SSDVF0|Attack|1.000|17
+SerpentLeader|attack|9|32|17|25|-|Melee|2|SSDVG0|Attack|1.000|17
+SerpentLeader|attack|10|28|17|25|-|Melee|2|SSDVH0|Attack|1.000|17
+SerpentLeader|attack|11|24|17|25|-|Melee|2|SSDVI0|Attack|1.000|17
+SerpentLeader|attack|12|21|17|25|-|Melee|2|SSDVJ0|Attack|1.000|17
+SerpentLeader|attack|13|14|14|24|SerpentFX|None|11|SSPTH1|Serpent|1.000|14
+SerpentLeader|melee|0|12|14|24|SerpentFX|None|2|SSPTA0|Serpent|1.000|14
+SerpentLeader|melee|2|11|14|24|SerpentFX|None|1|SSPTB0|Serpent|1.000|14
+SerpentLeader|melee|3|8|14|24|SerpentFX|None|1|SSPTC0|Serpent|1.000|14
+Wraith|melee|0|11|8|16|-|Melee|7|WRTHE1|Melee|1.000|8
+Wraith|melee|1|5|8|16|-|Melee|7|WRTHF1|Melee|1.000|8
+Wraith|melee|2|17|8|16|-|Melee|5|WRTHG1|Melee|1.000|8
+WraithBuried|melee|0|11|10|14|-|Melee|7|WRTHE1|Melee|1.000|10
+WraithBuried|melee|1|5|10|14|-|Melee|7|WRTHF1|Melee|1.000|10
+WraithBuried|melee|2|17|10|14|-|Melee|5|WRTHG1|Melee|1.000|10
+WraithBuried|melee|3|15|30|30|WraithFX1|Fire|2|WRTHA1|Wraith|1.000|30
+WraithBuried|melee|4|27|30|30|WraithFX1|Fire|2|WRTHB1|Wraith|1.000|30
+WraithBuried|melee|5|23|30|30|WraithFX1|Fire|2|WRTHC1|Wraith|1.000|30
+WraithBuried|melee|6|19|30|30|WraithFX1|Fire|2|WRTHD1|Wraith|1.000|30
