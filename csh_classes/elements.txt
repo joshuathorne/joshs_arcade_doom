@@ -35,7 +35,9 @@ enum CSH_FinisherKind
 	CSH_FIN_CRUCIBLE,	// GloryKills add-on energy sword
 	CSH_FIN_BLOODPUNCH,	// GloryKills add-on charged melee
 	CSH_FIN_FATALITY,	// PB brutalities; the most common
-	CSH_FIN_SAW			// the Doom 2016 games' chainsaw kill, a glory kill with its own callout
+	CSH_FIN_SAW,		// the Doom 2016 games' chainsaw kill, a glory kill with its own callout
+	CSH_FIN_WALLSTOMP,	// PB's wall kick fatality, an execution
+	CSH_FIN_KICKDOWN	// an execution of a monster the player's kick floored
 }
 
 class CSH_Finishers
@@ -52,10 +54,91 @@ class CSH_Finishers
 		return CSH_Game.Finisher(damageType, victim, inflictor);
 	}
 
+	// The player in a PB or GloryKills execution, whose A_Die names no source: PB_SetPlayerExecutionProperties gives
+	// ExecutionToken just before it (BaseWeapon_Functions.zsc, PB_ExecuteGK). The nearest holder; null outside PB.
+	clearscope static Actor Executioner(Actor victim)
+	{
+		Actor best = null;
+		double bestD = 0;
+
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(!playeringame[i]) continue;
+
+			let mo = players[i].mo;
+			if(!mo || !CSH_Game.Holds(mo, 'ExecutionToken')) continue;
+
+			double d = victim ? mo.Distance3D(victim) : 0;
+			if(!best || d < bestD)
+			{
+				best = mo;
+				bestD = d;
+			}
+		}
+		return best;
+	}
+
+	// The player's execution, named by how it came: KICKDOWN on a monster their kick still holds (csh_Brain.KickLive),
+	// else WALL STOMP where PB picks its wall kick fatality. Runs inside PB's A_Die("Execution").
+	play static int Refine(int kind, Actor victim, Actor by, csh_Brain brain)
+	{
+		if(kind != CSH_FIN_EXECUTION || !victim || !by || !by.player) return kind;
+
+		if(brain && brain.KickLive()) return CSH_FIN_KICKDOWN;
+		if(WallKick(victim, by)) return CSH_FIN_WALLSTOMP;
+
+		return kind;
+	}
+
+	// PB's own pick, made just before it calls A_Die (BaseWeapon_Functions.zsc PB_ExecuteZombieMan,
+	// PB_ExecuteShotguny): a player within DROP_KICK units of the floor, and a wall within WALL_REACH along the aim,
+	// traced from height - 12 through actors. Only the classes PB_ExecutionHandlerString and GloryKills'
+	// GK_ExecutionHandlerString (BaseWeapon_Glorykill.zsc) send there, matched by exact name as both do.
+	const WALL_REACH = 120;
+	const DROP_KICK = 8;
+
+	play static bool WallKick(Actor victim, Actor by)
+	{
+		switch(victim.GetClassName())
+		{
+			case 'PB_Zombieman': case 'PB_PistolZombieman1': case 'PB_HelmetZombieman': case 'PB_PistolZombieman2':
+			case 'PB_ShotgunGuy':
+			case 'PB_ZombieManGK': case 'PB_PistolZombieman1GK': case 'PB_HelmetZombiemanGK':
+			case 'PB_PistolZombieman2GK': case 'PB_ShotgunGuyGK':
+				break;
+
+			default:
+				return false;
+		}
+
+		if(by.pos.z - by.FloorZ > DROP_KICK) return false;
+
+		FLineTraceData t;
+		return by.LineTrace(by.angle, WALL_REACH, by.pitch, TRF_THRUACTORS, by.Height - 12, data: t)
+			   && t.HitType == TRACE_HitWall;
+	}
+
+	// Points a finisher earns over csh_gk_score.
+	clearscope static int Bonus(int k)
+	{
+		switch(k)
+		{
+			case CSH_FIN_WALLSTOMP: return max(0, csh_gk_wallstomp);
+			case CSH_FIN_KICKDOWN:  return max(0, csh_gk_kickdown);
+		}
+		return 0;
+	}
+
 	clearscope static String GetGraphic(int k, int chain)
 	{
 		switch(k)
 		{
+			case CSH_FIN_WALLSTOMP:  return chain >= csh_gk_ripandtear
+									  ? "Graphics/csh_ripandtear.png"
+									  : "Graphics/csh_wallstomp.png";
+			case CSH_FIN_KICKDOWN:   return chain >= csh_gk_ripandtear
+									  ? "Graphics/csh_ripandtear.png"
+									  : "Graphics/csh_kickdown.png";
 			case CSH_FIN_CRUCIBLE:   return "Graphics/csh_crucible.png";
 			case CSH_FIN_BLOODPUNCH: return "Graphics/csh_bloodpunch.png";
 			case CSH_FIN_SAW:        return chain >= csh_gk_ripandtear

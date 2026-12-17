@@ -166,8 +166,14 @@ class CSH_SkillsGuide : Service
 				break;
 		}
 
-		if (CSH_Game.Kicks() && (g == CSH_GAME_SIREN || !own)) doc = Shot(doc, CSH_KICK);
+		bool kicks = CSH_Game.Kicks() && (g == CSH_GAME_SIREN || !own);
+		if (kicks)             doc = Shot(doc, CSH_KICK);
 		if (CSH_Game.Slides()) doc = Shot(doc, CSH_SLIDE);
+
+		// A shot into a monster in the air from a kick or slide (csh_Brain.KickLaunched); the groin is PB's zone.
+		if ((kicks || CSH_Game.Slides()) && CvBool('csh_headshots_enabled')) doc = Shot(doc, CSH_JUGGLEHEAD);
+		if ((kicks || CSH_Game.Slides()) && CSH_Game.PB() && CvBool('csh_zone_enabled'))
+			doc = Shot(doc, CSH_JUGGLEGROIN);
 		if (swing)             doc = Shot(doc, CSH_KNIFE);
 		if (toss)              doc = Shot(doc, CSH_THROWN);
 
@@ -301,16 +307,30 @@ class CSH_SkillsGuide : Service
 		else
 			doc = doc .. "|TEXT;" .. String.Format("Kills in slow motion score %d.", CvInt('csh_style_slowmo'));
 
+		// core.txt, ModifyDamage: a shot into a monster in the air from the player's kick or slide.
+		if (CSH_Game.Kicks() || CSH_Game.Slides())
+		{
+			if (CvBool('csh_headshots_enabled'))
+				doc = doc .. "|TEXT;" .. String.Format("%s: a headshot on a monster in the air from your kick, %d.",
+					CSH_ShotStates.Word(CSH_JUGGLEHEAD), CvInt('csh_val_jugglehead'));
+			if (CSH_Game.PB() && CvBool('csh_zone_enabled'))
+				doc = doc .. "|TEXT;" .. String.Format("%s: a groin shot on a monster in the air from your kick, %d.",
+					CSH_ShotStates.Word(CSH_JUGGLEGROIN), CvInt('csh_val_jugglegroin'));
+		}
+
 		if (CSH_Game.Slides() && CvInt('csh_style_dodge') > 0 && CvInt('csh_style_dodge_max') > 0)
 			doc = doc .. "|TEXT;" .. String.Format(
 				"A monster's shot passing over you mid-slide scores %d, up to %d a slide.",
 				CvInt('csh_style_dodge'), CvInt('csh_style_dodge_max'));
 
-		// score.txt SmashStart, SmashImpact.
+		// score.txt SmashStart, SmashImpact. Elements go unnamed: Meteor Smash keeps unfound ones secret.
 		if (CSH_Game.Slides() && CSH_Game.Loaded('MeteorSmash_Move'))
 			doc = doc .. "|TEXT;" .. String.Format(
 				"A Meteor Smash launched off a ledge slide or within %s of a slide scores SLIDE on every hit and %d on landing.",
 				after, CvInt('csh_style_slidesmash'));
+		if (CSH_Game.Loaded('MeteorSmash_Move'))
+			doc = doc .. "|TEXT;" .. String.Format("%s: a Meteor Smash's super smash, %d on landing.",
+				CSH_Theme.Word("Graphics/csh_supersmash.png", "SUPER METEOR"), CvInt('csh_style_supersmash'));
 
 		return doc .. StyleKeys();
 	}
@@ -367,6 +387,15 @@ class CSH_SkillsGuide : Service
 			.. (gk ? "|TEXT;Crucible and Blood Punch kills count." : "")
 			.. (key.Length() > 0 ? "|KEYS;EXECUTE=" .. key : "")
 			.. (gk ? ",BLOOD PUNCH=+user2,FLAME BELCH=shouldercannon,CRUCIBLE=+glorysaw,ICE BOMB=shouldercannonswitch" : "");
+
+		// CSH_Finishers.Refine: PB's executions after the player's kick, and PB's wall kick fatality.
+		if (pb)
+			doc = doc .. "|TEXT;" .. String.Format("%s: an execution of a monster your kick knocked down, +%d.",
+					CSH_Theme.Word(CSH_Finishers.GetGraphic(CSH_FIN_KICKDOWN, 0), "KICKDOWN EXECUTION"),
+					CvInt('csh_gk_kickdown'))
+				.. "|TEXT;" .. String.Format("%s: an execution of a zombieman or shotgunner against a wall, +%d.",
+					CSH_Theme.Word(CSH_Finishers.GetGraphic(CSH_FIN_WALLSTOMP, 0), "WALL STOMP"),
+					CvInt('csh_gk_wallstomp'));
 
 		if (!CvBool('csh_powers_enabled')) return doc;
 
@@ -531,7 +560,7 @@ class CSH_SkillsGuide : Service
 		doc = doc .. "|TEXT;DamNums: element damage colors.";
 		if (CvBool('csh_style_enabled'))    doc = doc .. "|TEXT;Elements: barrels, fire and EMPs score.";
 		if (CvBool('csh_gk_enabled'))       doc = doc .. "|TEXT;GloryKills: glory kills score.";
-		if (CvBool('csh_style_moves'))      doc = doc .. "|TEXT;Meteor Smash: smash hits score.";
+		if (CvBool('csh_style_moves'))      doc = doc .. "|TEXT;Meteor Smash: smashes and supers score.";
 		if (CvBool('csh_parry_enabled'))    doc = doc .. "|TEXT;Parry: parries score.";
 		doc = doc .. (CvInt('csh_tally_page') != 0 ? "|TEXT;PDA: results screen, theme choice."
 												   : "|TEXT;PDA: theme choice.");

@@ -384,8 +384,9 @@ class CSH_ScoreHandler : EventHandler
 	// Every damage source used this map, for STYLE on the results screen.
 	Array<String> styleMap;
 
-	// Whether the player has taken damage this map.
-	bool mapFlawless;
+	// Times this map was finished, its record row's FINISHED (ReadRecord), and whether this visit added one.
+	int		mapFinishes;
+	bool	finishCounted;
 
 	// When the player last taunted or dashed, for the kill that follows; dashed is last tic's reading.
 	int		tauntTic[MAXPLAYERS];
@@ -1265,13 +1266,15 @@ class CSH_ScoreHandler : EventHandler
 				let brain = csh_Brain(e.Thing.FindInventory("csh_Brain"));
 				if(brain)
 				{
+					// A_Die passes no source: the player in PB's execution, else whoever the monster was fighting.
+					Actor by = e.DamageSource;
+					if(!by || !(by is "PlayerPawn")) by = CSH_Finishers.Executioner(e.Thing);
+					if(!by) by = e.Thing.target;
+
+					kind = CSH_Finishers.Refine(kind, e.Thing, by, brain);
+
 					brain.finisherKind = kind;
 					brain.finisherTic = level.maptime;
-
-					// A_Die passes no source, so fall back to whoever the
-					// monster was fighting.
-					Actor by = e.DamageSource;
-					if(!by || !(by is "PlayerPawn")) by = e.Thing.target;
 					brain.finisherBy = by;
 
 					if(csh_debug_finishers)
@@ -1342,8 +1345,6 @@ class CSH_ScoreHandler : EventHandler
 			sc.lastAttacker = e.DamageSource;
 			sc.lastAttackerTime = level.maptime;
 		}
-
-		if(e.Damage > 0) mapFlawless = false;
 
 		if(csh_combo_breakondamage && e.Damage > 0 && sc.combo > 0)
 		{
@@ -1534,7 +1535,7 @@ class CSH_ScoreHandler : EventHandler
 		if(csh_gk_holdchain)
 			AdvanceChain(pnum, max(1, csh_gk_chainsteps));
 
-		int base = int(round((csh_gk_score + KillValue(victim)) * chainBonus));
+		int base = int(round((csh_gk_score + CSH_Finishers.Bonus(kind) + KillValue(victim)) * chainBonus));
 		int gained = base * ComboMult(sc.combo);
 
 		sc.score += gained;
@@ -1988,7 +1989,7 @@ class CSH_ScoreHandler : EventHandler
 		if(csh_debug_slide)
 			Console.Printf("csh slide: Meteor Smash by %s, %s: %s", trigger,
 						   slideTic[pnum] > 0 ? String.Format("%d tics after the last slide", since) : "no slide this map",
-						   sc.smashSlid ? "SLIDE SMASH" : "plain");
+						   sc.smashSlid ? "SLIDE METEOR" : "plain");
 	}
 
 	// Whether the Meteor Smash in progress launched from a slide; its hits then score SLIDE too.
@@ -2008,27 +2009,32 @@ class CSH_ScoreHandler : EventHandler
 		sc.smashPoints += max(0, points);
 	}
 
-	// Meteor Smash landed (CSH_MeteorSmashListener): one callout for every hit it scored. The hits scored
-	// as they landed; this tells them, and a slide smash pays csh_style_slidesmash on top. `label` is the
-	// element's LANGUAGE id, for the readout.
-	void SmashImpact(Actor pawn, String label, int struck, Name damageType)
+	// Meteor Smash landed (CSH_MeteorSmashListener): one callout for every hit it scored, named by the smash's
+	// level and element (CSH_Feedback.SmashArt). The hits scored as they landed; this tells them. The super smash
+	// (power 1) pays csh_style_supersmash on top, and a slide smash its own SLIDE METEOR for csh_style_slidesmash.
+	// `label` is the element's LANGUAGE id.
+	void SmashImpact(Actor pawn, String label, int struck, double power, Name damageType)
 	{
 		if(!pawn || !pawn.player) return;
 
-		let sc = GetScore(pawn.PlayerNumber());
+		int pnum = pawn.PlayerNumber();
+		let sc = GetScore(pnum);
 		if(!sc) return;
 
 		int hits = sc.smashHits;
 		int points = sc.smashPoints;
 		bool slid = sc.smashSlid;
+		bool big = power >= 1.0;
 
 		sc.smashHits = 0;
 		sc.smashPoints = 0;
 		sc.smashSlid = false;
 
-		if(hits > 0 && slid && csh_score_enabled && csh_style_enabled)
+		bool scored = hits > 0 && csh_score_enabled && csh_style_moves;
+
+		if(scored && big)
 		{
-			int gained = max(0, csh_style_slidesmash) * ComboMult(sc.combo);
+			int gained = max(0, csh_style_supersmash) * ComboMult(sc.combo);
 			sc.score += gained;
 			sc.scorePunch = 1.0;
 			sc.lastGain = gained;
@@ -2037,12 +2043,16 @@ class CSH_ScoreHandler : EventHandler
 		}
 
 		if(csh_debug_style)
-			Console.Printf("csh smash: %s%s landed, %d struck, %d hits scored +%d",
-						   slid ? "slide " : "", StringTable.Localize(label), struck, hits, points);
+			Console.Printf("csh smash: %s %s%s, power %.2f, %d struck, %d hits scored +%d -> %s",
+						   big ? "super" : "combat", slid ? "slide " : "", StringTable.Localize(label), power,
+						   struck, hits, points, CSH_Feedback.SmashArt(label, big));
 
-		if(hits <= 0 || !csh_score_enabled || !csh_style_moves) return;
+		if(!scored) return;
 
-		CSH_Feedback.Smash(pawn, hits, points, ElementOf(damageType), slid);
+		CSH_Feedback.Smash(pawn, hits, points, ElementOf(damageType), label, big);
+
+		if(slid && csh_style_enabled)
+			PayStyle(pnum, csh_style_slidesmash, "Graphics/csh_slidesmash.png", Font.CR_ORANGE, "csh/kick");
 	}
 
 	// Cook Grenades reports a grenade cooked (CSH_CookGrenadesListener): past csh_cook_share of its fuse, its
@@ -2525,7 +2535,6 @@ class CSH_ScoreHandler : EventHandler
 		bankedSighted = 0;
 
 		styleMap.Clear();
-		mapFlawless = true;
 
 		for(int i = 0; i < MAXPLAYERS; i++)
 		{
@@ -2563,6 +2572,9 @@ class CSH_ScoreHandler : EventHandler
 		mapHighRank = CSH_Records.GetHighRank(RunKey());
 		mapPrevBest = mapHighScore;
 		mapPrevRank = mapHighRank;
+
+		mapFinishes = CSH_Records.Finishes(RunKey());
+		finishCounted = false;
 
 		recordBeaten = false;
 		recordDirty = false;
@@ -2603,12 +2615,14 @@ class CSH_ScoreHandler : EventHandler
 		if(c) c.SetString("");
 	}
 
+	// A level handler hears WorldUnloaded only when the map is exited (g_level.cpp:801-807); G_InitNew tells
+	// static handlers alone (g_level.cpp:562-563). A move between maps of one hub finishes neither.
 	override void WorldUnloaded(WorldEvent e)
 	{
 		if(!csh_score_enabled) return;
 
 		SampleLevel();
-		SaveProgress();
+		SaveProgress(!SameHub(e));
 		KeepArrivalCard(e);
 		CarryBank(e);
 	}
@@ -3065,12 +3079,12 @@ class CSH_ScoreHandler : EventHandler
 
 		// Fields, 0-indexed: 0 map, 1 score, 2 par, 3 grade, 4 kills, 5 headshots,
 		// 6 specials, 7 best chain, 8 gk best, 9 record beaten (unread, kept for
-		// position), 10-13 set key/total/scored/maps, 14 styles, 15 flawless,
-		// 16-17 empty (kept for position), 18-19 set best/mean grade, 20 cleared %,
-		// 21-22 empty (kept for position), 23-24 scoped/sighted, 25 infights,
-		// 26 map deaths, 27 engine total_monsters, 28 attacks canceled. Append only;
+		// position), 10-13 set key/total/scored/maps, 14 styles, 15-17 empty (kept
+		// for position), 18-19 set best/mean grade, 20-22 empty (kept for position),
+		// 23-24 scoped/sighted, 25 infights, 26 map deaths, 27 engine
+		// total_monsters, 28 attacks canceled, 29 times finished. Append only;
 		// readers check Size().
-		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%s|%s|%d|%d|%d|%d|%d|%d",
+		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%s|%s|%d|%d|%d|%s|%s|%s|%d|%d|%d|%d|%d|%d|%d",
 								  runMap, sc.score, int(EffectivePar()),
 								  GradeFor(pnum),
 								  sc.kills, sc.headshots, sc.specials,
@@ -3078,12 +3092,12 @@ class CSH_ScoreHandler : EventHandler
 								  setKey.Length() > 0 ? setKey : "-",
 								  setTotal, setScored, setMapCount,
 								  csh_style_enabled ? styleMap.Size() : 0,
-								  mapFlawless ? 1 : 0, "", 0,
+								  "", "", 0,
 								  setBest, setScored > 0 ? setRankSum / setScored : 0,
-								  int(round(Cleared(pnum) * 100)),
-								  "", "",
+								  "", "", "",
 								  sc.scoped, sc.sighted,
-								  mapInfights, mapOther, runMonsters, sc.cancels));
+								  mapInfights, mapOther, runMonsters, sc.cancels,
+								  mapFinishes));
 	}
 
 	// One "LABEL<tab>VALUE" line; the HUD splits them.
@@ -3272,7 +3286,8 @@ class CSH_ScoreHandler : EventHandler
 		resTimer = max(35, csh_results_time);
 	}
 
-	void SaveProgress()
+	// `finished` counts this visit as a finish of the map.
+	void SaveProgress(bool finished = false)
 	{
 		if(practice) return;
 
@@ -3285,7 +3300,14 @@ class CSH_ScoreHandler : EventHandler
 		if(pnum < 0) return;
 
 		let sc = GetScore(pnum);
-		if(!sc || sc.score <= 0) return;
+		if(!sc) return;
+
+		// A run that scored nothing banks nothing; its finish counts on a record already on file.
+		if(sc.score <= 0)
+		{
+			if(finished) CountFinish();
+			return;
+		}
 
 		CSH_Records.AddToCVar('csh_score_lifetime', sc.score - bankedScore);
 		CSH_Records.AddToCVar('csh_stat_kills', sc.kills - bankedKills);
@@ -3305,6 +3327,9 @@ class CSH_ScoreHandler : EventHandler
 
 		bool holdsRecord = CommitRecord();
 
+		// After the commit, which writes a first run's record row.
+		if(finished) CountFinish();
+
 		CaptureResults(pnum);
 		CaptureTally();
 		CaptureElements();
@@ -3316,6 +3341,15 @@ class CSH_ScoreHandler : EventHandler
 		MergeBestiary();
 
 		MarkBanked(sc);
+	}
+
+	// One finish on the map's record row, once a visit; a map with no record counts none.
+	private void CountFinish()
+	{
+		if(finishCounted) return;
+
+		finishCounted = true;
+		mapFinishes = CSH_Records.AddFinish(RunKey());
 	}
 
 	// Everything this run holds so far is in the lifetime figures.

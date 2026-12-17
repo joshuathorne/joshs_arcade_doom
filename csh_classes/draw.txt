@@ -100,4 +100,18 @@ class CSH_TextDraw
 			DTA_Alpha, alpha
 		);
 	}
+
+	// The shift that keeps `text`, centered on pos.x with its top at pos.y as Outlined draws it, on the canvas at
+	// scale `scl`, with `rise` canvas units above it for text that floats up as it fades.
+	ui static vector2 Keep(Font fnt, String text, vector2 pos, vector2 canvas, double scl, double rise = 0)
+	{
+		if(!fnt || scl <= 0) return (0, 0);
+
+		double hw = fnt.StringWidth(text) * scl * 0.5;
+		double h = fnt.GetHeight() * scl;
+
+		double dx = (hw * 2.0 <= canvas.x) ? clamp(pos.x, hw, canvas.x - hw) - pos.x : 0;
+		double dy = (h + rise <= canvas.y) ? clamp(pos.y, rise, canvas.y - h) - pos.y : 0;
+		return (dx, dy);
+	}
 }

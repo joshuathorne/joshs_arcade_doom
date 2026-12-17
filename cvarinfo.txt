@@ -226,7 +226,7 @@ server noarchive int	csh_val_backstab = 200;
 server noarchive int	csh_val_overkill = 150;
 server noarchive int	csh_val_thrown = 140;
 // Meteor Smash, per monster its blast hits; the impact's callout sums them. A smash launched from a slide
-// (CSH_ScoreHandler.SmashStart) also scores SLIDE on every hit and csh_style_slidesmash at its impact.
+// (CSH_ScoreHandler.SmashStart) also scores SLIDE on every hit.
 server noarchive int	csh_val_smash = 240;
 // A grenade Cook Grenades reports cooked past csh_cook_share of its fuse, on top of THROWN.
 server noarchive int	csh_val_cooked = 120;
@@ -243,6 +243,11 @@ server noarchive int	csh_val_longshot = 60;
 server noarchive int	csh_val_pointblank = 40;
 server noarchive int	csh_val_scoped = 50;
 server noarchive int	csh_val_ads = 30;
+// A shot into a monster the player's kick knocked into the air: in the head, and in PB's groin zone.
+server noarchive int	csh_val_jugglehead = 250;
+server noarchive int	csh_val_jugglegroin = 300;
+// Tics a kick holds a monster for the juggle shots and a kickdown execution; PB's GetUp ends it sooner.
+server noarchive int	csh_kickdown_window = 105;
 // Context kills; csh_style_window is the tics a taunt, a dash or a slide's end stays live. Taunt: PB netevent
 // (KEYCONF.txt, PBHandler.zc:47). Dash and slide: CSH_Game.Dashed, CSH_Game.Sliding.
 server noarchive int	csh_style_window = 70;
@@ -252,7 +257,9 @@ server noarchive int	csh_style_slide = 300;
 // Slide dodge: a monster's shot passing over the sliding player, one payout a tic, up to csh_style_dodge_max a slide.
 server noarchive int	csh_style_dodge = 400;
 server noarchive int	csh_style_dodge_max = 3;
+// Meteor Smash at its impact: a slide smash's own SLIDE SMASH, and the super smash (both charges) on its callout.
 server noarchive int	csh_style_slidesmash = 800;
+server noarchive int	csh_style_supersmash = 1000;
 server noarchive int	csh_style_slowmo = 200;
 // Elemental kills (CSH_ElemKill), per kill, one callout a kind a tic: a punctured lithium-ion bank going up; chemical fire
 // (a burning crate, wreck, tank vent or goo); that fire's toxic smoke; the blast of an object another's blast set off; a kill while
@@ -389,6 +396,9 @@ server noarchive int	csh_champ_elite = 750;
 // Glory kills. Windows in tics.
 server noarchive int	csh_gk_window = 245;
 server noarchive int	csh_gk_score = 300;
+// Added to csh_gk_score: an execution of a monster the player's kick floored, and PB's wall kick fatality.
+server noarchive int	csh_gk_kickdown = 250;
+server noarchive int	csh_gk_wallstomp = 150;
 server noarchive int	csh_gk_chainsteps = 3;
 server noarchive bool	csh_gk_holdchain = true;
 // Chain length at which a fatality or glory kill reads RIP AND TEAR (CSH_Finishers.GetGraphic).

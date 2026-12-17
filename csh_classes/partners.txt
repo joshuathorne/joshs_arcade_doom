@@ -5,7 +5,8 @@
 // Meteor Smash (meteor_smash move.zs TryStart, Announce): GetInt("meteorsmash.start", trigger, 0, 0,
 // the player, damage type) as a smash begins, before any of its hits; the trigger is "ledge" (a slide off
 // a ledge), "crouch", "punch" or "key". GetInt("meteorsmash.impact", element label, monsters struck,
-// power 0-1, the player, damage type), sent once its shockwave and arcs are done.
+// power 0-1, the player, damage type), sent once its shockwave and arcs are done. The label is a LANGUAGE id,
+// $MSM_BLAST to $MSM_TOXIC (element.zs Label); power is 1 for the super smash alone (move.zs Power).
 class CSH_MeteorSmashListener : Service
 {
 	override int GetInt(String request, String stringArg, int intArg, double doubleArg,
@@ -15,7 +16,7 @@ class CSH_MeteorSmashListener : Service
 		if(!sc) return 0;
 
 		if(request == "meteorsmash.start") sc.SmashStart(Actor(objectArg), stringArg);
-		else if(request == "meteorsmash.impact") sc.SmashImpact(Actor(objectArg), stringArg, intArg, nameArg);
+		else if(request == "meteorsmash.impact") sc.SmashImpact(Actor(objectArg), stringArg, intArg, doubleArg, nameArg);
 		return 0;
 	}
 }

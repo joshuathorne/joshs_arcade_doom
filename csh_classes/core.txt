@@ -21,6 +21,10 @@ class csh_Brain : inventory
 	int		finisherTic;
 	Actor	finisherBy;
 
+	// Maptime of the player's last kick or slide hit here, -1 none. PB's kick floors and throws the monster:
+	// Pain.Kick gives IsDown, ThrustThingZ 30 and A_Recoil 15, and GetUp takes IsDown (ZombieMan.zc:461-512).
+	int		kickTic;
+
 	// Last damager and tic. A lethal blow fires WorldThingDamaged then Die in one
 	// DamageMobj call (p_interaction.cpp:1512, :1515), so on the death tic this is the killer.
 	// Null with lastHurtTic >= 0 means the map killed it. owner.target is unusable:
@@ -69,6 +73,26 @@ class csh_Brain : inventory
 		lastCancelTic = -1;
 		finisherKind = CSH_FIN_NONE;
 		lastHurtTic = -1;
+		kickTic = -1;
+	}
+
+	// The player's kick still holds this monster: within csh_kickdown_window of it and, in PB, still down
+	// (IsDown, resolved by name).
+	bool KickLive()
+	{
+		if(!owner || kickTic < 0 || level.maptime <= kickTic) return false;
+		if(level.maptime - kickTic > max(1, csh_kickdown_window)) return false;
+
+		return !CSH_Game.PB() || CSH_Game.Holds(owner, 'IsDown');
+	}
+
+	// In the air from the player's kick: off the floor, with the AIRSHOT exclusions (CSH_HitLocation.Resolve).
+	bool KickLaunched()
+	{
+		if(!KickLive()) return false;
+
+		return !owner.bNOGRAVITY && !owner.bFLOAT && !owner.bFLOATBOB && !owner.bONMOBJ &&
+			   owner.pos.z > owner.FloorZ;
 	}
 
 	// Stacks decay once an element stops being applied.
@@ -200,6 +224,10 @@ class csh_Brain : inventory
 			case CSH_BACKSTAB:
 				// Backstab plays its sound, then falls through to its sting.
 				src.A_StartSound("criticalshots/arcade/ding", 101);
+				break;
+
+			case CSH_JUGGLEHEAD:
+				src.A_StartSound("criticalshots/arcade/headhshot", 100);
 				break;
 		}
 
@@ -354,6 +382,15 @@ class csh_Brain : inventory
 		if(csh_style_moves && sc)
 			shotFlags |= sc.StyleMoveFlags(damageType, inflictor, source);
 
+		// A kick or slide lands: the juggle shots and a kickdown execution may follow (KickLive).
+		if(!smash && damage > 0 && (shotFlags & (CSH_KICK | CSH_SLIDE)))
+		{
+			kickTic = level.maptime;
+
+			if(csh_debug_style)
+				Console.Printf("csh kick: %s kicked at t%d", monster.GetClassName(), kickTic);
+		}
+
 		// A grenade Cook Grenades reported cooked (CSH_ScoreHandler.GrenadeCooked).
 		if(csh_style_moves && inflictor.CountInv("csh_CookMark"))
 			shotFlags |= CSH_COOKED;
@@ -451,6 +488,22 @@ class csh_Brain : inventory
 								level.vec3offset(monster.pos, (0, 0, monster.height * 0.5)));
 				}
 			}
+		}
+
+		// A shot into a monster the player's kick launched: JUGGLE HEADSHOT, or JUGGLE NUTSHOT in PB's groin zone.
+		// A move or a swing of the melee weapon in hand is no shot.
+		if(csh_style_moves && !(shotFlags & (CSH_KICK | CSH_SLIDE | CSH_KNIFE | CSH_PUNCH | CSH_SMASH)) &&
+		   !Cancel_Controller.SwingHit(inflictor, source, monster, flags) && KickLaunched())
+		{
+			if(shotFlags & CSH_HEADSHOT) shotFlags |= CSH_JUGGLEHEAD;
+			else if(zone == CSH_ZONE_GROIN) shotFlags |= CSH_JUGGLEGROIN;
+
+			if(csh_debug_style)
+				Console.Printf("csh juggle: %s %.0f up, %d tics after the kick, type %s -> %s",
+							   monster.GetClassName(), monster.pos.z - monster.FloorZ,
+							   level.maptime - kickTic, damageType,
+							   (shotFlags & CSH_JUGGLEHEAD) ? "HEAD"
+							   : (shotFlags & CSH_JUGGLEGROIN) ? "GROIN" : "body");
 		}
 
 		// Situational states.

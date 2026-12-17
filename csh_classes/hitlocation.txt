@@ -59,6 +59,11 @@ enum CSH_ShotState
 	// cooked past csh_cook_share of its fuse (csh_CookMark). Both mods stay optional.
 	CSH_SMASH		= 1 << 27,
 	CSH_COOKED		= 1 << 28,
+
+	// A shot into a monster the player's kick knocked into the air (csh_Brain.KickLaunched): in the head, and in
+	// PB's groin zone.
+	CSH_JUGGLEHEAD	= 1 << 29,
+	CSH_JUGGLEGROIN	= 1 << 30,
 }
 
 // Hit zones. PB bullets replace the damage type with the zone chosen by
@@ -226,7 +231,7 @@ class CSH_ShotStates
 	// Tiers, loudest first. The callout announces the first match; scoring
 	// awards all. A switch, since static functions cannot read static const arrays.
 	// The quiet conditions are no tier; they multiply in QualifyMult.
-	const TIER_COUNT = 26;
+	const TIER_COUNT = 28;
 
 	// Order decides the callout and whether the punch comic card replaces it.
 	clearscope static int TierAt(int i)
@@ -242,25 +247,27 @@ class CSH_ShotStates
 			case 6: return CSH_PARRYKILL;
 			case 7: return CSH_PARRY;
 			case 8: return CSH_SOULPUNT;
-			case 9: return CSH_SMASH;
-			case 10: return CSH_BACKSTAB;
-			case 11: return CSH_OVERKILL;
-			case 12: return CSH_COOKED;
-			case 13: return CSH_THROWN;
-			case 14: return CSH_KNIFE;
-			case 15: return CSH_PUNCH;
-			case 16: return CSH_SLIDE;
-			case 17: return CSH_KICK;
-			case 18: return CSH_HEADSHOT;
-			case 19: return CSH_CRITICAL;
-			case 20: return CSH_REVENGE;
-			case 21: return CSH_AIRSHOT;
-			case 22: return CSH_LONGSHOT;
-			case 23: return CSH_POINTBLANK;
+			case 9: return CSH_JUGGLEHEAD;
+			case 10: return CSH_JUGGLEGROIN;
+			case 11: return CSH_SMASH;
+			case 12: return CSH_BACKSTAB;
+			case 13: return CSH_OVERKILL;
+			case 14: return CSH_COOKED;
+			case 15: return CSH_THROWN;
+			case 16: return CSH_KNIFE;
+			case 17: return CSH_PUNCH;
+			case 18: return CSH_SLIDE;
+			case 19: return CSH_KICK;
+			case 20: return CSH_HEADSHOT;
+			case 21: return CSH_CRITICAL;
+			case 22: return CSH_REVENGE;
+			case 23: return CSH_AIRSHOT;
+			case 24: return CSH_LONGSHOT;
+			case 25: return CSH_POINTBLANK;
 
 			// Magnification announces only when nothing else matched.
-			case 24: return CSH_SCOPED;
-			case 25: return CSH_ADS;
+			case 26: return CSH_SCOPED;
+			case 27: return CSH_ADS;
 		}
 		return CSH_NONE;
 	}
@@ -364,8 +371,10 @@ class CSH_ShotStates
 			case CSH_KICK:			return "KICK!";
 			case CSH_KNIFE:			return SwingWord() .. "!";
 			case CSH_THROWN:		return "THROWN!";
-			case CSH_SMASH:		return "SMASH!";
+			case CSH_SMASH:		return "METEOR!";
 			case CSH_COOKED:		return "COOKED!";
+			case CSH_JUGGLEHEAD:	return "JUGGLE HEADSHOT!";
+			case CSH_JUGGLEGROIN:	return "JUGGLE NUTSHOT!";
 		}
 		return "";
 	}
@@ -410,6 +419,8 @@ class CSH_ShotStates
 			case CSH_THROWN:		return Font.CR_TEAL;
 			case CSH_SMASH:		return Font.CR_ORANGE;
 			case CSH_COOKED:		return Font.CR_RED;
+			case CSH_JUGGLEHEAD:	return Font.CR_RED;
+			case CSH_JUGGLEGROIN:	return Font.CR_BRICK;
 		}
 		return Font.CR_UNTRANSLATED;
 	}
@@ -433,6 +444,8 @@ class CSH_ShotStates
 			case CSH_THROWN:		return max(0, csh_val_thrown);
 			case CSH_SMASH:		return max(0, csh_val_smash);
 			case CSH_COOKED:		return max(0, csh_val_cooked);
+			case CSH_JUGGLEHEAD:	return max(0, csh_val_jugglehead);
+			case CSH_JUGGLEGROIN:	return max(0, csh_val_jugglegroin);
 			case CSH_KNIFE:			return max(0, csh_val_knife);
 			case CSH_CRITICAL:		return max(0, csh_val_critical);
 			case CSH_PUNCH:			return max(0, csh_val_punch);
@@ -479,6 +492,8 @@ class CSH_ShotStates
 			case CSH_THROWN:		return "Graphics/csh_thrown.png";
 			case CSH_SMASH:		return "Graphics/csh_smash.png";
 			case CSH_COOKED:		return "Graphics/csh_cooked.png";
+			case CSH_JUGGLEHEAD:	return "Graphics/csh_jugglehead.png";
+			case CSH_JUGGLEGROIN:	return "Graphics/csh_jugglegroin.png";
 		}
 		return "";
 	}
@@ -512,6 +527,8 @@ class CSH_ShotStates
 			case CSH_THROWN:		return "csh/thrown";
 			case CSH_SMASH:		return "csh/meteor";
 			case CSH_COOKED:		return "csh/overkill";
+			case CSH_JUGGLEHEAD:
+			case CSH_JUGGLEGROIN:	return "csh/airshot";
 		}
 		return "";
 	}
@@ -547,6 +564,8 @@ class CSH_ShotStates
 			case CSH_THROWN:		return Color(80, 0, 220, 190);
 			case CSH_SMASH:		return Color(95, 255, 130, 30);
 			case CSH_COOKED:		return Color(90, 255, 70, 30);
+			case CSH_JUGGLEHEAD:	return Color(85, 60, 220, 255);
+			case CSH_JUGGLEGROIN:	return Color(85, 60, 220, 255);
 		}
 		return Color(60, 255, 255, 255);
 	}
@@ -573,6 +592,8 @@ class CSH_ShotStates
 			case CSH_THROWN:		return 1.7;
 			case CSH_SMASH:		return 2.0;
 			case CSH_COOKED:		return 1.8;
+			case CSH_JUGGLEHEAD:	return 1.9;
+			case CSH_JUGGLEGROIN:	return 1.9;
 			case CSH_KNIFE:			return 1.6;
 			case CSH_PUNCH:			return 1.7;
 			case CSH_SLIDE:			return 1.7;

@@ -151,14 +151,14 @@ class CSH_Records
 
 	// Score table in cvar csh_score_table; every reader opens it here. Column order applies
 	// to new tables only; a stored table gains missing columns empty (store.txt).
-	// KEY is MapKey(), SET the mapset fingerprint; the rest describe the best run.
-	// TIME and PAR are seconds (wbs.partime is tics, g_level.cpp:1222).
+	// KEY is MapKey(), SET the mapset fingerprint, FINISHED the times the map was finished (AddFinish); the
+	// rest describe the best run. TIME and PAR are seconds (wbs.partime is tics, g_level.cpp:1222).
 	static CSH_Table OpenScores()
 	{
 		return CSH_Table.Open('csh_score_table',
 							  "KEY;SCORE;RANK;TITLE;SET"
 							  ";KILLS;MAXKILLS;ITEMS;MAXITEMS"
-							  ";SECRETS;MAXSECRETS;TIME;PAR");
+							  ";SECRETS;MAXSECRETS;TIME;PAR;FINISHED");
 	}
 
 	private static int Lookup(CSH_Table t, String mapname)
@@ -180,6 +180,29 @@ class CSH_Records
 
 		int r = Lookup(t, mapname);
 		return r < 0 ? "" : t.Get(r, t.ColOf("RANK"));
+	}
+
+	// Times the map was finished; 0 without a record.
+	static int Finishes(String mapname)
+	{
+		let t = OpenScores();
+
+		return t.GetInt(Lookup(t, mapname), t.ColOf("FINISHED"));
+	}
+
+	// One more finish on the map's record row. Returns the new count, or 0 when the map has no record.
+	play static int AddFinish(String mapname)
+	{
+		let t = OpenScores();
+
+		int r = Lookup(t, mapname);
+		if(r < 0) return 0;
+
+		int c = t.ColOf("FINISHED");
+		t.Bump(r, c, 1);
+		t.Save();
+
+		return t.GetInt(r, c);
 	}
 
 	// Level title for the TITLE column, max 24 chars. CSH_MapName.Title returns empty for

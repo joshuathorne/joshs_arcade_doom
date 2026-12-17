@@ -59,9 +59,13 @@ A hit scores each of its named shots times the multiplier. The highest one shows
 | SLIDE! | Your slide | 260 |
 | KNIFE! | A knife or melee swing | 130 |
 | THROWN! | A thrown weapon | 140 |
+| JUGGLE HEADSHOT! | The head of a monster in the air from your kick or slide | 250 |
+| JUGGLE NUTSHOT! | The groin of a monster in the air from your kick or slide (Project Brutality) | 300 |
 | SCOPED! | Through a scope | 50 |
 | SIGHTED! | Down the sights | 30 |
 | GLORY KILL! | An execution | 300 |
+| KICKDOWN EXECUTION! | An execution of a monster your kick knocked down (Project Brutality) | 550 |
+| WALL STOMP! | An execution of a zombieman or shotgunner against a wall (Project Brutality) | 450 |
 
 With other mods:
 
@@ -69,8 +73,10 @@ With other mods:
 |---|---|---|
 | PARRY!, RETURNED!, PARRY KILL! | Parry | 220, 300, 260 |
 | SOUL PUNT!, STAGGER!, JAMMED!, METEOR! | Parry | 180, 400, 320, 240 |
-| SMASH! | Meteor Smash | 240 a monster |
-| SLIDE SMASH! | Meteor Smash, off a slide | 800 for the landing |
+| METEOR! | Meteor Smash's combat smash | 240 a monster |
+| SUPER METEOR! | Meteor Smash's super smash | 240 a monster, 1000 for the landing |
+| INFERNO, CRYO, ELECTRO, TOXIC METEOR! | Meteor Smash's elements; SUPER before the element for the super smash | As METEOR! or SUPER METEOR! |
+| SLIDE METEOR! | Meteor Smash, off a slide | 800 for the landing |
 | COOKED! | Cook Grenades | 120 |
 
 ## Style
@@ -112,7 +118,7 @@ F  D  C  B  A  S  SS  SSS  SLAYER  WARLORD  DEMIGOD  ANNIHILATOR  APOCALYPSE  OM
 
 ## Glory kills
 
-Executions score 300 each on a chain of their own. Five in a row call out RIP AND TEAR, and every third banks a reward.
+Executions score 300 each on a chain of their own, 550 after your kick knocks the monster down and 450 against a wall. Five in a row call out RIP AND TEAR, and every third banks a reward.
 
 ## Element combos
 
@@ -157,7 +163,7 @@ Each part runs only while its mod is loaded.
 - Satan's Recall: big chains replay; the chain clock waits while one plays.
 - Champions: a champion kill 300, a Gold, Silver or Bronze champion 750.
 - DamNums: element damage colors.
-- Meteor Smash: SMASH! and SLIDE SMASH!.
+- Meteor Smash: METEOR! by level and element, and SLIDE METEOR!.
 - Cook Grenades: COOKED!.
 - Elements: elemental kills.
 

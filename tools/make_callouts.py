@@ -107,6 +107,9 @@ CALLOUTS = {
     "csh_ripandtear": ("RIP AND TEAR!", (255, 40, 40)),
     # The Doom 2016 games' chainsaw kill, scored as a glory kill (CSH_FIN_SAW).
     "csh_sawglorykill": ("SAW GLORY KILL!", (255, 120, 0)),
+    # PB's wall kick fatality, and an execution of a monster the player's kick floored (CSH_Finishers.Refine).
+    "csh_wallstomp":  ("WALL STOMP!!",  (255, 150, 40)),
+    "csh_kickdown":   ("KICKDOWN EXECUTION!", (255, 200, 0)),
 
     # GloryKills execution-class kills; see its AGENTS.md damage-type table.
     "csh_crucible":   ("CRUCIBLE!!!",   (90, 220, 255)),
@@ -136,10 +139,25 @@ CALLOUTS = {
     "csh_saw":        ("SAW!!!",        (215, 235, 255)),
     "csh_hammer":     ("HAMMER!!!",     (215, 235, 255)),
     "csh_thrown":     ("THROWN!!!",     (0, 220, 190)),
+    # A shot into a monster the player's kick knocked into the air: the head, and PB's groin zone.
+    "csh_jugglehead":  ("JUGGLE HEADSHOT!", (255, 70, 40)),
+    "csh_jugglegroin": ("JUGGLE NUTSHOT!",  (255, 110, 170)),
 
     # Moves from other mods: Meteor Smash's blast, and a grenade Cook Grenades reports cooked.
-    "csh_smash":      ("SMASH!!!",      (255, 130, 30)),
-    "csh_slidesmash": ("SLIDE SMASH!",  (255, 130, 30)),
+    # Meteor Smash's callouts read METEOR, and its Electrical element ELECTRO (user, 2026-12-17).
+    "csh_smash":      ("METEOR!!!",     (255, 130, 30)),
+    "csh_slidesmash": ("SLIDE METEOR!", (255, 130, 30)),
+    # Meteor Smash by level and element (CSH_Feedback.SmashArt), each element in its fill here (IGNITED, FROZEN,
+    # SHOCKED, CORRODED) so the word matches its hit count's tag.
+    "csh_smash_fire":       ("INFERNO METEOR!",       (255, 118, 10)),
+    "csh_smash_ice":        ("CRYO METEOR!!",         (90, 215, 255)),
+    "csh_smash_shock":      ("ELECTRO METEOR!",       (255, 232, 40)),
+    "csh_smash_toxic":      ("TOXIC METEOR!!",        (140, 255, 40)),
+    "csh_supersmash":       ("SUPER METEOR!!",        (255, 130, 30)),
+    "csh_supersmash_fire":  ("SUPER INFERNO METEOR!", (255, 118, 10)),
+    "csh_supersmash_ice":   ("SUPER CRYO METEOR!",    (90, 215, 255)),
+    "csh_supersmash_shock": ("SUPER ELECTRO METEOR!", (255, 232, 40)),
+    "csh_supersmash_toxic": ("SUPER TOXIC METEOR!",   (140, 255, 40)),
     "csh_cooked":     ("COOKED!!!",     (255, 70, 30)),
 
     # Parries, from the optional Parry mod. Matches CSH_ShotStates.GetColor

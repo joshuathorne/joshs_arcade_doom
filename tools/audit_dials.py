@@ -65,7 +65,7 @@ PDA = {
 COOK_GRENADES = {
     "cookgren_cook", "cookgren_fuse",
     # the countdown
-    "cookgren_countdown", "cookgren_color", "cookgren_x", "cookgren_y", "cookgren_size",
+    "cookgren_countdown", "cookgren_location", "cookgren_color", "cookgren_x", "cookgren_y", "cookgren_size",
     # cookgren_debug is a console-only readout.
 }
 
@@ -74,7 +74,7 @@ METEOR_SMASH = {
     # controls
     "meteor_crouch", "meteor_punch", "meteor_ledge", "meteor_aim", "meteor_bullettime",
     # the look
-    "meteor_fists", "meteor_dip", "meteor_lines", "meteor_gauge", "meteor_gauge_x", "meteor_gauge_y",
+    "meteor_fists", "meteor_dip", "meteor_lines", "meteor_gauge", "meteor_tile_x", "meteor_tile_y",
     "meteor_bar_x", "meteor_bar_y", "meteor_gauge_scale", "meteor_wave", "meteor_shake",
     # meteor_debug is a console-only readout.
 }
