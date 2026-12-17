@@ -327,8 +327,8 @@ class CSH_ShotStates
 	}
 
 	// The KNIFE state's word where the game's swing is no blade: the Doom 2016 games' chainsaw (SAW) and Embers
-	// Eternal's Hell Breaker (HAMMER), after CSH_Game.CleaveWord. Every other game keeps KNIFE, which a theme set
-	// may reword (its WORDS).
+	// Eternal's Hell Breaker (HAMMER), after CSH_Game.CleaveWord. Every other game keeps KNIFE, which a theme set's
+	// art may reword (Word).
 	clearscope static String SwingWord()
 	{
 		String w = CSH_Game.CleaveWord();
@@ -368,6 +368,16 @@ class CSH_ShotStates
 			case CSH_COOKED:		return "COOKED!";
 		}
 		return "";
+	}
+
+	// A callout's word as the screen shows it, without its "!": GetName's, or the worn theme's for its art
+	// (CSH_Theme.Word). The SKILLS pages name callouts by it.
+	clearscope static String Word(int bit)
+	{
+		String w = GetName(bit);
+		while(w.Length() > 0 && w.ByteAt(w.Length() - 1) == 33) w.DeleteLastCharacter();	// '!'
+
+		return CSH_Theme.Word(GetGraphic(bit), w);
 	}
 
 	clearscope static int GetColor(int bit)

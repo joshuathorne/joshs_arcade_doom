@@ -80,7 +80,7 @@ nosave noarchive string	csh_game_weapons	= "";
 server bool		csh_score_callouts		= true;
 // Presentation.
 server float	csh_sting_vol			= 0.75;
-// Parries (Parryable Projectiles mod; inert without it).
+// Parries (Parry mod; inert without it).
 server bool		csh_parry_enabled		= true;
 server int		csh_combo_ring			= 1;
 // Elements, read from PB's damage types; corrosion is PB's "Disintegrate". Inert without a mod that deals them.

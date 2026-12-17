@@ -4,7 +4,7 @@ addkeysection "$CSH_TITLE" cshcontrols
 
 addmenukey "$CSH_KEY_POWER" csh_usepower
 addmenukey "$CSH_SHOW_LIFETIME_TOTALS" csh_showstats
-addmenukey "$CSH_KEY_MAPRECORDS"     csh_showrecords
+addmenukey "$CSH_KEY_RESULTS_SO_FAR" csh_showrecords
 
 alias csh_usepower  "netevent csh_power"
 alias csh_showstats "netevent csh_stats"

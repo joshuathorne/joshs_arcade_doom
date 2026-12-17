@@ -5,7 +5,8 @@ hook takes G, the calling generator module, for its constants and helpers: CANVA
 mc, the make_callouts module, and WORD_BAND_H (make_comic); SUFFIX, char -> lump suffix (make_font); signed, cover,
 nine_ready (make_themeart).
 
-    WORDS = {"csh_knife": "BLADE!"}             callout words the theme renames (optional)
+    WORDS = {"csh_knife": "BLADE!"}             callout words the theme renames (optional); the set's Service names
+                                                  the same in its words role (check_words)
     BANGS = 2                                     "!" count on a word that has one (optional, default 2)
     def callout(G, name, word, col)            -> RGBA image, G.CANVAS square, the word inside the band
     def comic(G, text, fill, name)             -> RGBA image, G.mc.CANVAS square, the word inside the band
@@ -17,11 +18,38 @@ nine_ready (make_themeart).
     def plate(G, name, w, h, ins, scale)       -> RGBA image of a nine-slice plate with insets `ins`
 """
 import importlib.util
+import io
 import os
+import re
 
 # The arcade's own sets, drawn by the renderers in OWN.
 BUILTIN = ("facet", "ghost", "praetor")
 OWN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "themes")
+SERVICES = os.path.join(os.path.dirname(os.path.dirname(OWN)), "csh_classes", "themeservice.txt")
+
+
+def service_words(root, name):
+    """The words role of the Service whose roles name set=`name`, as {callout: WORD}; {} without one. The arcade's
+    own Services are in csh_classes/themeservice.txt, a module's under <root>/zscript/."""
+    if name in BUILTIN:
+        files = [SERVICES]
+    else:
+        files = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(root or "", "zscript")) for f in sorted(fs)]
+    for path in files:
+        for block in re.split(r"(?m)^class\s", io.open(path, encoding="utf-8", errors="replace").read()):
+            if re.search(r"set=%s[|\"]" % re.escape(name), block):
+                m = re.search(r"words=([^|\"]*)", block)
+                return dict(p.split(":", 1) for p in m.group(1).split(",")) if m else {}
+    return {}
+
+
+def check_words(root, name, P):
+    """Exit when renderer P's WORDS and its Service's words role differ: the art draws WORDS, and the arcade's SKILLS
+    pages name each callout by the role (CSH_Theme.Word)."""
+    drawn = {k: v.rstrip("!") for k, v in getattr(P, "WORDS", {}).items()}
+    said = service_words(root, name)
+    if drawn != said:
+        raise SystemExit("set %s: the renderer's WORDS draw %s, its Service's words role says %s" % (name, drawn, said))
 
 
 def load(root, name):

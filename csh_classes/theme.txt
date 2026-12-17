@@ -57,6 +57,26 @@ class CSH_Theme
 		return TexMan.CheckForTexture(own, TexMan.Type_Any).IsValid() ? own : path;
 	}
 
+	// The word this theme's art draws for a callout, by its file name: the words role ("csh_knife:CLEAVE,...")
+	// renames it where the set ships that file; else `word`.
+	clearscope static String Word(String path, String word)
+	{
+		if(Art(path) == path) return word;
+
+		String file = path.Mid(path.RightIndexOf("/") + 1);
+		int ext = file.IndexOf(".");
+		if(ext >= 0) file = file.Left(ext);
+
+		String list = "," .. Role("words") .. ",";
+		String k = "," .. file.MakeLower() .. ":";
+
+		int at = list.IndexOf(k);
+		if(at < 0) return word;
+
+		int from = at + k.Length();
+		return list.Mid(from, list.IndexOf(",", from) - from);
+	}
+
 	// The HUD font (fontdefs.txt), falling back to the default face, then BIGFONT.
 	ui static Font Hud()
 	{

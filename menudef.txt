@@ -53,7 +53,7 @@ OptionMenu "csh_Features"
 		option "$CSH_GLORY_KILL_SCORING",	"csh_gk_enabled",			"OnOff"
 	}
 	option "$CSH_PARRY_SCORING",				"csh_parry_enabled",		"OnOff"
-	StaticText "$CSH_NEEDS_THE_PARRYABLE_PROJECTILE", "gold"
+	StaticText "$CSH_NEEDS_PARRY", "gold"
 	StaticText " "
 	option "$CSH_INSTANT_REPLAYS",			"csh_replay_enabled",		"OnOff"
 	StaticText "$CSH_REPLAYS_HELP", "gold"
@@ -204,7 +204,7 @@ OptionMenu "csh_Controls"
 
 	Control "$CSH_KEY_POWER",	"csh_usepower"
 	Control "$CSH_SHOW_LIFETIME_TOTALS",	"csh_showstats"
-	Control "$CSH_KEY_MAPRECORDS",		"csh_showrecords"
+	Control "$CSH_KEY_RESULTS_SO_FAR",	"csh_showrecords"
 	}
 
 optionValue "cshPowerList"

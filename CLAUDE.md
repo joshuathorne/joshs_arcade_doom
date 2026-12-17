@@ -215,6 +215,7 @@ Paths are under `csh_classes/` unless shown otherwise.
 |---|---|---|
 | Behave differently in another game | `CSH_Game` (`Id`, `PB`, the fist, swing, kick and throw tests, the attack and projectile tables); keep Doom and PB paths unchanged | `game.txt` |
 | Draw anything that should follow the theme | `CSH_Theme`: `Art` for a graphic, `Hud` for the font, `Ink` for a text color, `Panel`/`Plate` for a backing | `theme.txt` |
+| Name a callout in player copy | `CSH_ShotStates.Word`: the word the callout's art shows, the worn theme's included | `hitlocation.txt` |
 | Add a theme or a game | The checklists in AGENTS.md, "Adding a theme" and "Adding a game" | `AGENTS.md` |
 | React to damage on a monster | `csh_Brain.ModifyDamage`; fires twice per PB pellet and the duplicate guard (`dupInflictor`/`dupTic`) keeps one pass | `core.txt` |
 | Keep per-monster state | Fields on `csh_Brain`, decayed in `DoEffect` | `core.txt` |

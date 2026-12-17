@@ -142,7 +142,7 @@ CALLOUTS = {
     "csh_slidesmash": ("SLIDE SMASH!",  (255, 130, 30)),
     "csh_cooked":     ("COOKED!!!",     (255, 70, 30)),
 
-    # Parries, from the optional Parryable Projectiles mod. Matches CSH_ShotStates.GetColor
+    # Parries, from the optional Parry mod. Matches CSH_ShotStates.GetColor
     # (Font.CR_SAPPHIRE) and the starburst tint Color(85, 150, 215, 255).
     "csh_parry":      ("PARRY!!!",      (150, 215, 255)),
 
@@ -206,6 +206,7 @@ def set_text(P, name, text):
 
 def write_game(game):
     P = TP.load(ROOT, game)
+    TP.check_words(ROOT, game, P)
     out = os.path.join(OUT, "callouts", game)
     os.makedirs(out, exist_ok=True)
     made = []

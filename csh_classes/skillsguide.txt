@@ -86,8 +86,12 @@ class CSH_SkillsGuide : Service
 
 	private ui String PageScoring()
 	{
+		String shots = ShotNames();
+
 		String doc = "HEAD;SCORING"
-			.. "|TEXT;Named shots score. One hit can earn several: " .. ShotNames() .. ".";
+			.. (shots.Length() > 0
+				? "|TEXT;Named shots score. One hit can earn several: " .. shots .. "."
+				: "|NOTE;Every named shot is switched off. Options, Josh's Arcade Doom, Scoring.");
 
 		bool loadout = CvBool('csh_loadout_enabled');
 		bool vision = loadout && CvBool('csh_vision_enabled');
@@ -100,53 +104,85 @@ class CSH_SkillsGuide : Service
 		return doc;
 	}
 
-	// The named shots of this game (CSH_Game.CleaveHit, ThrowHit, SlideHit; PB's kick, knife, thrown;
-	// Brutal Doom Platinum's kick), all behind csh_style_moves. Parry_Mark, Meteor Smash's move item and
-	// Cook Grenades' Service are resolved by name; each mod is optional.
+	// The named shots that score now, each behind its own switch (core.txt, csh_Brain.ModifyDamage), by the
+	// word its callout shows (CSH_ShotStates.Word). Parry_Mark is resolved by name; the parry mod is optional.
 	private ui String ShotNames()
 	{
-		String doc = "headshot, airshot, point blank, long shot, overkill, revenge";
+		String doc = "";
 
-		if (CvBool('csh_style_moves'))
-		{
-			switch (CSH_Game.Id())
-			{
-				case CSH_GAME_HEXEN:   doc = doc .. ", cleave, hurled"; break;
-				case CSH_GAME_HERETIC: doc = doc .. ", gauntlet"; break;
-				case CSH_GAME_BWOLF:   doc = doc .. ", kick, slide, blade, thrown"; break;
-				case CSH_GAME_ASHES:   doc = doc .. ", knife, pipe bomb"; break;
-				case CSH_GAME_CHAOS:   doc = doc .. ", slash, thrown"; break;
-				case CSH_GAME_SIREN:   doc = doc .. ", kick, knife, grenade"; break;
-				case CSH_GAME_D64UE:   break;
-				case CSH_GAME_BLOOM:   doc = doc .. ", skewered, TNT"; break;
-				case CSH_GAME_D4D:
-				case CSH_GAME_TITAN:
-				case CSH_GAME_ARGENT:
-				case CSH_GAME_ZION:    doc = doc .. ", saw, grenade"; break;
-				case CSH_GAME_FORETOLD: doc = doc .. ", saw, thrown"; break;
-				case CSH_GAME_EMBERS:  doc = doc .. (CSH_Game.EmbersEternal() ? ", hammer, grenade" : ", grenade"); break;
-				case CSH_GAME_D4V:     doc = doc .. ", saw"; break;
-				default:
-					if (CSH_Game.PB())       doc = doc .. ", kick, slide, knife, thrown";
-					else if (CSH_Game.BDP()) doc = doc .. ", kick, slide";
-					break;
-			}
-
-			if (CSH_Game.Loaded('MeteorSmash_Move')) doc = doc .. ", meteor smash";
-
-			// Cook Grenades lists its SKILLS page only where it supports a grenade (cook_grenades service.zs).
-			let cook = ServiceIterator.Find("CookGren_Service").Next();
-			if (cook && cook.GetStringUI("guide.entries").Length() > 0) doc = doc .. ", cooked grenade";
-		}
-
-		doc = doc .. ", scoped, sighted";
-
-		if (CvBool('csh_critical_enabled')) doc = doc .. ", cancel";
+		if (CvBool('csh_headshots_enabled')) doc = Shot(doc, CSH_HEADSHOT);
+		if (CvBool('csh_backstab_enabled'))  doc = Shot(doc, CSH_BACKSTAB);
+		if (CvBool('csh_airshot_enabled'))   doc = Shot(doc, CSH_AIRSHOT);
+		if (CvBool('csh_range_enabled'))     doc = Shot(Shot(doc, CSH_POINTBLANK), CSH_LONGSHOT);
+		if (CvBool('csh_overkill_enabled'))  doc = Shot(doc, CSH_OVERKILL);
+		if (CvBool('csh_revenge_enabled'))   doc = Shot(doc, CSH_REVENGE);
+		if (CvBool('csh_style_moves'))       doc = Moves(doc);
+		if (CvBool('csh_scoped_enabled'))    doc = Shot(Shot(doc, CSH_SCOPED), CSH_ADS);
+		if (CvBool('csh_critical_enabled'))  doc = Shot(doc, CSH_CRITICAL);
 
 		if (CvBool('csh_parry_enabled') && CSH_Game.Loaded('Parry_Mark'))
-			doc = doc .. ", parry";
+			doc = Shot(doc, CSH_PARRY);
 
 		return doc;
+	}
+
+	// This game's moves, as CSH_ScoreHandler.StyleMoveFlags finds them: a slide (CSH_Game.Slides), a kick
+	// (Kicks; past OwnsMoves only Siren's KickHit), the swing CleaveHit finds and the throws ThrowHit finds, and
+	// PB's knife and throws by class name, which OwnsMoves stops. Then Meteor Smash's blast and Cook Grenades'
+	// cooked grenade; Meteor Smash's move item and Cook Grenades' Service are resolved by name.
+	private ui String Moves(String doc)
+	{
+		int g = CSH_Game.Id();
+		bool own = CSH_Game.OwnsMoves();
+		bool swing = CSH_Game.PB() && !own;
+		bool toss = swing;
+
+		switch (g)
+		{
+			case CSH_GAME_HERETIC:
+			case CSH_GAME_D4V:
+				swing = true;
+				break;
+
+			// The swing is Eternal's Hell Breaker.
+			case CSH_GAME_EMBERS:
+				swing = swing || CSH_Game.EmbersEternal();
+				toss = true;
+				break;
+
+			case CSH_GAME_HEXEN:
+			case CSH_GAME_BLOOM:
+			case CSH_GAME_BWOLF:
+			case CSH_GAME_ASHES:
+			case CSH_GAME_CHAOS:
+			case CSH_GAME_SIREN:
+			case CSH_GAME_D4D:
+			case CSH_GAME_FORETOLD:
+			case CSH_GAME_TITAN:
+			case CSH_GAME_ARGENT:
+			case CSH_GAME_ZION:
+				swing = true;
+				toss = true;
+				break;
+		}
+
+		if (CSH_Game.Kicks() && (g == CSH_GAME_SIREN || !own)) doc = Shot(doc, CSH_KICK);
+		if (CSH_Game.Slides()) doc = Shot(doc, CSH_SLIDE);
+		if (swing)             doc = Shot(doc, CSH_KNIFE);
+		if (toss)              doc = Shot(doc, CSH_THROWN);
+
+		if (CSH_Game.Loaded('MeteorSmash_Move')) doc = Shot(doc, CSH_SMASH);
+
+		// Cook Grenades lists its SKILLS page only where it supports a grenade (cook_grenades service.zs).
+		let cook = ServiceIterator.Find("CookGren_Service").Next();
+		if (cook && cook.GetStringUI("guide.entries").Length() > 0) doc = Shot(doc, CSH_COOKED);
+
+		return doc;
+	}
+
+	private ui String Shot(String doc, int bit)
+	{
+		return AddMove(doc, CSH_ShotStates.Word(bit));
 	}
 
 	private ui String PageCombos()
@@ -207,12 +243,15 @@ class CSH_SkillsGuide : Service
 		return doc .. (doc.Length() > 0 ? ", " : "") .. tier .. " " .. n;
 	}
 
+	// CSH_ScoreHandler.RegisterStyle: a source new to the chain counts up to csh_style_max; from the second on
+	// each pays csh_style_value x ComboMult.
 	private ui String PageStyle()
 	{
 		String doc = "HEAD;STYLE"
-			.. "|TEXT;" .. String.Format(
-				"Each weapon or move new to the chain scores %d, up to %d a chain.",
-				CvInt('csh_style_value'), CvInt('csh_style_max'));
+			.. "|TEXT;" .. String.Format("Each weapon or move new to the chain counts, up to %d a chain.",
+										 CvInt('csh_style_max'))
+			.. "|TEXT;" .. String.Format("The first scores nothing. Each after it scores %d x the chain multiplier.",
+										 CvInt('csh_style_value'));
 
 		if (CSH_Game.PB()) doc = doc .. "|TEXT;Each fire mode counts as its own weapon.";
 
@@ -480,10 +519,12 @@ class CSH_SkillsGuide : Service
 	}
 
 	// Every mod this one reads, loaded or not, a line each (owner, 2026-12-16: "very succinct and
-	// economical. 2-5 words if possible"). A line shows while its feature is switched on.
+	// economical. 2-5 words if possible"). A line shows while its feature is switched on; a theme and the
+	// PDA's theme choice have no switch.
 	private ui String PageIntegrations()
 	{
 		String doc = "HEAD;INTEGRATIONS";
+		doc = doc .. "|TEXT;Arcade Themes: game themes.";
 		if (CvBool('csh_critical_enabled')) doc = doc .. "|TEXT;Bullet Time X: perfect cancels slow time.";
 		if (CvBool('csh_champ_enabled'))    doc = doc .. "|TEXT;Champions: champion kills score.";
 		if (CvBool('csh_style_moves'))      doc = doc .. "|TEXT;Cook Grenades: cooked throws score.";
@@ -491,10 +532,29 @@ class CSH_SkillsGuide : Service
 		if (CvBool('csh_style_enabled'))    doc = doc .. "|TEXT;Elements: barrels, fire and EMPs score.";
 		if (CvBool('csh_gk_enabled'))       doc = doc .. "|TEXT;GloryKills: glory kills score.";
 		if (CvBool('csh_style_moves'))      doc = doc .. "|TEXT;Meteor Smash: smash hits score.";
-		if (CvBool('csh_parry_enabled'))    doc = doc .. "|TEXT;Parryable Projectiles: parries score.";
+		if (CvBool('csh_parry_enabled'))    doc = doc .. "|TEXT;Parry: parries score.";
+		doc = doc .. (CvInt('csh_tally_page') != 0 ? "|TEXT;PDA: results screen, theme choice."
+												   : "|TEXT;PDA: theme choice.");
+
+		String pb = PBParts();
+		if (pb.Length() > 0) doc = doc .. "|TEXT;Project Brutality: " .. pb .. ".";
+
 		if (CvBool('csh_replay_enabled'))   doc = doc .. "|TEXT;Satan's Recall: big chains replay.";
 		if (CvBool('csh_loadout_enabled') && CvBool('csh_vision_enabled'))
 			doc = doc .. "|TEXT;Thermal Vision: thermal shots score more.";
+		return doc;
+	}
+
+	// What the arcade reads from PB, each behind its switch: its hit zones (CSH_Zones, csh_zone_enabled), its
+	// moves (StyleMoveFlags, csh_style_moves) and its fire modes (CSH_Loadout, csh_loadout_enabled).
+	private ui String PBParts()
+	{
+		String doc = "";
+
+		if (CvBool('csh_zone_enabled'))    doc = AddMove(doc, "hit zones");
+		if (CvBool('csh_style_moves'))     doc = AddMove(doc, "moves");
+		if (CvBool('csh_loadout_enabled')) doc = AddMove(doc, "fire modes");
+
 		return doc;
 	}
 
