@@ -2700,8 +2700,8 @@ class CSH_ScoreHandler : EventHandler
 
 	// Each element's damage factor in percent, lowest and highest over the damage types its weapons deal
 	// (CSH_Elements.WeaponTypes), via ApplyDamageFactor (actor.zs:761), which needs an instance, so it is taken
-	// at the kill. One element differs by weapon: PB's zombies take +120% from rockets (ExplosiveImpact) and
-	// -60% from grenade fragments (Shrapnel). 1000 in, so the integer return keeps a decimal of the factor.
+	// at the kill. An element can differ by weapon: PB's revenants take 70% from Plasma and full from SuperPlasma
+	// (REVENANT.dec, PB_Revenant). 1000 in, so the integer return keeps a decimal of the factor.
 	private void ProbeResist(Actor mo, int base)
 	{
 		for(int e = 0; e < CSH_EL_COUNT; e++)

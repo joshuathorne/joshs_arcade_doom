@@ -87,9 +87,14 @@ ELEMENTS = {
     "elements_rumble",
     # the EMP readout: whether it shows, where, how big
     "elements_emp_readout", "elements_emp_readout_x", "elements_emp_readout_y", "elements_emp_readout_size",
-    # the chemical fire, its smoke volume and the frozen barrels' fog, each on or off
-    "elements_chem_fire", "elements_smoke_volume", "elements_barrel_fog",
+    # the chemical fire, its smoke volume and the frozen barrels' fog, each on or off; the fire's art, new or classic
+    "elements_chem_fire", "elements_smoke_volume", "elements_barrel_fog", "elements_fire_art",
     # elements_debug is a console-only readout.
+}
+
+SCOPE = {
+    "scope_enable",
+    # scope_debug is a console-only readout; scope_mag_* are design constants.
 }
 
 # Mod folder name -> (cvar prefixes it declares, player-settings set name, set).
@@ -108,6 +113,7 @@ MODS = {
     "meteor_smash": (("meteor_",), "METEOR_SMASH", METEOR_SMASH),
     "elements": (("elements_",), "ELEMENTS", ELEMENTS),
     "haptics": (("haptics_hpt_",), "HAPTICS", HAPTICS),
+    "scope": (("scope_",), "SCOPE", SCOPE),
     "intent_sim": (("sim_",), "INTENT_SIM", INTENT_SIM),
 }
 

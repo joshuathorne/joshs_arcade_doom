@@ -155,6 +155,9 @@ class CSH_Elements
 	// from the weapons' DamageType properties and damage calls. PB on any IWAD, and Platinum, which runs as
 	// Doom, come before the game. Another game keeps the two spellings of each: Doom itself, and a conversion
 	// whose weapons deal no elemental type outside them.
+	// BLAST is the explosion itself (user, 2026-12-16). PB's and Platinum's Shrapnel is fragments thrown beside it
+	// (PB: PB_Shrapnel, 2 damage, from ThrownGrenades.zs, SuperGL.zs, ProxMine.zsc; Platinum: ShrapnelPieceDamaging,
+	// RocketBackblast2, NailgunShrapnel); PB's Blast is kinetic (IceSpear, ASG Chunk3, PB_JavelinProjectile).
 	clearscope static String WeaponTypes(int el)
 	{
 		int game = CSH_Game.Id();
@@ -167,7 +170,7 @@ class CSH_Elements
 				case CSH_EL_ICE:   return "Ice|Freeze";
 				case CSH_EL_ELEC:  return "Plasma|SuperPlasma";
 				case CSH_EL_ACID:  return "Disintegrate";
-				case CSH_EL_BLAST: return "ExplosiveImpact|Explosive|Blast|Shrapnel";
+				case CSH_EL_BLAST: return "ExplosiveImpact|Explosive";
 			}
 			return "";
 		}
@@ -180,7 +183,7 @@ class CSH_Elements
 				case CSH_EL_ICE:   return "Ice|Freeze";
 				case CSH_EL_ELEC:  return "Plasma|Railgun";
 				case CSH_EL_ACID:  return "Desintegrate";
-				case CSH_EL_BLAST: return "ExplosiveImpact|Explosive|Shrapnel";
+				case CSH_EL_BLAST: return "ExplosiveImpact|Explosive";
 			}
 			return "";
 		}
