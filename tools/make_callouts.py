@@ -185,6 +185,8 @@ CALLOUTS = {
     "csh_slidekill":  ("SLIDE KILL!",   (255, 150, 50)),
     # A kill soon after Slide Dash's crouch-tap dash in a slide (CSH_SlideDashListener).
     "csh_slidedash":  ("SLIDE DASH!",   (255, 150, 50)),
+    # A kill soon after a slide's second dash (DOUBLE DASH).
+    "csh_doubledash": ("DOUBLE DASH!",  (255, 150, 50)),
     "csh_slidedodge": ("SLIDE DODGE!",  (110, 200, 255)),
 
     # Elemental kills (CSH_ElemKill), each in its element's fill: Blast, Electric, Fire, Acid; LI-ION in the

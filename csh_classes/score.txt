@@ -401,7 +401,9 @@ class CSH_ScoreHandler : EventHandler
 	bool	sliding[MAXPLAYERS];
 
 	// When each player last dashed a slide with Slide Dash (SlideDashed), for the kill that follows; 0 once spent.
+	// The dash's count in its slide: from the second, DOUBLE DASH.
 	int		slideDashTic[MAXPLAYERS];
+	int		slideDashCount[MAXPLAYERS];
 
 	// Shots a slide dodge already paid for, and when; pruned after a second.
 	Array<Actor>	dodgedShot;
@@ -1995,17 +1997,19 @@ class CSH_ScoreHandler : EventHandler
 						   sc.smashSlid ? "SLIDE METEOR" : "plain");
 	}
 
-	// Slide Dash dashed a slide (CSH_SlideDashListener): the next kill within csh_style_window pays SLIDE DASH.
-	void SlideDashed(Actor pawn)
+	// Slide Dash dashed a slide (CSH_SlideDashListener), `count` the dash's place in its slide: the next kill within
+	// csh_style_window pays SLIDE DASH, or DOUBLE DASH from the second. Behind csh_style_moves, as every partner move.
+	void SlideDashed(Actor pawn, int count)
 	{
-		if(!pawn || !pawn.player) return;
+		if(!csh_style_moves || !pawn || !pawn.player) return;
 
 		int pnum = pawn.PlayerNumber();
 		if(pnum < 0 || pnum >= MAXPLAYERS) return;
 
 		slideDashTic[pnum] = level.maptime;
+		slideDashCount[pnum] = count;
 
-		if(csh_debug_slide) Console.Printf("csh slide: Slide Dash at tic %d", level.maptime);
+		if(csh_debug_slide) Console.Printf("csh slide: Slide Dash %d at tic %d", count, level.maptime);
 	}
 
 	// Whether the Meteor Smash in progress launched from a slide; its hits then score SLIDE too.
@@ -2150,15 +2154,22 @@ class CSH_ScoreHandler : EventHandler
 			PayStyle(pnum, csh_style_dash, "Graphics/csh_dashkill.png", Font.CR_GREEN, "csh/airshot");
 		}
 
-		// Consumed, with its slide: a slide dash pays for one kill in place of the slide's own.
+		// Consumed, with its slide: a slide dash pays for one kill in place of the slide's own; a second dash in the
+		// same slide pays DOUBLE DASH.
 		if(slideDashTic[pnum] > 0 && (now - slideDashTic[pnum]) <= window)
 		{
+			bool twice = slideDashCount[pnum] >= 2;
+
 			if(csh_debug_slide)
-				Console.Printf("csh slide: kill %d tics after a slide dash", now - slideDashTic[pnum]);
+				Console.Printf("csh slide: kill %d tics after slide dash %d", now - slideDashTic[pnum], slideDashCount[pnum]);
 
 			slideDashTic[pnum] = 0;
 			slideArmed[pnum] = false;
-			PayStyle(pnum, csh_style_slidedash, "Graphics/csh_slidedash.png", Font.CR_ORANGE, "csh/kick");
+
+			if(twice)
+				PayStyle(pnum, csh_style_doubledash, "Graphics/csh_doubledash.png", Font.CR_ORANGE, "csh/kick");
+			else
+				PayStyle(pnum, csh_style_slidedash, "Graphics/csh_slidedash.png", Font.CR_ORANGE, "csh/kick");
 		}
 
 		// Consumed: one slide pays for one kill, during it or within the window after.
@@ -2571,6 +2582,7 @@ class CSH_ScoreHandler : EventHandler
 			slideArmed[i] = false;
 			slideDodges[i] = 0;
 			slideDashTic[i] = 0;
+			slideDashCount[i] = 0;
 		}
 
 		dodgedShot.Clear();

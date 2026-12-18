@@ -80,7 +80,7 @@ METEOR_SMASH = {
 }
 
 ELEMENTS = {
-    "elements_toxic", "elements_frost", "elements_nukage", "elements_barrels", "elements_emp_jam", "elements_prop_voxels",
+    "elements_toxic", "elements_frost", "elements_nukage", "elements_caustic","elements_barrels", "elements_emp_jam", "elements_prop_voxels",
     # how hard an EMP scrambles the screen
     "elements_hud_static",
     # gamepad rumble on or off

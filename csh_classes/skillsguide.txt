@@ -326,7 +326,9 @@ class CSH_SkillsGuide : Service
 		// score.txt StyleKill, from Slide Dash's notices (partners.txt CSH_SlideDashListener).
 		if (CSH_Game.Slides() && CSH_Game.Loaded('SlideDash_Handler'))
 			doc = doc .. "|TEXT;" .. String.Format("%s: a kill within %s of a Slide Dash, %d.",
-				CSH_Theme.Word("Graphics/csh_slidedash.png", "SLIDE DASH"), after, CvInt('csh_style_slidedash'));
+				CSH_Theme.Word("Graphics/csh_slidedash.png", "SLIDE DASH"), after, CvInt('csh_style_slidedash'))
+				.. "|TEXT;" .. String.Format("%s: a kill within %s of a slide's second Slide Dash, %d.",
+				CSH_Theme.Word("Graphics/csh_doubledash.png", "DOUBLE DASH"), after, CvInt('csh_style_doubledash'));
 
 		// score.txt SmashStart, SmashImpact. Elements go unnamed: Meteor Smash keeps unfound ones secret.
 		if (CSH_Game.Slides() && CSH_Game.Loaded('MeteorSmash_Move'))

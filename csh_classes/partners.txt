@@ -48,7 +48,7 @@ class CSH_SlideDashListener : Service
 		if(request != "slidedash.dash") return 0;
 
 		let sc = CSH_ScoreHandler.Get();
-		if(sc) sc.SlideDashed(Actor(objectArg));
+		if(sc) sc.SlideDashed(Actor(objectArg), intArg);
 		return 0;
 	}
 }
