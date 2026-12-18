@@ -323,6 +323,11 @@ class CSH_SkillsGuide : Service
 				"A monster's shot passing over you mid-slide scores %d, up to %d a slide.",
 				CvInt('csh_style_dodge'), CvInt('csh_style_dodge_max'));
 
+		// score.txt StyleKill, from Slide Dash's notices (partners.txt CSH_SlideDashListener).
+		if (CSH_Game.Slides() && CSH_Game.Loaded('SlideDash_Handler'))
+			doc = doc .. "|TEXT;" .. String.Format("%s: a kill within %s of a Slide Dash, %d.",
+				CSH_Theme.Word("Graphics/csh_slidedash.png", "SLIDE DASH"), after, CvInt('csh_style_slidedash'));
+
 		// score.txt SmashStart, SmashImpact. Elements go unnamed: Meteor Smash keeps unfound ones secret.
 		if (CSH_Game.Slides() && CSH_Game.Loaded('MeteorSmash_Move'))
 			doc = doc .. "|TEXT;" .. String.Format(
@@ -335,7 +340,7 @@ class CSH_SkillsGuide : Service
 		return doc .. StyleKeys();
 	}
 
-	// PB's KEYCONF: RequestTaunt. Dashes and slides: CSH_Game.DashCommand, SlideCommand.
+	// PB's KEYCONF: RequestTaunt. Dashes: CSH_Game.DashCommand; the slide is a MOVE row, CSH_Game.SlideMove.
 	// Bullet Time X's KEYCONF: bullettime; its BtAdrenaline is resolved by name, as score.txt does.
 	private ui String StyleKeys()
 	{
@@ -344,12 +349,14 @@ class CSH_SkillsGuide : Service
 		String dash = CSH_Game.DashCommand();
 		if (dash.Length() > 0) spec = AddKey(spec, "DASH=" .. dash);
 
-		String slide = CSH_Game.SlideCommand();
-		if (slide.Length() > 0) spec = AddKey(spec, "SLIDE=" .. slide);
+		String doc = spec.Length() > 0 ? "|KEYS;" .. spec : "";
 
-		if (CSH_Game.Loaded('BtAdrenaline')) spec = AddKey(spec, "BULLET TIME=bullettime");
+		String slide = CSH_Game.SlideMove();
+		if (slide.Length() > 0) doc = doc .. "|MOVE;SLIDE=" .. slide;
 
-		return spec.Length() > 0 ? "|KEYS;" .. spec : "";
+		if (CSH_Game.Loaded('BtAdrenaline')) doc = doc .. "|KEYS;BULLET TIME=bullettime";
+
+		return doc;
 	}
 
 	private ui String PageElements()
@@ -569,6 +576,7 @@ class CSH_SkillsGuide : Service
 		if (pb.Length() > 0) doc = doc .. "|TEXT;Project Brutality: " .. pb .. ".";
 
 		if (CvBool('csh_replay_enabled'))   doc = doc .. "|TEXT;Satan's Recall: big chains replay.";
+		if (CvBool('csh_style_moves'))      doc = doc .. "|TEXT;Slide Dash: slide dashes score.";
 		if (CvBool('csh_loadout_enabled') && CvBool('csh_vision_enabled'))
 			doc = doc .. "|TEXT;Thermal Vision: thermal shots score more.";
 		return doc;
@@ -704,7 +712,8 @@ class CSH_SkillsGuide : Service
 	}
 
 	// KEYS row for the switched-on cancel moves, in Qualifying's order, as commands: punch is +attack with
-	// fists; a game's quick melee, kicks and slides are CSH_Game.KnifeCommand, KickCommand and SlideCommand.
+	// fists; a game's quick melee and kicks are CSH_Game.KnifeCommand and KickCommand. The slide is a MOVE row
+	// after it, CSH_Game.SlideMove.
 	// Without PB the melee and punch routes are also the weapon in hand; the quick melee is a punch in the
 	// Doom 2016 games (CSH_Game.QuickPunch) and the game's blade elsewhere.
 	private ui String CancelKeys()
@@ -713,8 +722,7 @@ class CSH_SkillsGuide : Service
 
 		bool melee = CvBool('csh_cancel_on_melee');
 		bool punch = CvBool('csh_cancel_on_punch');
-		bool kick = CvBool('csh_cancel_on_kick') || CvBool('csh_cancel_on_jumpkick')
-				 || (CSH_Game.PB() && CvBool('csh_cancel_on_slide'));
+		bool kick = CvBool('csh_cancel_on_kick') || CvBool('csh_cancel_on_jumpkick');
 
 		String keys = "";
 		String knifeCmd = CSH_Game.KnifeCommand();
@@ -736,10 +744,12 @@ class CSH_SkillsGuide : Service
 		String kickCmd = CSH_Game.KickCommand();
 		if (kick && kickCmd.Length() > 0) keys = AddKey(keys, "KICK=" .. kickCmd);
 
-		String slideCmd = CSH_Game.SlideCommand();
-		if (CvBool('csh_cancel_on_slide') && slideCmd.Length() > 0) keys = AddKey(keys, "SLIDE=" .. slideCmd);
+		String doc = keys.Length() > 0 ? "|KEYS;" .. keys : "";
 
-		return keys.Length() > 0 ? "|KEYS;" .. keys : "";
+		String slide = CSH_Game.SlideMove();
+		if (CvBool('csh_cancel_on_slide') && slide.Length() > 0) doc = doc .. "|MOVE;SLIDE=" .. slide;
+
+		return doc;
 	}
 
 	private clearscope static String AddKey(String keys, String key)

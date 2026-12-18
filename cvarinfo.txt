@@ -254,6 +254,9 @@ server noarchive int	csh_style_window = 70;
 server noarchive int	csh_style_taunt = 300;
 server noarchive int	csh_style_dash = 150;
 server noarchive int	csh_style_slide = 300;
+// Slide Dash (CSH_SlideDashListener): a kill within csh_style_window of a crouch-tap dash in a slide, paid in place
+// of the slide's own.
+server noarchive int	csh_style_slidedash = 450;
 // Slide dodge: a monster's shot passing over the sliding player, one payout a tic, up to csh_style_dodge_max a slide.
 server noarchive int	csh_style_dodge = 400;
 server noarchive int	csh_style_dodge_max = 3;

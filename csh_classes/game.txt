@@ -461,8 +461,8 @@ class CSH_Game
 		return PB() || BDP() || Id() == CSH_GAME_BWOLF;
 	}
 
-	// The commands that kick and slide, for KEYS rows. PB kicks on +user4 (KEYCONF.txt); Brutal Doom
-	// Platinum and Brutal Wolfenstein on their kickem alias, and Wolfenstein slides on slider (KEYCONF.txt:18-24).
+	// The command that kicks, for KEYS rows. PB kicks on +user4 (KEYCONF.txt); Brutal Doom Platinum and Brutal
+	// Wolfenstein on their kickem alias (Wolfenstein's KEYCONF.txt:18-24).
 	// Siren kicks with a second Quick Knife press (SI_BaseWeapon.zc:183, :204-236).
 	clearscope static String KickCommand()
 	{
@@ -512,9 +512,31 @@ class CSH_Game
 		return false;
 	}
 
-	clearscope static String SlideCommand()
+	// This game's slide as a SKILLS MOVE chain (the PDA's pda_themes docs/skills.md), "" with none. PB slides on
+	// Crouch while running, or while holding Kick with its pb_bd_slide on (PlayerPawn.zc CSlideInitiator); Run is a
+	// control, held or Always Run. Brutal Doom Platinum kicks into a slide while crouched: its weapons' kick states
+	// test IsCrouching, which COMMANDS.txt CheckCrouch gives while the Crouch button is down, so the crouch toggle
+	// never counts there. Brutal Wolfenstein slides on its slider alias (KEYCONF.txt:18-24).
+	ui static String SlideMove()
 	{
-		return Id() == CSH_GAME_BWOLF ? "slider" : "";
+		if(PB())
+		{
+			let bd = CVar.GetCVar('pb_bd_slide', players[consoleplayer]);
+			String crouch = KeyBound("+crouch") || !KeyBound("crouch") ? "+crouch" : "crouch";
+
+			return (bd && bd.GetBool() ? "[+user4]" : "Run") .. " + [" .. crouch .. "]";
+		}
+
+		if(BDP()) return "[+crouch] + [" .. KickCommand() .. "]";
+		if(Id() == CSH_GAME_BWOLF) return "[slider]";
+		return "";
+	}
+
+	private ui static bool KeyBound(String cmd)
+	{
+		int k1, k2;
+		[k1, k2] = Bindings.GetKeysForCommand(cmd);
+		return k1 || k2;
 	}
 
 	// Whether `who` holds an item of a class named at runtime; the name travels in a variable, since a

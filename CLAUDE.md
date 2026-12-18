@@ -102,6 +102,7 @@ Environment:
 - A player setting is whether a feature runs, where it sits on screen, how loud it is, and which reward the player picks; it gets a menu entry. Every other number is a design constant and stays out of the menu. `joshs_arcade_doom/tools/audit_dials.py` enforces the split both ways.
 - Express player-facing values in player terms: seconds (35 tics = 1 s), percent, map units with a sense of scale.
 - Player copy (menu help, notices, SKILLS pages, ARMORY notes) is the fewest plain words: what a thing does and when, the exact rule, `Label: effect` lines, plain category nouns. No chat, no cleverness, no explaining what players know. The PDA's own SKILLS pages are the template (`pda/pda_classes/screens/pdapages.txt`).
+- A move that takes more than one input is a MOVE row (`pda_themes/docs/skills.md`, Moves): `Slide=Run + [+crouch]`, `Super kick=Run + [+crouch] -> [+altattack]`. A word is a control with no key of its own (Run, which Always Run may hold), `[command]` the player's keys for it; `+` held together, `->` then, `,` the next press of a series.
 - Treat presentation feedback ("unreadable", "too noisy") as a defect report; look for the cause in layout or effect caps before changing sizes or colors.
 - Re-measure a cataloged number before relying on it.
 

@@ -37,6 +37,22 @@ class CSH_CookGrenadesListener : Service
 	}
 }
 
+// Slide Dash (slide_dash dash.zs Announce): GetInt("slidedash.dash", "dash" or "revive", the dash's count this
+// slide, its speed, the player) each time a crouch tap dashes a slide; "revive" brings back a slide that ran out
+// within the tap.
+class CSH_SlideDashListener : Service
+{
+	override int GetInt(String request, String stringArg, int intArg, double doubleArg,
+						Object objectArg, Name nameArg)
+	{
+		if(request != "slidedash.dash") return 0;
+
+		let sc = CSH_ScoreHandler.Get();
+		if(sc) sc.SlideDashed(Actor(objectArg));
+		return 0;
+	}
+}
+
 // Elements (elements service.zs Elem_ElementsService) answers about a death, asked at the kill (CSH_ElemKill):
 // GetInt(request, "", 0, 0, actor). "elements.blast", the inflictor: 1 an exploding object's blast, 2 one another's
 // blast set off. "elements.spread", the inflictor: 1 fire passed on from a burning monster. "elements.shorted", the
