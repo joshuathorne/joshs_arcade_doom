@@ -50,7 +50,6 @@ version "4.12"
 #include "csh_classes/core.txt"
 #include "csh_classes/delayer.txt"
 #include "csh_classes/handler.txt"
-#include "csh_classes/visuals.txt"
 
 // Scoring and feedback.
 #include "csh_classes/slowmo.txt"

@@ -451,9 +451,6 @@ class csh_Brain : inventory
 
 			shotFlags |= CSH_HEADSHOT;
 			bonus += factor - 1.0;
-
-			Actor.Spawn("csh_visual_RoundBlueRedFlash",
-						level.vec3offset(monster.pos, (0, 0, monster.height * 0.8)));
 		}
 
 		// Backstab.
@@ -483,9 +480,6 @@ class csh_Brain : inventory
 					shotFlags |= CSH_BACKSTAB;
 					bonus += csh_backstab_factor - 1.0;
 					monster.GiveInventory("csh_JustAttacked", 1);
-
-					Actor.Spawn("csh_visual_RoundBlueRedFlash",
-								level.vec3offset(monster.pos, (0, 0, monster.height * 0.5)));
 				}
 			}
 		}

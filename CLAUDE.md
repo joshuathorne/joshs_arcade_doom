@@ -129,7 +129,7 @@ Vendored code and assets:
 - Never modify `csh_classes/SBS/`, comments included; it is Lewisk3's library and diffs clean against upstream.
 - Space HUD lines with `Adv(fnt, scale)` and draw text with `Label()` (`csh_classes/score_hud.zsc`); constant advances overlap when the font changes.
 - Draw icons from Font Awesome geometry through `tools/make_icons.py`. `credits.txt` carries the attribution and ships while the icons do.
-- Preserve each file's line endings. Some files are CRLF (`visuals.txt`, `records.txt`, `threat.txt`, `SBS/*.zsc`, `compat/*.txt` among them); check with `tr -dc '\r' < f | wc -c` before patching.
+- Preserve each file's line endings. Some files are CRLF (`records.txt`, `threat.txt`, `SBS/*.zsc`, `compat/*.txt` among them); check with `tr -dc '\r' < f | wc -c` before patching.
 
 Numbers and cvars:
 
@@ -158,7 +158,7 @@ Run from `E:/M.Doom`. `A=Addons/CUSTOM/joshs_arcade_doom`.
 - `pack.py` skips `.git`, `tools`, `__pycache__`, `.ruff_cache`, `.gitignore`, `.gitattributes` and every `.md` except `README.md`, then prints entry counts.
 - `make_defaults.py` writes `../joshs_arcade_doom_dev/csh_defaults.txt`, which `netevent csh_report` diffs live values against. Rerun it after any default changes.
 - `make_acs.py` compiles `tools/acs/csh_modes.acs` to `acs/CSHMODES.o` and checks all seven `CSH_RD_*` scripts.
-- Generators: `make_callouts`, `make_comic`, `make_font` and `make_themeart` (each `--set ghost`, `--set facet` or `--set praetor` for the arcade's own themes, drawn by its renderers in `tools/themes/`; `--set <set> --root ../arcade_themes` draws a theme module's set through its renderer, `../arcade_themes/tools/themes/<set>.py`), `make_bloom_names`, `make_game_names`, `make_hitfx`, `make_icons`, `make_sounds`, `make_stings`, `make_species`, `make_iwadnames`. The ARMORY's weapon crops, weapon models and equipment generators live in `../pda/tools/`. `make_font` and `make_icons` render through the PDA's tools and write only here. The theme sets need numpy and scipy: `C:/Users/e-bla/miniconda3/envs/computer/python.exe`. Pillow, Font Awesome and miniaudio install with `pip install --target E:/tmp/pylibs`.
+- Generators: `make_callouts`, `make_comic`, `make_font` and `make_themeart` (each `--set ghost`, `--set facet` or `--set praetor` for the arcade's own themes, drawn by its renderers in `tools/themes/`; `--set <set> --root ../arcade_themes` draws a theme module's set through its renderer, `../arcade_themes/tools/themes/<set>.py`), `make_bloom_names`, `make_game_names`, `make_icons`, `make_sounds`, `make_stings`, `make_species`, `make_iwadnames`. The ARMORY's weapon crops, weapon models and equipment generators live in `../pda/tools/`. `make_font` and `make_icons` render through the PDA's tools and write only here. The theme sets need numpy and scipy: `C:/Users/e-bla/miniconda3/envs/computer/python.exe`. Pillow, Font Awesome and miniaudio install with `pip install --target E:/tmp/pylibs`.
 
 ## Developer module
 

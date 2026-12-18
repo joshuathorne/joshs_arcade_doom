@@ -29,7 +29,7 @@ Every cross-mod part resolves the other mod by name at runtime and goes inert wh
 | Compile check | See CLAUDE.md. Mod alone: exit 57 (measured). Full-stack baseline noise: PB's `Script error, "translation" line 1: Missing token` |
 | Harness limits | Exit 57 proves the mod loads. `-stdout` stops once the window opens; `+logfile` never runs under `-norun` |
 | Headless evidence | `csh_selftest_result` cvar (developer module), the player's `Game_Config/project_brutality.ini` (record table, lifetime stats), Python simulation of the arithmetic |
-| Line endings | `csh_classes/visuals.txt`, `SBS/*.zsc` and `compat/*.txt` may be CRLF; count with `tr -dc '\r' < f \| wc -c` before patching |
+| Line endings | `SBS/*.zsc` and `compat/*.txt` may be CRLF; count with `tr -dc '\r' < f \| wc -c` before patching |
 
 ## Load order and handlers
 
@@ -75,7 +75,7 @@ Handlers run in ascending Order, ties in registration order (VkDoom `events.cpp:
 | Elemental kills | `elements.txt`, `score.txt` | `CSH_ElemKill`, `csh_ChainMark`; `CSH_ScoreHandler.ElemKill`, `FlushElemKills` |
 | PSprite and Speed guard | `pspguard.txt` | `CSH_PSpriteGuard` |
 | Self-test, stack report, probes (developer module) | `../joshs_arcade_doom_dev/zscript/joshs_arcade_doom_dev/` | `CSH_DevTools`, `CSH_Diagnostics`, `CSH_Report`, `Cancel_SelfTest` |
-| Hit delayers and guards | `delayer.txt`, `visuals.txt` | `csh_Delayer` subclasses, `csh_visual_*` |
+| Hit delayers and guards | `delayer.txt` | `csh_Delayer` subclasses |
 
 ## Data flow
 
@@ -552,7 +552,6 @@ Edit the generator and rerun; Python libs at `E:/tmp/pylibs` (`pip install --tar
 | `make_font.py` | CSHARCADE (46 glyphs, `graphics/cshfont`, `fontdefs.txt`): Anton fitted to Impact's metrics, rendered by `pda/tools/make_font.py` (read only); `--set ghost\|facet\|praetor\|all` writes CSHGHOST (`graphics/cshfont/ghost/`, lumps CSHG*), ATFACET (`graphics/cshfont/facet/`, ATFC*) and ATPRAE (`graphics/cshfont/praetor/`, ATPR*): plain white glyphs, so TEXTCOLO ramps give them their colors; `--sheet DIR` |
 | `make_themeart.py` | `--set ghost\|facet\|praetor\|all`: element icons (`graphics/cshicon/<set>/`), plates `cshcard.png` 256x256 inset 40 and `cshstrip.png` 160x64 inset 20 (`graphics/panels/<set>/`); `--sheet DIR` |
 | `make_sounds.py` | 27 WAVs in `sounds/arcade` (22 patches + 5 combos); `arcade_ding.ogg`, `arcade_headshot.ogg` are not generated |
-| `make_hitfx.py` | The headshot and backstab flash of `csh_classes/visuals.txt` (`sprites/BCKSA0`-`BCKSL0`) |
 | `parry/tools/make_sounds.py` | `sounds/cancel/cancel_clang.wav`, `cancel_perfect.wav` |
 | `make_stings.py` | 6 sting WAVs + `comic_stings.txt`; RMS 0.65, tanh limit, peak 0.95; sources in `tools/stings-src` |
 | `make_comic.py` | 84 words (`WORDS`, 27-color `PALETTE`) in `graphics/comic` + `comic_words.txt`; `save_centered` writes a grAb origin; `--set ghost\|facet\|praetor\|all` letters the same words with each set's renderer into `graphics/comic/<set>/` |
