@@ -141,6 +141,8 @@ nosave string	csh_arrival_card		= "";
 server noarchive bool		csh_debug_finishers		= false;
 // Prints what a perfect cancel did with its slowdown, and why.
 server noarchive bool		csh_debug_slowmo		= false;
+// Prints the style readouts: moves, kicks and juggles, each style payment, and each kill that pays no style for
+// want of the player's own blow.
 server noarchive bool		csh_debug_style			= false;
 // Prints each slide's start and stop with the player's height, slide hits, slide kills, dodges and whether
 // each Meteor Smash launched from a slide.
@@ -262,7 +264,7 @@ server noarchive int	csh_style_doubledash = 700;
 // Slide dodge: a monster's shot passing over the sliding player, one payout a tic, up to csh_style_dodge_max a slide.
 server noarchive int	csh_style_dodge = 400;
 server noarchive int	csh_style_dodge_max = 3;
-// Gun Bonsai: a weapon's level-up, once a weapon class a level (CSH_ScoreHandler.BonsaiLevel), times the chain.
+// Gun Bonsai: a weapon's level-up, once for each level of a weapon class (CSH_ScoreHandler.BonsaiLevel), times the chain.
 server noarchive int	csh_bonsai_levelup = 500;
 // Meteor Smash at its impact: a slide smash's own SLIDE SMASH, and the super smash (both charges) on its callout.
 server noarchive int	csh_style_slidesmash = 800;
@@ -271,7 +273,7 @@ server noarchive int	csh_style_slowmo = 200;
 // Elemental kills (CSH_ElemKill), per kill, one callout a kind a tic: a punctured lithium-ion bank going up; chemical fire
 // (a burning crate, wreck, tank vent or goo); that fire's toxic smoke; the blast of an object another's blast set off; a kill while
 // electrically stunned or shorted out; fire passed on from a burning monster; acid that melts; the blast of an object
-// set off by anything else.
+// set off by anything else; a monster Painslayer's freezer holds (SHATTER).
 server noarchive int	csh_style_liion = 350;
 server noarchive int	csh_style_chemfire = 200;
 server noarchive int	csh_style_toxicsmoke = 150;
@@ -280,6 +282,20 @@ server noarchive int	csh_style_shortcircuit = 300;
 server noarchive int	csh_style_spreadfire = 250;
 server noarchive int	csh_style_melted = 150;
 server noarchive int	csh_style_scenery = 100;
+server noarchive int	csh_style_shatter = 250;
+// The weapon mods' own kills (CSH_ModKill), per kill, one callout a kind a tic: Painslayer's stake or bolt carrying the body
+// off (PINNED), Guncaster's Goomba stomp, Russian Overkill's blast jump, the monster MetaDoom's meathook pulled the player
+// to (within csh_style_window of the pull), Trailblazer's Macheterang on its way back, Painslayer's Demon Morph, and a
+// named combo of Russian Overkill or Painslayer; Russian Overkill's combo names the kills within
+// csh_style_combo_window tics of its start, which its blows reach up to 65 tics later (Punchokrator/Weapon.zsc:358-366).
+server noarchive int	csh_style_pinned = 300;
+server noarchive int	csh_style_goomba = 300;
+server noarchive int	csh_style_blastjump = 300;
+server noarchive int	csh_style_meathook = 300;
+server noarchive int	csh_style_boomerang = 250;
+server noarchive int	csh_style_demon = 100;
+server noarchive int	csh_style_combo = 400;
+server noarchive int	csh_style_combo_window = 140;
 server noarchive bool	csh_combo_enabled = true;
 // Chain timeout in tics. The window grows with the built multiplier, capped at csh_combo_window_max.
 server noarchive int	csh_combo_window = 50;

@@ -318,7 +318,9 @@ class CSH_Powers
 			}
 			break;
 
-		// The weapon mods put RandomSpawners or plain Actors in Doom's items' places, so each names its own items.
+		// The weapon mods put RandomSpawners or plain Actors in Doom's items' places, so each names its own items. The
+		// arcade's OVERDRIVE, INVULN and ADRENALINE give the mod's own quad damage, invulnerability and haste where it has
+		// one (user, 2026-12-19); each applies as it is given (a PowerupGiver or CustomInventory that autoactivates).
 		// Russian Overkill: the first or likelier pick of each spawner; its Berserk spot gives permanent upgrades, so the
 		// slot takes the double-damage sphere (russian-overkill-c984fe7d.pk3 decorate/Spawners.txt:1-95, :276-279;
 		// zscript/Items/Health.zsc:92, Shield.zsc:43-109, Soulsphere.zsc:6, Megasphere.zsc:7, Blursphere.zsc:7-48,
@@ -336,6 +338,9 @@ class CSH_Powers
 				case CSH_PWR_MEDIKIT:	return "MajorHp;MAJOR HEALTH";
 				case CSH_PWR_ARMOR:		return "MaintenanceShield;MAINTENANCE SHIELD";
 				case CSH_PWR_BLUEARMOR:	return "AssaultShield;ASSAULT SHIELD";
+
+				// Reflective invulnerability, 60 s (zscript/Items/Invulsphere.zsc:7-41).
+				case CSH_PWR_INVULN:	return "ShieldSphere;SHIELD SPHERE";
 			}
 			break;
 
@@ -355,6 +360,10 @@ class CSH_Powers
 				case CSH_PWR_MEDIKIT:	return "MediPod;MEDICAL POD";
 				case CSH_PWR_ARMOR:		return "CombatVest;COMBAT VEST";
 				case CSH_PWR_BLUEARMOR:	return "AssaultArmor;ASSAULT ARMOR";
+
+				// x4 damage, 30 s; god mode, 45 s (zscript/items/spheres/QuadDamage.txt:1-92, Invulnsphere.txt:1-110).
+				case CSH_PWR_DAMAGE:	return "QuadDamage;QUAD DAMAGE";
+				case CSH_PWR_INVULN:	return "InvulnerabilitySphere2;INVULNERABILITY SPHERE";
 			}
 			break;
 
@@ -372,6 +381,12 @@ class CSH_Powers
 				case CSH_PWR_MEDIKIT:	return "TB_Medikit";
 				case CSH_PWR_ARMOR:		return "SecurityVest;SECURITY VEST";
 				case CSH_PWR_BLUEARMOR:	return "BodyArmor;BODY ARMOR";
+
+				// x4 damage, 45 s; god mode, 30 s; x2 speed, 45 s (zscript/Powerups/QuadDamage.txt:1-108,
+				// Invulsphere.txt:1-95, Blazingsphere.txt:1-116).
+				case CSH_PWR_DAMAGE:	return "QuadDamageItem;QUAD DAMAGE";
+				case CSH_PWR_INVULN:	return "InvulsphereItem;INVULNERABILITY";
+				case CSH_PWR_SPEED:		return "BlazingsphereItem;BLAZINGSPHERE";
 			}
 			break;
 
@@ -389,6 +404,10 @@ class CSH_Powers
 				case CSH_PWR_RADSUIT:	return "PK_AntiRadArmor;PROTECTION SUIT";
 				case CSH_PWR_ARMOR:		return "PK_SilverArmor;SILVER ARMOR";
 				case CSH_PWR_BLUEARMOR:	return "PK_GoldArmor;GOLD ARMOR";
+
+				// Invulnerability, 40 s, refused in Demon Morph (ZPainkiller/pk_items.zs:1085-1112, :1395-1432); its
+				// quad damage and speed are golden cards, which only its card menu starts (pk_systems.zs:721-725).
+				case CSH_PWR_INVULN:	return "PK_Pentagram;PENTAGRAM";
 			}
 			break;
 
@@ -407,11 +426,17 @@ class CSH_Powers
 				case CSH_PWR_MEDIKIT:	return "MetaMedikit";
 				case CSH_PWR_ARMOR:		return "MetaGreenArmor;SECURITY ARMOR";
 				case CSH_PWR_BLUEARMOR:	return "MetaBlueArmor;COMBAT ARMOR";
+
+				// x4 damage, 60 s; invulnerability, 30 s; haste, 45 s (actors/items/metapowerups.zsc:277-291, :386-400,
+				// :529-546).
+				case CSH_PWR_DAMAGE:	return "MetaQuadDamage;QUAD DAMAGE";
+				case CSH_PWR_INVULN:	return "MetaInvulnerabilitySphere;INVULNERABILITY";
+				case CSH_PWR_SPEED:		return "MetaHasteSphere;HASTE";
 			}
 			break;
 
-		// Carried items, put on or used by the player; its spheres give effects with nothing to hold, so those slots keep
-		// Doom's (hideousdestructor-2e4e6867.pk3 actors/dcpckups.txt:4-34; zscript/medikit.zs:4, armour.zs:717-751,
+		// Carried items, put on or used by the player, and its blur sphere; the soulsphere and megasphere slots keep Doom's
+		// (hideousdestructor-2e4e6867.pk3 actors/dcpckups.txt:4-34; zscript/medikit.zs:4, armour.zs:717-751,
 		// injectors.zs:361, blursphere.zs:4, backpack.zs:1483, liteamp.zs:4, radsuit.zs:172; miscpickups.zs:606-669).
 		case CSH_GAME_HD:
 			switch(t)

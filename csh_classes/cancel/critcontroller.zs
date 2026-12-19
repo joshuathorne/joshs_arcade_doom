@@ -146,7 +146,7 @@ class Cancel_Controller : inventory
 	// A_CheckThrowBomb2), while the class default keeps it. Radius damage carries DMG_EXPLOSION
 	// (p_map.cpp:6379). A status the victim carries strikes as the victim (CSH_HitLocation.Striker),
 	// and Meteor Smash's blast is a move of its own (CSH_ScoreHandler.SmashHit). Zaps and bolts that strike as the
-	// player are no swing (CSH_Game.PawnStrike).
+	// player are their own hits (CSH_Game.PawnStrike).
 	clearscope static bool SwingHit(Actor inflictor, Actor source, Actor victim, int flags)
 	{
 		let w = CSH_Game.Held(source);

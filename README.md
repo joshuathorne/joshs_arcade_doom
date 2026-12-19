@@ -29,6 +29,8 @@ Each game has its own moves, rewards, monster names and attack timings. Supporte
 
 Siren and D4D fail to load on UZDoom 5. Run Siren on GZDoom 4.12.2 and D4D on GZDoom 4.14.
 
+Russian Overkill needs GZDoom 4.13.1 or later, or UZDoom; The Guncaster needs GZDoom 4.14.0 or later, or UZDoom. Neither loads on VKDoom.
+
 ## Use
 
 | Control | Default | Effect |
@@ -59,7 +61,7 @@ A hit scores each of its named shots times the multiplier. The highest one shows
 | PUNCH! | Fists | 115 |
 | KICK! | A kick | 110 |
 | SLIDE! | Your slide | 260 |
-| KNIFE! | A knife or melee swing | 130 |
+| KNIFE! | A knife or melee swing; some games name their own: MACE!, CABER!, BAT!, SAW! (Russian Overkill), BLADE! (Guncaster, Painslayer, Brutal Wolfenstein), MACHETE! (Trailblazer), CLEAVE! (MetaDoom, Hexen) | 130 |
 | THROWN! | A thrown weapon | 140 |
 | JUGGLE HEADSHOT! | The head of a monster in the air from your kick or slide | 250 |
 | JUGGLE NUTSHOT! | The groin of a monster in the air from your kick or slide (Project Brutality) | 300 |
@@ -80,11 +82,13 @@ With other mods:
 | INFERNO, CRYO, ELECTRO, TOXIC METEOR! | Meteor Smash's elements; SUPER before the element for the super smash | As METEOR! or SUPER METEOR! |
 | SLIDE METEOR! | Meteor Smash, off a slide | 800 for the landing |
 | COOKED! | Cook Grenades | 120 |
-| LEVEL UP!! | Gun Bonsai: a weapon levels up, once a level | 500 |
+| LEVEL UP!! | Gun Bonsai: a weapon levels up; each level of a weapon type pays once. Single player only | 500 |
 
 ## Style
 
 Each weapon, fire mode or move new to the chain scores 150 times the multiplier, from the second one on, up to 24 a chain.
+
+The first four rows pay for a kill by your own hit. A monster that dies of a burn or a wound pays none of them.
 
 | Kill | Points |
 |---|---|
@@ -98,12 +102,22 @@ Each weapon, fire mode or move new to the chain scores 150 times the multiplier,
 | SHORT CIRCUIT!: a monster stunned by electricity | 300 |
 | MELTED!!!: an acid kill that melts the body | 150 |
 | SPREAD FIRE!, CHEMICAL FIRE!, TOXIC SMOKE!, LI-ION PUNCTURE! (Elements) | 250, 200, 150, 350 |
+| PINNED!: a stake or bolt carries the body off (Painslayer) | 300 |
+| SHATTER!: a frozen monster (Painslayer) | 250 |
+| DEMON!: a kill in demon form (Painslayer) | 100 |
+| GOOMBA STOMP!: you land on it or beside it (Guncaster) | 300 |
+| BLAST JUMP!: the double jump's blast (Russian Overkill) | 300 |
+| MEATHOOK!: the monster the meathook pulled you to, within 2 s (MetaDoom) | 300 |
+| BOOMERANG!: the Macheterang on its way back (Trailblazer) | 250 |
+| COMBO! with the combo's name: a named combo (Russian Overkill, Painslayer) | 400 |
+
+Allies you summon in Russian Overkill and Guncaster score their kills' base value for you.
 
 ## Chain rewards
 
 - Each new multiplier tier banks a powerup, up to 3. Spend Banked Powerup uses the best one.
 - Defaults: x2 Overdrive (quad damage), x3 Adrenaline, x4 Soul Sphere, x6 Invulnerability, x8 and up Megasphere. Chain Rewards > Reward Per Tier changes them.
-- Other games give their own equivalents. Hexen and Heretic bank their own artifacts.
+- Other games give their own equivalents. Hexen and Heretic bank their own artifacts. In the weapon mods, Overdrive, Invulnerability and Adrenaline give the mod's own quad damage, invulnerability and haste where it has one.
 
 ## Grades
 
@@ -117,6 +131,7 @@ F  D  C  B  A  S  SS  SSS  SLAYER  WARLORD  DEMIGOD  ANNIHILATOR  APOCALYPSE  OM
 
 - A hit on a monster in its attack window cancels the attack and staggers the monster for 1.4 s.
 - A PERFECT CANCEL starts Bullet Time X, or 3 s of slow motion without it.
+- In MetaDoom a cancel refills your equipment by 1.5 s, a perfect cancel by 4 s.
 - By default only melee, punches, kicks, slides, low blows and, without Project Brutality, point-blank hits cancel. Cancels > Gate Cancels To Only These Attacks sets which attacks cancel.
 
 ## Glory kills
@@ -125,7 +140,7 @@ Executions score 300 each on a chain of their own, 550 after your kick knocks th
 
 ## Element combos
 
-Fire, ice, shock, acid and blast damage build up on monsters. A combo scores times the chain multiplier:
+Fire, ice, shock, acid and blast damage build up on monsters. In the weapon mods every explosion counts as blast (in Hideous Destructor, its fragments). A combo scores times the chain multiplier:
 
 | Combo | Callout | Points |
 |---|---|---|

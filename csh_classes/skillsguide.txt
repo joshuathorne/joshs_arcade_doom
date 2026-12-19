@@ -186,7 +186,7 @@ class CSH_SkillsGuide : Service
 		if ((kicks || CSH_Game.Slides()) && CvBool('csh_headshots_enabled')) doc = Shot(doc, CSH_JUGGLEHEAD);
 		if ((kicks || CSH_Game.Slides()) && CSH_Game.PB() && CvBool('csh_zone_enabled'))
 			doc = Shot(doc, CSH_JUGGLEGROIN);
-		if (swing)             doc = Shot(doc, CSH_KNIFE);
+		if (swing)             doc = Swings(doc);
 		if (toss)              doc = Shot(doc, CSH_THROWN);
 
 		if (CSH_Game.Loaded('MeteorSmash_Move')) doc = Shot(doc, CSH_SMASH);
@@ -201,6 +201,20 @@ class CSH_SkillsGuide : Service
 	private ui String Shot(String doc, int bit)
 	{
 		return AddMove(doc, CSH_ShotStates.Word(bit));
+	}
+
+	// The swing's callouts: a weapon mod's every word (CSH_Game.SwingWords), each by its art (CSH_ShotStates.SwingWord),
+	// else the KNIFE state's own.
+	private ui String Swings(String doc)
+	{
+		Array<String> words;
+		CSH_Game.SwingWords().Split(words, ",", TOK_SKIPEMPTY);
+		if (words.Size() == 0) return Shot(doc, CSH_KNIFE);
+
+		for (int i = 0; i < words.Size(); i++)
+			doc = AddMove(doc, CSH_Theme.Word("Graphics/csh_" .. words[i].MakeLower() .. ".png", words[i]));
+
+		return doc;
 	}
 
 	private ui String PageCombos()
@@ -300,8 +314,36 @@ class CSH_SkillsGuide : Service
 
 		// score.txt BonsaiLevel, from Gun Bonsai's bonsai-level-up netevent; its Service marks it loaded.
 		if (ServiceIterator.Find("GunBonsaiService").Next())
-			doc = doc .. "|TEXT;" .. String.Format("%s: a weapon's Gun Bonsai level-up, %d, once a level.",
+			doc = doc .. "|TEXT;" .. String.Format("%s: a weapon's Gun Bonsai level-up, %d, once for each level of a weapon type.",
 				CSH_Theme.Word("Graphics/csh_levelup.png", "LEVEL UP"), CvInt('csh_bonsai_levelup'));
+
+		// The weapon mods' own kills (game.txt CSH_ModKill) and Painslayer's frozen kill (elements.txt CSH_ElemKill).
+		int g = CSH_Game.Id();
+		if (g == CSH_GAME_PAINSLAYER)
+			doc = doc .. "|TEXT;" .. String.Format("Pinned: a kill by a stake or bolt that carries the body off, %d.",
+					CvInt('csh_style_pinned'))
+				.. "|TEXT;" .. String.Format("Shatter: a kill on a frozen monster, %d.", CvInt('csh_style_shatter'));
+		if (g == CSH_GAME_GUNCASTER)
+			doc = doc .. "|TEXT;" .. String.Format("Goomba stomp: a kill by landing on or beside a monster, %d.",
+				CvInt('csh_style_goomba'));
+		if (g == CSH_GAME_RO)
+			doc = doc .. "|TEXT;" .. String.Format("Blast jump: a kill by the double jump's blast, %d.",
+				CvInt('csh_style_blastjump'));
+		if (g == CSH_GAME_METADOOM)
+			doc = doc .. "|TEXT;" .. String.Format("Meathook: a kill on the monster the meathook pulled you to, within %s s, %d.",
+				Num(CvSecs('csh_style_window'), true), CvInt('csh_style_meathook'));
+		if (g == CSH_GAME_TRAILBLAZER)
+			doc = doc .. "|TEXT;" .. String.Format("Boomerang: a kill by the Macheterang on its way back, %d.",
+				CvInt('csh_style_boomerang'));
+		if (g == CSH_GAME_PAINSLAYER)
+			doc = doc .. "|TEXT;" .. String.Format("Demon: a kill in demon form, %d.", CvInt('csh_style_demon'));
+		if (g == CSH_GAME_RO || g == CSH_GAME_PAINSLAYER)
+			doc = doc .. "|TEXT;" .. String.Format("Combo: a kill by a named combo, %d, the combo's name above it.",
+				CvInt('csh_style_combo'));
+
+		// CSH_Game.MinionOwner: the allies a player summons in Russian Overkill and Guncaster.
+		if (g == CSH_GAME_RO || g == CSH_GAME_GUNCASTER)
+			doc = doc .. "|TEXT;Allies you summon score their kills' base value.";
 
 		if (!CvBool('csh_style_moves')) return doc;
 
@@ -310,19 +352,19 @@ class CSH_SkillsGuide : Service
 
 		if (CSH_Game.PB())
 			doc = doc .. "|TEXT;" .. String.Format(
-				"Kills within %s of a taunt score %d, of a dash %d, of a slide %d. Kills in slow motion score %d.",
+				"Kills by your own hit within %s of a taunt score %d, of a dash %d, of a slide %d; in slow motion %d. Deaths from burns and wounds score none of these.",
 				after, CvInt('csh_style_taunt'), CvInt('csh_style_dash'), CvInt('csh_style_slide'),
 				CvInt('csh_style_slowmo'));
 		else if (CSH_Game.Slides())
 			doc = doc .. "|TEXT;" .. String.Format(
-				"Kills within %s of a slide score %d. Kills in slow motion score %d.",
+				"Kills by your own hit within %s of a slide score %d; in slow motion %d. Deaths from burns and wounds score none of these.",
 				after, CvInt('csh_style_slide'), CvInt('csh_style_slowmo'));
 		else if (CSH_Game.DashCommand().Length() > 0)
 			doc = doc .. "|TEXT;" .. String.Format(
-				"Kills within %s of a dash score %d. Kills in slow motion score %d.",
+				"Kills by your own hit within %s of a dash score %d; in slow motion %d. Deaths from burns and wounds score none of these.",
 				after, CvInt('csh_style_dash'), CvInt('csh_style_slowmo'));
 		else
-			doc = doc .. "|TEXT;" .. String.Format("Kills in slow motion score %d.", CvInt('csh_style_slowmo'));
+			doc = doc .. "|TEXT;" .. String.Format("Kills by your own hit in slow motion score %d.", CvInt('csh_style_slowmo'));
 
 		// core.txt, ModifyDamage: a shot into a monster in the air from the player's kick or slide.
 		if (CSH_Game.Kicks() || CSH_Game.Slides())
@@ -382,6 +424,10 @@ class CSH_SkillsGuide : Service
 	{
 		String doc = "HEAD;ELEMENTS"
 			.. "|TEXT;Fire, ice, shock, acid and blast damage build up on monsters and fade.";
+
+		// CSH_Elements.ByHit: Hideous Destructor's blast fragments, and untyped explosions in the other weapon mods.
+		if (CSH_Game.Id() == CSH_GAME_HD) doc = doc .. "|TEXT;Explosion fragments count as blast.";
+		else if (CSH_Game.WeaponMod())    doc = doc .. "|TEXT;Every explosion counts as blast.";
 
 		if (CvBool('csh_elem_combos'))
 			doc = doc .. "|TEXT;Combinations on one monster score: SHATTER, OVERLOAD, MELTDOWN,"
@@ -650,6 +696,7 @@ class CSH_SkillsGuide : Service
 				.. " stagger in which it takes %sx.", Num(CvFloat('csh_critical_factor')),
 				Num(CvSecs('csh_critical_stuntime'), true), Num(CvFloat('csh_critical_factor_r')))
 			.. Perfect()
+			.. Refill()
 			.. ParryOpens()
 			// This clip ships in the training range, so it must go through Clip().
 			.. Clip("clips/cancel.ivf");
@@ -669,7 +716,7 @@ class CSH_SkillsGuide : Service
 		if (CvBool('csh_cancel_on_melee'))             doc = AddMove(doc, "melee");
 		if (CvBool('csh_cancel_on_punch'))             doc = AddMove(doc, "punch");
 		if (kicks && CvBool('csh_cancel_on_kick'))     doc = AddMove(doc, "kick");
-		if (kicks && CvBool('csh_cancel_on_jumpkick')) doc = AddMove(doc, "jump kick");
+		if (CSH_Game.JumpKicks() && CvBool('csh_cancel_on_jumpkick')) doc = AddMove(doc, "jump kick");
 		if (CSH_Game.Slides() && CvBool('csh_cancel_on_slide')) doc = AddMove(doc, "slide");
 		if (pb && CvBool('csh_cancel_on_groin'))       doc = AddMove(doc, LowBlow());
 		if (!pb && CvBool('csh_cancel_on_close'))      doc = AddMove(doc, "point-blank hit");
@@ -688,6 +735,15 @@ class CSH_SkillsGuide : Service
 		int pc = CvInt('csh_cancel_groin_chance');
 
 		return pc >= 100 ? "low blow" : String.Format("low blow (%d%% chance)", pc);
+	}
+
+	// score.txt RewardCancel, CSH_Game.Refuel: MetaDoom's equipment counters.
+	private ui String Refill()
+	{
+		if (CSH_Game.Id() != CSH_GAME_METADOOM) return "";
+
+		return "|TEXT;" .. String.Format("A cancel refills your equipment by %s s, a perfect cancel by %s s.",
+			Num(CvFloat('csh_cancel_equip'), true), Num(CvFloat('csh_cancel_equip_perfect'), true));
 	}
 
 	// PERFECT band (Cancel_Controller.PerfectNow): the last csh_cancel_perfect tics before a

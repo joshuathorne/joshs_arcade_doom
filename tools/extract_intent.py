@@ -27,6 +27,29 @@ STOPPER = re.compile(r"^\s*(stop|wait|loop)\b", re.I)
 # some setting it without the MONSTER combo.
 MONSTER = re.compile(r"^\s*(\+ISMONSTER|\+COUNTKILL|MONSTER\s*;?)\s*$", re.I)
 
+# Three forms Hideous Destructor's sources take (2026-12-19), each read as the parser reads one item a line:
+#   AFTER   a class declared after other text on its line, `}class VulcanetteZombie:HDHumanoid{` (mob_zomvulc.zs:11),
+#           split before the class, so CLASS sees it and the states below stop landing in the class above
+#   FLAGS   several flags on one line, `+ismonster +noblockmonst +shootable` (derp.zs:47, herp.zs:67), one flag a line,
+#           so MONSTER sees +ismonster
+#   METHOD  a method returning actor, `actor GetScanDot(){` (herp.zs:184, :303), which CLASS would take for a class
+#           that swallows the states below it
+AFTER = re.compile(r"^(\s*[^\s/][^/]*?)\b((?:class|actor)\s+[A-Za-z0-9_]+\s*:.*)$", re.I)
+FLAGS = re.compile(r"^\s*((?:[+-][A-Za-z0-9_.]+\s+)+[+-][A-Za-z0-9_.]+)\s*;?\s*$")
+METHOD = re.compile(r"^\s*actor\s+[A-Za-z0-9_]+\s*\(", re.I)
+
+
+def items(line):
+    """A source line, comment stripped, as the lines the parser reads: split at a class declared after other text, or
+    one flag a line."""
+    m = AFTER.match(line)
+    if m and '"' not in m.group(1) and not m.group(1).lstrip().lower().startswith(("class", "actor")):
+        return [m.group(1), m.group(2)]
+    m = FLAGS.match(line)
+    if m:
+        return m.group(1).split()
+    return [line]
+
 HURTS = re.compile(
     r"A_(CustomMeleeAttack|MeleeAttack|SpawnProjectile|CustomMissile|"
     r"CustomComboAttack|Explode|RadiusDamage|FireBullets|CustomBulletAttack|"
@@ -99,50 +122,50 @@ def parse(paths):
         cur = None
         label = None
 
-        for line in text.splitlines():
-            line = line.split("//")[0].rstrip()
-            if not line.strip():
-                continue
+        for raw in text.splitlines():
+            for line in items(raw.split("//")[0].rstrip()):
+                if not line.strip():
+                    continue
 
-            m = CLASS.match(line)
-            if m and not VARDECL.search(line.strip()):
-                name = m.group(1)
-                cur = classes.setdefault(name.lower(), {
-                    "name": name, "parent": (m.group(2) or "").lower(),
-                    "monster": False, "states": collections.OrderedDict()})
-                label = None
-                continue
+                m = CLASS.match(line)
+                if m and not VARDECL.search(line.strip()) and not METHOD.match(line):
+                    name = m.group(1)
+                    cur = classes.setdefault(name.lower(), {
+                        "name": name, "parent": (m.group(2) or "").lower(),
+                        "monster": False, "states": collections.OrderedDict()})
+                    label = None
+                    continue
 
-            if cur is None:
-                continue
+                if cur is None:
+                    continue
 
-            if MONSTER.match(line):
-                cur["monster"] = True
-                continue
+                if MONSTER.match(line):
+                    cur["monster"] = True
+                    continue
 
-            m = LABEL.match(line)
-            if m:
-                label = m.group(1).lower()
-                cur["states"].setdefault(label, [])
-                continue
+                m = LABEL.match(line)
+                if m:
+                    label = m.group(1).lower()
+                    cur["states"].setdefault(label, [])
+                    continue
 
-            if label is None:
-                continue
+                if label is None:
+                    continue
 
-            m = FRAME.match(line)
-            if m:
-                cur["states"][label].append(
-                    (m.group(1).upper(), m.group(2).upper(),
-                     int(m.group(3)), m.group(4)))
-                continue
+                m = FRAME.match(line)
+                if m:
+                    cur["states"][label].append(
+                        (m.group(1).upper(), m.group(2).upper(),
+                         int(m.group(3)), m.group(4)))
+                    continue
 
-            m = GOTO.match(line)
-            if m:
-                cur["states"][label].append(("GOTO", m.group(1).lower(), 0, ""))
-                continue
+                m = GOTO.match(line)
+                if m:
+                    cur["states"][label].append(("GOTO", m.group(1).lower(), 0, ""))
+                    continue
 
-            if STOPPER.match(line):
-                cur["states"][label].append(("STOP", "", 0, ""))
+                if STOPPER.match(line):
+                    cur["states"][label].append(("STOP", "", 0, ""))
 
     return classes
 

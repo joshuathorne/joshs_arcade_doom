@@ -31,8 +31,9 @@ GAMES = [
     ("titan", "CSH_GAME_TITAN", "Titan", False),
     ("d4d", "CSH_GAME_D4D", "D4D", False),
     ("argent", "CSH_GAME_ARGENT", "Argent", False),
-    # The weapon mods. Their stems name none of their classes (ROWeapon, GuncasterWeapon, MetaDoomWeapon, HDWeapon and
-    # PainMonster are theirs); a member function resolves before a cast (VkDoom codegen.cpp:8408, :8473), but a reader would not.
+    # The weapon mods. Each stem is a word apart from their class names (ROWeapon, GuncasterWeapon, MetaDoomWeapon,
+    # HDWeapon and PainMonster are theirs), so a reader takes it for the arcade's own; the compiler resolves a member
+    # function before a cast either way (VkDoom codegen.cpp:8408, :8473).
     ("ro", "CSH_GAME_RO", "Overkill", False),
     ("guncaster", "CSH_GAME_GUNCASTER", "Dragon", False),
     ("trailblazer", "CSH_GAME_TRAILBLAZER", "Blazer", False),

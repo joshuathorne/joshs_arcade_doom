@@ -135,9 +135,16 @@ CALLOUTS = {
     "csh_kick":       ("KICK!!!",       (255, 214, 0)),
     "csh_slide":      ("SLIDE!!!",      (255, 150, 50)),
     "csh_knife":      ("KNIFE!!!",      (215, 235, 255)),
-    # The KNIFE state where the game's swing is a chainsaw or a hammer (CSH_ShotStates.SwingWord).
+    # The KNIFE state where the game's swing is a chainsaw or a hammer, and the weapon mods' own swings
+    # (CSH_ShotStates.SwingWord; user's words, 2026-12-19).
     "csh_saw":        ("SAW!!!",        (215, 235, 255)),
     "csh_hammer":     ("HAMMER!!!",     (215, 235, 255)),
+    "csh_mace":       ("MACE!!!",       (215, 235, 255)),
+    "csh_caber":      ("CABER!!!",      (215, 235, 255)),
+    "csh_bat":        ("BAT!!!",        (215, 235, 255)),
+    "csh_blade":      ("BLADE!!!",      (215, 235, 255)),
+    "csh_machete":    ("MACHETE!!!",    (215, 235, 255)),
+    "csh_cleave":     ("CLEAVE!!!",     (215, 235, 255)),
     "csh_thrown":     ("THROWN!!!",     (0, 220, 190)),
     # A shot into a monster the player's kick knocked into the air: the head, and PB's groin zone.
     "csh_jugglehead":  ("JUGGLE HEADSHOT!", (255, 70, 40)),
@@ -202,6 +209,20 @@ CALLOUTS = {
     "csh_spreadfire":    ("SPREAD FIRE!",    (255, 118, 10)),
     "csh_melted":        ("MELTED!!!",       (140, 255, 40)),
     "csh_scenery":       ("SCENERY!!!",      (255, 120, 95)),
+
+    # The weapon mods' own kills (CSH_ModKill; user's words, 2026-12-19): Painslayer's stake in its wood, Guncaster's
+    # Goomba stomp in CR_GREEN, Russian Overkill's blast jump in the Blast element's fill. Painslayer's frozen kill shows
+    # csh_shatter.
+    "csh_pinned":        ("PINNED!!!",       (235, 175, 95)),
+    "csh_goombastomp":   ("GOOMBA STOMP!",   (120, 230, 90)),
+    "csh_blastjump":     ("BLAST JUMP!!",    (255, 120, 95)),
+    # Round two (user's words, 2026-12-19): MetaDoom's meathook in raw red, Trailblazer's returning Macheterang in gold,
+    # Painslayer's Demon Morph in deep red, the named combos of Russian Overkill and Painslayer in purple, the combo's
+    # own name drawn above it as text.
+    "csh_meathook":      ("MEATHOOK!!",      (230, 70, 70)),
+    "csh_boomerang":     ("BOOMERANG!!",     (255, 200, 60)),
+    "csh_demon":         ("DEMON!!!",        (200, 20, 20)),
+    "csh_combo":         ("COMBO!!!",        (200, 110, 255)),
 
     "csh_shatter":    ("SHATTER!!!",    (190, 245, 255)),
     "csh_inferno":    ("INFERNO!!!",    (255, 70, 0)),

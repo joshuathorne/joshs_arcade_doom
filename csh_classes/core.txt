@@ -35,6 +35,13 @@ class csh_Brain : inventory
 	// The last player whose damage reached it, for a kill its wound finishes (CSH_Game.BleedOut).
 	Actor	woundedBy;
 
+	// Maptime of the player's last hit here that scores as a shot (ModifyDamage, past status ticks and bleed-outs),
+	// -1 none. A style kill needs it on the death tic (CSH_ScoreHandler.StyleKill).
+	int		blowTic;
+
+	// Maptime of a Goomba stomp's lethal blow here, -1 none (CSH_Game.Goomba, CSH_ModKill).
+	int		stompTic;
+
 	// All damage the player dealt over this monster's life, elemental or not,
 	// for the per-species results rollup.
 	int		tookFromPlayer;
@@ -77,6 +84,8 @@ class csh_Brain : inventory
 		finisherKind = CSH_FIN_NONE;
 		lastHurtTic = -1;
 		kickTic = -1;
+		blowTic = -1;
+		stompTic = -1;
 	}
 
 	// The player's kick still holds this monster: within csh_kickdown_window of it and, in PB, still down
@@ -243,17 +252,28 @@ class csh_Brain : inventory
 		if(!passive) return;
 
 		Actor monster = owner;
-		if(!inflictor || !monster || !source) return;
-		if(!(source is "PlayerPawn")) return;
+		if(!inflictor || !monster) return;
+
+		// Guncaster's stomp and Apocalypse strike as the pawn with another source (CSH_Game.Credited).
+		source = CSH_Game.Credited(source, inflictor);
+		if(!source || !(source is "PlayerPawn")) return;
 
 		let sc = CSH_ScoreHandler.Get();
 
-		// Meteor Smash's statuses hurt as the player; like PB's sourceless burns they score by element
-		// alone (CSH_ScoreHandler.WorldThingDamaged). Tested before Striker turns the item into its owner.
-		if(sc && sc.SmashStatus(inflictor)) return;
+		// Meteor Smash's statuses and the weapon mods' afflictions hurt as the player; like PB's sourceless burns they
+		// score by element alone (CSH_ScoreHandler.WorldThingDamaged). Tested before Striker turns the item into its owner.
+		if((sc && sc.SmashStatus(inflictor)) || CSH_Game.StatusTick(inflictor))
+		{
+			if(csh_debug_elements)
+				Console.Printf("csh status: %s ticks %s on %s, %d, scored by element alone", inflictor.GetClassName(),
+							   damageType, monster.GetClassName(), damage);
+			return;
+		}
 
-		// A wound bleeding out is no shot; its kill goes to the wounder (CSH_ScoreHandler.WorldThingDied).
+		// A wound bleeding out scores by its kill alone, which goes to the wounder (CSH_ScoreHandler.WorldThingDied).
 		if(CSH_Game.BleedOut(monster, damageType, inflictor)) return;
+
+		blowTic = level.maptime;
 
 		inflictor = CSH_HitLocation.Striker(inflictor);
 
@@ -550,11 +570,16 @@ class csh_Brain : inventory
 			int dbg = CSH_Elements.Classify(damageType);
 			int memo = sc ? sc.ElementOf(damageType) : dbg;
 
-			Console.Printf("csh elem: type='%s' -> %s%s", damageType,
+			// The hit's own element where its type names none (CSH_Elements.ByHit), shown only when it adds one.
+			int byHit = CSH_Elements.ByHit(dbg, inflictor, damageType, flags);
+
+			Console.Printf("csh elem: type='%s' -> %s%s%s", damageType,
 						   dbg >= 0 ? CSH_Elements.GetName(dbg) : "\cg(unmatched)\c-",
 						   memo != dbg ? String.Format(
 							   "  \cgMEMO DISAGREES: %d vs %d\c-", memo, dbg)
-							 : "");
+							 : "",
+						   byHit != dbg ? String.Format("  by hit (%s) -> %s", inflictor.GetClassName(),
+														CSH_Elements.GetName(byHit)) : "");
 		}
 
 		if(csh_elem_enabled && damage > 0)
@@ -577,7 +602,7 @@ class csh_Brain : inventory
 			// which includes every PB zone type.
 			int el = sc ? sc.ElementOf(damageType)
 					   : CSH_Elements.Classify(damageType);
-			el = CSH_Elements.ByInflictor(el, inflictor);
+			el = CSH_Elements.ByHit(el, inflictor, damageType, flags);
 			if(el >= 0)
 			{
 				// Always applied for stacks, pips and procs; only the returned combo obeys the guard.

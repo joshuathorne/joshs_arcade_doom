@@ -333,13 +333,23 @@ class CSH_ShotStates
 		return m;
 	}
 
-	// The KNIFE state's word where the game's swing is no blade: a chainsaw (SAW) and Embers Eternal's Hell Breaker
-	// (HAMMER), after CSH_Game.CleaveWord, which tells a game's several swings apart by the hit's `inflictor`. Every
-	// other swing keeps KNIFE, which a theme set's art may reword (Word).
+	// The KNIFE state's word, which names its art (csh_<word>.png), after CSH_Game.CleaveWord, which tells a game's
+	// several swings apart by the hit's `inflictor`: each word with art of its own (tools/make_callouts.py) in every game
+	// that swings it, a chainsaw's SAW, Embers Eternal's HAMMER, Hexen's CLEAVE, Brutal Wolfenstein's BLADE and the weapon
+	// mods' MACE, CABER, BAT, BLADE, MACHETE, CLEAVE (user, 2026-12-19). Every other swing reads KNIFE, which a theme
+	// set's art may reword (Word).
 	clearscope static String SwingWord(Actor inflictor = null)
 	{
 		String w = CSH_Game.CleaveWord(inflictor);
-		return (w == "SAW" || w == "HAMMER") ? w : "KNIFE";
+		Name n = w;
+
+		switch(n)
+		{
+			case 'SAW': case 'HAMMER': case 'MACE': case 'CABER': case 'BAT':
+			case 'BLADE': case 'MACHETE': case 'CLEAVE':
+				return w;
+		}
+		return "KNIFE";
 	}
 
 	clearscope static String GetName(int bit)

@@ -224,6 +224,7 @@ Paths are under `csh_classes/` unless shown otherwise.
 | Move the chain | `AdvanceChain(pnum, steps)`, the only code that raises `sc.combo`; `BreakChain()` and `ResetMap()` reset it | `score.txt` |
 | Add a shot state | A `CSH_ShotState` bit and its `CSH_ShotStates` entries; its place in `TierAt` sets its callout priority | `hitlocation.txt` |
 | Price a shot state | A `csh_val_*` design constant | `cvarinfo.txt` |
+| Name a weapon mod's own kill | A `CSH_ModKill` kind, a `csh_style_*` design constant, its art in `tools/make_callouts.py` | `game.txt`, `score.txt` |
 | Add a per-monster rule | Species/class profiles | `profiles.txt`, `species.txt` |
 | Change cancel windows, stagger or routes | `Cancel_Controller`, `Cancel_IntentChain` | `cancel/` |
 | Show anything on screen | A `CSH_TimedEffect` through `CSH_UIEffects.PushEffect`, where the caps apply | `feedback.txt`, `handler_HUDEffects.zsc` |

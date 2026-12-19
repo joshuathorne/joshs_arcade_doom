@@ -208,9 +208,11 @@ class CSH_Loadout
 {
 	// Night vision: any PowerLightAmp subclass (engine class). Covers PB goggles
 	// via PowerTorch (Powerups.zsc:252, powerups.zs:883) and RailgunInfrared (RAILGUN.dec:1684).
-	// The Torch artifact of Hexen and Heretic is a PowerTorch that lights the map (ravenartifacts.zs:146-156),
-	// and BlooM's Beast Vision lasts the whole game (Items.txt:56-60); neither is a vision device.
-	clearscope static bool NightVision(Actor pm)
+	// Three are left out, none of them a vision device: the Torch artifact of Hexen and Heretic, a PowerTorch that
+	// lights the map (ravenartifacts.zs:146-156); BlooM's Beast Vision, which lasts the whole game (Items.txt:56-60);
+	// Guncaster's Dergovision, PowerVeilvision, toggled at will from a start item (the-guncaster-5f44fc75.pk3
+	// zscript/Vision.txt:1-46, :94; zscript/Player/Guncaster.txt:332; user, 2026-12-19).
+	play static bool NightVision(Actor pm)
 	{
 		if(!pm) return false;
 
@@ -222,17 +224,36 @@ class CSH_Loadout
 			if(c && pm.FindInventory(c, true)) return true;
 		}
 
-		// Hideous Destructor's goggles are no power: worn, they hold the player's fixedlightlevel at 1, and taken off, at -1
-		// (hideousdestructor-2e4e6867.pk3 zscript/liteamp.zs:72-82).
-		if(CSH_Game.Id() == CSH_GAME_HD) return pm.player && pm.player.fixedlightlevel > 0;
+		if(CSH_Game.Id() == CSH_GAME_HD) return HdGoggles(pm);
 
 		let p = Powerup(pm.FindInventory("PowerLightAmp", true));
 		if(!p) return false;
 
 		if((CSH_Game.Hexen() || CSH_Game.Heretic()) && p is "PowerTorch") return false;
 		if(CSH_Game.BlooM() && p.EffectTics > PERMANENT_TICS) return false;
+		if(CSH_Game.IsA(p, 'PowerVeilvision')) return false;
 
 		return true;
+	}
+
+	// Hideous Destructor's goggles, worn. Their VisorLight, a PointLight HD spawns at the first wearing with the wearer
+	// as its target, sets args[3] (DynamicLight.LIGHT_INTENSITY) to 256 each tic while PortableLiteAmp.worn and to 0
+	// otherwise (hideousdestructor-2e4e6867.pk3 zscript/liteamp.zs:274-277, :283-302), in either goggle mode: the NiteVis
+	// shader at the default hd_nv 7, the fullbright at 999 (:103-106, :177-198; cvarinfo.txt:33). Lights sit in
+	// STAT_DLIGHT (VkDoom dynlights.zs:93-96), so the walk is short; the class travels in a variable.
+	private play static bool HdGoggles(Actor pm)
+	{
+		Name visor = 'VisorLight';
+		class<Object> c = visor;
+		if(!c) return false;
+
+		let it = ThinkerIterator.Create(c, Thinker.STAT_DLIGHT);
+		Actor a;
+
+		while(a = Actor(it.Next()))
+			if(a.target == pm) return a.args[DynamicLight.LIGHT_INTENSITY] > 0;
+
+		return false;
 	}
 
 	// Above a year of play: a power that never runs out.

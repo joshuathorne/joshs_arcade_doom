@@ -170,8 +170,13 @@ class CSH_PlayerScore
 	int		smashPoints;
 	bool	smashSlid;
 
-	// Elemental kills this tic by kind (CSH_ElemKill), paid together next tic (FlushElemKills).
+	// Elemental kills and weapon-mod kills this tic by kind (CSH_ElemKill, CSH_ModKill), paid together next tic
+	// (FlushKills).
 	int		elemKills[CSH_EK_COUNT];
+	int		modKills[CSH_MK_COUNT];
+
+	// The name above this tic's COMBO kills (CSH_ModKill.ComboName, CSH_ScoreHandler.TrackCombos).
+	String	modCombo;
 
 	// Smoothed value the HUD counts up toward.
 	double	displayScore;
@@ -257,6 +262,7 @@ class CSH_PlayerScore
 		smashPoints = 0;
 		smashSlid = false;
 		for(int i = 0; i < CSH_EK_COUNT; i++) elemKills[i] = 0;
+		for(int i = 0; i < CSH_MK_COUNT; i++) modKills[i] = 0;
 		displayScore = 0;
 		scorePunch = 0;
 		multFlash = 0;
@@ -409,6 +415,16 @@ class CSH_ScoreHandler : EventHandler
 	Array<Actor>	dodgedShot;
 	Array<int>		dodgedTic;
 
+	// MetaDoom's meathooks in flight (TrackHooks), and per player the monster the last pull anchored on and its last tic.
+	Array<Actor>	hooks;
+	Actor	hookAnchor[MAXPLAYERS];
+	int		hookTic[MAXPLAYERS];
+
+	// Russian Overkill's combos (TrackCombos): last tic's held triggers as bits, the last combo begun and its tic.
+	int		comboHeld[MAXPLAYERS];
+	int		comboTic[MAXPLAYERS];
+	String	comboName[MAXPLAYERS];
+
 	// Last comic sting played per player, one-based; 0 means none yet.
 	int		comicSting[MAXPLAYERS];
 
@@ -517,6 +533,11 @@ class CSH_ScoreHandler : EventHandler
 	// (p_saveg.cpp:1040). Restored score objects are kept.
 	override void OnRegister()
 	{
+		// Painslayer's PK_MainHandler removes a demon form's victim in its own WorldThingDied (painslayer-a6e338d4.pk3
+		// ZPainkiller/pk_events.zs:360-373, pk_systems.zs:468-483, pk_main.zs:261-307), so there this handler runs first:
+		// a handler links before every one of a higher Order (VkDoom events.cpp:279-300).
+		if(CSH_Game.Id() == CSH_GAME_PAINSLAYER) SetOrder(-1);
+
 		for(int i = 0; i < MAXPLAYERS; i++)
 			if(!scores[i]) scores[i] = new("CSH_PlayerScore");
 
@@ -1226,6 +1247,13 @@ class CSH_ScoreHandler : EventHandler
 			return;
 		}
 
+		// MetaDoom's meathook, by name; TrackHooks reads its pull.
+		if(e.Thing.GetClassName() == 'MetaHookProjectile')
+		{
+			hooks.Push(e.Thing);
+			return;
+		}
+
 		if(!e.Thing.bISMONSTER) return;
 		if(e.Thing.bFRIENDLY) return;
 
@@ -1247,20 +1275,28 @@ class CSH_ScoreHandler : EventHandler
 		// (p_interaction.cpp, DamageMobj).
 		int dealt = max(0, e.Damage + min(0, e.Thing.Health));
 
+		// Guncaster's stomp and Apocalypse strike as the pawn with another source (CSH_Game.Credited).
+		Actor by = CSH_Game.Credited(e.DamageSource, e.Inflictor);
+
 		if(e.Thing.bISMONSTER && e.Damage > 0)
 		{
 			let hb = csh_Brain(e.Thing.FindInventory("csh_Brain"));
 			if(hb)
 			{
-				hb.lastHurtBy = e.DamageSource;
+				hb.lastHurtBy = by;
 				hb.lastHurtTic = level.maptime;
 
 				// Player damage only; the card shows what the monster cost the player.
-				if(e.DamageSource && (e.DamageSource is "PlayerPawn"))
+				if(by && (by is "PlayerPawn"))
 				{
 					hb.tookFromPlayer += dealt;
-					hb.woundedBy = e.DamageSource;
+					hb.woundedBy = by;
 				}
+
+				// A Goomba stomp's lethal blow names the kill (CSH_ModKill); the stomp's mark leaves in Die, which follows
+				// in the same DamageMobj call (p_interaction.cpp:1512-1515).
+				if(e.Thing.health <= 0 && CSH_Game.Goomba(e.Thing, e.Inflictor, e.DamageSource, e.DamageType, e.DamageFlags))
+					hb.stompTic = level.maptime;
 			}
 		}
 
@@ -1311,9 +1347,9 @@ class CSH_ScoreHandler : EventHandler
 		   e.Thing.bISMONSTER && !e.Thing.bFRIENDLY)
 		{
 			// Sourceless ticks count as the player's; monster sources are excluded.
-			if(!e.DamageSource || e.DamageSource is "PlayerPawn")
+			if(!by || by is "PlayerPawn")
 			{
-				int el = CSH_Elements.ByInflictor(ElementOf(e.DamageType), e.Inflictor);
+				int el = CSH_Elements.ByHit(ElementOf(e.DamageType), e.Inflictor, e.DamageType, e.DamageFlags);
 				if(el >= 0 && el < CSH_EL_COUNT)
 				{
 					elemTotal[el] += dealt;
@@ -1411,11 +1447,18 @@ class CSH_ScoreHandler : EventHandler
 		// credit comes from the lethal DamageSource (E:/tmp/account_probe).
 		Actor slayer = SlayerOf(e.Thing, e.Inflictor, brain);
 
-		// Hideous Destructor's bleed-out finishes a monster seconds after its wound, as its own inflictor and often with
-		// no source (CSH_Game.BleedOut; the lethal type is set before Die, p_interaction.cpp:1500, :1515): the player who
-		// last hurt it takes a plain kill.
+		// Hideous Destructor's bleed-out finishes a monster seconds after its wound, as its own inflictor (CSH_Game.BleedOut;
+		// the lethal type is set before Die, p_interaction.cpp:1500, :1515), a plain kill. A wound bleeds with the source of
+		// whoever opened it (zscript/wounds.zs:31, :290), so a slayer found names the wounder, a monster's wound included;
+		// hd_nokillcount takes the source off a player's lethal blow (mob_damage.zs:92-99), and then the player who last
+		// hurt it takes the kill.
 		bool bled = brain && brain.woundedBy && CSH_Game.BleedOut(e.Thing, e.Thing.DamageType, e.Inflictor);
-		if(bled) slayer = brain.woundedBy;
+		if(bled && (!slayer || slayer == e.Thing)) slayer = brain.woundedBy;
+
+		// A weapon mod's minion kills for its player, a plain kill as a bleed-out is (CSH_Game.MinionOwner).
+		Actor owner = CSH_Game.MinionOwner(slayer);
+		bool minion = owner != null;
+		if(minion) slayer = owner;
 
 		// Points and par take every bISMONSTER; only a real enemy is a kill.
 		bool counted = CSH_Species.Counts(e.Thing);
@@ -1448,8 +1491,8 @@ class CSH_ScoreHandler : EventHandler
 			AddTally(e.Thing, brain);
 		}
 
-		// A bleed-out pays the kill's value alone: no chain multiplier, style, element or champion bonus.
-		if(bled)
+		// A bleed-out and a minion's kill pay the kill's value alone: no chain multiplier, style, element or champion bonus.
+		if(bled || minion)
 		{
 			int plain = KillValue(e.Thing);
 			sc.score += plain;
@@ -1457,8 +1500,8 @@ class CSH_ScoreHandler : EventHandler
 			sc.lastGainTic = level.maptime;
 
 			if(csh_debug_style)
-				Console.Printf("csh bleed-out: %s, a plain kill for player %d, %d", e.Thing.GetClassName(),
-							   killer.PlayerNumber(), plain);
+				Console.Printf("csh %s: %s, a plain kill for player %d, %d", bled ? "bleed-out" : "minion",
+							   e.Thing.GetClassName(), killer.PlayerNumber(), plain);
 
 			if(csh_score_floaters)
 				CSH_Feedback.FloatText(killer, e.Thing, String.Format("+%d", plain), Font.CR_UNTRANSLATED, 0.55);
@@ -1491,9 +1534,14 @@ class CSH_ScoreHandler : EventHandler
 						   level.maptime - brain.finisherTic,
 						   max(1, csh_gk_stale));
 
+		// The player's own blow killed it: a shot of theirs landed this tic and the lethal damage was theirs.
+		bool blow = brain && brain.blowTic == level.maptime && brain.lastHurtBy == killer &&
+					brain.lastHurtTic == level.maptime;
+
 		ChampionKill(killer.PlayerNumber(), e.Thing);
-		StyleKill(killer.PlayerNumber());
+		StyleKill(killer.PlayerNumber(), e.Thing, blow);
 		ElemKill(killer.PlayerNumber(), e.Thing, e.Inflictor);
+		ModKill(killer.PlayerNumber(), e.Thing, e.Inflictor, brain, blow);
 
 		int gained = KillValue(e.Thing) * ComboMult(sc.combo);
 		sc.score += gained;
@@ -1778,6 +1826,11 @@ class CSH_ScoreHandler : EventHandler
 
 		sc.flameOwed = PayCooldown(mo, gkFlameCool, gkFlameReady, secs, sc.flameOwed);
 		sc.iceOwed = PayCooldown(mo, gkIceCool, gkIceReady, secs, sc.iceOwed);
+
+		// MetaDoom's equipment counters, the same seconds as tics of their refill (CSH_Game.Refuel).
+		int refueled = CSH_Game.Refuel(mo, int(round(secs * TICRATE)));
+		if(csh_debug_slowmo && refueled > 0)
+			Console.Printf("csh cancel: %d MetaDoom equipment counters +%.1f s", refueled, secs);
 
 		// Crucible energy, perfect cancels only.
 		if(perfect && gkCrucible && csh_cancel_crucible > 0)
@@ -2156,12 +2209,22 @@ class CSH_ScoreHandler : EventHandler
 
 	// Kills in a stylish context, paid on the kill. Taunt is PB's netevent
 	// (PBHandler.zc:47); dash and slide come from TrackMoves.
-	private void StyleKill(int pnum)
+	private void StyleKill(int pnum, Actor victim, bool blow)
 	{
 		if(!csh_style_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;
 
 		let sc = GetScore(pnum);
 		if(!sc || !players[pnum].mo) return;
+
+		// Each pays for the player's own killing blow. A monster a burn, wound or status finishes keeps the taunt,
+		// dash and slide armed for the next (user, 2026-12-19: a slide paid for monsters dying on their own).
+		if(!blow)
+		{
+			if(csh_debug_style)
+				Console.Printf("csh style: %s died with no blow of player %d this tic, no style",
+							   victim ? victim.GetClassName() : 'None', pnum);
+			return;
+		}
 
 		int window = max(1, csh_style_window);
 		int now = level.maptime;
@@ -2231,8 +2294,95 @@ class CSH_ScoreHandler : EventHandler
 		if(k >= 0 && k < CSH_EK_COUNT) sc.elemKills[k]++;
 	}
 
-	// Pays last tic's elemental kills: one award a kind, priced per kill, the count above the word.
-	private void FlushElemKills()
+	// A weapon mod's own kill (CSH_ModKill), counted toward next tic's payout.
+	private void ModKill(int pnum, Actor victim, Actor inflictor, csh_Brain brain, bool blow)
+	{
+		if(!csh_style_enabled) return;
+
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		int now = level.maptime;
+		int window = max(1, csh_style_window);
+		// The meathook's window and Russian Overkill's combo window name the player's own killing blow alone, as the style
+		// kills do (StyleKill); the other kinds name the lethal hit itself.
+		bool hooked = blow && victim && hookAnchor[pnum] == victim && now - hookTic[pnum] <= window;
+
+		// A named combo: Painslayer's by its inflictor, Russian Overkill's within csh_style_combo_window of its start.
+		String combo = CSH_ModKill.ComboName(inflictor);
+		if(blow && !combo.Length() && comboTic[pnum] > 0 && now - comboTic[pnum] <= max(1, csh_style_combo_window))
+			combo = comboName[pnum];
+
+		int k = CSH_ModKill.Classify(victim, inflictor, brain && brain.stompTic == now, hooked, combo.Length() > 0);
+		if(k < 0 || k >= CSH_MK_COUNT) return;
+
+		sc.modKills[k]++;
+		if(k == CSH_MK_COMBO) sc.modCombo = combo;
+	}
+
+	// MetaDoom's meathook pulls the player to the monster it struck: hooked, it waits in its XDeath state with that
+	// monster as its tracer and the player as its target, until the player arrives or the monster dies
+	// (actors/weapons/metassg.zsc:137, :472-512, :560-567). Each pull's monster and last tic, for MEATHOOK (ModKill).
+	private void TrackHooks()
+	{
+		for(int i = hooks.Size() - 1; i >= 0; i--)
+		{
+			let h = hooks[i];
+			if(!h)
+			{
+				hooks.Delete(i);
+				continue;
+			}
+
+			if(!h.target || !h.target.player || !h.tracer || !h.tracer.bISMONSTER) continue;
+			if(h.CurState != h.FindStateByString("XDeath", true)) continue;
+
+			int p = h.target.PlayerNumber();
+			if(p < 0 || p >= MAXPLAYERS) continue;
+
+			if(csh_debug_style && hookAnchor[p] != h.tracer)
+				Console.Printf("csh meathook: player %d pulled to %s", p, h.tracer.GetClassName());
+
+			hookAnchor[p] = h.tracer;
+			hookTic[p] = level.maptime;
+		}
+	}
+
+	// Russian Overkill's combo begins as its trigger leaves the player (CSH_Game.RoComboTrigger); its damage lands tics
+	// later, so the kills within csh_style_combo_window carry its name (ModKill).
+	private void TrackCombos(int pnum)
+	{
+		let mo = players[pnum].mo;
+		if(!mo || CSH_Game.Id() != CSH_GAME_RO) return;
+
+		int held = 0;
+		for(int i = 0; i < 31; i++)
+		{
+			String trig = CSH_Game.RoComboTrigger(i);
+			if(!trig.Length()) break;
+			if(CSH_Game.Holds(mo, trig)) held |= 1 << i;
+		}
+
+		int left = comboHeld[pnum] & ~held;
+		comboHeld[pnum] = held;
+
+		for(int i = 0; left && i < 31; i++)
+		{
+			if(!(left & (1 << i))) continue;
+
+			String nm = CSH_Game.RoComboName(i);
+			if(!nm.Length()) continue;
+
+			comboTic[pnum] = level.maptime;
+			comboName[pnum] = nm;
+
+			if(csh_debug_style) Console.Printf("csh combo: player %d began %s", pnum, nm);
+			break;
+		}
+	}
+
+	// Pays last tic's elemental and weapon-mod kills: one award a kind, priced per kill, the count above the word.
+	private void FlushKills()
 	{
 		for(int p = 0; p < MAXPLAYERS; p++)
 		{
@@ -2252,13 +2402,30 @@ class CSH_ScoreHandler : EventHandler
 						 CSH_Elements.GetColor(CSH_ElemKill.Element(k)), CSH_ElemKill.Sting(k),
 						 n > 1 ? String.Format("%d KILLS", n) : "");
 			}
+
+			for(int k = 0; k < CSH_MK_COUNT; k++)
+			{
+				int n = sc.modKills[k];
+				if(n <= 0) continue;
+				sc.modKills[k] = 0;
+
+				if(csh_debug_style)
+					Console.Printf("csh mod kills: %s%s x%d, %d each", CSH_ModKill.Word(k),
+								   k == CSH_MK_COMBO ? " " .. sc.modCombo : "", n, CSH_ModKill.Value(k));
+
+				String tag = n > 1 ? String.Format("%d KILLS", n) : "";
+				if(k == CSH_MK_COMBO) tag = n > 1 ? String.Format("%s  %d KILLS", sc.modCombo, n) : sc.modCombo;
+
+				PayStyle(p, CSH_ModKill.Value(k) * n, CSH_ModKill.Graphic(k), CSH_ModKill.GetColor(k),
+						 CSH_ModKill.Sting(k), tag);
+			}
 		}
 	}
 
 	// Gun Bonsai's weapon level-up, netevent bonsai-level-up with args[0] 1 and args[1] the level its XP bar reached,
 	// sent before the pick (gun-bonsai WeaponInfo.zs:220-238, MODDING.md:63). It names no weapon; XP goes to the one in
-	// hand (README.md:122). It comes again after a rejected pick with the same level (WeaponInfo.zs:273-283), so a
-	// weapon class pays once a level, against the player's csh_BonsaiMark. A player level (args[0] 0) scores nothing.
+	// hand (README.md:122). It comes again after a rejected pick with the same level (WeaponInfo.zs:273-283), so each level
+	// of a weapon class pays once, against the player's csh_BonsaiMark. A player level (args[0] 0) scores nothing.
 	void BonsaiLevel(int pnum, int lvl)
 	{
 		if(!csh_score_enabled || !csh_style_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;
@@ -2302,6 +2469,8 @@ class CSH_ScoreHandler : EventHandler
 		sc.scorePunch = 1.0;
 		sc.lastGain = gained;
 		sc.lastGainTic = level.maptime;
+
+		if(csh_debug_style) Console.Printf("csh style: %s +%d for player %d", gfx, gained, pnum);
 
 		if(csh_style_callouts)
 			CSH_Feedback.StyleAward(players[pnum].mo, gfx, col, gained, sting, tag);
@@ -2451,7 +2620,8 @@ class CSH_ScoreHandler : EventHandler
 	override void WorldTick()
 	{
 		SampleLevel();
-		FlushElemKills();
+		FlushKills();
+		if(hooks.Size()) TrackHooks();
 
 		if(resTimer > 0) resTimer--;
 
@@ -2554,6 +2724,7 @@ class CSH_ScoreHandler : EventHandler
 			}
 
 			TrackMoves(i);
+			TrackCombos(i);
 
 			if(sc.scorePunch > 0) sc.scorePunch = max(0.0, sc.scorePunch - 0.08);
 			if(sc.multFlash > 0) sc.multFlash--;
@@ -2753,11 +2924,13 @@ class CSH_ScoreHandler : EventHandler
 			return;
 		}
 
-		// Gun Bonsai's level-up (BonsaiLevel). The same name typed at the console arrives as IsManual
+		// Gun Bonsai's level-up (BonsaiLevel), in single player: Gun Bonsai sends it from play scope
+		// (gun-bonsai ca.ancilla.bonsai/WeaponInfo.zs:221), so every node of a netgame sends a copy tagged with its own
+		// player (VkDoom events.cpp:381-395). The same name typed at the console arrives as IsManual
 		// (events.zs:128, events.cpp:2179) and scores nothing.
 		if(e.Name == "bonsai-level-up")
 		{
-			if(!e.IsManual && e.Args[0] == 1) BonsaiLevel(e.Player, e.Args[1]);
+			if(!e.IsManual && e.Args[0] == 1 && !multiplayer) BonsaiLevel(e.Player, e.Args[1]);
 			return;
 		}
 

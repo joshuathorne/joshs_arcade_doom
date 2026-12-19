@@ -39,35 +39,12 @@ class CSH_Profiles
 			return false;
 
 		// Doom 64's fresh copies of those (D64UE_* : D64UE_MonsterBase), Ashes' gas bags, and the copies of the
-		// weapon mods that replace Doom's monsters, by name: the classes are foreign.
-		switch(c.GetClassName())
-		{
-			case 'D64UE_LostSoul': case 'D64UE_Cacodemon': case 'D64UE_PainElemental':
-			case 'D64UE_Arachnotron': case 'D64UE_SpiderMastermind': case 'D64UE_Spectre':
-			case 'D64UE_NightmareSpectre': case 'Gasbag': case 'GasBagNursery':
-				return false;
-
-			// MetaDoom's lost souls, pain elementals, spectres, arachnotrons and Spider Mastermind, all MonsterCore's
-			// (metadoom-dev-638444f1.pk3 actors/monsters/metalostsoul.zsc:12-499, metapainelemental.zsc:12-303,
-			// metaspectre.zsc:13-82, metaarachnotron.zsc:11-287, metaspiderdemon.zsc:11); its cacodemons keep the
-			// Cacodemon species.
-			case 'MetaLostSoul': case 'MetaPhantom': case 'MetaForgottenOne': case 'MetaPainElemental':
-			case 'MetaBeholder': case 'MetaRahovart': case 'MetaSpectre': case 'MetaNightmareSpectre':
-			case 'MetaArachnotron': case 'MetaSpiborg': case 'MetaTitantula': case 'MetaSpiderMastermind':
-				return false;
-
-			// Hideous Destructor's, all HDMobBase's with no species (hideousdestructor-2e4e6867.pk3 zscript/mob_hatchling.zs:4,
-			// :201, filter/doom.id/zscript/mob_lostsoul.zs:4, zscript/mob_cacodemon.zs:327, mob_spectre.zs:4,
-			// mob_demon.zs:440, mob_arachnotron.zs:4, mob_spiderdemon.zs:4).
-			case 'Hatchling': case 'FlyingSkull': case 'FlyZapper': case 'FlySpitter': case 'NinjaPirate':
-			case 'SpecBabuin': case 'Balor': case 'Spiderdemon':
-				return false;
-
-			// Beautiful Doom's, BDoomMonster's (beautiful-doom-96fcd0ce.pk3 Z_BDoom/m_Demon.zc:128, m_PainElemental.zc:1,
-			// m_Arachnotron.zc:1, m_SpiderMastermind.zc:1); its cacodemon keeps the species and BD_LostSoul is a LostSoul.
-			case 'BD_Spectre': case 'BD_PainElemental': case 'BD_Arachnotron': case 'BD_SpiderMastermind':
-				return false;
-		}
+		// weapon mods that replace Doom's monsters, by name, kin included, as `is` tests the classes above: the classes are
+		// foreign. Hideous Destructor's corpses a Necromancer raises subclass them (DeadFlyZapper : FlyZapper,
+		// zscript/mob_cacodemon.zs:568; DeadSpecBabuin : SpecBabuin, mob_demon.zs:492; DeadSpectre : NinjaPirate,
+		// mob_spectre.zs:361).
+		for(class<Actor> k = c; k; k = (class<Actor>)(k.GetParentClass()))
+			if(ForeignNoHead(k.GetClassName())) return false;
 
 		// Heretic
 		if(c is "IronLich" || c is "HereticImp" || c is "HereticImpLeader" ||
@@ -88,6 +65,40 @@ class CSH_Profiles
 			return false;
 
 		return true;
+	}
+
+	// The weapon mods' and conversions' monsters without a head, by exact name (AllowHeadByClass walks the kin).
+	private clearscope static bool ForeignNoHead(Name n)
+	{
+		switch(n)
+		{
+			case 'D64UE_LostSoul': case 'D64UE_Cacodemon': case 'D64UE_PainElemental':
+			case 'D64UE_Arachnotron': case 'D64UE_SpiderMastermind': case 'D64UE_Spectre':
+			case 'D64UE_NightmareSpectre': case 'Gasbag': case 'GasBagNursery':
+				return true;
+
+			// MetaDoom's lost souls, pain elementals, spectres, arachnotrons and Spider Mastermind, all MonsterCore's
+			// (metadoom-dev-638444f1.pk3 actors/monsters/metalostsoul.zsc:12-499, metapainelemental.zsc:12-303,
+			// metaspectre.zsc:13-82, metaarachnotron.zsc:11-287, metaspiderdemon.zsc:11); its cacodemons keep the
+			// Cacodemon species.
+			case 'MetaLostSoul': case 'MetaPhantom': case 'MetaForgottenOne': case 'MetaPainElemental':
+			case 'MetaBeholder': case 'MetaRahovart': case 'MetaSpectre': case 'MetaNightmareSpectre':
+			case 'MetaArachnotron': case 'MetaSpiborg': case 'MetaTitantula': case 'MetaSpiderMastermind':
+				return true;
+
+			// Hideous Destructor's, all HDMobBase's with no species (hideousdestructor-2e4e6867.pk3 zscript/mob_hatchling.zs:4,
+			// :201, filter/doom.id/zscript/mob_lostsoul.zs:4, zscript/mob_cacodemon.zs:327, mob_spectre.zs:4,
+			// mob_demon.zs:440, mob_arachnotron.zs:4, mob_spiderdemon.zs:4).
+			case 'Hatchling': case 'FlyingSkull': case 'FlyZapper': case 'FlySpitter': case 'NinjaPirate':
+			case 'SpecBabuin': case 'Balor': case 'Spiderdemon':
+				return true;
+
+			// Beautiful Doom's, BDoomMonster's (beautiful-doom-96fcd0ce.pk3 Z_BDoom/m_Demon.zc:128, m_PainElemental.zc:1,
+			// m_Arachnotron.zc:1, m_SpiderMastermind.zc:1); its cacodemon keeps the species and BD_LostSoul is a LostSoul.
+			case 'BD_Spectre': case 'BD_PainElemental': case 'BD_Arachnotron': case 'BD_SpiderMastermind':
+				return true;
+		}
+		return false;
 	}
 
 	// PB Species, compared lowercased: PB mixes case ("Marines"/"marines") and

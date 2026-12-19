@@ -162,6 +162,10 @@ class CSH_Elements
 	{
 		if(damageType == 'None') return -1;
 
+		// Guncaster's Shrapnel is its guns' pellets and lead balls, a plain shot (the-guncaster-5f44fc75.pk3
+		// zscript/guns/projectile/Ironblast.txt:12, Pulverizer.txt:20, :160; user, 2026-12-19).
+		if(damageType == 'Shrapnel' && CSH_Game.Id() == CSH_GAME_GUNCASTER) return -1;
+
 		switch(damageType)
 		{
 			// BlooM's flare gun: Flare (Blood_Weapons.txt, FlareFire and FlareExplosion).
@@ -187,6 +191,9 @@ class CSH_Elements
 			case 'Landmine': case 'Kamikaze':
 				return CSH_EL_BLAST;
 		}
+
+		int own = OwnType(damageType);
+		if(own >= 0) return own;
 
 		String d = String.Format("%s", damageType);
 		d = d.MakeLower();
@@ -229,6 +236,42 @@ class CSH_Elements
 		   d.IndexOf("dynamite") >= 0 || d.IndexOf("tnt") >= 0)
 			return CSH_EL_BLAST;
 
+		return -1;
+	}
+
+	// A weapon mod's own damage types, in that game alone (user, 2026-12-19). Hideous Destructor folds fire, heat, plasma,
+	// burning and thermal into hot, and ice, freeze and cryo into cold (hideousdestructor-2e4e6867.pk3
+	// zscript/function.zs:567-586). Guncaster's explosives deal Matriarch (zscript/guns/projectile/Dynamite.txt:19,
+	// afflictions/Fuse.txt:7), its propane Propane (props/Propane.txt:513), its exploding sheep Baaah
+	// (spells/Sheepshield.txt:86), its tiberium Tiberium and BlueTiberium (afflictions/Tiberium.txt:18, BlueTiberium.txt:16,
+	// guns/projectile/Dreadful.txt:8). Trailblazer's explosives Patriarch (zscript/Weapons/Spikebomb.txt:585,
+	// Props/Barrels.txt:13), its barrel-drink aura Radiator (Props/Barrels.txt:184). Russian Overkill's nukes and
+	// superweapons Superweapon (zscript/ProjectileStuff/BigNuke.zsc:82), its gas Gas
+	// (ClassWeapons/Yuri/Punchokrator/Projectile.zsc:115, Afflictions/Pukeachu.zsc:15).
+	private clearscope static int OwnType(Name t)
+	{
+		switch(CSH_Game.Id())
+		{
+			case CSH_GAME_HD:
+				if(t == 'hot')  return CSH_EL_FIRE;
+				if(t == 'cold') return CSH_EL_ICE;
+				break;
+
+			case CSH_GAME_GUNCASTER:
+				if(t == 'Matriarch' || t == 'Propane' || t == 'Baaah') return CSH_EL_BLAST;
+				if(t == 'Tiberium' || t == 'BlueTiberium')             return CSH_EL_ACID;
+				break;
+
+			case CSH_GAME_TRAILBLAZER:
+				if(t == 'Patriarch') return CSH_EL_BLAST;
+				if(t == 'Radiator')  return CSH_EL_ACID;
+				break;
+
+			case CSH_GAME_RO:
+				if(t == 'Superweapon') return CSH_EL_BLAST;
+				if(t == 'Gas')         return CSH_EL_ACID;
+				break;
+		}
 		return -1;
 	}
 
@@ -362,6 +405,29 @@ class CSH_Elements
 			return "";
 		}
 
+		// Hideous Destructor: its folded types (OwnType), the Thunder Buster's electrical (zscript/wep_thunderbuster.zs:248),
+		// and the blast fragments' Piercing (zscript/bullet.zs:297-300, :1389-1400).
+		if(game == CSH_GAME_HD)
+		{
+			switch(el)
+			{
+				case CSH_EL_FIRE:  return "hot";
+				case CSH_EL_ICE:   return "cold";
+				case CSH_EL_ELEC:  return "electrical";
+				case CSH_EL_BLAST: return "Piercing";
+			}
+			return "";
+		}
+
+		// Guncaster, Trailblazer and Russian Overkill: their own acid and explosive types (OwnType); their other elements
+		// keep the two spellings below.
+		if(game == CSH_GAME_GUNCASTER && el == CSH_EL_ACID)    return "Tiberium|BlueTiberium";
+		if(game == CSH_GAME_GUNCASTER && el == CSH_EL_BLAST)   return "Matriarch|Propane|Baaah";
+		if(game == CSH_GAME_TRAILBLAZER && el == CSH_EL_ACID)  return "Radiator";
+		if(game == CSH_GAME_TRAILBLAZER && el == CSH_EL_BLAST) return "Patriarch";
+		if(game == CSH_GAME_RO && el == CSH_EL_ACID)           return "Gas";
+		if(game == CSH_GAME_RO && el == CSH_EL_BLAST)          return "Superweapon";
+
 		switch(el)
 		{
 			case CSH_EL_FIRE:  return "Fire|Flames";
@@ -373,12 +439,19 @@ class CSH_Elements
 		return "";
 	}
 
-	// The element of a hit whose damage type names none. Hexen's LightningZap, the
-	// Arcs of Death's side bolts, hits as 'None' (magelightning.zs:388-439).
-	clearscope static int ByInflictor(int el, Actor inflictor)
+	// The element of a hit whose damage type names none. Hexen's LightningZap, the Arcs of Death's side bolts, hits as
+	// 'None' (magelightning.zs:388-439). Hideous Destructor's explosions throw fragments, HDB_frag and its kin
+	// (zscript/explosion.zs:295-320, bullet.zs:179-232): BLAST (user, 2026-12-19). In the weapon mods, untyped radius
+	// damage is BLAST (user, 2026-12-19): A_Explode deals the exploding actor's own type, 'None' unless it has one
+	// (VkDoom attacks.zs:599-602), with DMG_EXPLOSION (p_map.cpp:6299-6301, :6379); Painslayer's and Beautiful Doom's
+	// explosives and Russian Overkill's blast jump deal it.
+	clearscope static int ByHit(int el, Actor inflictor, Name damageType, int flags)
 	{
 		if(el >= 0 || !inflictor) return el;
-		return inflictor.GetClassName() == 'LightningZap' ? CSH_EL_ELEC : el;
+		if(inflictor.GetClassName() == 'LightningZap') return CSH_EL_ELEC;
+		if(CSH_Game.IsA(inflictor, 'HDB_frag') && CSH_Game.Id() == CSH_GAME_HD) return CSH_EL_BLAST;
+		if((flags & DMG_EXPLOSION) && damageType == 'None' && CSH_Game.WeaponMod()) return CSH_EL_BLAST;
+		return el;
 	}
 
 	// Heavy blow for SHATTER. Explosives also classify as BLAST; csh_Brain.ModifyDamage
@@ -542,8 +615,8 @@ class CSH_Elements
 }
 
 // Elemental kills: a style award on top of the kill (CSH_ScoreHandler.ElemKill), one kind a kill, in this order.
-// Each kind is caught from the engine and Doom's own things first, then PB's, then the Elements mod's answers
-// (partners.txt CSH_ElementsAsk).
+// Each kind is caught from the engine and Doom's own things first, then PB's or a weapon mod's (SHATTER, Painslayer's),
+// then the Elements mod's answers (partners.txt CSH_ElementsAsk).
 enum CSH_ElemKillKind
 {
 	CSH_EK_LIION,	// a punctured lithium-ion bank going up: its blast, fragments, fire (Elements' answer alone)
@@ -554,6 +627,7 @@ enum CSH_ElemKillKind
 	CSH_EK_SPREAD,	// fire passed on from a burning monster
 	CSH_EK_MELTED,	// acid, and the victim melts
 	CSH_EK_SCENERY,	// an exploding object's blast, the object set off by anything else
+	CSH_EK_SHATTER,	// Painslayer: the victim frozen by the freezer
 
 	CSH_EK_COUNT
 }
@@ -583,6 +657,7 @@ class CSH_ElemKill
 		if(chem == 2) return CSH_EK_SMOKE;
 		int blast = Blast(inflictor);
 		if(blast == 2) return CSH_EK_CHAIN;
+		if(CSH_Game.Frozen(victim)) return CSH_EK_SHATTER;
 		if(Stunned(victim) || CSH_ElementsAsk.Ask("elements.shorted", victim) > 0) return CSH_EK_SHORT;
 		if(CSH_ElementsAsk.Ask("elements.spread", inflictor) > 0) return CSH_EK_SPREAD;
 		if(Melts(victim) || CSH_ElementsAsk.Ask("elements.melted", victim) > 0) return CSH_EK_MELTED;
@@ -642,6 +717,7 @@ class CSH_ElemKill
 			case CSH_EK_SPREAD: return CSH_EL_FIRE;
 			case CSH_EK_MELTED: return CSH_EL_ACID;
 			case CSH_EK_SCENERY:  return CSH_EL_BLAST;
+			case CSH_EK_SHATTER:  return CSH_EL_ICE;
 		}
 		return -1;
 	}
@@ -658,6 +734,7 @@ class CSH_ElemKill
 			case CSH_EK_SPREAD: return max(0, csh_style_spreadfire);
 			case CSH_EK_MELTED: return max(0, csh_style_melted);
 			case CSH_EK_SCENERY:  return max(0, csh_style_scenery);
+			case CSH_EK_SHATTER:  return max(0, csh_style_shatter);
 		}
 		return 0;
 	}
@@ -674,6 +751,7 @@ class CSH_ElemKill
 			case CSH_EK_SPREAD: return "SPREAD FIRE";
 			case CSH_EK_MELTED: return "MELTED";
 			case CSH_EK_SCENERY:  return "SCENERY";
+			case CSH_EK_SHATTER:  return "SHATTER";
 		}
 		return "";
 	}
@@ -691,6 +769,8 @@ class CSH_ElemKill
 			case CSH_EK_SPREAD: return "Graphics/csh_spreadfire.png";
 			case CSH_EK_MELTED: return "Graphics/csh_melted.png";
 			case CSH_EK_SCENERY:  return "Graphics/csh_scenery.png";
+			// The SHATTER combo's art (CSH_Elements.ComboCallout).
+			case CSH_EK_SHATTER:  return "Graphics/csh_shatter.png";
 		}
 		return "";
 	}
@@ -708,6 +788,7 @@ class CSH_ElemKill
 			case CSH_EK_SPREAD: return "csh/overkill";
 			case CSH_EK_MELTED: return "csh/backstab";
 			case CSH_EK_SCENERY:  return "csh/overkill";
+			case CSH_EK_SHATTER:  return "csh/backstab";
 		}
 		return "";
 	}

@@ -44,6 +44,10 @@ class CSH_Game
 	// (hideousdestructor-2e4e6867.pk3 zscript/injectors.zs:418-436).
 	const HD_ZERK_COOLOFF = 35 * 60 * 5;
 
+	// Painslayer's stake carries off a victim it kills up to this mass, unless a boss (painslayer-a6e338d4.pk3
+	// ZPainkiller/w_stakegun.zs:427-434).
+	const PK_PIN_MASS = 400;
+
 	// BlooMClass: Bloom.pk3 Actors/Players.txt:24. D64UE_Player: zscript/d64ue/player.zsc:4.
 	// DefaultBWgun, the base of 28 of Brutal Wolfenstein's 32 weapons: actors/weaps/DefaultWeapon.txt:58.
 	// Ashesmap, the Allmap of both Ashes episodes: E1 POWER.txt:14, E2 :36. tc_player, Total Chaos's
@@ -110,6 +114,13 @@ class CSH_Game
 	{
 		class<Object> c = cls;
 		return c != null;
+	}
+
+	// One of the seven weapon mods over Doom II, CSH_GAME_RO to CSH_GAME_BDOOM.
+	clearscope static bool WeaponMod()
+	{
+		int g = Id();
+		return g >= CSH_GAME_RO && g <= CSH_GAME_BDOOM;
 	}
 
 	// The game's name in a theme's theme.for: the word the PDA's themes write after a theme (skin.for), else the
@@ -488,16 +499,154 @@ class CSH_Game
 		return Id() == CSH_GAME_GUNCASTER && IsA(inflictor, 'DynamiteBerserkKick');
 	}
 
-	// A hit these games deal with the player as its own inflictor, which no swing is: MetaDoom's BFG and Tesla zaps
-	// (actors/weapons/metabfg.zsc:302, actors/inventory/teslarocket.zsc:144), Guncaster's Sigil and Drain bolts
-	// (zscript/guns/shared/Weapon.txt:218-249), Painslayer's Steps of Thunder card (ZPainkiller/pk_systems.zs:1443).
-	// Hideous Destructor's fist strikes the same way and is FistHit's.
+	// A hit these games deal with the player as its own inflictor, which SwingHit and BACKSTAB pass by: MetaDoom's BFG
+	// and Tesla zaps (actors/weapons/metabfg.zsc:302, actors/inventory/teslarocket.zsc:144), Guncaster's Sigil and Drain
+	// bolts (zscript/guns/shared/Weapon.txt:218-249) and its Credited stomp and Apocalypse, Painslayer's Steps of Thunder
+	// card (ZPainkiller/pk_systems.zs:1443). Hideous Destructor's fist strikes the same way and is FistHit's.
 	clearscope static bool PawnStrike(Actor inflictor, Actor source)
 	{
 		if(!inflictor || inflictor != source) return false;
 
 		int g = Id();
 		return g == CSH_GAME_METADOOM || g == CSH_GAME_GUNCASTER || g == CSH_GAME_PAINSLAYER;
+	}
+
+	// The actor a hit counts for. Guncaster's Goomba stomp and Apocalypse deal their damage with the pawn as the
+	// inflictor and the pawn's own target as the source (zscript/Player/Guncaster.txt:1424; zscript/guns/shared/
+	// Weapon.txt:162, :2928-2939, zscript/guns/SuperMelee.txt:2266), which is the last monster that hurt the player
+	// (VkDoom p_interaction.cpp:902-927): they count for the player who struck (user, 2026-12-19).
+	clearscope static Actor Credited(Actor source, Actor inflictor)
+	{
+		if(!inflictor || !inflictor.player || inflictor == source) return source;
+		return Id() == CSH_GAME_GUNCASTER ? inflictor : source;
+	}
+
+	// Guncaster's Goomba stomp landing (HandleGoombaStomp, zscript/Player/Guncaster.txt:1311-1430), both its hits (user,
+	// 2026-12-19): the landing's blast, an A_Explode with XF_NOTMISSILE, so the pawn is its inflictor and source, of the
+	// stomp's damage type (:1319-1324, :1377-1386; VkDoom p_map.cpp:6218-6220); and the blow on the monster under it,
+	// which the pawn gives gotSatOn and then strikes as the inflictor (:1407-1424). gotSatOn leaves as its owner dies
+	// (zscript/Player/Mobility.txt:25-62), so the hit is read as it lands (CSH_ScoreHandler.WorldThingDamaged).
+	clearscope static bool Goomba(Actor victim, Actor inflictor, Actor source, Name damageType, int flags)
+	{
+		if(!inflictor || !inflictor.player || Id() != CSH_GAME_GUNCASTER) return false;
+		if(Holds(victim, 'gotSatOn')) return true;
+
+		return inflictor == source && (flags & DMG_EXPLOSION) &&
+			   (damageType == 'Extreme' || damageType == 'SuperShoelaces' || damageType == 'SuperMidasShoelaces');
+	}
+
+	// A status the victim carries that hurts as the player: Russian Overkill's, Trailblazer's and Guncaster's affliction
+	// effects, which strike their master through A_DamageMaster with their target, the player, as the source (Russian
+	// Overkill zscript/Afflictions/Base.zsc:134, Flamingo.zsc:74, Bleed.zsc:57; Trailblazer zscript/Afflictions/Base.txt:134;
+	// Guncaster zscript/afflictions/Base.txt:148; VkDoom p_actionfunctions.cpp:4047-4059). Each base is declared by its
+	// mod alone, so the class tells the game.
+	clearscope static bool StatusTick(Actor inflictor)
+	{
+		return IsA(inflictor, 'ROAfflictionEffectBase') || IsA(inflictor, 'TBAfflictionEffectBase')
+			|| IsA(inflictor, 'GCAfflictionEffectBase');
+	}
+
+	// Painslayer's freezer: a frozen monster holds PK_FreezeControl through its death, which bursts it into ice
+	// (ZPainkiller/w_shotgun.zs:152-163, :306, :409-420).
+	clearscope static bool Frozen(Actor victim)
+	{
+		return Holds(victim, 'PK_FreezeControl') && Id() == CSH_GAME_PAINSLAYER;
+	}
+
+	// The player a weapon mod's minion fights for, or null (user, 2026-12-19): a friendly actor the engine gave a
+	// FriendPlayer, as it does every monster a player spawns (VkDoom attacks.zs:249-254), or whose master chain reaches a
+	// player. Russian Overkill's Warpocalypse tank (zscript/Items/Warpocalypse.zsc:45, its turrets' master the tank :148,
+	// :373-374), Guncaster's Draugh (zscript/Draugh.txt:128).
+	clearscope static Actor MinionOwner(Actor slayer)
+	{
+		if(!slayer || !slayer.bFRIENDLY || slayer.player || !WeaponMod()) return null;
+
+		int fp = slayer.FriendPlayer;
+		if(fp > 0 && fp <= MAXPLAYERS && playeringame[fp - 1] && players[fp - 1].mo) return players[fp - 1].mo;
+
+		Actor m = slayer.master;
+		for(int i = 0; i < 4 && m; i++, m = m.master)
+			if(m.player && m.player.mo == m) return m;
+
+		return null;
+	}
+
+	// MetaDoom's equipment, "item;counter": each fires only with its InventoryFuel_ counter full, and the counter gains
+	// one a tic while the player holds the item (actors/inventory/core.zsc:14-32, actors/player/metadoomplayer.zsc:349-376).
+	private clearscope static String MetaEquipAt(int i)
+	{
+		switch(i)
+		{
+			case 0: return "HandGrenade;InventoryFuel_HandGrenade";
+			case 1: return "DogCollar;InventoryFuel_DogCollar";
+			case 2: return "Hologram;InventoryFuel_Hologram";
+			case 3: return "KineticMine;InventoryFuel_KineticMine";
+			case 4: return "ShieldWall;InventoryFuel_ShieldWall";
+			case 5: return "SiphonGrenade;InventoryFuel_SiphonGrenade";
+			case 6: return "TeslaRocket;InventoryFuel_TeslaRocket";
+			case 7: return "Artifact;InventoryFuel_TheArtifact";
+			case 8: return "FlameBelch;InventoryFuel_FlameBelch";
+		}
+		return "";
+	}
+
+	// A cancel's equipment refill in MetaDoom (user, 2026-12-19): `tics` of each held item's counter, the mod's own refill
+	// that many tics ahead; the engine stops a counter at its cap. Returns the counters given to, for the readout.
+	play static int Refuel(Actor mo, int tics)
+	{
+		if(!mo || tics <= 0 || Id() != CSH_GAME_METADOOM) return 0;
+
+		int given = 0;
+		for(int i = 0; MetaEquipAt(i).Length() > 0; i++)
+		{
+			Array<String> f;
+			MetaEquipAt(i).Split(f, ";");
+			if(f.Size() < 2 || !Holds(mo, f[0])) continue;
+
+			Name fuel = f[1];
+			class<Inventory> c = fuel;
+			if(c && mo.GiveInventory(c, tics)) given++;
+		}
+		return given;
+	}
+
+	// Russian Overkill's named combos, i from 0: the trigger item the combo takes as it starts, "" past the last, and
+	// the combo's name, both RO's own LANGUAGE strings (language.combos.txt:20-76), per class prefix and count. A combo
+	// starts by taking its trigger (zscript/ClassWeapons/Yuri/Punchokrator/Weapon.zsc:224-374,
+	// Alosha/Shooter/Weapon.zsc:222-706, Marty/Treefist/Weapon.zsc:232-580). Domination deals no damage
+	// (Yuri/Punchokrator/Projectile.zsc:633-696), so its name is "" and it names no kill.
+	clearscope static String RoComboTrigger(int i)
+	{
+		return RoCombo(i, "_combo_inv_");
+	}
+
+	clearscope static String RoComboName(int i)
+	{
+		return RoComboTrigger(i) == "DominationTrigger" ? "" : CSH_ModKill.Plain(RoCombo(i, "_combo_"));
+	}
+
+	private clearscope static String RoCombo(int i, String field)
+	{
+		for(int p = 0; p < 3; p++)
+		{
+			String key = RoPrefix(p);
+			int n = StringTable.Localize("$" .. key .. "_combo_count").ToInt();
+			if(i < n) return StringTable.Localize("$" .. key .. field .. i);
+			i -= n;
+		}
+		return "";
+	}
+
+	// The class prefixes of RO's combo strings: Yuri, Alosha and Marty (moonspeak/combo_inputs.zsc:65-67).
+	private clearscope static String RoPrefix(int p)
+	{
+		switch(p)
+		{
+			case 0: return "cyborg";
+			case 1: return "rambo";
+			case 2: return "trees";
+		}
+		return "";
 	}
 
 	// Hideous Destructor's bleed-out: a wound deals bleedout with its bearer as the inflictor, seconds after the shot
@@ -512,6 +661,17 @@ class CSH_Game
 	clearscope static bool JumpKickHit(Actor inflictor)
 	{
 		return inflictor && Id() == CSH_GAME_SIREN && inflictor.GetClassName() == 'FlyingKickAttack';
+	}
+
+	// This game has a jump kick, Cancel_Controller.MeleeMove's CANCEL_JUMPKICK: PB's AirKickAttack and DropKickAttack
+	// families, which Brutal Wolfenstein declares too (actors/misc/PLAYER.txt:2628-2636, fired from
+	// actors/weaps/GRANATA.txt:89-104), Brutal Doom Platinum 4's MeleeAttackAir, Siren's FlyingKickAttack (JumpKickHit).
+	clearscope static bool JumpKicks()
+	{
+		if(PB() || BDP()) return true;
+
+		int g = Id();
+		return g == CSH_GAME_BWOLF || g == CSH_GAME_SIREN;
 	}
 
 	// A hit from the player's slide. PB's slide kick fires the plain KickAttack or SuperKickAttack while the
@@ -881,6 +1041,22 @@ class CSH_Game
 		return "KNIFE";
 	}
 
+	// Every word CleaveWord gives in a weapon mod, ","-joined, for the SKILLS Moves row; "" in any other game.
+	clearscope static String SwingWords()
+	{
+		switch(Id())
+		{
+			case CSH_GAME_RO:          return "SAW,MACE,CABER,BAT";
+			case CSH_GAME_GUNCASTER:   return "BLADE,KNIFE";
+			case CSH_GAME_TRAILBLAZER: return "MACHETE";
+			case CSH_GAME_PAINSLAYER:  return "BLADE";
+			case CSH_GAME_METADOOM:    return "CLEAVE,SAW";
+			case CSH_GAME_HD:
+			case CSH_GAME_BDOOM:       return "SAW";
+		}
+		return "";
+	}
+
 	// A finisher the game deals with its own damage, as a CSH_FIN_* kind: a glory kill is an execution, a chainsaw kill
 	// an execution with its own callout, SAW GLORY KILL! (user, 2026-12-16).
 	clearscope static int Finisher(Name damageType, Actor victim, Actor inflictor)
@@ -1072,5 +1248,183 @@ class CSH_Game
 				return true;
 		}
 		return false;
+	}
+}
+
+// A weapon mod's own kill, named by that mod's rule (user's words, 2026-12-19, both rounds): a style kill on top of the
+// kill, counted per player and kind and paid the next tic with the elemental kills (CSH_ScoreHandler.ModKill, FlushKills).
+// New kinds go before CSH_MK_COUNT: a saved CSH_PlayerScore keeps their counts by index.
+enum CSH_ModKillKind
+{
+	CSH_MK_PINNED,		// Painslayer: a stake or bolt carries the body off
+	CSH_MK_GOOMBA,		// Guncaster: the player lands on it
+	CSH_MK_BLASTJUMP,	// Russian Overkill: the double jump's blast
+	CSH_MK_MEATHOOK,	// MetaDoom: the monster the Super Shotgun's meathook pulled the player to
+	CSH_MK_BOOMERANG,	// Trailblazer: the Macheterang on its way back
+	CSH_MK_DEMON,		// Painslayer: a kill in Demon Morph
+	CSH_MK_COMBO,		// Russian Overkill's and Painslayer's named combos, the name above the word
+
+	CSH_MK_COUNT
+}
+
+class CSH_ModKill
+{
+	// The kind of a player's kill, or -1. `stomped`: its lethal blow was a Goomba stomp (csh_Brain.stompTic); `hooked`:
+	// the victim anchors the player's meathook pull (CSH_ScoreHandler.TrackHooks); `combo`: a named combo dealt it
+	// (ComboName, CSH_ScoreHandler.TrackCombos).
+	clearscope static int Classify(Actor victim, Actor inflictor, bool stomped, bool hooked, bool combo)
+	{
+		if(!victim) return -1;
+		if(stomped) return CSH_MK_GOOMBA;
+		if(hooked)  return CSH_MK_MEATHOOK;
+		if(combo)   return CSH_MK_COMBO;
+		if(!inflictor) return -1;
+
+		switch(CSH_Game.Id())
+		{
+			// PK_Stake.SpecialMissileHit carries a victim it kills off, unless a boss or heavier than PK_PIN_MASS; PK_Bolt is
+			// a stake (ZPainkiller/w_stakegun.zs:371-435, AttachVictim :252-269; w_boltgun.zs:353). Demon Morph fires
+			// PK_DemonWeaponPuff, the class Painslayer itself tests for a demon's kill (pk_systems.zs:421, :429;
+			// pk_events.zs:370).
+			case CSH_GAME_PAINSLAYER:
+				if(inflictor.GetClassName() == 'PK_DemonWeaponPuff') return CSH_MK_DEMON;
+				return (CSH_Game.IsA(inflictor, 'PK_Stake') && !victim.bBOSS && victim.mass <= CSH_Game.PK_PIN_MASS)
+					? CSH_MK_PINNED : -1;
+
+			// The double jump spawns BlastJumpActor with the player as its target, an A_Explode of its own
+			// (zscript/BasePlayer.zsc:503-512, :623-645).
+			case CSH_GAME_RO:
+				return inflictor.GetClassName() == 'BlastJumpActor' ? CSH_MK_BLASTJUMP : -1;
+
+			// The Macheterang turns for home by pointing its tracer at its thrower, its target, then seeks it
+			// (zscript/Weapons/Macheterang.txt:521-534; the berserk kin :599-645 inherit it); outbound its tracer is null.
+			case CSH_GAME_TRAILBLAZER:
+				return (CSH_Game.IsA(inflictor, 'MacheterangProjectile') && inflictor.tracer
+						&& inflictor.tracer == inflictor.target) ? CSH_MK_BOOMERANG : -1;
+		}
+		return -1;
+	}
+
+	// Painslayer's named combo an inflictor is, by the mod's own Codex name (LANGUAGE.csv:185-234), "" for none: the
+	// Painkiller's combo shot (ZPainkiller/w_painkiller.zs:619), the Makeshift Rocket and the Heater Rockets
+	// (w_stakegun.zs:826, w_boltgun.zs:391), the Fuel tank (w_rifle.zs:691), the Electric Disc (w_electrodriver.zs:957).
+	// Its Shatter is the frozen kill (CSH_ElemKill).
+	clearscope static String ComboName(Actor inflictor)
+	{
+		if(!inflictor || CSH_Game.Id() != CSH_GAME_PAINSLAYER) return "";
+
+		String id = "";
+		switch(inflictor.GetClassName())
+		{
+			case 'PK_ComboKiller':    id = "$PKC_Painkiller"; break;
+			case 'PK_ExplosiveStake': id = "$PKC_StakeGrenade"; break;
+			case 'PK_ExplosiveBolt':  id = "$PKC_HeaterBolts"; break;
+			case 'PK_FlamerTank':     id = "$PKC_FlameTank"; break;
+			case 'PK_DiskProjectile': id = "$PKC_ElectroDisc"; break;
+		}
+		return id.Length() > 0 ? Plain(StringTable.Localize(id)) : "";
+	}
+
+	// A LANGUAGE string as a callout tag: color escapes out (TEXTCOLOR_ESCAPE then a letter or a [name], VkDoom
+	// stringtable.cpp:509-510), capitals.
+	clearscope static String Plain(String s)
+	{
+		String bare = "";
+		int len = s.Length();
+		for(int i = 0; i < len; i++)
+		{
+			int c = s.ByteAt(i);
+			if(c != 0x1C)
+			{
+				bare.AppendCharacter(c);
+				continue;
+			}
+
+			if(i + 1 < len && s.ByteAt(i + 1) == 0x5B)	// '['
+			{
+				int close = s.IndexOf("]", i + 1);
+				i = close >= 0 ? close : len;
+			}
+			else i++;
+		}
+		return bare.MakeUpper();
+	}
+
+	clearscope static int Value(int k)
+	{
+		switch(k)
+		{
+			case CSH_MK_PINNED:    return max(0, csh_style_pinned);
+			case CSH_MK_GOOMBA:    return max(0, csh_style_goomba);
+			case CSH_MK_BLASTJUMP: return max(0, csh_style_blastjump);
+			case CSH_MK_MEATHOOK:  return max(0, csh_style_meathook);
+			case CSH_MK_BOOMERANG: return max(0, csh_style_boomerang);
+			case CSH_MK_DEMON:     return max(0, csh_style_demon);
+			case CSH_MK_COMBO:     return max(0, csh_style_combo);
+		}
+		return 0;
+	}
+
+	clearscope static String Word(int k)
+	{
+		switch(k)
+		{
+			case CSH_MK_PINNED:    return "PINNED";
+			case CSH_MK_GOOMBA:    return "GOOMBA STOMP";
+			case CSH_MK_BLASTJUMP: return "BLAST JUMP";
+			case CSH_MK_MEATHOOK:  return "MEATHOOK";
+			case CSH_MK_BOOMERANG: return "BOOMERANG";
+			case CSH_MK_DEMON:     return "DEMON";
+			case CSH_MK_COMBO:     return "COMBO";
+		}
+		return "";
+	}
+
+	// Callout art, tools/make_callouts.py.
+	clearscope static String Graphic(int k)
+	{
+		switch(k)
+		{
+			case CSH_MK_PINNED:    return "Graphics/csh_pinned.png";
+			case CSH_MK_GOOMBA:    return "Graphics/csh_goombastomp.png";
+			case CSH_MK_BLASTJUMP: return "Graphics/csh_blastjump.png";
+			case CSH_MK_MEATHOOK:  return "Graphics/csh_meathook.png";
+			case CSH_MK_BOOMERANG: return "Graphics/csh_boomerang.png";
+			case CSH_MK_DEMON:     return "Graphics/csh_demon.png";
+			case CSH_MK_COMBO:     return "Graphics/csh_combo.png";
+		}
+		return "";
+	}
+
+	// Each matches its art's fill in make_callouts.py; BLAST JUMP takes the Blast element's.
+	clearscope static int GetColor(int k)
+	{
+		switch(k)
+		{
+			case CSH_MK_PINNED:    return Font.CR_TAN;
+			case CSH_MK_GOOMBA:    return Font.CR_GREEN;
+			case CSH_MK_BLASTJUMP: return CSH_Elements.GetColor(CSH_EL_BLAST);
+			case CSH_MK_MEATHOOK:  return Font.CR_RED;
+			case CSH_MK_BOOMERANG: return Font.CR_GOLD;
+			case CSH_MK_DEMON:     return Font.CR_DARKRED;
+			case CSH_MK_COMBO:     return Font.CR_PURPLE;
+		}
+		return Font.CR_UNTRANSLATED;
+	}
+
+	// Shot-state stings, as CSH_ElemKill.Sting reuses them.
+	clearscope static Sound Sting(int k)
+	{
+		switch(k)
+		{
+			case CSH_MK_PINNED:    return "csh/backstab";
+			case CSH_MK_GOOMBA:    return "csh/kick";
+			case CSH_MK_BLASTJUMP: return "csh/overkill";
+			case CSH_MK_MEATHOOK:  return "csh/kick";
+			case CSH_MK_BOOMERANG: return "csh/airshot";
+			case CSH_MK_DEMON:     return "csh/overkill";
+			case CSH_MK_COMBO:     return "csh/perfect";
+		}
+		return "";
 	}
 }
