@@ -13,9 +13,9 @@ Every cross-mod part resolves the other mod by name at runtime and goes inert wh
 | Source | `Addons/CUSTOM/joshs_arcade_doom` |
 | Shipped build (what the launcher loads) | `Addons/GAMEPLAY/joshs_arcade_doom.pk3` |
 | Pristine ancestor | `Addons/GAMEPLAY/AxeL_Arcade_DooM_1.2.pk3` (pk3 only) |
-| Companion mods | `Addons/CUSTOM/parry`, `pda`, `thermal`, `satans_recall`; each ships as a pk3 in `Addons/GAMEPLAY` |
+| Companion mods | `Addons/CUSTOM/parry`, `pda`, `thermal`, `satans_recall`, `meteor_smash`, `cook_grenades`, `slide_dash`, `elements`; each ships as a pk3 in `Addons/GAMEPLAY` |
 | Target stack | UZDoom 5.0.3 + Project Brutality + GloryKills (`Addons/GAMEPLAY/PB/GK_PB_Staging-11-1-26.pk3` and `-11-15-26.pk3`) |
-| Other games | Doom without PB, Heretic, Hexen, BlooM, Doom 64: Unseen Evil, Doom 64 Retribution, Brutal Wolfenstein, Ashes, Total Chaos, Siren, The Golden Souls, the Doom 2016 family (D4D, Embers of Armageddon, Death Foretold, Titan, Argent, Zion, Doom 4 Vanilla); the weapon mods over Doom II (Russian Overkill, Guncaster, Trailblazer, Painslayer, MetaDoom, Hideous Destructor, Beautiful Doom); see [Games](#games) |
+| Other games | Doom without PB, Brutal Doom Platinum, Heretic, Hexen, BlooM, Doom 64: Unseen Evil, Doom 64 Retribution, Brutal Wolfenstein, Ashes, Total Chaos, Siren, The Golden Souls, the Doom 2016 family (D4D, Embers of Armageddon, Death Foretold, Titan, Argent, Zion, Doom 4 Vanilla); the weapon mods over Doom II (Russian Overkill, Guncaster, Trailblazer, Painslayer, MetaDoom, Hideous Destructor, Beautiful Doom); see [Games](#games) |
 | Engines | GZDoom 4.12.2-4.14.2, UZDoom 4.14.3, VKDoom, UZDoom 5.0.3; ZScript `version "4.12"` (`zscript.txt`). Calls absent from 4.12 go through `CSH_EngineCaps` |
 
 ## Build
@@ -245,7 +245,7 @@ Live proof: `E:/tmp/gameprobe_run.ps1 -Iwad <wad> -Extra <pk3;...> -Pawn <class>
 |---|---|
 | Doom III | out of scope |
 | Age of Hell | fails to start on 4.12.2 and 5.0.3 |
-| Blade of Agony 3.1 | compile errors on every engine the arcade supports |
+| Blade of Agony 3.1 | its own IWAD, which warns that any PWAD breaks the game; it compiles on UZDoom 5 only with `Mods/Wolfenstein - Blade of Agony/boa_uzdoom_compat.pk3` |
 | Sonic: Lock & Load | ships its own score handler and style system |
 
 Plutonia, TNT and Legacy of Rust run as Doom; on UZDoom 5 Legacy of Rust's monsters and weapons are the engine's tagged `ID24*` classes.

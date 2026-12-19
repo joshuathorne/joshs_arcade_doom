@@ -651,7 +651,16 @@ class CSH_SkillsGuide : Service
 		if (CvBool('csh_style_moves'))      doc = doc .. "|TEXT;Slide Dash: slide dashes score.";
 		if (CvBool('csh_loadout_enabled') && CvBool('csh_vision_enabled'))
 			doc = doc .. "|TEXT;Thermal Vision: thermal shots score more.";
-		return doc;
+
+		// The games CSH_Game.Id names, main examples of each family (README.md Requirements lists every one).
+		return doc .. "|HEAD;GAMES"
+			.. "|TEXT;Doom, Heretic, Hexen"
+			.. "|TEXT;Project Brutality, Brutal Doom Platinum"
+			.. "|TEXT;Doom 4 family: D4D, Embers of Armageddon"
+			.. "|TEXT;Doom 64: Unseen Evil, Retribution"
+			.. "|TEXT;Ashes 2063, BlooM, Total Chaos, Siren"
+			.. "|TEXT;Brutal Wolfenstein, Golden Souls"
+			.. "|TEXT;Weapon mods: Russian Overkill, Hideous Destructor";
 	}
 
 	// What the arcade reads from PB, each behind its switch: its hit zones (CSH_Zones, csh_zone_enabled), its

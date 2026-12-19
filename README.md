@@ -183,6 +183,7 @@ Each part runs only while its mod is loaded.
 - DamNums: element damage colors.
 - Meteor Smash: METEOR! by level and element, and SLIDE METEOR!.
 - Cook Grenades: COOKED!.
+- Slide Dash: SLIDE DASH! and DOUBLE DASH!.
 - Elements: elemental kills.
 - Gun Bonsai: LEVEL UP!! when a weapon levels up.
 
