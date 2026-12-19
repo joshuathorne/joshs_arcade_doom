@@ -1206,13 +1206,14 @@ class CSH_Feedback
 	}
 
 	// Announces the loudest state on a shot, tagged with what it earned.
+	// `inflictor` is the hit's: a game's several swings show their own art (CSH_ShotStates.SwingWord).
 	play static void Announce(Actor source, Actor monster, int topState,
-							  int points, String label = "")
+							  int points, String label = "", Actor inflictor = null)
 	{
 		if(topState == CSH_NONE) return;
 		if(!csh_score_callouts) return;
 
-		String gfx = CSH_ShotStates.GetGraphic(topState);
+		String gfx = CSH_ShotStates.GetGraphic(topState, inflictor);
 		double s = CSH_ShotStates.GetScale(topState);
 		int col = CSH_ShotStates.GetColor(topState);
 

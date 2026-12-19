@@ -52,6 +52,7 @@ ARCADE = {
 PDA = {
     # device appearance and behavior
     "pda_skin", "pda_nav", "pda_nav_edge", "pda_rail_names", "pda_layout_side", "pda_chrome_on", "pda_mainmenu",
+    "pda_backdrop_opening", "pda_backdrop_intermission",
     "pda_key_icons", "pda_pad_style",
     "pda_reveal",
     "pda_cc_bridge", "pda_title_quiet", "pda_unlock_all",

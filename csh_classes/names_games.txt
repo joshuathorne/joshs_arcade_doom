@@ -23,6 +23,8 @@ class CSH_GameNames
 			case CSH_GAME_TITAN: return TitanMonster(cls);
 			case CSH_GAME_D4D: return D4DMonster(cls);
 			case CSH_GAME_ARGENT: return ArgentMonster(cls);
+			case CSH_GAME_METADOOM: return MetaMonster(cls);
+			case CSH_GAME_HD: return HideousMonster(cls);
 		}
 		return "";
 	}
@@ -34,6 +36,10 @@ class CSH_GameNames
 		{
 			case CSH_GAME_BWOLF: return WolfWeapon(cls);
 			case CSH_GAME_CHAOS: return ChaosWeapon(cls);
+			case CSH_GAME_RO: return OverkillWeapon(cls);
+			case CSH_GAME_GUNCASTER: return DragonWeapon(cls);
+			case CSH_GAME_TRAILBLAZER: return BlazerWeapon(cls);
+			case CSH_GAME_PAINSLAYER: return PainslayerWeapon(cls);
 		}
 		return "";
 	}
@@ -546,6 +552,124 @@ class CSH_GameNames
 		switch(cls)
 		{
 			case 'ArgSpectre': return "SPECTRE";
+		}
+		return "";
+	}
+
+	private clearscope static String OverkillWeapon(Name cls)
+	{
+		switch(cls)
+		{
+			case 'ForkMaster': return "FORK MASTER";
+			case 'StickyTossWeapon': return "STICKY BOMB";
+		}
+		return "";
+	}
+
+	private clearscope static String DragonWeapon(Name cls)
+	{
+		switch(cls)
+		{
+			case 'DynamiteTossWeapon': return "DYNAMITE";
+			case 'IronblastRevert': return "IRONBLAST";
+			case 'PropaneTossWeapon': return "PROPANE TANK";
+			case 'ThrowObjectWeapon': return "THROWN PROP";
+		}
+		return "";
+	}
+
+	private clearscope static String BlazerWeapon(Name cls)
+	{
+		switch(cls)
+		{
+			case 'Colts': return "CRADLE & GRAVE";
+			case 'SpikebombTossWeapon': return "SPIKEBOMBS";
+		}
+		return "";
+	}
+
+	private clearscope static String PainslayerWeapon(Name cls)
+	{
+		switch(cls)
+		{
+			case 'PK_Boltgun': return "BOLTGUN";
+			case 'PK_Chaingun': return "CHAINGUN";
+			case 'PK_DemonWeapon': return "DEMON MORPH";
+			case 'PK_ElectroDriver': return "ELECTRODRIVER";
+			case 'PK_Painkiller': return "PAINKILLER";
+			case 'PK_Rifle': return "RIFLE";
+			case 'PK_Shotgun': return "SHOTGUN";
+			case 'PK_Stakegun': return "STAKEGUN";
+		}
+		return "";
+	}
+
+	private clearscope static String MetaMonster(Name cls)
+	{
+		switch(cls)
+		{
+			case 'MetaUnwilling': return "UNWILLING";
+		}
+		return "";
+	}
+
+	private clearscope static String HideousMonster(Name cls)
+	{
+		switch(cls)
+		{
+			case 'BoneDrone': return "BONE DRONE";
+			case 'BlackGoon': return "GOON";
+			case 'BlackRifleGoon': return "GOON";
+			case 'BlackRocketGoon': return "GOON";
+			case 'BlackShotGoon': return "GOON";
+			case 'BlackSMGGoon': return "GOON";
+			case 'BrownGoon': return "GOON";
+			case 'BrownRifleGoon': return "GOON";
+			case 'BrownRocketGoon': return "GOON";
+			case 'BrownShotGoon': return "GOON";
+			case 'BrownSMGGoon': return "GOON";
+			case 'HDGoon': return "GOON";
+			case 'RifleGoon': return "GOON";
+			case 'RocketGoon': return "GOON";
+			case 'ShotGoon': return "GOON";
+			case 'SMGGoon': return "GOON";
+			case 'WhiteGoon': return "GOON";
+			case 'WhiteRifleGoon': return "GOON";
+			case 'WhiteRocketGoon': return "GOON";
+			case 'WhiteShotGoon': return "GOON";
+			case 'WhiteSMGGoon': return "GOON";
+			case 'Hatchling': return "HATCHLING";
+			case 'HDBossBrain': return "ICON OF SIN";
+			case 'HDJarLizard': return "JAR LIZARD";
+			case 'BFuglyteer': return "OPERATOR";
+			case 'BlackEnforcer': return "OPERATOR";
+			case 'BlackInfiltrator': return "OPERATOR";
+			case 'BlackRifleman': return "OPERATOR";
+			case 'BlackRocketeer': return "OPERATOR";
+			case 'BrownEnforcer': return "OPERATOR";
+			case 'BrownInfiltrator': return "OPERATOR";
+			case 'BrownRifleman': return "OPERATOR";
+			case 'BrownRocketeer': return "OPERATOR";
+			case 'Enforcer': return "OPERATOR";
+			case 'EnforcerNoShot': return "OPERATOR";
+			case 'EnforcerShot': return "OPERATOR";
+			case 'EnforcerSuperShot': return "OPERATOR";
+			case 'HDOperator': return "OPERATOR";
+			case 'Infiltrator': return "OPERATOR";
+			case 'InfiltratorChainsaw': return "OPERATOR";
+			case 'InfiltratorPistol': return "OPERATOR";
+			case 'Plasmateer': return "OPERATOR";
+			case 'Railgunteer': return "OPERATOR";
+			case 'RifleChaingunman': return "OPERATOR";
+			case 'RifleFistman': return "OPERATOR";
+			case 'Rifleman': return "OPERATOR";
+			case 'Rocketeer': return "OPERATOR";
+			case 'RRocketeer': return "OPERATOR";
+			case 'WhiteEnforcer': return "OPERATOR";
+			case 'WhiteInfiltrator': return "OPERATOR";
+			case 'WhiteRifleman': return "OPERATOR";
+			case 'WhiteRocketeer': return "OPERATOR";
+			case 'UndeadRifleman': return "UNDEAD OPERATOR";
 		}
 		return "";
 	}

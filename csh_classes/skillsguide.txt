@@ -30,8 +30,9 @@ class CSH_SkillsGuide : Service
 		if (CvBool('csh_style_enabled'))    doc = doc .. "|STYLE;style;arcade";
 		if (CvBool('csh_elem_enabled'))     doc = doc .. "|ELEMENTS;elem;arcade";
 
-		// Siren has no fists (CSH_Game.FistHit).
-		if (CvBool('csh_comic_enabled') && CSH_Game.Id() != CSH_GAME_SIREN)
+		// Siren and Painslayer have no fists (CSH_Game.FistHit).
+		int g = CSH_Game.Id();
+		if (CvBool('csh_comic_enabled') && g != CSH_GAME_SIREN && g != CSH_GAME_PAINSLAYER)
 			doc = doc .. "|BEATDOWNS;comic;arcade";
 
 		if (CvBool('csh_critical_enabled')) doc = doc .. "|CANCELS;cancel;arcade";
@@ -161,8 +162,19 @@ class CSH_SkillsGuide : Service
 			case CSH_GAME_TITAN:
 			case CSH_GAME_ARGENT:
 			case CSH_GAME_ZION:
+			case CSH_GAME_RO:
+			case CSH_GAME_GUNCASTER:
+			case CSH_GAME_TRAILBLAZER:
+			case CSH_GAME_METADOOM:
+			case CSH_GAME_HD:
 				swing = true;
 				toss = true;
+				break;
+
+			// They throw nothing by hand (CSH_Game.ThrowHit).
+			case CSH_GAME_PAINSLAYER:
+			case CSH_GAME_BDOOM:
+				swing = true;
 				break;
 		}
 
@@ -285,6 +297,11 @@ class CSH_SkillsGuide : Service
 		if (CSH_Game.PB() || elements)
 			doc = doc .. "|TEXT;" .. String.Format("Melted: a kill by acid that melts the body, %d.",
 				CvInt('csh_style_melted'));
+
+		// score.txt BonsaiLevel, from Gun Bonsai's bonsai-level-up netevent; its Service marks it loaded.
+		if (ServiceIterator.Find("GunBonsaiService").Next())
+			doc = doc .. "|TEXT;" .. String.Format("%s: a weapon's Gun Bonsai level-up, %d, once a level.",
+				CSH_Theme.Word("Graphics/csh_levelup.png", "LEVEL UP"), CvInt('csh_bonsai_levelup'));
 
 		if (!CvBool('csh_style_moves')) return doc;
 
@@ -519,8 +536,8 @@ class CSH_SkillsGuide : Service
 		return "HEAD;BEATDOWNS"
 			.. "|TEXT;Punches score and show a comic word behind the monster."
 			.. (fists.Length() > 0 ? "|TEXT;Fists: " .. fists .. "." : "")
-			// A punch is the attack button with fists up.
-			.. "|KEYS;PUNCH=+attack";
+			// A punch is the attack button with fists up, or the game's punch command (CSH_Game.PunchCommand).
+			.. "|KEYS;PUNCH=" .. CSH_Game.PunchCommand();
 	}
 
 	// What punches in this game (CSH_Game.FistHit), where the fists are not Doom's or PB's.
@@ -539,6 +556,12 @@ class CSH_SkillsGuide : Service
 			case CSH_GAME_EMBERS:  return "the quick melee and the Berserk Fist";
 			case CSH_GAME_TITAN:   return "the fists and the quick melee";
 			case CSH_GAME_ZION:    return "the quick melee and the Berserk punch";
+			case CSH_GAME_RO:      return "Punchokrator, Tree-Kwon-Do and the Berserker Fists";
+			case CSH_GAME_GUNCASTER: return "Knuckle Sandwich, Skypunch and Rachmaninov's Punch";
+			case CSH_GAME_TRAILBLAZER: return "the punch from any weapon";
+			case CSH_GAME_METADOOM: return "the quick melee and the Berserk fists";
+			case CSH_GAME_HD:      return "the fist";
+			case CSH_GAME_BDOOM:   return "Brass Knuckles and the shotgun stock";
 		}
 		return "";
 	}
@@ -569,6 +592,7 @@ class CSH_SkillsGuide : Service
 		doc = doc .. "|TEXT;DamNums: element damage colors.";
 		if (CvBool('csh_style_enabled'))    doc = doc .. "|TEXT;Elements: barrels, fire and EMPs score.";
 		if (CvBool('csh_gk_enabled'))       doc = doc .. "|TEXT;GloryKills: glory kills score.";
+		if (CvBool('csh_style_enabled'))    doc = doc .. "|TEXT;Gun Bonsai: weapon level-ups score.";
 		if (CvBool('csh_style_moves'))      doc = doc .. "|TEXT;Meteor Smash: smashes and supers score.";
 		if (CvBool('csh_parry_enabled'))    doc = doc .. "|TEXT;Parry: parries score.";
 		doc = doc .. (CvInt('csh_tally_page') != 0 ? "|TEXT;PDA: results screen, theme choice."

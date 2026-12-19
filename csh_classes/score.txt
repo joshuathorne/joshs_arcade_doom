@@ -788,7 +788,7 @@ class CSH_ScoreHandler : EventHandler
 			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CSH_KNIFE;
 			if(CSH_Game.ThrowHit(damageType, inflictor, source)) return CSH_THROWN;
 			if(CSH_Game.KickHit(damageType, inflictor)) return CSH_KICK;
-			if(CSH_Game.OwnsMoves()) return 0;
+			if(CSH_Game.OwnsMoves() || CSH_Game.MisnamedMove(inflictor)) return 0;
 		}
 
 		if(moveDtMemo.CheckKey(damageType))
@@ -1257,7 +1257,10 @@ class CSH_ScoreHandler : EventHandler
 
 				// Player damage only; the card shows what the monster cost the player.
 				if(e.DamageSource && (e.DamageSource is "PlayerPawn"))
+				{
 					hb.tookFromPlayer += dealt;
+					hb.woundedBy = e.DamageSource;
+				}
 			}
 		}
 
@@ -1408,6 +1411,12 @@ class CSH_ScoreHandler : EventHandler
 		// credit comes from the lethal DamageSource (E:/tmp/account_probe).
 		Actor slayer = SlayerOf(e.Thing, e.Inflictor, brain);
 
+		// Hideous Destructor's bleed-out finishes a monster seconds after its wound, as its own inflictor and often with
+		// no source (CSH_Game.BleedOut; the lethal type is set before Die, p_interaction.cpp:1500, :1515): the player who
+		// last hurt it takes a plain kill.
+		bool bled = brain && brain.woundedBy && CSH_Game.BleedOut(e.Thing, e.Thing.DamageType, e.Inflictor);
+		if(bled) slayer = brain.woundedBy;
+
 		// Points and par take every bISMONSTER; only a real enemy is a kill.
 		bool counted = CSH_Species.Counts(e.Thing);
 
@@ -1437,7 +1446,23 @@ class CSH_ScoreHandler : EventHandler
 		{
 			sc.kills++;
 			AddTally(e.Thing, brain);
+		}
 
+		// A bleed-out pays the kill's value alone: no chain multiplier, style, element or champion bonus.
+		if(bled)
+		{
+			int plain = KillValue(e.Thing);
+			sc.score += plain;
+			sc.lastGain = plain;
+			sc.lastGainTic = level.maptime;
+
+			if(csh_debug_style)
+				Console.Printf("csh bleed-out: %s, a plain kill for player %d, %d", e.Thing.GetClassName(),
+							   killer.PlayerNumber(), plain);
+
+			if(csh_score_floaters)
+				CSH_Feedback.FloatText(killer, e.Thing, String.Format("+%d", plain), Font.CR_UNTRANSLATED, 0.55);
+			return;
 		}
 
 		// Finishers (executions, brutalities, Crucible, Blood Punch) arrive as
@@ -2230,6 +2255,41 @@ class CSH_ScoreHandler : EventHandler
 		}
 	}
 
+	// Gun Bonsai's weapon level-up, netevent bonsai-level-up with args[0] 1 and args[1] the level its XP bar reached,
+	// sent before the pick (gun-bonsai WeaponInfo.zs:220-238, MODDING.md:63). It names no weapon; XP goes to the one in
+	// hand (README.md:122). It comes again after a rejected pick with the same level (WeaponInfo.zs:273-283), so a
+	// weapon class pays once a level, against the player's csh_BonsaiMark. A player level (args[0] 0) scores nothing.
+	void BonsaiLevel(int pnum, int lvl)
+	{
+		if(!csh_score_enabled || !csh_style_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		let mo = players[pnum].mo;
+		let w = players[pnum].ReadyWeapon;
+		if(!mo || !w) return;
+
+		let mark = csh_BonsaiMark(mo.FindInventory("csh_BonsaiMark"));
+		if(!mark)
+		{
+			mo.GiveInventory("csh_BonsaiMark", 1);
+			mark = csh_BonsaiMark(mo.FindInventory("csh_BonsaiMark"));
+			if(!mark) return;
+		}
+
+		Name cls = w.GetClassName();
+		bool fresh = !mark.reached.CheckKey(cls) || mark.reached.Get(cls) < lvl;
+
+		if(csh_debug_style)
+			Console.Printf("csh bonsai: %s reached level %d, %s", cls, lvl, fresh ? "paid" : "already paid");
+
+		if(!fresh) return;
+		mark.reached.Insert(cls, lvl);
+
+		String word = CSH_Loadout.WeaponWord(mo);
+		String tag = word.Length() > 0 ? String.Format("%s LEVEL %d", word, lvl) : String.Format("LEVEL %d", lvl);
+
+		PayStyle(pnum, csh_bonsai_levelup, "Graphics/csh_levelup.png", Font.CR_GOLD, "csh/rank", tag);
+	}
+
 	private void PayStyle(int pnum, int value, String gfx, int col, Sound sting, String tag = "")
 	{
 		if(value <= 0) return;
@@ -2690,6 +2750,14 @@ class CSH_ScoreHandler : EventHandler
 		if(e.Name == "csh_power")
 		{
 			SpendPower(e.Player);
+			return;
+		}
+
+		// Gun Bonsai's level-up (BonsaiLevel). The same name typed at the console arrives as IsManual
+		// (events.zs:128, events.cpp:2179) and scores nothing.
+		if(e.Name == "bonsai-level-up")
+		{
+			if(!e.IsManual && e.Args[0] == 1) BonsaiLevel(e.Player, e.Args[1]);
 			return;
 		}
 

@@ -262,6 +262,8 @@ server noarchive int	csh_style_doubledash = 700;
 // Slide dodge: a monster's shot passing over the sliding player, one payout a tic, up to csh_style_dodge_max a slide.
 server noarchive int	csh_style_dodge = 400;
 server noarchive int	csh_style_dodge_max = 3;
+// Gun Bonsai: a weapon's level-up, once a weapon class a level (CSH_ScoreHandler.BonsaiLevel), times the chain.
+server noarchive int	csh_bonsai_levelup = 500;
 // Meteor Smash at its impact: a slide smash's own SLIDE SMASH, and the super smash (both charges) on its callout.
 server noarchive int	csh_style_slidesmash = 800;
 server noarchive int	csh_style_supersmash = 1000;

@@ -86,3 +86,18 @@ class csh_CookMark : Inventory
 		+INVENTORY.QUIET
 	}
 }
+
+// Gun Bonsai's weapon levels already paid (CSH_ScoreHandler.BonsaiLevel): the highest level each weapon class reached,
+// carried by the player from map to map and in a save.
+class csh_BonsaiMark : Inventory
+{
+	Map<Name, int> reached;
+
+	Default
+	{
+		+INVENTORY.UNDROPPABLE
+		+INVENTORY.UNTOSSABLE
+		+INVENTORY.UNCLEARABLE
+		Inventory.MaxAmount 1;
+	}
+}

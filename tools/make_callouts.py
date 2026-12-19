@@ -188,6 +188,8 @@ CALLOUTS = {
     # A kill soon after a slide's second dash (DOUBLE DASH).
     "csh_doubledash": ("DOUBLE DASH!",  (255, 150, 50)),
     "csh_slidedodge": ("SLIDE DODGE!",  (110, 200, 255)),
+    # Gun Bonsai's weapon level-up (CSH_ScoreHandler.BonsaiLevel).
+    "csh_levelup":    ("LEVEL UP!!",    (255, 205, 40)),
 
     # Elemental kills (CSH_ElemKill), each in its element's fill: Blast, Electric, Fire, Acid; LI-ION in the
     # lithium-ion bank's white-hot thermite; CHEMICAL FIRE in the yellow-green of Elements' burning crates, TOXIC SMOKE

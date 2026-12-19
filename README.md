@@ -24,6 +24,8 @@ Each game has its own moves, rewards, monster names and attack timings. Supporte
 | Doom 4: Death Foretold | 2.5 BFG Edition |
 | Doom 4: Zion | V8 Alpha |
 | Doom 4 Vanilla | 2 |
+| Russian Overkill, The Guncaster, The Trailblazer, Painslayer, MetaDoom, Beautiful Doom, over Doom II | git c984fe7, 5f44fc7, a7b7d68, a6e338d, 638444f, 96fcd0c |
+| Hideous Destructor, over Doom II | 5.0.4a pre (git 2e4e686), UZDoom 5 only |
 
 Siren and D4D fail to load on UZDoom 5. Run Siren on GZDoom 4.12.2 and D4D on GZDoom 4.14.
 
@@ -78,6 +80,7 @@ With other mods:
 | INFERNO, CRYO, ELECTRO, TOXIC METEOR! | Meteor Smash's elements; SUPER before the element for the super smash | As METEOR! or SUPER METEOR! |
 | SLIDE METEOR! | Meteor Smash, off a slide | 800 for the landing |
 | COOKED! | Cook Grenades | 120 |
+| LEVEL UP!! | Gun Bonsai: a weapon levels up, once a level | 500 |
 
 ## Style
 
@@ -166,6 +169,7 @@ Each part runs only while its mod is loaded.
 - Meteor Smash: METEOR! by level and element, and SLIDE METEOR!.
 - Cook Grenades: COOKED!.
 - Elements: elemental kills.
+- Gun Bonsai: LEVEL UP!! when a weapon levels up.
 
 ## Credits
 

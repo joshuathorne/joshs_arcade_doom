@@ -1,0 +1,139 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|190|136
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/bdoom3.merged.log
+# Measured at skill 3 against a non-player dummy: melee labels
+# adjacent, the rest 256 map units off; damage from full-health trials.
+BD_Arachnotron|missile|0|19|15|30|BD_ArachnotronPlasma|plasmadamage|2|ARACA1F1|Arachnotron Plasma|1.000|15
+BD_Arachnotron|missile|1|8|15|30|BD_ArachnotronPlasma|plasmadamage|14|ARATA1|Arachnotron Plasma|1.000|15
+BD_Arachnotron|missile|2|5|15|30|BD_ArachnotronPlasma|plasmadamage|14|ARATB1|Arachnotron Plasma|1.000|15
+BD_Arachnotron|missile|3|2|15|30|BD_ArachnotronPlasma|plasmadamage|14|ARATC1|Arachnotron Plasma|1.000|15
+BD_ArchVile|missile|7|45|82|82|-|Fire|2|NVILG1|Burn|1.000|82
+BD_ArchVile|missile|8|43|82|82|-|Fire|2|NVILH1|Burn|1.000|82
+BD_ArchVile|missile|9|39|82|82|-|Fire|4|NVILI1|Burn|1.000|82
+BD_ArchVile|missile|11|37|82|82|-|Fire|2|NVILJ1|Burn|1.000|82
+BD_ArchVile|missile|12|9|82|82|-|Fire|28|NVILK1|Burn|1.000|82
+BD_ArchVile|missile|26|5|82|82|-|Fire|4|NVILL1|Burn|1.000|82
+BD_ArchVile|missile|28|1|82|82|-|Fire|4|NVILM1|Burn|1.000|82
+BD_BaronOfHell|melee|0|13|24|24|BD_BaronBall|greenFire|8|-|Baron Ball|1.000|24
+BD_BaronOfHell|melee|2|9|24|24|BD_BaronBall|greenFire|9|-|Baron Ball|1.000|24
+BD_BaronOfHell|melee|3|5|24|24|BD_BaronBall|greenFire|9|-|Baron Ball|1.000|24
+BD_BaronOfHell|melee|4|1|24|24|BD_BaronBall|greenFire|8|-|Baron Ball|1.000|24
+BD_BaronOfHell|melee|5|2|40|60|-|Melee|6|-|Melee|1.000|40
+BD_BaronOfHell|melee|6|23|40|60|-|Melee|4|-|Melee|1.000|40
+BD_Cacodemon|missile|0|5|30|35|BD_CacodemonBall|None|5|HEAAA1|Cacodemon Ball|1.000|30
+BD_Cacodemon|missile|1|4|30|35|BD_CacodemonBall|None|4|HEAAB1|Cacodemon Ball|1.000|30
+BD_Cacodemon|missile|2|2|30|35|BD_CacodemonBall|None|10|HEAAC1|Cacodemon Ball|1.000|30
+BD_Cacodemon|missile|4|1|30|35|BD_CacodemonBall|None|4|HEAAD1|Cacodemon Ball|1.000|30
+BD_Cacodemon|missile|6|45|30|35|BD_CacodemonBall|None|1|HEAAE1|Cacodemon Ball|1.000|30
+BD_Cacodemon|missile|10|8|30|35|BD_CacodemonBall|None|20|HEA1A1|Cacodemon Ball|1.000|30
+BD_Cacodemon|missile|20|8|30|35|BD_CacodemonBall|None|3|HEA1B1|Cacodemon Ball|1.000|30
+BD_Cacodemon|missile|21|32|30|35|BD_CacodemonBall|None|1|HEA1C1|Cacodemon Ball|1.000|30
+BD_ChaingunGuy|attackend|2|18|15|15|-|Hitscan|5|CPO1A1|Gunfire|1.000|15
+BD_ChaingunGuy|attackend|3|15|15|15|-|Hitscan|5|CPO1B1|Gunfire|1.000|15
+BD_ChaingunGuy|attackend|4|12|15|15|-|Hitscan|5|CPO1C1|Gunfire|1.000|15
+BD_ChaingunGuy|attackend|5|21|15|15|-|Hitscan|5|CPO1D1|Gunfire|1.000|15
+BD_ChaingunGuy|missile|1|9|15|15|-|Hitscan|2|CPASA1|Gunfire|1.000|15
+BD_ChaingunGuy|missile|2|7|15|15|-|Hitscan|2|CPASB1|Gunfire|1.000|15
+BD_ChaingunGuy|missile|3|5|15|15|-|Hitscan|2|CPASC1|Gunfire|1.000|15
+BD_ChaingunGuy|missile|4|1|15|27|-|Hitscan|28|CPASE1|Gunfire|1.000|15
+BD_ChaingunGuy|missile|6|3|15|27|-|Hitscan|17|CPASF1|Gunfire|1.000|15
+BD_ChaingunGuy|missilemodern|0|7|9|39|BD_ZombieBullet|Hitscan|3|RPASB1|Zombie Bullet|1.000|9
+BD_ChaingunGuy|missilemodern|1|5|9|39|BD_ZombieBullet|Hitscan|3|RPASC1|Zombie Bullet|1.000|9
+BD_ChaingunGuy|missilemodern|2|1|9|39|BD_ZombieBullet|Hitscan|6|RPASD1|Zombie Bullet|1.000|9
+BD_CyberDemon|missile|0|5|212|252|BD_Rocket|None|6|CBDSA1|Rocket|1.000|212
+BD_CyberDemon|missile|1|3|212|252|BD_Rocket|None|6|CBDSB1|Rocket|1.000|212
+BD_CyberDemon|missile|2|1|212|252|BD_Rocket|None|10|CBDSC1|Rocket|1.000|212
+BD_CyberDemon|missile|3|23|212|252|BD_Rocket|None|4|CBDSD1|Rocket|1.000|212
+BD_CyberDemon|missile|4|20|212|252|BD_Rocket|None|4|CBDSE1|Rocket|1.000|212
+BD_Demon|melee|0|5|12|16|-|Melee|28|SSRGG1|Melee|1.000|12
+BD_Demon|melee|4|4|12|16|-|Melee|6|SSRGH1|Melee|1.000|12
+BD_Demon|melee|5|1|12|16|-|Melee|18|SSRGI1|Melee|1.000|12
+BD_Demon|melee|8|24|12|16|-|Melee|4|SSRGJ1|Melee|1.000|12
+BD_Demon|melee|9|23|12|16|-|Melee|4|SSRGK1|Melee|1.000|12
+BD_Demon|melee|10|22|12|16|-|Melee|4|SSRGL1|Melee|1.000|12
+BD_DoomImp|melee|0|11|10|18|-|Melee|24|TRO2I1|Melee|1.000|10
+BD_DoomImp|melee|3|8|10|18|-|Melee|14|TRO2J1|Melee|1.000|10
+BD_DoomImp|melee|4|5|10|18|-|Melee|14|TRO2K1|Melee|1.000|10
+BD_DoomImp|melee|5|1|12|15|BD_DoomImpBall|Fire|7|TRO2L1|Doom Imp Ball|1.000|12
+BD_DoomImp|melee|6|21|10|18|-|Melee|6|TRO2M1|Melee|1.000|10
+BD_DoomImp|melee|10|24|12|15|BD_DoomImpBall|Fire|2|TRO2A1|Doom Imp Ball|1.000|12
+BD_DoomImp|melee|11|21|12|15|BD_DoomImpBall|Fire|2|TRO2B1|Doom Imp Ball|1.000|12
+BD_DoomImp|melee|12|18|12|15|BD_DoomImpBall|Fire|2|TRO2C1|Doom Imp Ball|1.000|12
+BD_DoomImp|melee|13|33|12|15|BD_DoomImpBall|Fire|1|TRO2D1|Doom Imp Ball|1.000|12
+BD_DoomImp|melee|14|30|12|15|BD_DoomImpBall|Fire|1|TRO2E1|Doom Imp Ball|1.000|12
+BD_DoomImp|melee|15|27|12|15|BD_DoomImpBall|Fire|1|TRO2F1|Doom Imp Ball|1.000|12
+BD_Fatso|missile|0|4|20|24|BD_FatShot|Fire|10|FATAA1|Fat Shot|1.000|20
+BD_Fatso|missile|1|2|20|24|BD_FatShot|Fire|6|FATAB1|Fat Shot|1.000|20
+BD_Fatso|missile|2|19|20|24|BD_FatShot|Fire|4|FATAC1|Fat Shot|1.000|20
+BD_Fatso|missile|3|16|20|24|BD_FatShot|Fire|4|FATAD1|Fat Shot|1.000|20
+BD_Fatso|missile|4|13|20|24|BD_FatShot|Fire|4|FATAE1|Fat Shot|1.000|20
+BD_HellKnight|melee|0|13|64|64|BD_BaronBall|greenFire|4|-|Baron Ball|1.000|64
+BD_HellKnight|melee|2|9|64|64|BD_BaronBall|greenFire|4|-|Baron Ball|1.000|64
+BD_HellKnight|melee|3|5|64|64|BD_BaronBall|greenFire|4|-|Baron Ball|1.000|64
+BD_HellKnight|melee|4|1|64|64|BD_BaronBall|greenFire|4|-|Baron Ball|1.000|64
+BD_HellKnight|melee|5|2|50|70|-|Melee|6|-|Melee|1.000|50
+BD_HellKnight|melee|6|23|50|70|-|Melee|4|-|Melee|1.000|50
+BD_LostSoul|missile|1|9|24|24|-|Melee|6|LOSLB1|Missile|1.000|24
+BD_LostSoul|missilevanilla|0|1|21|21|-|Melee|8|SSKUA1|Missile Vanilla|1.000|21
+BD_LostSoul|missilevanilla|1|7|21|21|-|Melee|6|SSKUB1|Missile Vanilla|1.000|21
+BD_LostSoul|missilevanilla|2|5|21|21|-|Melee|4|SSKUC1|Missile Vanilla|1.000|21
+BD_LostSoul|missilevanilla|3|3|21|21|-|Melee|4|SSKUD1|Missile Vanilla|1.000|21
+BD_Revenant|melee|1|11|42|54|-|Melee|10|SSKEA1|Melee|1.000|42
+BD_Revenant|melee|2|8|42|54|-|Melee|10|SSKEB1|Melee|1.000|42
+BD_Revenant|melee|3|5|42|54|-|Melee|10|SSKEC1|Melee|1.000|42
+BD_Revenant|melee|4|2|42|54|-|Melee|18|SSKED1|Melee|1.000|42
+BD_Revenant|melee|5|17|42|54|-|Melee|8|SSKEE1|Melee|1.000|42
+BD_Revenant|melee|7|21|48|48|-|Melee|4|RSKEA1|Melee|1.000|48
+BD_Revenant|melee|8|19|48|48|-|Melee|4|RSKEB1|Melee|1.000|48
+BD_Revenant|melee|9|17|48|48|-|Melee|4|RSKEC1|Melee|1.000|48
+BD_Revenant|melee|10|13|48|48|-|Melee|8|RSKED1|Melee|1.000|48
+BD_Revenant|melee|12|31|48|48|-|Melee|2|RSKEE1|Melee|1.000|48
+BD_Revenant|melee|13|29|48|48|-|Melee|2|RSKEF1|Melee|1.000|48
+BD_Revenant|melee|14|27|48|48|-|Melee|2|RSKEG1|Melee|1.000|48
+BD_Revenant|melee|15|23|48|48|-|Melee|8|RSKEH1|Melee|1.000|48
+BD_Revenant|missile|1|9|60|60|BD_RevenantTracer|None|2|RMISA1|Revenant Tracer|1.000|60
+BD_Revenant|missileleft|0|5|60|60|BD_RevenantTracer|None|2|RMILB1|Revenant Tracer|1.000|60
+BD_Revenant|missileleft|1|2|60|60|BD_RevenantTracer|None|2|RMILC1|Revenant Tracer|1.000|60
+BD_ShotgunGuy|missile|1|9|16|24|-|Hitscan|2|SPSRA1|Gunfire|1.000|16
+BD_ShotgunGuy|missile|2|4|16|24|-|Hitscan|2|SPSRC1|Gunfire|1.000|16
+BD_ShotgunGuy|missile|3|2|16|24|-|Hitscan|2|SPO1E1|Gunfire|1.000|16
+BD_ShotgunGuy|missile|11|30|16|24|-|Hitscan|2|SPO1A1|Gunfire|1.000|16
+BD_ShotgunGuy|missile|12|12|16|24|-|Hitscan|3|SPO1B1|Gunfire|1.000|16
+BD_ShotgunGuy|missile|13|15|16|24|-|Hitscan|3|SPO1C1|Gunfire|1.000|16
+BD_ShotgunGuy|missile|14|18|16|24|-|Hitscan|4|SPO1D1|Gunfire|1.000|16
+BD_Spectre|melee|0|5|36|40|-|Melee|28|SSRGG1|Melee|1.000|36
+BD_Spectre|melee|4|4|36|40|-|Melee|6|SSRGH1|Melee|1.000|36
+BD_Spectre|melee|5|1|36|40|-|Melee|18|SSRGI1|Melee|1.000|36
+BD_Spectre|melee|8|24|36|40|-|Melee|4|SSRGJ1|Melee|1.000|36
+BD_Spectre|melee|9|23|36|40|-|Melee|4|SSRGK1|Melee|1.000|36
+BD_Spectre|melee|10|22|36|40|-|Melee|4|SSRGL1|Melee|1.000|36
+BD_SpiderMastermind|missile|1|3|9|25|-|Hitscan|10|SSMBA1|Gunfire|1.000|9
+BD_SpiderMastermind|missile|2|14|9|25|-|Hitscan|4|SSMBB1|Gunfire|1.000|9
+BD_SpiderMastermind|missile|3|5|9|25|-|Hitscan|8|SSMBC1|Gunfire|1.000|9
+BD_SpiderMastermind|missile|4|2|9|25|-|Hitscan|6|SSMBD1|Gunfire|1.000|9
+BD_SpiderMastermind|missile|5|4|9|25|-|Hitscan|8|SSMBE1|Gunfire|1.000|9
+BD_SpiderMastermind|missile|6|10|9|25|-|Hitscan|4|SSMBF1|Gunfire|1.000|9
+BD_SpiderMastermind|missile|22|1|9|25|-|Hitscan|55|SSMAB1|Gunfire|1.000|9
+BD_SpiderMastermind|missile|23|2|19|26|-|Hitscan|4|SSMAC1|Gunfire|1.000|19
+BD_SpiderMastermind|missile|24|1|9|25|-|Hitscan|54|SSMAA1|Gunfire|1.000|9
+BD_SpiderMastermind|missile|25|1|19|26|-|Hitscan|34|SSMAD1|Gunfire|1.000|19
+BD_WolfensteinSS|missile|1|5|8|10|BD_ZombieBullet|Hitscan|8|SSW1E1|Zombie Bullet|1.000|8
+BD_WolfensteinSS|missile|3|1|8|10|BD_ZombieBullet|Hitscan|12|SSW1F1|Zombie Bullet|1.000|8
+BD_WolfensteinSS|missile|7|7|8|10|BD_ZombieBullet|Hitscan|4|SSW1G1|Zombie Bullet|1.000|8
+BD_WolfensteinSS|missilemodernend|2|40|9|12|-|Hitscan|3|SSW1A1|Gunfire|1.000|9
+BD_WolfensteinSS|missilemodernend|3|22|9|12|-|Hitscan|3|SSW1B1|Gunfire|1.000|9
+BD_WolfensteinSS|missilemodernend|4|25|9|12|-|Hitscan|3|SSW1C1|Gunfire|1.000|9
+BD_WolfensteinSS|missilemodernend|5|28|9|12|-|Hitscan|4|SSW1D1|Gunfire|1.000|9
+BD_ZombieMan|missile|1|9|3|3|-|Hitscan|3|PSSAA1|Gunfire|1.000|3
+BD_ZombieMan|missile|2|4|3|3|-|Hitscan|2|PSSAB1|Gunfire|1.000|3
+BD_ZombieMan|missile|3|2|3|3|-|Hitscan|2|POS1E1|Gunfire|1.000|3
+BD_ZombieMan|missile|9|13|3|3|-|Hitscan|2|POS1A1|Gunfire|1.000|3
+BD_ZombieMan|missile|10|17|3|3|-|Hitscan|2|POS1B1|Gunfire|1.000|3
+BD_ZombieMan|missile|11|21|3|3|-|Hitscan|2|POS1C1|Gunfire|1.000|3
+BD_ZombieMan|missile|12|25|3|3|-|Hitscan|2|POS1D1|Gunfire|1.000|3

@@ -222,6 +222,10 @@ class CSH_Loadout
 			if(c && pm.FindInventory(c, true)) return true;
 		}
 
+		// Hideous Destructor's goggles are no power: worn, they hold the player's fixedlightlevel at 1, and taken off, at -1
+		// (hideousdestructor-2e4e6867.pk3 zscript/liteamp.zs:72-82).
+		if(CSH_Game.Id() == CSH_GAME_HD) return pm.player && pm.player.fixedlightlevel > 0;
+
 		let p = Powerup(pm.FindInventory("PowerLightAmp", true));
 		if(!p) return false;
 

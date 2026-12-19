@@ -317,6 +317,115 @@ class CSH_Powers
 				case CSH_PWR_BLUEARMOR:	return "Dumb4BlueArmor";
 			}
 			break;
+
+		// The weapon mods put RandomSpawners or plain Actors in Doom's items' places, so each names its own items.
+		// Russian Overkill: the first or likelier pick of each spawner; its Berserk spot gives permanent upgrades, so the
+		// slot takes the double-damage sphere (russian-overkill-c984fe7d.pk3 decorate/Spawners.txt:1-95, :276-279;
+		// zscript/Items/Health.zsc:92, Shield.zsc:43-109, Soulsphere.zsc:6, Megasphere.zsc:7, Blursphere.zsc:7-48,
+		// Backpack.zsc:10, Infrared.zsc:7, Radsuit.zsc:7).
+		case CSH_GAME_RO:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "SupremeHp;SUPREME HEALTH";
+				case CSH_PWR_MEGA:		return "MegaFancyPantsSphere;MEGA FANCY PANTS SPHERE";
+				case CSH_PWR_BERSERK:	return "REDsphere;RED SPHERE";
+				case CSH_PWR_INVIS:		return "Screamersphere;SCREAMER SPHERE";
+				case CSH_PWR_BACKPACK:	return "ROBackpack";
+				case CSH_PWR_INFRARED:	return "Weegeesphere;WEEGEE SPHERE";
+				case CSH_PWR_RADSUIT:	return "Envirosphere;ENVIRO SPHERE";
+				case CSH_PWR_MEDIKIT:	return "MajorHp;MAJOR HEALTH";
+				case CSH_PWR_ARMOR:		return "MaintenanceShield;MAINTENANCE SHIELD";
+				case CSH_PWR_BLUEARMOR:	return "AssaultShield;ASSAULT SHIELD";
+			}
+			break;
+
+		// Guncaster's Berserker pack sits in the inventory bar, used on spend (the-guncaster-5f44fc75.pk3
+		// decorate/DoomStuff.txt:162-284; zscript/items/Pods.txt:28-131, Armor.txt:229-315, spheres/*.txt, Backpack.txt:4,
+		// Envirosuit.txt:1).
+		case CSH_GAME_GUNCASTER:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "Soulsphere2";
+				case CSH_PWR_MEGA:		return "Megasphere2";
+				case CSH_PWR_BERSERK:	return "Berserk2;BERSERKER PACK";
+				case CSH_PWR_INVIS:		return "Reaversphere;REAVERSPHERE";
+				case CSH_PWR_BACKPACK:	return "HBackpack;HAMMERSPACE BACKPACK";
+				case CSH_PWR_INFRARED:	return "WizardsEye;WIZARD'S EYE";
+				case CSH_PWR_RADSUIT:	return "Envirosuit;ASBESTOS SUIT";
+				case CSH_PWR_MEDIKIT:	return "MediPod;MEDICAL POD";
+				case CSH_PWR_ARMOR:		return "CombatVest;COMBAT VEST";
+				case CSH_PWR_BLUEARMOR:	return "AssaultArmor;ASSAULT ARMOR";
+			}
+			break;
+
+		// the-trailblazer-a7b7d68a.pk3 decorate/Spawners.txt:33-295; zscript/Powerups/*.txt, zscript/Items/*.txt.
+		case CSH_GAME_TRAILBLAZER:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "SoulsphereItem";
+				case CSH_PWR_MEGA:		return "MegasphereItem;CIGSPHERE";
+				case CSH_PWR_BERSERK:	return "Berserk2;BERSERK";
+				case CSH_PWR_INVIS:		return "BlazingsphereItem;BLAZINGSPHERE";
+				case CSH_PWR_BACKPACK:	return "TB_Backpack";
+				case CSH_PWR_INFRARED:	return "FisherPrice;NIGHT VISION GOGGLES";
+				case CSH_PWR_RADSUIT:	return "HazmatSuit;HAZMAT SUIT";
+				case CSH_PWR_MEDIKIT:	return "TB_Medikit";
+				case CSH_PWR_ARMOR:		return "SecurityVest;SECURITY VEST";
+				case CSH_PWR_BLUEARMOR:	return "BodyArmor;BODY ARMOR";
+			}
+			break;
+
+		// Through PK_MainHandler.CheckReplacement; its Medikit's place holds ammo, so that slot keeps Doom's
+		// (painslayer-a6e338d4.pk3 ZPainkiller/pk_events.zs:634-681, pk_items.zs:782-1496).
+		case CSH_GAME_PAINSLAYER:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "PK_GoldSoul;GOLD SOUL";
+				case CSH_PWR_MEGA:		return "PK_MegaSoul;MEGA SOUL";
+				case CSH_PWR_BERSERK:	return "PK_WeaponModifierGiver;WEAPON MODIFIER";
+				case CSH_PWR_INVIS:		return "PK_ChestOfSouls;CHEST OF SOULS";
+				case CSH_PWR_BACKPACK:	return "PK_AmmoPack;AMMO PACK";
+				case CSH_PWR_INFRARED:	return "PK_DemonEyes;DEMON EYES";
+				case CSH_PWR_RADSUIT:	return "PK_AntiRadArmor;PROTECTION SUIT";
+				case CSH_PWR_ARMOR:		return "PK_SilverArmor;SILVER ARMOR";
+				case CSH_PWR_BLUEARMOR:	return "PK_GoldArmor;GOLD ARMOR";
+			}
+			break;
+
+		// Its Berserk and Backpack spawners are plain Actors; its BlurSphere is haste (metadoom-dev-638444f1.pk3
+		// actors/items/metapowerups.zsc:10-501, metahealth.zsc:75, metaarmor.zsc:61-87, metaammo.zsc:347-394).
+		case CSH_GAME_METADOOM:
+			switch(t)
+			{
+				case CSH_PWR_SOUL:		return "MetaSoulsphere";
+				case CSH_PWR_MEGA:		return "MetaMegasphere";
+				case CSH_PWR_BERSERK:	return "MetaBerserk;BERSERK";
+				case CSH_PWR_INVIS:		return "MetaHasteSphere;HASTE";
+				case CSH_PWR_BACKPACK:	return "Backpack2";
+				case CSH_PWR_INFRARED:	return "MetaLightAmp";
+				case CSH_PWR_RADSUIT:	return "MetaRadSuit";
+				case CSH_PWR_MEDIKIT:	return "MetaMedikit";
+				case CSH_PWR_ARMOR:		return "MetaGreenArmor;SECURITY ARMOR";
+				case CSH_PWR_BLUEARMOR:	return "MetaBlueArmor;COMBAT ARMOR";
+			}
+			break;
+
+		// Carried items, put on or used by the player; its spheres give effects with nothing to hold, so those slots keep
+		// Doom's (hideousdestructor-2e4e6867.pk3 actors/dcpckups.txt:4-34; zscript/medikit.zs:4, armour.zs:717-751,
+		// injectors.zs:361, blursphere.zs:4, backpack.zs:1483, liteamp.zs:4, radsuit.zs:172; miscpickups.zs:606-669).
+		case CSH_GAME_HD:
+			switch(t)
+			{
+				case CSH_PWR_BERSERK:	return "PortableBerserkPack;BERSERK PACK";
+				case CSH_PWR_INVIS:		return "HDBlurSphere;BLUR SPHERE";
+				case CSH_PWR_BACKPACK:	return "HDBackpack";
+				case CSH_PWR_INFRARED:	return "PortableLiteAmp;LITE-AMP GOGGLES";
+				case CSH_PWR_RADSUIT:	return "PortableRadsuit";
+				case CSH_PWR_MEDIKIT:	return "PortableMedikit";
+				case CSH_PWR_ARMOR:		return "GarrisonArmour;GARRISON ARMOR";
+				case CSH_PWR_BLUEARMOR:	return "BattleArmour;BATTLE ARMOR";
+			}
+			break;
 		}
 		return "";
 	}
@@ -355,7 +464,9 @@ class CSH_Powers
 		return c;
 	}
 
-	// The games whose rewards are their replacements of Doom's items (Giver).
+	// The games whose rewards are their replacements of Doom's items (Giver). Beautiful Doom's handlers swap in its BD_*
+	// items, its Berserk too, behind its own switches; its Stimpack, Medikit, RadSuit and Backpack stay Doom's
+	// (beautiful-doom-96fcd0ce.pk3 Z_BDoom/bd_events.zc:150-197, :596-649; o_inventory.zc; w_fist.zc:1279).
 	private clearscope static bool ByReplacement()
 	{
 		switch(CSH_Game.Id())
@@ -366,6 +477,7 @@ class CSH_Powers
 			case CSH_GAME_D4V:
 			case CSH_GAME_TITAN:
 			case CSH_GAME_GSOULS:
+			case CSH_GAME_BDOOM:
 				return true;
 		}
 		return false;

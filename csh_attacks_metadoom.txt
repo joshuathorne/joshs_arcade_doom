@@ -1,0 +1,380 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|282|178
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim_redo/metadoom3.merged.log
+# Measured at skill 3 against a non-player dummy: melee labels
+# adjacent, the rest 256 map units off; damage from full-health trials.
+MetaArachnotron|See|5|34|15|25|MetaArachnotronPlasma|None|4|BSPIC1F1|Arachnotron Plasma|1.000|15
+MetaArachnotron|See|7|28|15|25|MetaArachnotronPlasma|None|4|BSPIA1D1|Arachnotron Plasma|1.000|15
+MetaArachnotron|See|9|22|15|25|MetaArachnotronPlasma|None|4|BSPIB1E1|Arachnotron Plasma|1.000|15
+MetaArachnotron|See|11|22|15|25|MetaArachnotronPlasma|None|2|BSPIC1F1|Arachnotron Plasma|1.000|15
+MetaArachnotron|Spawn|1|40|15|25|MetaArachnotronPlasma|None|2|BSPIB1E1|Arachnotron Plasma|1.000|15
+MetaArachnotron|missile|0|19|30|40|MetaArachnotronPlasma|None|2|BSPIA1D1|Arachnotron Plasma|1.000|30
+MetaArachnotron|missile|1|8|30|40|MetaArachnotronPlasma|None|14|BSPIG1|Arachnotron Plasma|1.000|30
+MetaArachnotron|missile|2|4|30|40|MetaArachnotronPlasma|None|26|BSPIH1|Arachnotron Plasma|1.000|30
+MetaArchvile|missile|4|39|82|82|-|None|2|VILEJ1|Missile|1.000|82
+MetaArchvile|missile|5|31|82|82|-|None|2|VILEK1|Missile|1.000|82
+MetaArchvile|missile|6|23|82|82|-|None|2|VILEL1|Missile|1.000|82
+MetaArchvile|missile|7|15|82|82|-|None|2|VILEM1|Missile|1.000|82
+MetaArchvile|missile|8|7|82|82|-|None|2|VILEN1|Missile|1.000|82
+MetaAssassinGuy|missile|0|1|4|9|MonsterCommandoTracer|None|78|PSCME1|Commando Tracer|1.000|4
+MetaAssassinGuy|missile|16|1|4|9|MonsterCommandoTracer|None|100|PSCMF1|Commando Tracer|1.000|4
+MetaAssassinGuy|missiletentacle|0|16|3|8|MonsterCommandoTracer|None|7|PSCMA1|Commando Tracer|1.000|3
+MetaAssassinGuy|missiletentacleend|4|25|12|17|MonsterCommandoTracer|None|4|PSCMB1|Commando Tracer|1.000|12
+MetaAssassinGuy|missiletentacleend|6|19|12|17|MonsterCommandoTracer|None|5|PSCMC1|Commando Tracer|1.000|12
+MetaAssassinGuy|missiletentacleend|8|16|12|17|MonsterCommandoTracer|None|5|PSCMD1|Commando Tracer|1.000|12
+MetaBaronOfHell|Pain|0|13|50|70|-|Melee|4|BARON1|Attack|1.000|50
+MetaBaronOfHell|melee|0|10|44|44|MetaBabbyBaronBall|None|5|BAROZ1|Babby Baron Ball|1.000|44
+MetaBaronOfHell|melee|1|7|50|70|-|Melee|6|BAROE1|Melee|1.000|50
+MetaBaronOfHell|melee|2|3|50|70|-|Melee|6|BAROF1|Melee|1.000|50
+MetaBaronOfHell|melee|3|26|44|44|MetaBabbyBaronBall|None|2|BAROG1|Babby Baron Ball|1.000|44
+MetaBaronOfHell|melee|4|18|44|44|MetaBabbyBaronBall|None|4|BAROH1|Babby Baron Ball|1.000|44
+MetaBaronOfHell|melee|6|14|44|44|MetaBabbyBaronBall|None|2|BAROI1|Babby Baron Ball|1.000|44
+MetaBaronOfHell|melee|8|3|44|44|MetaBabbyBaronBall|None|6|BAROA1|Babby Baron Ball|1.000|44
+MetaBaronOfHell|melee|10|20|44|44|MetaBabbyBaronBall|None|3|BAROB1|Babby Baron Ball|1.000|44
+MetaBaronOfHell|melee|12|14|44|44|MetaBabbyBaronBall|None|4|BAROC1|Babby Baron Ball|1.000|44
+MetaBaronOfHell|melee|14|32|44|44|MetaBabbyBaronBall|None|2|BAROD1|Babby Baron Ball|1.000|44
+MetaBehemoth|missile|0|19|79|79|MetaBehemothFire|Fire|2|2FATH1|Behemoth Fire|1.000|79
+MetaBehemoth|missile|1|1|79|79|MetaBehemothFire|Fire|36|2FATG1|Behemoth Fire|1.000|79
+MetaBehemoth|missile|46|23|23|23|MetaBehemothFire|Fire|3|2FATA1|Behemoth Fire|1.000|23
+MetaBehemoth|missile|48|35|23|23|MetaBehemothFire|Fire|2|2FATB1|Behemoth Fire|1.000|23
+MetaBehemoth|missile|50|27|23|23|MetaBehemothFire|Fire|2|2FATC1|Behemoth Fire|1.000|23
+MetaBehemoth|missile|52|23|23|23|MetaBehemothFire|Fire|1|2FATD1|Behemoth Fire|1.000|23
+MetaBehemoth|missile|54|39|23|23|MetaBehemothFire|Fire|2|2FATE1|Behemoth Fire|1.000|23
+MetaBehemoth|missile|56|31|23|23|MetaBehemothFire|Fire|2|2FATF1|Behemoth Fire|1.000|23
+MetaBeholder|Pain|0|13|10|10|-|PainElementalBite|6|BEHOM1|Pain Elemental Bite|1.000|10
+MetaBeholder|melee|0|7|10|10|-|PainElementalBite|12|BEHOJ1|Pain Elemental Bite|1.000|10
+MetaBeholder|melee|1|3|10|10|-|PainElementalBite|12|BEHOK1|Pain Elemental Bite|1.000|10
+MetaBeholder|melee|2|15|10|10|-|PainElementalBite|10|BEHOL1|Pain Elemental Bite|1.000|10
+MetaBeholder|melee|3|11|10|10|-|PainElementalBite|10|BEHOZ1|Pain Elemental Bite|1.000|10
+MetaBeholder|missile|0|42|10|10|-|PainElementalBite|2|BEHOE1|Pain Elemental Bite|1.000|10
+MetaBeholder|missile|2|37|10|10|-|PainElementalBite|2|BEHOF1|Pain Elemental Bite|1.000|10
+MetaBeholder|missile|3|32|10|10|-|PainElementalBite|2|BEHOG1|Pain Elemental Bite|1.000|10
+MetaBeholder|missile|4|27|10|10|-|PainElementalBite|2|BEHOH1|Pain Elemental Bite|1.000|10
+MetaBeholder|missile|5|22|10|10|-|PainElementalBite|2|BEHOI1|Pain Elemental Bite|1.000|10
+MetaBullDemon|melee|0|3|18|32|-|Melee|22|BULDE1|Melee|1.000|18
+MetaBullDemon|melee|1|15|18|32|-|Melee|10|BULDF1|Melee|1.000|18
+MetaBullDemon|melee|2|11|18|32|-|Melee|10|BULDG1|Melee|1.000|18
+MetaBullDemon|melee|4|23|30|30|-|None|13|BULDA1|Melee|1.000|30
+MetaBullDemon|melee|10|19|30|30|-|None|10|BULDB1|Melee|1.000|30
+MetaBullDemon|melee|15|28|30|30|-|None|6|BULDC1|Melee|1.000|30
+MetaBullDemon|melee|19|27|30|30|-|None|4|BULDD1|Melee|1.000|30
+MetaBullDemon|missile|7|3|30|30|-|None|12|BULDH1|Missile|1.000|30
+MetaCacodemon|Pain|2|45|22|30|MetaCacodemonBall|ELEC|1|HEADF1|Cacodemon Ball|1.000|22
+MetaCacodemon|missile|0|9|15|15|MetaCacodemonBall|ELEC|2|HEADB1|Cacodemon Ball|1.000|15
+MetaCacodemon|missile|1|4|15|15|MetaCacodemonBall|ELEC|2|HEADC1|Cacodemon Ball|1.000|15
+MetaCacodemon|missile|3|39|22|30|MetaCacodemonBall|ELEC|2|HEADA1|Cacodemon Ball|1.000|22
+MetaCerberus|melee|0|3|40|40|-|Melee|10|-|Melee|1.000|40
+MetaCerberus|melee|1|1|40|40|-|Melee|10|-|Melee|1.000|40
+MetaCerberus|melee|2|15|40|40|-|Melee|4|-|Melee|1.000|40
+MetaCerberus|melee|5|4|12|28|-|Melee|15|-|Melee|1.000|12
+MetaCerberus|melee|9|30|12|28|-|Melee|8|-|Melee|1.000|12
+MetaCerberus|melee|13|30|32|40|-|Melee|8|-|Melee|1.000|32
+MetaCerberus|melee|17|30|12|28|-|Melee|4|-|Melee|1.000|12
+MetaCerberus|punched|0|5|12|28|-|Melee|2|-|Punched|1.000|12
+MetaChainGunGuy|missile|0|1|3|4|MonsterCommandoTracer|None|96|CPOSE1|Commando Tracer|1.000|3
+MetaChainGunGuy|missile|28|1|3|4|MonsterCommandoTracer|None|82|CPOSF1|Commando Tracer|1.000|3
+MetaChainGunGuy|punched|2|29|5|5|MonsterCommandoTracer|None|4|CPOSA1|Commando Tracer|1.000|5
+MetaChainGunGuy|punched|4|29|5|5|MonsterCommandoTracer|None|1|CPOSB1|Commando Tracer|1.000|5
+MetaChainGunGuy|punched|6|41|5|5|MonsterCommandoTracer|None|3|CPOSC1|Commando Tracer|1.000|5
+MetaChainGunGuy|punched|8|35|5|5|MonsterCommandoTracer|None|4|CPOSD1|Commando Tracer|1.000|5
+MetaCyberManc|See|0|43|40|40|CyberMancShot|None|1|CFATA1|Cyber Manc Shot|1.000|40
+MetaCyberManc|See|2|35|40|40|CyberMancShot|None|2|CFATB1|Cyber Manc Shot|1.000|40
+MetaCyberManc|See|4|27|40|40|CyberMancShot|None|3|CFATC1|Cyber Manc Shot|1.000|40
+MetaCyberManc|See|6|23|40|40|CyberMancShot|None|3|CFATD1|Cyber Manc Shot|1.000|40
+MetaCyberManc|See|8|27|40|40|CyberMancShot|None|2|CFATE1|Cyber Manc Shot|1.000|40
+MetaCyberManc|See|10|23|40|40|CyberMancShot|None|1|CFATF1|Cyber Manc Shot|1.000|40
+MetaCyberManc|missile|0|4|28|32|CyberMancShot|None|8|CFATG1|Cyber Manc Shot|1.000|28
+MetaCyberManc|missile|1|19|28|32|CyberMancShot|None|6|CFATH1|Cyber Manc Shot|1.000|28
+MetaCyberManc|missile|2|9|28|32|CyberMancShot|None|6|CFATI1|Cyber Manc Shot|1.000|28
+MetaCyberdemon|melee|2|5|203|273|CyberdemonRocket|Explosive|4|CYBRF1|Cyberdemon Rocket|1.000|203
+MetaCyberdemon|melee|3|20|187|275|CyberdemonRocket|Explosive|4|CYBFA1|Cyberdemon Rocket|1.000|187
+MetaCyberdemon|missile|0|2|187|275|CyberdemonRocket|Explosive|2|CYBRE1|Cyberdemon Rocket|1.000|187
+MetaCyberdemon|missilewalking|5|14|187|275|CyberdemonRocket|Explosive|12|CYBFB1|Cyberdemon Rocket|1.000|187
+MetaCyberdemon|missilewalking|7|8|187|275|CyberdemonRocket|Explosive|12|CYBFC1|Cyberdemon Rocket|1.000|187
+MetaCyberdemon|missilewalking|9|2|187|275|CyberdemonRocket|Explosive|12|CYBFD1|Cyberdemon Rocket|1.000|187
+MetaCyberdemon|missilewalking|11|2|187|275|CyberdemonRocket|Explosive|8|CYBFE1|Cyberdemon Rocket|1.000|187
+MetaDemon|melee|0|15|4|32|-|Melee|6|SARGE1|Melee|1.000|4
+MetaDemon|melee|1|7|4|32|-|Melee|6|SARGF1|Melee|1.000|4
+MetaDemon|melee|2|23|4|32|-|Melee|4|SARGG1|Melee|1.000|4
+MetaDemon|melee|3|17|12|12|-|Melee|8|SARGA1|Melee|1.000|12
+MetaDemon|melee|5|29|12|12|-|Melee|6|SARGB1|Melee|1.000|12
+MetaDemon|melee|7|25|12|12|-|Melee|8|SARGC1|Melee|1.000|12
+MetaDemon|melee|9|21|12|12|-|Melee|8|SARGD1|Melee|1.000|12
+MetaDemonDog|melee|0|3|32|32|-|Melee|10|-|Melee|1.000|32
+MetaDemonDog|melee|1|1|32|32|-|Melee|10|-|Melee|1.000|32
+MetaDemonDog|melee|2|15|32|32|-|Melee|4|-|Melee|1.000|32
+MetaDemonDog|melee|5|10|22|24|-|Melee|12|-|Melee|1.000|22
+MetaDemonDog|melee|9|6|22|24|-|Melee|12|-|Melee|1.000|22
+MetaDemonDog|melee|13|4|22|24|-|Melee|10|-|Melee|1.000|22
+MetaDemonDog|melee|17|14|22|24|-|Melee|8|-|Melee|1.000|22
+MetaDemonDog|punched|0|15|22|24|-|Melee|3|-|Punched|1.000|22
+MetaDemonicTrooper|Pain|0|37|6|10|MetaDemonicTrooperPistolTracer|None|2|IDTRG1|Demonic Trooper Pistol Tracer|1.000|6
+MetaDemonicTrooper|missile|0|3|9|13|MetaDemonicTrooperPistolTracer|None|6|IDTRE1|Demonic Trooper Pistol Tracer|1.000|9
+MetaDemonicTrooper|missile|1|7|9|13|MetaDemonicTrooperPistolTracer|None|4|IDTRF1|Demonic Trooper Pistol Tracer|1.000|9
+MetaDemonicTrooper|missile|6|15|6|10|MetaDemonicTrooperPistolTracer|None|8|IDTRA1|Demonic Trooper Pistol Tracer|1.000|6
+MetaDemonicTrooper|missile|8|13|6|10|MetaDemonicTrooperPistolTracer|None|8|IDTRB1|Demonic Trooper Pistol Tracer|1.000|6
+MetaDemonicTrooper|missile|10|23|6|10|MetaDemonicTrooperPistolTracer|None|6|IDTRC1|Demonic Trooper Pistol Tracer|1.000|6
+MetaDemonicTrooper|missile|12|19|6|10|MetaDemonicTrooperPistolTracer|None|6|IDTRD1|Demonic Trooper Pistol Tracer|1.000|6
+MetaDoomImp|melee|0|15|18|24|-|Melee|6|TROOE1|Melee|1.000|18
+MetaDoomImp|melee|1|7|18|24|-|Melee|6|TROOF1|Melee|1.000|18
+MetaDoomImp|melee|2|21|18|24|-|Melee|4|TROOG1|Melee|1.000|18
+MetaDoomImp|melee|3|21|9|12|MetaDoomImpBall|Melee|3|TROOA1|Doom Imp Ball|1.000|9
+MetaDoomImp|melee|5|18|9|12|MetaDoomImpBall|Melee|3|TROOB1|Doom Imp Ball|1.000|9
+MetaDoomImp|melee|7|33|9|12|MetaDoomImpBall|Melee|2|TROOC1|Doom Imp Ball|1.000|9
+MetaDoomImp|melee|9|27|9|12|MetaDoomImpBall|Melee|2|TROOD1|Doom Imp Ball|1.000|9
+MetaDoomImpLord|melee|0|7|10|12|-|Melee|4|ROACF1|Melee|1.000|10
+MetaDoomImpLord|melee|1|13|9|15|MetaDoomImpBall|Melee|1|ROACG1|Doom Imp Ball|1.000|9
+MetaDoomImpLord|melee|2|15|10|12|-|Melee|3|ROACA1|Melee|1.000|10
+MetaDoomImpLord|melee|8|19|12|18|MetaDoomImpBall|None|3|ROACH1|Doom Imp Ball|1.000|12
+MetaDoomImpLord|missile|4|11|12|18|MetaDoomImpBall|None|6|ROACB1|Doom Imp Ball|1.000|12
+MetaDoomImpLord|missile|6|9|12|18|MetaDoomImpBall|None|5|ROACC1|Doom Imp Ball|1.000|12
+MetaDoomImpLord|missile|8|9|12|18|MetaDoomImpBall|None|4|ROACD1|Doom Imp Ball|1.000|12
+MetaDoomImpLord|missile|10|21|12|18|MetaDoomImpBall|None|2|ROACE1|Doom Imp Ball|1.000|12
+MetaFiend|melee|0|11|48|60|-|Melee|6|FIENG1|Melee|1.000|48
+MetaFiend|melee|2|5|48|60|-|Melee|6|FIENH1|Melee|1.000|48
+MetaFiend|melee|3|17|48|60|-|Melee|4|FIENI1|Melee|1.000|48
+MetaFiend|melee|4|13|48|54|-|Melee|6|FIENA1|Melee|1.000|48
+MetaFiend|melee|6|31|48|54|-|Melee|4|FIENB1|Melee|1.000|48
+MetaFiend|melee|8|27|48|54|-|Melee|4|FIENC1|Melee|1.000|48
+MetaFiend|melee|10|23|48|54|-|Melee|4|FIEND1|Melee|1.000|48
+MetaFiend|melee|12|19|48|54|-|Melee|8|FIENE1|Melee|1.000|48
+MetaFiend|melee|14|15|48|54|-|Melee|8|FIENF1|Melee|1.000|48
+MetaFiend|missile|0|9|68|68|FiendMicroRocket|None|1|FIENJ1|Fiend Micro Rocket|1.000|68
+MetaFiend|missile|5|35|68|68|FiendMicroRocket|None|1|FIENK1|Fiend Micro Rocket|1.000|68
+MetaFiend|missilemacross|2|1|68|68|FiendMicroRocket|None|35|FIENT1|Fiend Micro Rocket|1.000|68
+MetaFiend|missilemacross|33|7|68|68|FiendMicroRocket|None|2|FIENR1|Fiend Micro Rocket|1.000|68
+MetaFiend|missilemacross|35|7|68|68|FiendMicroRocket|None|2|FIENS1|Fiend Micro Rocket|1.000|68
+MetaForgottenOne|missile|0|1|4|8|-|Melee|82|FGTNA1|Missile|1.000|4
+MetaHarbinger|missile|0|8|81|125|MetaBabbyBaronBall|None|8|SUPRE1|Babby Baron Ball|1.000|81
+MetaHarbinger|missile|3|2|81|125|MetaBabbyBaronBall|None|8|SUPRF1|Babby Baron Ball|1.000|81
+MetaHarbinger|missile|5|2|81|125|MetaBabbyBaronBall|None|4|SUPRG1|Babby Baron Ball|1.000|81
+MetaHarbinger|missile|6|1|81|125|MetaBabbyBaronBall|None|8|SUPRA1|Babby Baron Ball|1.000|81
+MetaHarbinger|missile|8|3|81|125|MetaBabbyBaronBall|None|8|SUPRB1|Babby Baron Ball|1.000|81
+MetaHarbinger|missile|10|14|81|125|MetaBabbyBaronBall|None|8|SUPRC1|Babby Baron Ball|1.000|81
+MetaHarbinger|missile|12|12|81|125|MetaBabbyBaronBall|None|4|SUPRD1|Babby Baron Ball|1.000|81
+MetaHellGuard|melee|12|12|32|56|MetaHellGuardShot|None|4|HGARC1|Hell Guard Shot|1.000|32
+MetaHellGuard|missile|3|7|56|80|MetaHellGuardShot|None|2|HGARF1|Hell Guard Shot|1.000|56
+MetaHellGuard|missile|4|4|56|80|MetaHellGuardShot|None|2|HGARG1|Hell Guard Shot|1.000|56
+MetaHellGuard|missile|5|1|56|80|MetaHellGuardShot|None|28|HGARH1|Hell Guard Shot|1.000|56
+MetaHellGuard|missile|6|5|56|80|MetaHellGuardShot|None|26|HGARI1|Hell Guard Shot|1.000|56
+MetaHellGuard|missile|7|3|56|80|MetaHellGuardShot|None|26|HGARJ1|Hell Guard Shot|1.000|56
+MetaHellGuard|roll|5|13|32|56|MetaHellGuardShot|None|4|HGARQ1|Hell Guard Shot|1.000|32
+MetaHellGuard|roll|6|14|32|56|MetaHellGuardShot|None|26|HGARR1|Hell Guard Shot|1.000|32
+MetaHellKnight|Pain|0|13|30|30|-|Melee|4|HNGTN1|Attack|1.000|30
+MetaHellKnight|melee|0|11|30|30|-|Melee|10|HNGTZ1|Melee|1.000|30
+MetaHellKnight|melee|1|7|30|30|-|Melee|6|HNGTE1|Melee|1.000|30
+MetaHellKnight|melee|2|3|30|30|-|Melee|6|HNGTF1|Melee|1.000|30
+MetaHellKnight|melee|3|31|30|30|-|Melee|4|HNGTG1|Melee|1.000|30
+MetaHellKnight|melee|4|23|30|30|-|Melee|8|HNGTH1|Melee|1.000|30
+MetaHellKnight|melee|6|19|30|30|-|Melee|4|HNGTI1|Melee|1.000|30
+MetaHellRazer|missile|0|34|15|15|-|Railgun|2|HRAZA1|Railgun|1.000|15
+MetaHellRazer|missile|1|1|15|15|-|Railgun|88|HRAZE1|Railgun|1.000|15
+MetaHellRazer|missile|56|42|5|5|-|Railgun|2|HRAZD1|Railgun|1.000|5
+MetaHellhound|melee|0|3|12|40|-|Melee|10|-|Melee|1.000|12
+MetaHellhound|melee|1|1|12|40|-|Melee|10|-|Melee|1.000|12
+MetaHellhound|melee|2|15|12|40|-|Melee|4|-|Melee|1.000|12
+MetaHellhound|melee|5|4|20|28|-|Melee|24|-|Melee|1.000|20
+MetaHellhound|melee|9|16|20|28|-|Melee|16|-|Melee|1.000|20
+MetaHellhound|melee|13|12|20|28|-|Melee|16|-|Melee|1.000|20
+MetaHellhound|melee|17|8|20|28|-|Melee|16|-|Melee|1.000|20
+MetaInfernis|missile|4|39|82|82|-|None|2|INF1J1|Missile|1.000|82
+MetaInfernis|missile|5|31|82|82|-|None|2|INF1K1|Missile|1.000|82
+MetaInfernis|missile|6|23|82|82|-|None|2|INF1L1|Missile|1.000|82
+MetaInfernis|missile|7|15|82|82|-|None|2|INF1M1|Missile|1.000|82
+MetaInfernis|missile|8|7|82|82|-|None|2|INF1N1|Missile|1.000|82
+MetaLostSoul|Spawn|0|11|6|6|-|Melee|29|LSOLA1|Attack|1.000|6
+MetaLostSoul|missile|0|1|6|6|-|Melee|11|LSOLB1|Missile|1.000|6
+MetaMachineGunGuy|missile|0|4|18|25|MonsterZombiemanTracer|None|18|MPOSE1|Zombieman Tracer|1.000|18
+MetaMachineGunGuy|missile|1|3|18|25|MonsterZombiemanTracer|None|34|MPOSF1|Zombieman Tracer|1.000|18
+MetaMachineGunGuy|punched|2|18|18|18|MonsterZombiemanTracer|None|6|MPOSA1|Zombieman Tracer|1.000|18
+MetaMachineGunGuy|punched|4|12|18|18|MonsterZombiemanTracer|None|6|MPOSB1|Zombieman Tracer|1.000|18
+MetaMachineGunGuy|punched|6|18|18|18|MonsterZombiemanTracer|None|6|MPOSC1|Zombieman Tracer|1.000|18
+MetaMachineGunGuy|punched|8|12|18|18|MonsterZombiemanTracer|None|6|MPOSD1|Zombieman Tracer|1.000|18
+MetaMalwraith|missile|0|9|15|15|MetaMalwraithBall|ELEC|4|MALWE1|Malwraith Ball|1.000|15
+MetaMalwraith|missile|1|4|15|15|MetaMalwraithBall|ELEC|4|MALWF1|Malwraith Ball|1.000|15
+MetaMalwraith|missile|5|12|12|12|MetaMalwraithBall|ELEC|8|MALWA1|Malwraith Ball|1.000|12
+MetaMalwraith|missile|9|12|15|15|MetaMalwraithBall|ELEC|7|MALWB1|Malwraith Ball|1.000|15
+MetaMalwraith|missile|11|12|15|15|MetaMalwraithBall|ELEC|6|MALWC1|Malwraith Ball|1.000|15
+MetaMalwraith|missile|13|18|12|12|MetaMalwraithBall|ELEC|4|MALWD1|Malwraith Ball|1.000|12
+MetaMancubus|missile|0|4|56|64|MetaFatShot|None|6|FATTG1|Fat Shot|1.000|56
+MetaMancubus|missile|1|19|56|64|MetaFatShot|None|4|FATTH1|Fat Shot|1.000|56
+MetaMancubus|missile|2|9|56|64|MetaFatShot|None|4|FATTI1|Fat Shot|1.000|56
+MetaMancubus|missile|10|23|40|56|MetaFatShot|None|3|FATTA1|Fat Shot|1.000|40
+MetaMancubus|missile|12|35|40|56|MetaFatShot|None|2|FATTB1|Fat Shot|1.000|40
+MetaMancubus|missile|14|27|40|56|MetaFatShot|None|2|FATTC1|Fat Shot|1.000|40
+MetaMancubus|missile|16|23|40|56|MetaFatShot|None|1|FATTD1|Fat Shot|1.000|40
+MetaMancubus|missile|18|39|40|56|MetaFatShot|None|2|FATTE1|Fat Shot|1.000|40
+MetaMancubus|missile|20|31|40|56|MetaFatShot|None|2|FATTF1|Fat Shot|1.000|40
+MetaMarauder|missile|0|9|14|16|MetaMarauderAxe|None|7|MARUA1|Marauder Axe|1.000|14
+MetaMarauder|missile|7|9|16|18|MetaMarauderAxe|None|4|MARUB1|Marauder Axe|1.000|16
+MetaMarauder|missile|11|9|14|16|MetaMarauderAxe|None|2|MARUC1|Marauder Axe|1.000|14
+MetaMarauder|missile|15|11|0|0|MonsterShotgunGuyTracer|None|3|MARUD1|Shotgun Guy Tracer|1.000|0
+MetaMarauder|missileaxe|0|7|14|16|MetaMarauderAxe|None|4|MARUG1|Marauder Axe|1.000|14
+MetaMarauder|missileaxe|1|3|14|16|MetaMarauderAxe|None|4|MARUH1|Marauder Axe|1.000|14
+MetaMarauder|missileaxe|2|25|14|16|MetaMarauderAxe|None|2|MARUI1|Marauder Axe|1.000|14
+MetaMarauder|missilenochargewall|0|10|30|30|MonsterShotgunGuyTracer|None|64|MARUJ1|Shotgun Guy Tracer|1.000|30
+MetaMarauder|missilenochargewall|35|22|30|30|MonsterShotgunGuyTracer|None|2|MARUO0|Shotgun Guy Tracer|1.000|30
+MetaMarauder|missileshotgun|0|9|0|0|MonsterShotgunGuyTracer|None|1|MARUE1|Shotgun Guy Tracer|1.000|0
+MetaMarauder|missilesweetspot|1|34|30|30|MonsterShotgunGuyTracer|None|1|MARUK0|Shotgun Guy Tracer|1.000|30
+MetaMarauder|missilesweetspot|3|31|30|30|MonsterShotgunGuyTracer|None|2|MARUL0|Shotgun Guy Tracer|1.000|30
+MetaMarauder|missilesweetspot|4|28|30|30|MonsterShotgunGuyTracer|None|2|MARUM0|Shotgun Guy Tracer|1.000|30
+MetaMarauder|missilesweetspot|5|25|30|30|MonsterShotgunGuyTracer|None|2|MARUN0|Shotgun Guy Tracer|1.000|30
+MetaMarauder|missilesweetspot|7|19|30|30|MonsterShotgunGuyTracer|None|2|MARUP1|Shotgun Guy Tracer|1.000|30
+MetaNightmareImp|Pain|0|17|18|18|-|Melee|2|2ROOH1|Attack|1.000|18
+MetaNightmareImp|melee|0|15|18|18|-|Melee|7|2ROOE1|Melee|1.000|18
+MetaNightmareImp|melee|1|7|18|18|-|Melee|7|2ROOF1|Melee|1.000|18
+MetaNightmareImp|melee|2|21|18|18|-|Melee|4|2ROOG1|Melee|1.000|18
+MetaNightmareImp|melee|3|16|13|24|MetaNightmareImpBall|None|6|2ROOA1|Nightmare Imp Ball|1.000|13
+MetaNightmareImp|melee|5|10|13|24|MetaNightmareImpBall|None|8|2ROOB1|Nightmare Imp Ball|1.000|13
+MetaNightmareImp|melee|7|10|12|15|MetaNightmareImpBall|None|4|2ROOC1|Nightmare Imp Ball|1.000|12
+MetaNightmareImp|melee|9|22|13|24|MetaNightmareImpBall|None|4|2ROOD1|Nightmare Imp Ball|1.000|13
+MetaNightmareImp|missile|0|7|12|15|MetaNightmareImpBall|None|3|2ROOI1|Nightmare Imp Ball|1.000|12
+MetaNightmareImp|missile|1|3|12|15|MetaNightmareImpBall|None|3|2ROOJ1|Nightmare Imp Ball|1.000|12
+MetaNightmareSpectre|melee|0|15|20|24|-|Melee|6|NARGE1|Melee|1.000|20
+MetaNightmareSpectre|melee|1|7|20|24|-|Melee|6|NARGF1|Melee|1.000|20
+MetaNightmareSpectre|melee|2|23|20|24|-|Melee|4|NARGG1|Melee|1.000|20
+MetaNightmareSpectre|melee|3|23|16|36|-|Melee|4|NARGA1|Melee|1.000|16
+MetaNightmareSpectre|melee|5|19|16|36|-|Melee|4|NARGB1|Melee|1.000|16
+MetaNightmareSpectre|melee|7|17|16|36|-|Melee|3|NARGC1|Melee|1.000|16
+MetaNightmareSpectre|melee|9|27|16|36|-|Melee|4|NARGD1|Melee|1.000|16
+MetaNightmareSpectre|punched|0|27|16|36|-|Melee|3|NARGH1|Punched|1.000|16
+MetaPainElemental|Pain|0|17|10|10|-|PainElementalBite|4|PAING1|Pain Elemental Bite|1.000|10
+MetaPainElemental|melee|0|11|10|10|-|PainElementalBite|10|PAIND1|Pain Elemental Bite|1.000|10
+MetaPainElemental|melee|1|7|10|10|-|PainElementalBite|18|PAINE1|Pain Elemental Bite|1.000|10
+MetaPainElemental|melee|2|3|10|10|-|PainElementalBite|10|PAINF1|Pain Elemental Bite|1.000|10
+MetaPhantom|Pain|0|26|3|4|MetaPhantomBall|None|4|PHANF1|Phantom Ball|1.000|3
+MetaPhantom|missile|0|1|5|15|MetaPhantomBall|None|54|PHANA1|Phantom Ball|1.000|5
+MetaPhantom|missile|14|22|5|15|MetaPhantomBall|None|4|PHANB1|Phantom Ball|1.000|5
+MetaPhantom|missile|16|20|5|15|MetaPhantomBall|None|4|PHANC1|Phantom Ball|1.000|5
+MetaPhantom|missile|18|18|5|15|MetaPhantomBall|None|4|PHAND1|Phantom Ball|1.000|5
+MetaPhantom|missile|20|16|5|15|MetaPhantomBall|None|4|PHANE1|Phantom Ball|1.000|5
+MetaRahovart|melee|0|7|15|15|-|PainElementalBite|22|RAHOA1|Pain Elemental Bite|1.000|15
+MetaRahovart|melee|1|3|15|15|-|PainElementalBite|12|RAHOB1|Pain Elemental Bite|1.000|15
+MetaRahovart|melee|2|15|15|15|-|PainElementalBite|10|RAHOC1|Pain Elemental Bite|1.000|15
+MetaRahovart|missile|2|12|15|15|-|PainElementalBite|2|RAHOD1|Pain Elemental Bite|1.000|15
+MetaRevenant|melee|0|11|42|54|-|Melee|6|SKELG1|Melee|1.000|42
+MetaRevenant|melee|2|5|42|54|-|Melee|6|SKELH1|Melee|1.000|42
+MetaRevenant|melee|3|17|42|54|-|Melee|4|SKELI1|Melee|1.000|42
+MetaRevenant|melee|4|13|39|54|-|Melee|6|SKELA1D1|Melee|1.000|39
+MetaRevenant|melee|6|31|39|54|-|Melee|4|SKELB1E1|Melee|1.000|39
+MetaRevenant|melee|8|27|39|54|-|Melee|4|SKELC1F1|Melee|1.000|39
+MetaRevenant|melee|10|23|39|54|-|Melee|4|SKELA1D1|Melee|1.000|39
+MetaRevenant|melee|12|19|39|54|-|Melee|8|SKELB1E1|Melee|1.000|39
+MetaRevenant|melee|14|15|39|54|-|Melee|8|SKELC1F1|Melee|1.000|39
+MetaRevenant|missile|0|9|20|20|MetaRevenantTracer|None|2|SKELJ1|Revenant Tracer|1.000|20
+MetaSawcubus|melee|0|7|14|20|-|Melee|22|CGOBE1|Melee|1.000|14
+MetaSawcubus|melee|2|3|14|20|-|Melee|22|CGOBF1|Melee|1.000|14
+MetaSawcubus|melee|3|8|4|10|-|Melee|8|CGOBA1|Melee|1.000|4
+MetaSawcubus|melee|5|5|4|10|-|Melee|8|CGOBB1|Melee|1.000|4
+MetaSawcubus|melee|6|2|4|10|-|Melee|8|CGOBC1|Melee|1.000|4
+MetaSawcubus|melee|7|11|4|10|-|Melee|6|CGOBD1|Melee|1.000|4
+MetaShotgunGuy|missile|0|9|24|24|MonsterShotgunGuyTracer|None|4|SPOSE1|Shotgun Guy Tracer|1.000|24
+MetaShotgunGuy|missile|3|24|24|24|MonsterShotgunGuyTracer|None|4|SPOSA1|Shotgun Guy Tracer|1.000|24
+MetaShotgunGuy|missile|5|18|24|24|MonsterShotgunGuyTracer|None|8|SPOSB1|Shotgun Guy Tracer|1.000|24
+MetaShotgunGuy|missile|7|12|24|24|MonsterShotgunGuyTracer|None|8|SPOSC1|Shotgun Guy Tracer|1.000|24
+MetaShotgunGuy|missile|9|12|24|24|MonsterShotgunGuyTracer|None|2|SPOSD1|Shotgun Guy Tracer|1.000|24
+MetaSpectre|melee|0|15|8|12|-|Melee|6|SPECE1|Melee|1.000|8
+MetaSpectre|melee|1|7|8|12|-|Melee|6|SPECF1|Melee|1.000|8
+MetaSpectre|melee|2|23|8|12|-|Melee|4|SPECG1|Melee|1.000|8
+MetaSpectre|melee|3|17|12|12|-|Melee|8|SPECA1|Melee|1.000|12
+MetaSpectre|melee|5|29|12|12|-|Melee|6|SPECB1|Melee|1.000|12
+MetaSpectre|melee|7|25|12|12|-|Melee|8|SPECC1|Melee|1.000|12
+MetaSpectre|melee|9|21|12|12|-|Melee|8|SPECD1|Melee|1.000|12
+MetaSpiborg|missile|0|28|53|53|SpiborgPlasma|None|8|2SPIA1|Spiborg Plasma|1.000|53
+MetaSpiborg|missile|5|1|53|53|SpiborgPlasma|None|28|2SPIB1|Spiborg Plasma|1.000|53
+MetaSpiborg|missile|10|2|53|53|SpiborgPlasma|None|26|2SPID1|Spiborg Plasma|1.000|53
+MetaSpiborg|missile|41|34|25|25|SpiborgPlasma|None|3|2SPIC1|Spiborg Plasma|1.000|25
+MetaSpiderMastermind|See|5|22|307|307|MetaSpiderdemonBall|SpiderdemonAttack|2|SPIDB1E1|Spiderdemon Ball|1.000|307
+MetaSpiderMastermind|See|9|40|307|307|MetaSpiderdemonBall|SpiderdemonAttack|2|SPIDA1D1|Spiderdemon Ball|1.000|307
+MetaSpiderMastermind|See|11|34|307|307|MetaSpiderdemonBall|SpiderdemonAttack|4|SPIDB1E1|Spiderdemon Ball|1.000|307
+MetaSpiderMastermind|See|13|28|307|307|MetaSpiderdemonBall|SpiderdemonAttack|4|SPIDC1F1|Spiderdemon Ball|1.000|307
+MetaSpiderMastermind|missile|0|19|549|549|MetaSpiderdemonBall|SpiderdemonAttack|2|SPIDA1D1|Spiderdemon Ball|1.000|549
+MetaSpiderMastermind|missile|2|3|549|549|MetaSpiderdemonBall|SpiderdemonAttack|16|SPIDG1|Spiderdemon Ball|1.000|549
+MetaSpiderMastermind|missile|3|4|549|549|MetaSpiderdemonBall|SpiderdemonAttack|28|SPIDH1|Spiderdemon Ball|1.000|549
+MetaSpiritWolf|melee|0|3|28|36|-|Melee|10|-|Melee|1.000|28
+MetaSpiritWolf|melee|1|1|28|36|-|Melee|10|-|Melee|1.000|28
+MetaSpiritWolf|melee|2|15|28|36|-|Melee|4|-|Melee|1.000|28
+MetaSpiritWolf|melee|5|4|32|40|-|Melee|14|-|Melee|1.000|32
+MetaSpiritWolf|melee|9|30|24|28|-|Melee|8|-|Melee|1.000|24
+MetaSpiritWolf|melee|13|30|24|28|-|Melee|5|-|Melee|1.000|24
+MetaSpiritWolf|melee|17|30|32|40|-|Melee|8|-|Melee|1.000|32
+MetaSummoner|missile|3|39|82|82|-|None|2|SUMNJ1|Missile|1.000|82
+MetaSummoner|missile|4|31|82|82|-|None|2|SUMNK1|Missile|1.000|82
+MetaSummoner|missile|5|23|82|82|-|None|2|SUMNL1|Missile|1.000|82
+MetaSummoner|missile|6|15|82|82|-|None|2|SUMNM1|Missile|1.000|82
+MetaSummoner|missile|7|7|82|82|-|None|2|SUMNN1|Missile|1.000|82
+MetaTitantula|missile|0|22|160|160|MetaTitantulaPlasma|None|4|-|Titantula Plasma|1.000|160
+MetaTitantula|missile|1|5|270|270|MetaTitantulaPlasma|None|28|SCP1D1|Titantula Plasma|1.000|270
+MetaTitantula|missile|2|2|270|270|MetaTitantulaPlasma|None|56|SCP1E1|Titantula Plasma|1.000|270
+MetaTitantula|missiledegunned|8|25|160|160|MetaTitantulaPlasma|None|8|-|Titantula Plasma|1.000|160
+MetaTitantula|missiledegunned|10|31|160|160|MetaTitantulaPlasma|None|4|-|Titantula Plasma|1.000|160
+MetaTrite|melee|0|2|150|150|-|Melee|30|TRITA1|Melee|1.000|150
+MetaTrite|melee|1|5|150|150|-|Melee|28|TRITB1|Melee|1.000|150
+MetaTrite|melee|4|8|48|48|-|Melee|7|TRITC1|Melee|1.000|48
+MetaTrite|melee|5|5|48|48|-|Melee|7|TRITD1|Melee|1.000|48
+MetaUnwilling|melee|0|7|21|21|-|Melee|6|UNWIE1|Melee|1.000|21
+MetaUnwilling|melee|2|3|21|21|-|Melee|6|UNWIF1|Melee|1.000|21
+MetaUnwilling|melee|3|13|21|21|-|Melee|4|UNWIG1|Melee|1.000|21
+MetaUnwilling|melee|4|16|3|4|UnwillingGibBall|None|7|UNWIA1|Unwilling Gib Ball|1.000|3
+MetaUnwilling|melee|6|10|3|4|UnwillingGibBall|None|8|UNWIB1|Unwilling Gib Ball|1.000|3
+MetaUnwilling|melee|8|10|3|4|UnwillingGibBall|None|5|UNWIC1|Unwilling Gib Ball|1.000|3
+MetaUnwilling|melee|10|10|18|24|UnwillingGibBall|Melee|6|UNWID1|Unwilling Gib Ball|1.000|18
+MetaWolfensteinApple|missile|0|3|2|2|MonsterZombiemanTracer|None|10|APPLA1|Zombieman Tracer|1.000|2
+MetaWolfensteinApple|missile|12|13|2|4|MonsterZombiemanTracer|None|5|APPLB1|Zombieman Tracer|1.000|2
+MetaWolfensteinApple|missile|16|13|2|4|MonsterZombiemanTracer|None|4|APPLC1|Zombieman Tracer|1.000|2
+MetaWolfensteinJava|melee|0|3|15|15|-|KrautBoot|10|WJAVA0|Kraut Boot|1.000|15
+MetaWolfensteinJava|melee|1|15|15|15|-|KrautBoot|4|WJAVG0|Kraut Boot|1.000|15
+MetaWolfensteinJava|melee|5|18|7|7|MonsterZombiemanTracer|None|6|WJAVB0|Zombieman Tracer|1.000|7
+MetaWolfensteinJava|melee|7|12|7|7|MonsterZombiemanTracer|None|7|WJAVC0|Zombieman Tracer|1.000|7
+MetaWolfensteinJava|melee|9|15|7|7|MonsterZombiemanTracer|None|6|WJAVD0|Zombieman Tracer|1.000|7
+MetaWolfensteinJava|missile|0|1|14|14|MonsterZombiemanTracer|None|12|WJAVE0|Zombieman Tracer|1.000|14
+MetaWolfensteinJava|missile|1|3|14|14|MonsterZombiemanTracer|None|10|WJAVF0|Zombieman Tracer|1.000|14
+MetaWolfensteinMacOS|missile|0|9|3|4|MonsterZombiemanTracer|None|2|WMACE0|Zombieman Tracer|1.000|3
+MetaWolfensteinMacOS|missile|1|3|3|4|MonsterZombiemanTracer|None|8|WMACF0|Zombieman Tracer|1.000|3
+MetaWolfensteinMacOS|missile|2|7|3|4|MonsterZombiemanTracer|None|6|WMACG0|Zombieman Tracer|1.000|3
+MetaWolfensteinMacOS|punched|2|24|3|4|MonsterZombiemanTracer|None|4|WMACA0|Zombieman Tracer|1.000|3
+MetaWolfensteinMacOS|punched|4|18|3|4|MonsterZombiemanTracer|None|6|WMACB0|Zombieman Tracer|1.000|3
+MetaWolfensteinMacOS|punched|6|12|3|4|MonsterZombiemanTracer|None|8|WMACC0|Zombieman Tracer|1.000|3
+MetaWolfensteinMacOS|punched|8|12|3|4|MonsterZombiemanTracer|None|6|WMACD0|Zombieman Tracer|1.000|3
+MetaWolfensteinSNES|missile|0|9|4|4|MonsterZombiemanTracer|None|2|WSNSE0|Zombieman Tracer|1.000|4
+MetaWolfensteinSNES|missile|1|4|4|4|MonsterZombiemanTracer|None|6|WSNSF0|Zombieman Tracer|1.000|4
+MetaWolfensteinSNES|missile|2|15|4|4|MonsterZombiemanTracer|None|4|WSNSG0|Zombieman Tracer|1.000|4
+MetaWolfensteinSNES|punched|2|21|2|3|MonsterZombiemanTracer|None|4|WSNSA0|Zombieman Tracer|1.000|2
+MetaWolfensteinSNES|punched|4|13|2|3|MonsterZombiemanTracer|None|5|WSNSB0|Zombieman Tracer|1.000|2
+MetaWolfensteinSNES|punched|6|17|2|3|MonsterZombiemanTracer|None|4|WSNSC0|Zombieman Tracer|1.000|2
+MetaWolfensteinSNES|punched|8|13|2|3|MonsterZombiemanTracer|None|5|WSNSD0|Zombieman Tracer|1.000|2
+MetaWolfensteinSS|missile|0|19|4|4|MonsterZombiemanTracer|None|2|SSWVE1|Zombieman Tracer|1.000|4
+MetaWolfensteinSS|missile|1|5|4|4|MonsterZombiemanTracer|None|13|SSWVF1|Zombieman Tracer|1.000|4
+MetaWolfensteinSS|missile|2|9|4|4|MonsterZombiemanTracer|None|8|SSWVG1|Zombieman Tracer|1.000|4
+MetaWolfensteinSS|punched|2|28|2|3|MonsterZombiemanTracer|None|4|SSWVA1|Zombieman Tracer|1.000|2
+MetaWolfensteinSS|punched|4|22|2|3|MonsterZombiemanTracer|None|4|SSWVB1|Zombieman Tracer|1.000|2
+MetaWolfensteinSS|punched|6|28|2|3|MonsterZombiemanTracer|None|4|SSWVC1|Zombieman Tracer|1.000|2
+MetaWolfensteinSS|punched|8|22|2|3|MonsterZombiemanTracer|None|4|SSWVD1|Zombieman Tracer|1.000|2
+MetaWretched|Pain|0|17|0|0|MetaCacodemonBall|PainElementalBite|2|WRETK1|Cacodemon Ball|1.000|0
+MetaWretched|melee|0|11|10|10|-|PainElementalBite|14|WRETA1|Pain Elemental Bite|1.000|10
+MetaWretched|melee|1|4|35|40|MetaCacodemonBall|ELEC|3|WRETE1|Cacodemon Ball|1.000|35
+MetaWretched|melee|2|3|10|10|-|PainElementalBite|8|WRETI1|Pain Elemental Bite|1.000|10
+MetaWretched|melee|5|15|10|10|-|PainElementalBite|6|WRETJ1|Pain Elemental Bite|1.000|10
+MetaWretched|melee|9|7|20|20|MetaCacodemonBall|ELEC|8|WRETC1|Cacodemon Ball|1.000|20
+MetaWretched|melee|11|7|10|40|MetaCacodemonBall|PainElementalBite|3|WRETB1|Cacodemon Ball|1.000|10
+MetaWretched|melee|13|7|35|40|MetaCacodemonBall|ELEC|1|WRETD1|Cacodemon Ball|1.000|35
+MetaWretched|missile|2|35|35|40|MetaCacodemonBall|ELEC|1|WRETF1|Cacodemon Ball|1.000|35
+MetaWretched|missile|3|30|35|40|MetaCacodemonBall|ELEC|1|WRETG1|Cacodemon Ball|1.000|35
+MetaZSec|missile|0|14|33|33|MonsterShotgunGuyTracer|None|36|ZPOCE1|Shotgun Guy Tracer|1.000|33
+MetaZSec|missile|1|9|7|9|MonsterShotgunGuyTracer|None|4|ZSECE1|Shotgun Guy Tracer|1.000|7
+MetaZSec|missile|4|27|7|9|MonsterShotgunGuyTracer|None|2|ZSECA1|Shotgun Guy Tracer|1.000|7
+MetaZSec|missile|6|21|7|9|MonsterShotgunGuyTracer|None|2|ZSECB1|Shotgun Guy Tracer|1.000|7
+MetaZSec|missile|8|15|7|9|MonsterShotgunGuyTracer|None|2|ZSECC1|Shotgun Guy Tracer|1.000|7
+MetaZSec|missile|10|12|7|9|MonsterShotgunGuyTracer|None|1|ZSECD1|Shotgun Guy Tracer|1.000|7
+MetaZSec|punched|0|43|33|33|MonsterShotgunGuyTracer|None|2|ZSECG1|Shotgun Guy Tracer|1.000|33
+MetaZombieMan|missile|0|9|1|2|MonsterZombiemanTracer|None|5|POSSE1|Zombieman Tracer|1.000|1
+MetaZombieMan|missile|4|25|4|4|MonsterZombiemanTracer|None|4|POSSA1|Zombieman Tracer|1.000|4
+MetaZombieMan|missile|6|17|4|4|MonsterZombiemanTracer|None|4|POSSB1|Zombieman Tracer|1.000|4
+MetaZombieMan|missile|8|13|4|4|MonsterZombiemanTracer|None|5|POSSC1|Zombieman Tracer|1.000|4
+MetaZombieMan|missile|10|13|1|2|MonsterZombiemanTracer|None|3|POSSD1|Zombieman Tracer|1.000|1

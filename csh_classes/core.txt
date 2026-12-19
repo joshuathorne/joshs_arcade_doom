@@ -32,6 +32,9 @@ class csh_Brain : inventory
 	Actor	lastHurtBy;
 	int		lastHurtTic;
 
+	// The last player whose damage reached it, for a kill its wound finishes (CSH_Game.BleedOut).
+	Actor	woundedBy;
+
 	// All damage the player dealt over this monster's life, elemental or not,
 	// for the per-species results rollup.
 	int		tookFromPlayer;
@@ -249,6 +252,9 @@ class csh_Brain : inventory
 		// alone (CSH_ScoreHandler.WorldThingDamaged). Tested before Striker turns the item into its owner.
 		if(sc && sc.SmashStatus(inflictor)) return;
 
+		// A wound bleeding out is no shot; its kill goes to the wounder (CSH_ScoreHandler.WorldThingDied).
+		if(CSH_Game.BleedOut(monster, damageType, inflictor)) return;
+
 		inflictor = CSH_HitLocation.Striker(inflictor);
 
 		// Pass counter for csh_debug_passes. A PB bullet gets two per pellet: PB's own
@@ -399,6 +405,14 @@ class csh_Brain : inventory
 		if(csh_comic_enabled && sc)
 			shotFlags |= sc.PunchFlags(inflictor, source, damageType);
 
+		// Readout: the move this hit counts as, from the inflictor and type each game's tests read (CSH_Game).
+		if(csh_debug_style && (shotFlags & (CSH_PUNCH | CSH_KNIFE | CSH_KICK | CSH_THROWN)))
+			Console.Printf("csh move: %s hit by %s, type %s, game %d -> %s%s%s%s", monster.GetClassName(),
+						   inflictor.GetClassName(), damageType, CSH_Game.Id(),
+						   (shotFlags & CSH_PUNCH) ? "PUNCH " : "",
+						   (shotFlags & CSH_KNIFE) ? Cancel_Controller.KnifeWord(inflictor) .. " " : "",
+						   (shotFlags & CSH_KICK) ? "KICK " : "", (shotFlags & CSH_THROWN) ? "THROWN" : "");
+
 		// Parried shots carry Parry_Mark and target the player. Resolved by name; null
 		// without the parry mod. csh_parry_enabled gates both the catch and the hit.
 		if(csh_parry_enabled && sc && sc.IsParried(inflictor))
@@ -454,7 +468,7 @@ class csh_Brain : inventory
 		}
 
 		// Backstab.
-		if(csh_backstab_enabled && !smash && !inflictor.bMISSILE &&
+		if(csh_backstab_enabled && !smash && !inflictor.bMISSILE && !CSH_Game.PawnStrike(inflictor, source) &&
 		   checkBackstab(monster.GetClass()))
 		{
 			// A PlayerPawn may have no player or no ReadyWeapon.
@@ -713,7 +727,7 @@ class csh_Brain : inventory
 						   label, points);
 		}
 
-		CSH_Feedback.Announce(source, monster, topState, points, label);
+		CSH_Feedback.Announce(source, monster, topState, points, label, inflictor);
 	}
 
 	// Cancel weight from the denied attack's cost, sqrt-scaled to csh_cancel_denied_cap; 0 weighs 1.0.

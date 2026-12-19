@@ -31,6 +31,14 @@ GAMES = [
     ("titan", "CSH_GAME_TITAN", "Titan", False),
     ("d4d", "CSH_GAME_D4D", "D4D", False),
     ("argent", "CSH_GAME_ARGENT", "Argent", False),
+    # The weapon mods. Their stems name none of their classes (ROWeapon, GuncasterWeapon, MetaDoomWeapon, HDWeapon and
+    # PainMonster are theirs); a member function resolves before a cast (VkDoom codegen.cpp:8408, :8473), but a reader would not.
+    ("ro", "CSH_GAME_RO", "Overkill", False),
+    ("guncaster", "CSH_GAME_GUNCASTER", "Dragon", False),
+    ("trailblazer", "CSH_GAME_TRAILBLAZER", "Blazer", False),
+    ("painslayer", "CSH_GAME_PAINSLAYER", "Painslayer", False),
+    ("metadoom", "CSH_GAME_METADOOM", "Meta", False),
+    ("hd", "CSH_GAME_HD", "Hideous", False),
 ]
 
 # Monster tables for games told apart by a test rather than an id, asked before the id's table and passed over

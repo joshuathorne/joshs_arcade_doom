@@ -1,0 +1,53 @@
+HDOperator	OPERATOR
+Rifleman	OPERATOR
+BlackRifleman	OPERATOR
+BrownRifleman	OPERATOR
+WhiteRifleman	OPERATOR
+RifleFistman	OPERATOR
+RifleChaingunman	OPERATOR
+Enforcer	OPERATOR
+BlackEnforcer	OPERATOR
+BrownEnforcer	OPERATOR
+WhiteEnforcer	OPERATOR
+EnforcerShot	OPERATOR
+EnforcerSuperShot	OPERATOR
+EnforcerNoShot	OPERATOR
+Infiltrator	OPERATOR
+BlackInfiltrator	OPERATOR
+BrownInfiltrator	OPERATOR
+WhiteInfiltrator	OPERATOR
+InfiltratorPistol	OPERATOR
+InfiltratorChainsaw	OPERATOR
+Rocketeer	OPERATOR
+BlackRocketeer	OPERATOR
+BrownRocketeer	OPERATOR
+WhiteRocketeer	OPERATOR
+RRocketeer	OPERATOR
+BFuglyteer	OPERATOR
+Plasmateer	OPERATOR
+Railgunteer	OPERATOR
+HDGoon	GOON
+BlackGoon	GOON
+BrownGoon	GOON
+WhiteGoon	GOON
+RifleGoon	GOON
+BlackRifleGoon	GOON
+BrownRifleGoon	GOON
+WhiteRifleGoon	GOON
+ShotGoon	GOON
+BlackShotGoon	GOON
+BrownShotGoon	GOON
+WhiteShotGoon	GOON
+SMGGoon	GOON
+BlackSMGGoon	GOON
+BrownSMGGoon	GOON
+WhiteSMGGoon	GOON
+RocketGoon	GOON
+BlackRocketGoon	GOON
+BrownRocketGoon	GOON
+WhiteRocketGoon	GOON
+UndeadRifleman	UNDEAD OPERATOR
+Hatchling	HATCHLING
+HDBossBrain	ICON OF SIN
+HDJarLizard	JAR LIZARD
+BoneDrone	BONE DRONE

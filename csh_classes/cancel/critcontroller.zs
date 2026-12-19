@@ -78,8 +78,9 @@ class Cancel_Controller : inventory
 	// (MELEE.dec:1614-1648), so the class name decides before the damage type does. Brutal Doom
 	// Platinum 4 kicks with MeleeAttack and MeleeAttackAir, ExtremePunches under berserk
 	// (WeaponBase.txt:82, Melee.txt:188, :467). Every game's slide comes first (CSH_Game.SlideHit).
-	// Without PB, the game's own fists and swings (CSH_Game). Then the name rules, and last, in
-	// every game, a swing of the melee weapon in hand (SwingHit).
+	// Without PB, the game's own fists and swings (CSH_Game), and no move for a hit the name rules would
+	// misname (CSH_Game.MisnamedMove). Then the name rules, and last, in every game, a swing of the melee
+	// weapon in hand (SwingHit).
 	clearscope static int MeleeMove(Name damageType, Actor inflictor, Actor source = null,
 									Actor victim = null, int flags = 0)
 	{
@@ -92,6 +93,8 @@ class Cancel_Controller : inventory
 
 			if(CSH_Game.KickHit(damageType, inflictor))
 				return CSH_Game.JumpKickHit(inflictor) ? CANCEL_JUMPKICK : CANCEL_KICK;
+
+			if(CSH_Game.MisnamedMove(inflictor)) return CANCEL_NONE;
 		}
 
 		String cn = "";
@@ -142,7 +145,8 @@ class Cancel_Controller : inventory
 	// actor when it explodes (p_mobj.cpp:1689) and Hexen's flechette clears it at rest (flechette.zs
 	// A_CheckThrowBomb2), while the class default keeps it. Radius damage carries DMG_EXPLOSION
 	// (p_map.cpp:6379). A status the victim carries strikes as the victim (CSH_HitLocation.Striker),
-	// and Meteor Smash's blast is a move of its own (CSH_ScoreHandler.SmashHit).
+	// and Meteor Smash's blast is a move of its own (CSH_ScoreHandler.SmashHit). Zaps and bolts that strike as the
+	// player are no swing (CSH_Game.PawnStrike).
 	clearscope static bool SwingHit(Actor inflictor, Actor source, Actor victim, int flags)
 	{
 		let w = CSH_Game.Held(source);
@@ -150,7 +154,7 @@ class Cancel_Controller : inventory
 		if(!inflictor) return true;
 
 		return inflictor != victim && !inflictor.default.bMissile
-			&& inflictor.GetClassName() != 'MeteorSmash_Blast';
+			&& inflictor.GetClassName() != 'MeteorSmash_Blast' && !CSH_Game.PawnStrike(inflictor, source);
 	}
 
 	// Which route earns this hit a cancel; CANCEL_NONE means no cancel.
@@ -224,7 +228,7 @@ class Cancel_Controller : inventory
 		class<Actor> knife = pbKnife;
 
 		if(inflictor && CSH_ScoreHandler.DescendsFrom(inflictor.GetClass(), knife)) return "KNIFE";
-		return CSH_Game.CleaveWord();
+		return CSH_Game.CleaveWord(inflictor);
 	}
 
 	override void ModifyDamage(int damage, Name damageType, out int newdamage, bool passive, Actor inflictor, Actor source, int flags)

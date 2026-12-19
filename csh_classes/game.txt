@@ -3,7 +3,8 @@
 // class only it declares; every such class, and every PB class, is held in a Name variable: a literal
 // binds at compile time (actor.zs:921). The conversions' research, with citations into their pk3s:
 // E:/tmp/gamesprop/<game>/facts.md. The Doom 2016 family, Doom 64 Retribution and The Golden Souls cite
-// their archives here.
+// their archives here. The weapon mods over Doom II cite their pk3s, byte-identical cuts of their repos
+// (research: E:/tmp/weaponmods/arcade/<key>.md).
 
 enum CSH_GameId
 {
@@ -25,12 +26,23 @@ enum CSH_GameId
 	CSH_GAME_ARGENT,	// Doom 4 Argent
 	CSH_GAME_ZION,		// Doom 4 Zion
 	CSH_GAME_D4V,		// Doom 4 Vanilla
+	CSH_GAME_RO,		// Russian Overkill
+	CSH_GAME_GUNCASTER,	// The Guncaster
+	CSH_GAME_TRAILBLAZER,	// The Trailblazer
+	CSH_GAME_PAINSLAYER,	// Painslayer
+	CSH_GAME_METADOOM,	// MetaDoom
+	CSH_GAME_HD,		// Hideous Destructor
+	CSH_GAME_BDOOM,		// Beautiful Doom
 }
 
 class CSH_Game
 {
 	// D4D's dash overlay, Overlay_DashManager (3-D4D.pk3 ZD4D/Constants.txt:82-92).
 	const D4D_DASH_LAYER = 20010;
+
+	// Hideous Destructor's berserk: HDZerk.IsZerk holds above HDZERK_COOLOFF, five minutes of tics
+	// (hideousdestructor-2e4e6867.pk3 zscript/injectors.zs:418-436).
+	const HD_ZERK_COOLOFF = 35 * 60 * 5;
 
 	// BlooMClass: Bloom.pk3 Actors/Players.txt:24. D64UE_Player: zscript/d64ue/player.zsc:4.
 	// DefaultBWgun, the base of 28 of Brutal Wolfenstein's 32 weapons: actors/weaps/DefaultWeapon.txt:58.
@@ -59,6 +71,16 @@ class CSH_Game
 		if(Loaded('ArgPlayer'))               return CSH_GAME_ARGENT;	// Argent.pk3 zscript/argent/player.txt:7
 		if(Loaded('Dumb4Player'))             return CSH_GAME_ZION;		// ZION_HD.pk3 Dec.Player:2
 		if(Loaded('D4V_Shotgun'))             return CSH_GAME_D4V;		// D4V2.wad DECORATE:823
+
+		// The weapon mods, in PDA_Presence.Game's order; each plays Doom's maps. Beautiful Doom plays as DoomPlayer
+		// (its BD_DoomPlayer is never compiled, Z_BDoom's ZScript.zc:13-63), so its pickup token marks it.
+		if(Loaded('ROPlayer'))               return CSH_GAME_RO;			// russian-overkill-c984fe7d.pk3 zscript/BasePlayer.zsc:35
+		if(Loaded('Guncaster'))              return CSH_GAME_GUNCASTER;		// the-guncaster-5f44fc75.pk3 zscript/Player/Guncaster.txt:97
+		if(Loaded('Trailblazer'))            return CSH_GAME_TRAILBLAZER;	// the-trailblazer-a7b7d68a.pk3 zscript/Blazer.txt:1
+		if(Loaded('PK_PainkillerPlayer'))    return CSH_GAME_PAINSLAYER;	// painslayer-a6e338d4.pk3 ZPainkiller/pk_player.zs:1
+		if(Loaded('MetaDoomPlayer'))         return CSH_GAME_METADOOM;		// metadoom-dev-638444f1.pk3 actors/player/metadoomplayer.zsc:30
+		if(Loaded('HDPlayerPawn'))           return CSH_GAME_HD;			// hideousdestructor-2e4e6867.pk3 zscript/player.zs:14
+		if(Loaded('BD_WeaponPickupControl')) return CSH_GAME_BDOOM;		// beautiful-doom-96fcd0ce.pk3 Z_BDoom/bd_weapon.zc:1
 		return CSH_GAME_DOOM;
 	}
 
@@ -91,7 +113,7 @@ class CSH_Game
 	}
 
 	// The game's name in a theme's theme.for: the word the PDA's themes write after a theme (skin.for), else the
-	// game's short name.
+	// game's short name. The weapon mods play Doom's maps and wear Doom's themes.
 	clearscope static String Label()
 	{
 		switch(Id())
@@ -144,6 +166,11 @@ class CSH_Game
 			case CSH_GAME_ARGENT:   return "argent";
 			case CSH_GAME_ZION:     return "zion";
 			case CSH_GAME_D4V:      return "d4v";
+
+			// The weapon mods that replace Doom's monsters; the rest fight Doom's and read its tables.
+			case CSH_GAME_METADOOM: return "metadoom";
+			case CSH_GAME_HD:       return "hd";
+			case CSH_GAME_BDOOM:    return "bdoom";
 		}
 		return PB() ? "" : "doom";
 	}
@@ -178,13 +205,15 @@ class CSH_Game
 	}
 
 	// The game's own night-vision power, 'None' where it has none besides PowerLightAmp:
-	// Doom 64's PowerInfrared64 : Powerup (powerups.zsc:134), Afterglow's PowerNightVision : Powerup.
+	// Doom 64's PowerInfrared64 : Powerup (powerups.zsc:134), Afterglow's PowerNightVision : Powerup,
+	// Painslayer's Demon Eyes, PK_PowerDemonEyes : Powerup in Infrared's place (ZPainkiller/pk_items.zs:1227-1393).
 	clearscope static Name NightPower()
 	{
 		switch(Id())
 		{
-			case CSH_GAME_D64UE: return 'PowerInfrared64';
-			case CSH_GAME_ASHES: return 'PowerNightVision';
+			case CSH_GAME_D64UE:      return 'PowerInfrared64';
+			case CSH_GAME_ASHES:      return 'PowerNightVision';
+			case CSH_GAME_PAINSLAYER: return 'PK_PowerDemonEyes';
 		}
 		return 'None';
 	}
@@ -201,7 +230,8 @@ class CSH_Game
 	// BlooM Fist_ (Doom_Weapons.txt:57), BeastHands as ZBloodBullet (Shared.txt:549-554). D64UE
 	// D64UE_Weapon_Fists (core.zsc:162). BW PunchInTheFace (Knife.txt:430-468). Ashes crowdamage with
 	// the crowbar or lantern (Effects.txt:424-431). Chaos ChaosDamage with a blunt tool. Siren: none.
-	// The Doom 2016 games by puff, since their quick melee punches from any weapon.
+	// The Doom 2016 games by puff, since their quick melee punches from any weapon. The weapon mods by puff, each
+	// case citing its archive; Painslayer has no fists.
 	clearscope static bool FistHit(Actor source, Name damageType, Actor inflictor)
 	{
 		let w = Held(source);
@@ -241,6 +271,24 @@ class CSH_Game
 			// The berserk SuperPunch, and the ACS quick melee's MeleePuff, which the chainsaw finisher also fires
 			// as SawSpecial: ZION_HD.pk3 DECORATE.01_Fist:63, DECORATE:123.
 			case CSH_GAME_ZION:   return by == 'SuperPunch' || (by == 'MeleePuff' && damageType == 'Melee');
+
+			case CSH_GAME_RO:          return RoFist(by);
+			case CSH_GAME_GUNCASTER:   return GuncasterFist(damageType, inflictor);
+
+			// The quick punch from every weapon, berserk or not: zscript/WeaponStuff/BaseWeapon.txt:39-55, Puffs.txt:194-235.
+			case CSH_GAME_TRAILBLAZER: return by == 'PunchCracker' || by == 'FlamePunchCracker';
+			case CSH_GAME_PAINSLAYER:  return false;
+
+			// The quick melee and the fist weapons, types Fist and BerserkFist: actors/weapons/metacore.zsc:101-143, :279-334.
+			case CSH_GAME_METADOOM:    return by == 'MetaMeleePuff' || by == 'MetaBerserkPuff';
+
+			// HDPunch strikes as the player itself, bashing then jointlock (zscript/wep_fist.zs:417-420); the distracting
+			// strike through HDFistPuncher (:477-486).
+			case CSH_GAME_HD:
+				return held == 'HDFist'
+					&& (by == 'HDFistPuncher' || (inflictor == source && (damageType == 'bashing' || damageType == 'jointlock')));
+
+			case CSH_GAME_BDOOM:       return BDoomFist(by);
 		}
 
 		if(damageType == 'Melee')
@@ -254,7 +302,7 @@ class CSH_Game
 	// (fighterfist.zs:81-85), Heretic's Staff under the Tome of Power (StaffPowered,
 	// weaponstaff.zs:88,114), every Werewolf claw, Brutal Wolfenstein's alt-fire hook (PunchAttack2,
 	// Knife.txt:378), and the charged alt-fire swing of Ashes' crowbar and Total Chaos's tools.
-	// The Doom 2016 games' berserk punches.
+	// The Doom 2016 games' berserk punches, and each weapon mod's berserk.
 	clearscope static bool HeavyFist(Actor source, Actor inflictor)
 	{
 		let w = Held(source);
@@ -280,6 +328,27 @@ class CSH_Game
 			// EOA Code.pk3 ZScript/EOA/Weapons/BerserkFist.txt:1; EOA-Eternal.pk3 the same file:1.
 			case CSH_GAME_EMBERS: return held == 'EOA_BerserkFist' || held == 'EOA_InfiniteBerserkFist';
 			case CSH_GAME_ZION:   return inflictor && inflictor.GetClassName() == 'SuperPunch';
+
+			// Russian Overkill's Berserker Fists, a 300-damage blast a punch (zscript/Weapons/Set 3/Tankfists/Projectile.zsc:1-112).
+			case CSH_GAME_RO:          return held == 'BerserkerFist';
+
+			// The Deadmaker's fists, and every fist under PowerBerserkDamage, which swaps in the Super puffs
+			// (zscript/guns/Melee.txt:59-62, zscript/Zerks.txt:205, zscript/guns/SuperMelee.txt:55).
+			case CSH_GAME_GUNCASTER:   return held == 'DergfistSupreme' || Holds(source, 'PowerBerserkDamage');
+
+			// The berserk flame punch (zscript/WeaponStuff/BaseWeapon.txt:40-41).
+			case CSH_GAME_TRAILBLAZER: return inflictor && inflictor.GetClassName() == 'FlamePunchCracker';
+
+			// The berserk punch and the Berserk fists (actors/weapons/metacore.zsc:107-143, metafists.zsc:48-104).
+			case CSH_GAME_METADOOM:
+				return (inflictor && inflictor.GetClassName() == 'MetaBerserkPuff') || held == 'MetaBerserkFist'
+					|| Holds(source, 'PowerMetaBerserkTimer') || source.FindInventory('PowerStrength') != null;
+
+			case CSH_GAME_HD:          return HdBerserk(source);
+
+			// PowerStrength from BD_Berserk (Z_BDoom/w_fist.zc:1301), or the Modern set's heavy punch and uppercut (:552-673).
+			case CSH_GAME_BDOOM:
+				return source.FindInventory('PowerStrength') != null || BDoomHeavy(inflictor);
 		}
 
 		if(w is 'FWeapFist')
@@ -303,6 +372,7 @@ class CSH_Game
 	// Total Chaos: every edged tool, ChaosDamage (facts.md section 3).
 	// Siren: the knife's stabs and combo, KnifeAttack (DEC/weapons/PlayerProjectiles.txt:179).
 	// The Doom 2016 games: the chainsaw, and Embers Eternal's Hell Breaker.
+	// The weapon mods: each melee weapon the user named (2026-12-19), its word in CleaveWord.
 	clearscope static bool CleaveHit(Actor source, Name damageType, Actor inflictor)
 	{
 		let w = Held(source);
@@ -345,18 +415,97 @@ class CSH_Game
 
 			// A_Saw through BulletPuff in both modes, the vortex one too: D4V2.wad DECORATE:2938-3010.
 			case CSH_GAME_D4V:      return damageType == 'Melee' && w.GetClassName() == 'DH_Chainsaw';
+
+			case CSH_GAME_RO:       return RoSwing(by).Length() > 0;
+
+			// The Brimstone's sweep hits through BrimstonePuff (zscript/guns/projectile/Brimstone.txt:54-79); Threadcutter
+			// throws ThreadcutterKnife1 and its three kin (zscript/spells/Threadcutter.txt:75-432).
+			case CSH_GAME_GUNCASTER: return by == 'BrimstonePuff' || IsA(inflictor, 'ThreadcutterKnife1');
+
+			// The Macheterang's slashes, MacheteSharedPuff's five (zscript/WeaponStuff/Puffs.txt:239-386); its slash waves
+			// and thrown blades are projectiles.
+			case CSH_GAME_TRAILBLAZER: return IsA(inflictor, 'MacheteSharedPuff');
+
+			// The Pain's spinning blades (ZPainkiller/w_painkiller.zs:70-80, :191).
+			case CSH_GAME_PAINSLAYER: return by == 'PK_PainkillerPuff';
+
+			case CSH_GAME_METADOOM: return by == 'MetaAxePuff' || MetaSaw(w, damageType, inflictor, source);
+
+			// A_HDSaw strikes as the Lumberjack itself, cutting (zscript/wep_chainsaw.zs:106-188), and a carried
+			// weapon strikes as its owner (CSH_HitLocation.Striker).
+			case CSH_GAME_HD:
+				return w.GetClassName() == 'Lumberjack' && damageType == 'cutting'
+					&& (by == 'Lumberjack' || inflictor == source);
+
+			// Every set's chainsaw, type Saw (Z_BDoom/w_chainsaw.zc:142-314, :491-521).
+			case CSH_GAME_BDOOM:    return by == 'BD_ChainsawPuff' || by == 'BD_ModernsawPuff';
 		}
 		return false;
 	}
 
+	// MetaDoom's chainsaw: its quick melee hits through MetaChainsawMeleePuff, and Fire's A_Saw deals Melee through a
+	// BulletPuff with the chainsaw in hand (actors/weapons/metachainsaw.zsc:57-184); its thrown ChainsawSlash fan carries
+	// no type.
+	private clearscope static bool MetaSaw(Weapon w, Name damageType, Actor inflictor, Actor source)
+	{
+		if(!inflictor || inflictor == source) return false;
+		if(inflictor.GetClassName() == 'MetaChainsawMeleePuff') return true;
+
+		return damageType == 'Melee' && w.GetClassName() == 'MetaChainsaw';
+	}
+
 	// A kick: CSH_KICK's move, where the damage type does not say so.
 	// Siren: KickAttack and FlyingKickAttack, type Knife (PlayerProjectiles.txt:232-235).
+	// Russian Overkill: Marty's kick puffs, which inherit his punch puff, and MartyNullPuff, which only kicks fire
+	// (zscript/ClassWeapons/Marty/Treefist/Weapon.zsc:62-74, Projectile.zsc:110-176).
+	// Guncaster: the Zoom kicks, ZscriptKick's projectiles and GCKickPuff's puffs, the Draugh suit's FootProjectile
+	// among them (zscript/guns/shared/Weapon.txt:573-697, projectile/Melee.txt:90-746, :1234-1790).
+	// Hideous Destructor: the Use kick through a kickchecker (zscript/pl_extras.zs:539-574, zscript/player.zs:476).
+	// Beautiful Doom: the fist's and the quick kick's puffs (Z_BDoom/w_fist.zc:938-1192, bd_weapon.zc:691).
 	clearscope static bool KickHit(Name damageType, Actor inflictor)
 	{
-		if(!inflictor || Id() != CSH_GAME_SIREN) return false;
+		if(!inflictor) return false;
 
 		Name by = inflictor.GetClassName();
-		return by == 'KickAttack' || by == 'FlyingKickAttack';
+
+		switch(Id())
+		{
+			case CSH_GAME_SIREN:     return by == 'KickAttack' || by == 'FlyingKickAttack';
+			case CSH_GAME_RO:        return RoKick(by);
+			case CSH_GAME_GUNCASTER: return IsA(inflictor, 'ZscriptKick') || IsA(inflictor, 'GCKickPuff');
+			case CSH_GAME_HD:        return by == 'kickchecker';
+			case CSH_GAME_BDOOM:
+				return by == 'BD_KickPuff' || by == 'BD_KickPuffStrong' || by == 'BD_ModernKickPuff'
+					|| by == 'BD_ModernKickPuff_Berserk';
+		}
+		return false;
+	}
+
+	// A hit the arcade's class-name rules would misname as a move: Guncaster's TNT blasts after a kick sends a landed
+	// stick off are DynamiteBerserkKick and its five kin (zscript/guns/projectile/Dynamite.txt:689-843).
+	clearscope static bool MisnamedMove(Actor inflictor)
+	{
+		return Id() == CSH_GAME_GUNCASTER && IsA(inflictor, 'DynamiteBerserkKick');
+	}
+
+	// A hit these games deal with the player as its own inflictor, which no swing is: MetaDoom's BFG and Tesla zaps
+	// (actors/weapons/metabfg.zsc:302, actors/inventory/teslarocket.zsc:144), Guncaster's Sigil and Drain bolts
+	// (zscript/guns/shared/Weapon.txt:218-249), Painslayer's Steps of Thunder card (ZPainkiller/pk_systems.zs:1443).
+	// Hideous Destructor's fist strikes the same way and is FistHit's.
+	clearscope static bool PawnStrike(Actor inflictor, Actor source)
+	{
+		if(!inflictor || inflictor != source) return false;
+
+		int g = Id();
+		return g == CSH_GAME_METADOOM || g == CSH_GAME_GUNCASTER || g == CSH_GAME_PAINSLAYER;
+	}
+
+	// Hideous Destructor's bleed-out: a wound deals bleedout with its bearer as the inflictor, seconds after the shot
+	// that opened it (zscript/wounds.zs:31, :290; the lethal blow zscript/mob_damage.zs:215-228), and hd_nokillcount
+	// takes the source off a player's killing blow (:92-99).
+	clearscope static bool BleedOut(Actor victim, Name damageType, Actor inflictor)
+	{
+		return victim && inflictor == victim && damageType == 'bleedout' && Id() == CSH_GAME_HD;
 	}
 
 	// A kick KickHit finds that was thrown in the air. Siren: FlyingKickAttack (PlayerProjectiles.txt:232-235).
@@ -449,10 +598,22 @@ class CSH_Game
 	}
 
 	// This game's kicks: PB's, Brutal Doom's and Brutal Wolfenstein's KickAttack family (BDP4's MeleeAttack),
-	// and Siren's (KickHit).
+	// and those KickHit names.
 	clearscope static bool Kicks()
 	{
-		return PB() || BDP() || Id() == CSH_GAME_BWOLF || Id() == CSH_GAME_SIREN;
+		if(PB() || BDP()) return true;
+
+		switch(Id())
+		{
+			case CSH_GAME_BWOLF:
+			case CSH_GAME_SIREN:
+			case CSH_GAME_RO:
+			case CSH_GAME_GUNCASTER:
+			case CSH_GAME_HD:
+			case CSH_GAME_BDOOM:
+				return true;
+		}
+		return false;
 	}
 
 	// This game has a slide (SlideHit, Sliding).
@@ -463,12 +624,22 @@ class CSH_Game
 
 	// The command that kicks, for KEYS rows. PB kicks on +user4 (KEYCONF.txt); Brutal Doom Platinum and Brutal
 	// Wolfenstein on their kickem alias (Wolfenstein's KEYCONF.txt:18-24).
-	// Siren kicks with a second Quick Knife press (SI_BaseWeapon.zc:183, :204-236).
+	// Siren kicks with a second Quick Knife press (SI_BaseWeapon.zc:183, :204-236). Guncaster kicks on Zoom from any
+	// weapon (zscript/guns/shared/Weapon.txt:702-741), Hideous Destructor on Use (zscript/pl_extras.zs:428-537),
+	// Beautiful Doom's Modern set on +user1 (KEYCONF.txt:3-5, Z_BDoom/bd_weapon.zc:579-592). Marty's kicks are
+	// his fists' attacks.
 	clearscope static String KickCommand()
 	{
 		if(PB()) return "+user4";
 		if(BDP() || Id() == CSH_GAME_BWOLF) return "kickem";
-		if(Id() == CSH_GAME_SIREN) return "+user2";
+
+		switch(Id())
+		{
+			case CSH_GAME_SIREN:     return "+user2";
+			case CSH_GAME_GUNCASTER: return "+zoom";
+			case CSH_GAME_HD:        return "+use";
+			case CSH_GAME_BDOOM:     return "+user1";
+		}
 		return "";
 	}
 
@@ -491,11 +662,16 @@ class CSH_Game
 			// EOA Code.pk3 MENUDEF.txt:243; EOA-Eternal.pk3 KEYCONF.txt:12, MENUDEF.txt:345.
 			case CSH_GAME_EMBERS:   return EmbersEternal() ? "+hitanduse" : "+zoom";
 			case CSH_GAME_ZION:     return "punchem";	// ZION_HD.pk3 KEYCONF:21-23
+
+			// Trailblazer's Punch in Mod Controls (MENUDEF.txt:241); MetaDoom's Melee Attack alias (keyconf.txt:6-10).
+			case CSH_GAME_TRAILBLAZER: return "+zoom";
+			case CSH_GAME_METADOOM:    return "metadoom_melee";
 		}
 		return "";
 	}
 
-	// True when the quick melee (KnifeCommand) is a punch, which FistHit takes: the Doom 2016 games'.
+	// True when the quick melee (KnifeCommand) is a punch, which FistHit takes: the Doom 2016 games', Trailblazer's and
+	// MetaDoom's.
 	clearscope static bool QuickPunch()
 	{
 		if(PB()) return false;
@@ -507,9 +683,18 @@ class CSH_Game
 			case CSH_GAME_EMBERS:
 			case CSH_GAME_TITAN:
 			case CSH_GAME_ZION:
+			case CSH_GAME_TRAILBLAZER:
+			case CSH_GAME_METADOOM:
 				return true;
 		}
 		return false;
+	}
+
+	// The command that punches, for KEYS rows: the attack button with fists up, or Trailblazer's quick punch, its
+	// only fist (KnifeCommand).
+	clearscope static String PunchCommand()
+	{
+		return Id() == CSH_GAME_TRAILBLAZER ? KnifeCommand() : "+attack";
 	}
 
 	// This game's slide as a SKILLS MOVE chain (the PDA's pda_themes docs/skills.md), "" with none. PB slides on
@@ -558,7 +743,8 @@ class CSH_Game
 	// Total Chaos: the player's six throws; the monsters' copies end in Ai (throw/actions.txt:18-50).
 	// Siren: the grenade's FragGrenadeExplosion (Explosions.zs:243-273), the player's own; mines,
 	// barrels and monster blasts inherit it or credit someone else.
-	// The Doom 2016 games' grenades explode themselves, with the player as target.
+	// The Doom 2016 games' grenades explode themselves, with the player as target. The weapon mods by class, each
+	// case citing its archive; Painslayer and Beautiful Doom throw nothing by hand.
 	clearscope static bool ThrowHit(Name damageType, Actor inflictor, Actor source)
 	{
 		if(!inflictor) return Id() == CSH_GAME_BLOOM && damageType == 'Dynamite';
@@ -605,6 +791,46 @@ class CSH_Game
 			case CSH_GAME_TITAN:  return by == 'DBTGrenade05';		// titan_base.pk3 decorate/grenade.txt:129
 			case CSH_GAME_ARGENT: return by == 'ArgFragGrenade';	// Argent.pk3 zscript/argent/items/equipment/grenade.txt:20
 			case CSH_GAME_ZION:   return by == 'ThrownGrenade1';	// ZION_HD.pk3 DECORATE:178
+
+			case CSH_GAME_RO:     return RoThrow(by);
+
+			// TNT, its Demoman's Eyepatch sticks and mines, a grabbed barrel or pod, a propane tank
+			// (zscript/guns/projectile/Dynamite.txt:1-982, zscript/guns/ThrowFurniture.txt:105-194, zscript/props/Propane.txt:504).
+			case CSH_GAME_GUNCASTER:
+				switch(by)
+				{
+					case 'DynamiteProjectile': case 'DynamiteProjectile2': case 'PurifierDynamiteProjectile':
+					case 'PurifierDynamiteProjectile2': case 'DynamiteStick': case 'DynamiteMined':
+					case 'PopBarrelThrown': case 'PopBarrel2Thrown': case 'PodZweiThrown': case 'PropaneSpawner':
+						return true;
+				}
+				return false;
+
+			// The thrown Macheterang and the spikebombs with their bomblets (zscript/WeaponStuff/BaseWeapon.txt:58-73,
+			// zscript/Weapons/Spikebomb.txt:577-870).
+			case CSH_GAME_TRAILBLAZER:
+				return IsA(inflictor, 'MacheterangProjectile') || IsA(inflictor, 'SpikebombProjectile')
+					|| by == 'RiftbombProjectile' || by == 'SpikebombBomb';
+
+			// The inventory throwables and the dog bombs; the hand grenade's blast is a MetaExplosion, as a rocket's is
+			// (actors/inventory/*.zsc, actors/weapons/metadoggun.zsc:94-374, metasoulcube.zsc:88-217).
+			case CSH_GAME_METADOOM:
+				switch(by)
+				{
+					case 'HandGrenadeProj': case 'SiphonGrenadeProj': case 'KineticMineLeapy': case 'TeslaRocketProj':
+					case 'MetaDogBomb_HellHound': case 'MetaDogBomb_DemonDog': case 'MetaDogBomb_Cerberus':
+					case 'Dogsplosion': case 'MetaSoulCubeProj':
+						return true;
+				}
+				return false;
+
+			// A gun thrown with Zoom and Drop strikes as itself, out of every hand (zscript/weapon.zs:340-364, :450-464);
+			// the grenades' fragments name no grenade (zscript/explosion.zs:307-313).
+			case CSH_GAME_HD:
+			{
+				let thrown = Weapon(inflictor);
+				return thrown && !thrown.owner;
+			}
 		}
 		return false;
 	}
@@ -618,11 +844,27 @@ class CSH_Game
 		return g == CSH_GAME_SIREN || g == CSH_GAME_CHAOS;
 	}
 
-	// The word for CSH_KNIFE's move, in callout labels and cancel routes.
-	clearscope static String CleaveWord()
+	// The word for CSH_KNIFE's move, in callout labels and cancel routes; a game with several swings tells them by
+	// `inflictor`, the hit's (user, 2026-12-19), and gives its first word without one.
+	clearscope static String CleaveWord(Actor inflictor = null)
 	{
+		Name by = inflictor ? inflictor.GetClassName() : 'None';
+
 		switch(Id())
 		{
+			case CSH_GAME_RO:
+			{
+				String w = RoSwing(by);
+				return w.Length() > 0 ? w : "SAW";
+			}
+
+			case CSH_GAME_GUNCASTER:   return IsA(inflictor, 'ThreadcutterKnife1') ? "KNIFE" : "BLADE";
+			case CSH_GAME_TRAILBLAZER: return "MACHETE";
+			case CSH_GAME_PAINSLAYER:  return "BLADE";
+			case CSH_GAME_METADOOM:    return (!inflictor || by == 'MetaAxePuff') ? "CLEAVE" : "SAW";
+			case CSH_GAME_HD:
+			case CSH_GAME_BDOOM:       return "SAW";
+
 			case CSH_GAME_HEXEN:    return "CLEAVE";
 			case CSH_GAME_HERETIC:  return "GAUNTLET";
 			case CSH_GAME_BLOOM:    return "SKEWER";
@@ -680,6 +922,127 @@ class CSH_Game
 	{
 		int g = Id();
 		return g == CSH_GAME_D4D || g == CSH_GAME_FORETOLD || g == CSH_GAME_EMBERS || g == CSH_GAME_ZION;
+	}
+
+	// Whether `a` is the class named `parent` or one of its kin; the name travels in a variable, as in Holds.
+	clearscope static bool IsA(Actor a, Name parent)
+	{
+		if(!a) return false;
+
+		class<Actor> p = parent;
+		return p && CSH_ScoreHandler.DescendsFrom(a.GetClass(), p);
+	}
+
+	// Russian Overkill's fists, by exact class since Marty's kick puffs inherit his punch puff: Yuri's Punchokrator
+	// (zscript/ClassWeapons/Yuri/Punchokrator/Weapon.zsc:77-81), Marty's Tree-Kwon-Do (Marty/Treefist/Weapon.zsc:50-57),
+	// and the Berserker Fists' 3-tic punch projectiles and thrust blast (zscript/Weapons/Set 3/Tankfists/Projectile.zsc:1-112).
+	private clearscope static bool RoFist(Name by)
+	{
+		switch(by)
+		{
+			case 'FistPuff': case 'FistPuffLeft': case 'MartyPunchPuff': case 'MartyPunchPuffLeft':
+			case 'MartyPunchPuffAHTATATA': case 'TankExplosivePunch': case 'TankExplosivePunchLeft':
+			case 'TankExplosiveThrustPunch': case 'TankExplosiveThrustPunchLeft': case 'TankExplosiveThrustBlast':
+				return true;
+		}
+		return false;
+	}
+
+	// Russian Overkill's swings and their words (user, 2026-12-19): the Razorjack's puffs (zscript/Weapons/Set 2/Perestroika/
+	// Projectile.zsc:1-79), the Porzygun's (Set 1/Porzygun/Projectile.zsc:1), the Caber's BoomJack strikes (Set 1/Caber/
+	// Projectile.zsc:2-110), the Excalibat's spin (Set 2/Excalibat/Weapon.zsc:346, Projectile.zsc:205); its flung bolts
+	// are shots. "" for no swing.
+	private clearscope static String RoSwing(Name by)
+	{
+		switch(by)
+		{
+			case 'RazorPuff': case 'SilentRazPuff': return "SAW";
+			case 'PorzygunPuff': return "MACE";
+			case 'BoomJack': case 'BoomJackOnCharge1': case 'BoomJackOnCharge2': case 'BoomJackOnCharge3':
+			case 'BoomJackOnCharge4': case 'BoomJackOnCharge5':
+				return "CABER";
+			case 'ExcalibatSwirlyDamage': return "BAT";
+		}
+		return "";
+	}
+
+	// Marty's kicks (zscript/ClassWeapons/Marty/Treefist/Projectile.zsc:110-176).
+	private clearscope static bool RoKick(Name by)
+	{
+		switch(by)
+		{
+			case 'MartyKickPuff': case 'MartyKickPuffLeft': case 'MartyKickPuffDiagonal': case 'MartyKickPuffDiagonalLeft':
+			case 'MartyKickPuffSPARTA': case 'MartyNullPuff':
+				return true;
+		}
+		return false;
+	}
+
+	// Russian Overkill's throws: sticky bombs and their wall mines (zscript/Weapons/StickyBomb/Projectile.zsc:1-230), the
+	// Berserker Fists' dumbbells, shards and slab (Set 3/Tankfists/Projectile.zsc:279-693), Alosha's thrown revolver,
+	// satchels and CRT (zscript/ClassWeapons/Alosha/Bernie/Projectile.zsc:1-53, Satchel/Projectile.zsc:1-224,
+	// Shooter/Weapon.zsc:7, :638).
+	private clearscope static bool RoThrow(Name by)
+	{
+		switch(by)
+		{
+			case 'ThrownBomb': case 'ThrownSticky': case 'StickyJumper': case 'StickyBombWallie':
+			case 'TankDumbbell': case 'TankDumbbell2': case 'TankDumbbell3': case 'TankDumbbell4':
+			case 'TankDumbbellFullyCharged': case 'TankDumbbellPart1': case 'TankDumbbellPart2': case 'TankRock':
+			case 'BernieTediore': case 'BernieTediore2': case 'SatchelSpawner': case 'SatchelBlaster':
+			case 'AmmoeySatchel': case 'CRT':
+				return true;
+		}
+		return false;
+	}
+
+	// Guncaster's fists, by family since the type fails (the Bishop suit's punches deal the kick's SuperShoelaces):
+	// the Knuckle Sandwich's, the suit's and the Deadmaker's puffs and punch projectiles (zscript/guns/projectile/
+	// Melee.txt:424-1216, SuitMelee.txt:2-669, SuperMelee.txt:374-1068); Skypunch's spirit fists by their Magic
+	// types (zscript/spells/SkyPunch.txt:22-656); Rachmaninov's Punch landing (zscript/spells/Meteorfist.txt:31-544).
+	private clearscope static bool GuncasterFist(Name damageType, Actor inflictor)
+	{
+		switch(damageType)
+		{
+			case 'MagicCloseCombat': case 'MagicSuperCloseCombat': case 'MagicMidasCloseCombat':
+			case 'MagicSuperMidasCloseCombat':
+				return true;
+		}
+
+		return IsA(inflictor, 'PawnchPuff') || IsA(inflictor, 'PowerPunchPuff') || IsA(inflictor, 'DeadmakerPunchPuff')
+			|| IsA(inflictor, 'DeadmakerSwipePuff') || IsA(inflictor, 'ZscriptPowerPunch')
+			|| IsA(inflictor, 'MeteorfistImpact');
+	}
+
+	// Beautiful Doom's fists in all three sets, and the Enhanced shotgun's stock strike as a fist (user, 2026-12-19),
+	// by exact class: the kick puffs inherit them (Z_BDoom/w_fist.zc:806-1192, w_shotgun.zc:351).
+	private clearscope static bool BDoomFist(Name by)
+	{
+		switch(by)
+		{
+			case 'BD_FistPuff': case 'BD_FistPuff_Vanilla': case 'BD_FistPuffStrong': case 'BD_ModernFistPuff':
+			case 'BD_ModernFistPuff_Berserk': case 'BD_ModernFistPuffHeavy': case 'BD_ModernFistPuffHeavy_Berserk':
+			case 'BD_ModernFistPuffUppercut': case 'BD_ModernFistPuffUppercut_Berserk': case 'BD_ShotgunMeleePuff':
+				return true;
+		}
+		return false;
+	}
+
+	// The Modern set's heavy punch and uppercut (Z_BDoom/w_fist.zc:873-1070).
+	private clearscope static bool BDoomHeavy(Actor inflictor)
+	{
+		Name by = inflictor ? inflictor.GetClassName() : 'None';
+
+		return by == 'BD_ModernFistPuffHeavy' || by == 'BD_ModernFistPuffHeavy_Berserk'
+			|| by == 'BD_ModernFistPuffUppercut' || by == 'BD_ModernFistPuffUppercut_Berserk';
+	}
+
+	// Hideous Destructor's HDZerk.IsZerk, by name: berserk while the drug counts past its cool-off.
+	private clearscope static bool HdBerserk(Actor who)
+	{
+		Name zerk = 'HDZerk';
+		class<Inventory> c = zerk;
+		return c && who && who.CountInv(c) > HD_ZERK_COOLOFF;
 	}
 
 	// Total Chaos's blunt tools and shotgun butts, its fists (facts.md section 3).
