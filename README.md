@@ -16,6 +16,7 @@ Each game has its own moves, rewards, monster names and attack timings. Supporte
 | Project Brutality | Staging 11-1-26 |
 | Brutal Doom Platinum | 4.0 alpha |
 | Brutal Doom | v21.14.0 |
+| Brutal Doom Black Edition | 3.37 |
 | Ashes 2063, Ashes: Afterglow | Enriched 2.23, Afterglow 1.10 |
 | Brutal Wolfenstein | 7.0 |
 | Doom 64: Unseen Evil, Doom 64 Retribution | 1.0.3, 1.5 |
