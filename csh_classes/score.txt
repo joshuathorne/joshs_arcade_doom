@@ -411,6 +411,26 @@ class CSH_ScoreHandler : EventHandler
 	int		slideDashTic[MAXPLAYERS];
 	int		slideDashCount[MAXPLAYERS];
 
+	// First Person Rolling and the boost module, per player (TrackMoves, RollStarted): this tic's state bits (CSH_MoveAsk), the roll's latest
+	// tic, whether a kill may still spend it, its place in its chain, the dodges it paid; the strike pressed in a roll,
+	// its press tic (0 once paid) and whether it was boosted.
+	int		rollState[MAXPLAYERS];
+	// Whether First Person Rolling and the boost module are loaded (CSH_MoveAsk.Present): -1 unread, 0 no, 1 yes.
+	int		hasRoll;
+	int		hasBoost;
+	int		rollTic[MAXPLAYERS];
+	bool	rollArmed[MAXPLAYERS];
+	int		rollChain[MAXPLAYERS];
+	int		rollDodges[MAXPLAYERS];
+	String	rollStrikeKind[MAXPLAYERS];
+	int		rollStrikeTic[MAXPLAYERS];
+	bool	rollStrikeBoost[MAXPLAYERS];
+
+	// Brutal Doom v21's human shield: the blocks each player's held body paid, and last tic's holding.
+	int		shieldBlocks[MAXPLAYERS];
+	int		shieldTic[MAXPLAYERS];
+	bool	shielding[MAXPLAYERS];
+
 	// Shots a slide dodge already paid for, and when; pruned after a second.
 	Array<Actor>	dodgedShot;
 	Array<int>		dodgedTic;
@@ -792,7 +812,7 @@ class CSH_ScoreHandler : EventHandler
 	// Stylish-melee flags, from the damage type then the inflictor class name. PB's berserk kicks
 	// share ExtremePunches with the fists, so only the class tells them apart. Kick wins.
 	// A slide is its own move in every game that has one; every other game's swings, kicks and
-	// throws come next, from CSH_Game.
+	// throws come next, from CSH_Game, Brutal Doom v21's too, though it runs as Doom.
 	int StyleMoveFlags(Name damageType, Actor inflictor, Actor source = null)
 	{
 		if(CSH_Game.SlideHit(source, damageType, inflictor))
@@ -804,7 +824,7 @@ class CSH_ScoreHandler : EventHandler
 			return CSH_SLIDE;
 		}
 
-		if(CSH_Game.Id() != CSH_GAME_DOOM)
+		if(CSH_Game.Id() != CSH_GAME_DOOM || CSH_Game.BD21())
 		{
 			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CSH_KNIFE;
 			if(CSH_Game.ThrowHit(damageType, inflictor, source)) return CSH_THROWN;
@@ -1278,6 +1298,15 @@ class CSH_ScoreHandler : EventHandler
 		// Guncaster's stomp and Apocalypse strike as the pawn with another source (CSH_Game.Credited).
 		Actor by = CSH_Game.Credited(e.DamageSource, e.Inflictor);
 
+		// Brutal Doom v21: a monster's hit on the body the player holds, and the player's kick finishing a crawling body.
+		if(csh_score_enabled && e.Damage > 0)
+		{
+			if(by && CSH_Game.ShieldBody(e.Thing)) ShieldBlocked(e.Thing, by);
+			else if(by && by.player && e.Thing.health <= 0 && CSH_Game.Crawler(e.Thing)
+					&& (StyleMoveFlags(e.DamageType, e.Inflictor, by) & CSH_KICK))
+				Curbstomped(by.PlayerNumber(), e.Thing);
+		}
+
 		if(e.Thing.bISMONSTER && e.Damage > 0)
 		{
 			let hb = csh_Brain(e.Thing.FindInventory("csh_Brain"));
@@ -1539,7 +1568,7 @@ class CSH_ScoreHandler : EventHandler
 					brain.lastHurtTic == level.maptime;
 
 		ChampionKill(killer.PlayerNumber(), e.Thing);
-		StyleKill(killer.PlayerNumber(), e.Thing, blow);
+		StyleKill(killer.PlayerNumber(), e.Thing, blow, brain && brain.tackleTic == level.maptime);
 		ElemKill(killer.PlayerNumber(), e.Thing, e.Inflictor);
 		ModKill(killer.PlayerNumber(), e.Thing, e.Inflictor, brain, blow);
 
@@ -2090,6 +2119,162 @@ class CSH_ScoreHandler : EventHandler
 		if(csh_debug_slide) Console.Printf("csh slide: Slide Dash %d at tic %d", count, level.maptime);
 	}
 
+	// First Person Rolling began a roll (CSH_FPRollListener): armed for the kill that follows, `chain` its place among
+	// rolls boosted one into the next. Behind csh_style_moves, as every partner move.
+	void RollStarted(Actor pawn, String kind, int chain)
+	{
+		if(!csh_style_moves || !pawn || !pawn.player) return;
+
+		int pnum = pawn.PlayerNumber();
+		if(pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		if(!rollArmed[pnum] || chain <= 1) rollDodges[pnum] = 0;
+
+		rollArmed[pnum] = true;
+		rollTic[pnum] = level.maptime;
+		rollChain[pnum] = max(1, chain);
+
+		if(csh_debug_roll) Console.Printf("csh roll: %s roll, chain %d, at tic %d", kind, chain, level.maptime);
+	}
+
+	// A strike pressed in a roll, or a boost punch after a dash (CSH_FPRollListener): its first melee hit within
+	// csh_roll_strike_reach tics pays (RollStrikeLanded).
+	void RollStrike(Actor pawn, String kind, bool boosted)
+	{
+		if(!csh_style_moves || !pawn || !pawn.player) return;
+
+		int pnum = pawn.PlayerNumber();
+		if(pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		rollStrikeKind[pnum] = kind;
+		rollStrikeTic[pnum] = level.maptime;
+		rollStrikeBoost[pnum] = boosted || kind == "dashpunch";
+
+		if(csh_debug_roll)
+			Console.Printf("csh roll: %s strike%s pressed at tic %d", kind, boosted ? ", boosted" : "", level.maptime);
+	}
+
+	// A player's melee hit landed (csh_Brain.ModifyDamage): the pressed strike's first pays ROLL KICK, a boosted punch
+	// DASH PUNCH, any other punch ROLL PUNCH. A kick from a dash punch's press pays nothing.
+	void RollStrikeLanded(int pnum, bool kick)
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS || rollStrikeTic[pnum] <= 0) return;
+
+		int age = level.maptime - rollStrikeTic[pnum];
+		if(age > max(1, csh_roll_strike_reach))
+		{
+			rollStrikeTic[pnum] = 0;
+			return;
+		}
+
+		String kind = rollStrikeKind[pnum];
+		if(kick && kind == "dashpunch") return;
+
+		rollStrikeTic[pnum] = 0;
+
+		if(csh_debug_roll)
+			Console.Printf("csh roll: %s strike landed a %s %d tics after the press", kind, kick ? "kick" : "punch", age);
+
+		if(kick)
+			PayStyle(pnum, csh_style_rollstrike, "Graphics/csh_rollkick.png", Font.CR_GOLD, "csh/kick");
+		else if(rollStrikeBoost[pnum])
+			PayStyle(pnum, csh_style_dashpunch, "Graphics/csh_dashpunch.png", Font.CR_GOLD, "csh/kick");
+		else
+			PayStyle(pnum, csh_style_rollstrike, "Graphics/csh_rollpunch.png", Font.CR_GOLD, "csh/kick");
+	}
+
+	// First Person Rolling's tackle struck a monster (damage type FPRollTackle, the pawn its inflictor and source:
+	// first_person_rolling roll.zs Ram); the mod strikes each monster once a roll.
+	void Tackled(int pnum)
+	{
+		if(!csh_style_moves || pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		if(csh_debug_roll) Console.Printf("csh roll: tackle at tic %d", level.maptime);
+		PayStyle(pnum, csh_style_tackle, "Graphics/csh_tackle.png", Font.CR_ORANGE, "csh/kick");
+	}
+
+	// The style chain's suffix for a hit in a roll's moves (RegisterStyle's gear key): a hit in a roll, out of a strike
+	// window or a boosted one counts as its own source.
+	String RollStyleKey(int pnum)
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS) return "";
+
+		int st = rollState[pnum];
+		if(st & CSH_MoveAsk.BOOSTSTRIKE) return "+booststrike";
+		if(st & CSH_MoveAsk.STRIKE) return "+rollstrike";
+		if(st & CSH_MoveAsk.ROLLING) return (st & CSH_MoveAsk.UPSIDEDOWN) ? "+flip" : "+roll";
+		return "";
+	}
+
+	// First Person Rolling's and the boost module's state for this player now (CSH_MoveAsk), each asked only while loaded.
+	int MoveState(Actor pawn)
+	{
+		if(hasRoll < 0) hasRoll = CSH_MoveAsk.Present("FPRoll");
+		if(hasBoost < 0) hasBoost = CSH_MoveAsk.Present("Boost");
+
+		int st = 0;
+		if(hasRoll > 0) st |= CSH_MoveAsk.Ask("FPRoll", "fproll.state", pawn);
+		if(hasBoost > 0) st |= CSH_MoveAsk.Ask("Boost", "boost.state", pawn);
+		return st;
+	}
+
+	// Whether this damage is a top-up on a strike already scored, from First Person Rolling or the boost module.
+	bool RollTopUp(Actor source)
+	{
+		if(!source || !source.player) return false;
+
+		bool up = (hasRoll > 0 && CSH_MoveAsk.Ask("FPRoll", "fproll.topup", source) != 0)
+			|| (hasBoost > 0 && CSH_MoveAsk.Ask("Boost", "boost.topup", source) != 0);
+		if(up && csh_debug_roll) Console.Printf("csh roll: top-up folded into the hit before it");
+		return up;
+	}
+
+	// Brutal Doom v21's held body took a monster's hit (CSH_Game.ShieldBody): HUMAN SHIELD, one payout a tic, up to
+	// csh_style_humanshield_max a body. The body stands 16 ahead of its holder (ZmanShield.txt:21, A_SpawnItemEx), so
+	// the holder is the nearest player within reach who holds one (CSH_Game.Shielding).
+	void ShieldBlocked(Actor body, Actor attacker)
+	{
+		if(!csh_style_enabled || !body || !attacker || attacker.player) return;
+
+		Actor holder = null;
+		double best = 0;
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(!playeringame[i] || !players[i].mo || !CSH_Game.Shielding(players[i].mo)) continue;
+
+			double d = players[i].mo.Distance2D(body);
+			if(d <= SHIELD_REACH && (!holder || d < best))
+			{
+				holder = players[i].mo;
+				best = d;
+			}
+		}
+		if(!holder) return;
+
+		int pnum = holder.PlayerNumber();
+		if(shieldTic[pnum] == level.maptime || shieldBlocks[pnum] >= max(0, csh_style_humanshield_max)) return;
+
+		shieldTic[pnum] = level.maptime;
+		shieldBlocks[pnum]++;
+
+		if(csh_debug_roll)
+			Console.Printf("csh shield: %s struck the body, block %d", attacker.GetClassName(), shieldBlocks[pnum]);
+
+		PayStyle(pnum, csh_style_humanshield, "Graphics/csh_humanshield.png", Font.CR_RED, "csh/airshot");
+	}
+
+	const SHIELD_REACH = 64;
+
+	// Brutal Doom v21's curbstomp: the player's kick finishes a crawling body (DyingZombieman and kin, Zombiemen.txt:2206,
+	// :2274-2282), which counts no kill, so it pays style alone.
+	void Curbstomped(int pnum, Actor body)
+	{
+		if(!csh_style_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		if(csh_debug_roll) Console.Printf("csh curbstomp: %s", body ? body.GetClassName() : 'None');
+		PayStyle(pnum, csh_style_curbstomp, "Graphics/csh_curbstomp.png", Font.CR_RED, "csh/kick");
+	}
+
 	// Whether the Meteor Smash in progress launched from a slide; its hits then score SLIDE too.
 	bool SmashSlid(int pnum)
 	{
@@ -2209,7 +2394,7 @@ class CSH_ScoreHandler : EventHandler
 
 	// Kills in a stylish context, paid on the kill. Taunt is PB's netevent
 	// (PBHandler.zc:47); dash and slide come from TrackMoves.
-	private void StyleKill(int pnum, Actor victim, bool blow)
+	private void StyleKill(int pnum, Actor victim, bool blow, bool tackled)
 	{
 		if(!csh_style_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;
 
@@ -2270,6 +2455,8 @@ class CSH_ScoreHandler : EventHandler
 				Console.Printf("csh slide: kill %d tics after the slide's last tic", now - slideTic[pnum]);
 		}
 
+		RollKill(pnum, victim, tackled);
+
 		// No callout: one slowdown can cover several kills.
 		if(btRunning || sc.slowActive > 0)
 		{
@@ -2280,6 +2467,38 @@ class CSH_ScoreHandler : EventHandler
 				sc.scorePunch = max(sc.scorePunch, 0.7);
 			}
 		}
+	}
+
+	// A kill in or after a First Person Rolling roll, one callout a kill: a tackle's (TACKLE KILL); one in a bullet-time
+	// roll, upside down in the back flip (FLIP SHOT) or not (ROLL SHOT); within csh_style_window of a roll's last tic, after
+	// one boost (BOOST ROLL), two or more (DOUBLE BOOST), or none (ROLL KILL). Each spends the roll.
+	private void RollKill(int pnum, Actor victim, bool tackled)
+	{
+		if(!csh_style_moves) return;
+
+		int st = rollState[pnum];
+		bool live = rollArmed[pnum] && (level.maptime - rollTic[pnum]) <= max(1, csh_style_window);
+		if(!live && !tackled) return;
+
+		rollArmed[pnum] = false;
+
+		if(csh_debug_roll)
+			Console.Printf("csh roll: kill of %s, state %d, chain %d, %d tics after the roll%s",
+						   victim ? victim.GetClassName() : 'None', st, rollChain[pnum], level.maptime - rollTic[pnum],
+						   tackled ? ", by the tackle" : "");
+
+		if(tackled)
+			PayStyle(pnum, csh_style_tacklekill, "Graphics/csh_tacklekill.png", Font.CR_ORANGE, "csh/kick");
+		else if((st & CSH_MoveAsk.ROLLING) && (st & CSH_MoveAsk.BULLETTIME) && (st & CSH_MoveAsk.UPSIDEDOWN))
+			PayStyle(pnum, csh_style_flipshot, "Graphics/csh_flipshot.png", Font.CR_CYAN, "csh/airshot");
+		else if((st & CSH_MoveAsk.ROLLING) && (st & CSH_MoveAsk.BULLETTIME))
+			PayStyle(pnum, csh_style_rollshot, "Graphics/csh_rollshot.png", Font.CR_CYAN, "csh/airshot");
+		else if(rollChain[pnum] >= 3)
+			PayStyle(pnum, csh_style_doubleboost, "Graphics/csh_doubleboost.png", Font.CR_GREEN, "csh/kick");
+		else if(rollChain[pnum] == 2)
+			PayStyle(pnum, csh_style_boostroll, "Graphics/csh_boostroll.png", Font.CR_GREEN, "csh/kick");
+		else
+			PayStyle(pnum, csh_style_rollkill, "Graphics/csh_rollkill.png", Font.CR_GREEN, "csh/kick");
 	}
 
 	// An elemental kill (CSH_ElemKill), counted toward next tic's payout.
@@ -2313,7 +2532,8 @@ class CSH_ScoreHandler : EventHandler
 		if(blow && !combo.Length() && comboTic[pnum] > 0 && now - comboTic[pnum] <= max(1, csh_style_combo_window))
 			combo = comboName[pnum];
 
-		int k = CSH_ModKill.Classify(victim, inflictor, brain && brain.stompTic == now, hooked, combo.Length() > 0);
+		int k = CSH_ModKill.Classify(victim, inflictor, brain && brain.stompTic == now, hooked, combo.Length() > 0,
+									 blow && brain && brain.backsmackTic == now);
 		if(k < 0 || k >= CSH_MK_COUNT) return;
 
 		sc.modKills[k]++;
@@ -2505,7 +2725,25 @@ class CSH_ScoreHandler : EventHandler
 
 		sliding[pnum] = slide;
 
-		if(slide && csh_score_enabled && csh_style_enabled) SlideDodge(pnum, mo);
+		if(slide && csh_score_enabled && csh_style_enabled) SlideDodge(pnum, mo, false);
+
+		// First Person Rolling's and the boost module's state this tic; a roll keeps its latest tic while it lasts.
+		int was = rollState[pnum];
+		rollState[pnum] = csh_style_moves ? MoveState(mo) : 0;
+
+		bool rolling = rollState[pnum] & CSH_MoveAsk.ROLLING;
+		if(rolling) rollTic[pnum] = now;
+
+		if(csh_debug_roll && rollState[pnum] != was)
+			Console.Printf("csh roll: state %d -> %d at tic %d, height %.0f of %.0f", was, rollState[pnum], now,
+						   mo.Height, StandHeight(mo));
+
+		if(rolling && csh_score_enabled && csh_style_enabled) SlideDodge(pnum, mo, true);
+
+		// Brutal Doom v21's held body: a fresh one pays its own blocks.
+		bool held = CSH_Game.Shielding(mo);
+		if(held && !shielding[pnum]) shieldBlocks[pnum] = 0;
+		shielding[pnum] = held;
 	}
 
 	// A monster's damaging shot (CSH_ThreatPanel.Dodgeable) whose last move crossed the slider's axis
@@ -2513,8 +2751,8 @@ class CSH_ScoreHandler : EventHandler
 	// standing. Standing height is the class default as well as FullHeight, since A_SetSize also sets
 	// FullHeight (p_actionfunctions.cpp:5027-5030) and Brutal Wolfenstein's slide shrinks with it. WorldTick runs before thinkers move (p_tick.cpp:160-173),
 	// so a shot's last move is pos - vel to pos, and the slider's likewise. One payout a tic, at most
-	// csh_style_dodge_max a slide.
-	private void SlideDodge(int pnum, PlayerPawn mo)
+	// csh_style_dodge_max a slide. A First Person Rolling roll tucks the body the same way (`roll`): ROLL DODGE.
+	private void SlideDodge(int pnum, PlayerPawn mo, bool roll)
 	{
 		int now = level.maptime;
 
@@ -2527,7 +2765,7 @@ class CSH_ScoreHandler : EventHandler
 			}
 		}
 
-		if(slideDodges[pnum] >= max(0, csh_style_dodge_max)) return;
+		if((roll ? rollDodges[pnum] : slideDodges[pnum]) >= max(0, csh_style_dodge_max)) return;
 
 		double stand = StandHeight(mo);
 		double low = mo.pos.z + mo.Height;
@@ -2578,12 +2816,21 @@ class CSH_ScoreHandler : EventHandler
 
 		if(caught == 0) return;
 
-		slideDodges[pnum]++;
-		PayStyle(pnum, csh_style_dodge, "Graphics/csh_slidedodge.png", Font.CR_LIGHTBLUE, "csh/airshot");
+		if(roll)
+		{
+			rollDodges[pnum]++;
+			PayStyle(pnum, csh_style_rolldodge, "Graphics/csh_rolldodge.png", Font.CR_LIGHTBLUE, "csh/airshot");
+		}
+		else
+		{
+			slideDodges[pnum]++;
+			PayStyle(pnum, csh_style_dodge, "Graphics/csh_slidedodge.png", Font.CR_LIGHTBLUE, "csh/airshot");
+		}
 
-		if(csh_debug_slide)
-			Console.Printf("csh slide: dodged %d (%s at %.0f, band %.0f-%.0f), %d this slide",
-						   caught, first, firstZ, mo.Height, stand, slideDodges[pnum]);
+		if(roll ? csh_debug_roll : csh_debug_slide)
+			Console.Printf("csh %s: dodged %d (%s at %.0f, band %.0f-%.0f), %d this %s", roll ? "roll" : "slide",
+						   caught, first, firstZ, mo.Height, stand, roll ? rollDodges[pnum] : slideDodges[pnum],
+						   roll ? "roll" : "slide");
 	}
 
 	// The player's standing height: the class default, or FullHeight where that is taller.
@@ -2761,6 +3008,10 @@ class CSH_ScoreHandler : EventHandler
 
 	override void WorldLoaded(WorldEvent e)
 	{
+		// Read again on every load: a saved game may come back with other mods loaded.
+		hasRoll = -1;
+		hasBoost = -1;
+
 		// Back in a hub map: its snapshot restored this handler, and the visit that left it banked the run.
 		if(e.IsReopen)
 		{
@@ -2814,6 +3065,15 @@ class CSH_ScoreHandler : EventHandler
 			slideDodges[i] = 0;
 			slideDashTic[i] = 0;
 			slideDashCount[i] = 0;
+			rollState[i] = 0;
+			rollTic[i] = 0;
+			rollArmed[i] = false;
+			rollChain[i] = 0;
+			rollDodges[i] = 0;
+			rollStrikeTic[i] = 0;
+			shieldBlocks[i] = 0;
+			shieldTic[i] = 0;
+			shielding[i] = false;
 		}
 
 		dodgedShot.Clear();

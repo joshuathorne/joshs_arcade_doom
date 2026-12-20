@@ -341,6 +341,34 @@ class CSH_SkillsGuide : Service
 			doc = doc .. "|TEXT;" .. String.Format("Combo: a kill by a named combo, %d, the combo's name above it.",
 				CvInt('csh_style_combo'));
 
+		// Brutal Doom's finishers and own kills: elements.txt CSH_FIN_STEALTH, game.txt CSH_ModKill and Goomba, score.txt
+		// ShieldBlocked and Curbstomped.
+		if (CSH_Game.BD21())
+			doc = doc .. "|TEXT;" .. String.Format("Executions and fatalities: %d each, on a chain of their own.",
+					CvInt('csh_gk_score'))
+				.. "|TEXT;" .. String.Format("%s: a punch to a monster that has not seen you, +%d.",
+					CSH_Theme.Word("Graphics/csh_stealthkill.png", "STEALTH KILL"), CvInt('csh_gk_stealth'))
+				.. "|TEXT;" .. String.Format("%s: a kick that finishes a crawling body, %d.",
+					CSH_Theme.Word("Graphics/csh_curbstomp.png", "CURBSTOMP"), CvInt('csh_style_curbstomp'))
+				.. "|TEXT;" .. String.Format("%s: a monster's shot striking the body you hold, %d, up to %d a body.",
+					CSH_Theme.Word("Graphics/csh_humanshield.png", "HUMAN SHIELD"), CvInt('csh_style_humanshield'),
+					CvInt('csh_style_humanshield_max'))
+				.. "|TEXT;" .. String.Format("%s: a kill with the pistol behind a held body, %d.",
+					CSH_Theme.Word("Graphics/csh_shieldkill.png", "SHIELD KILL"), CvInt('csh_style_shieldkill'))
+				.. "|TEXT;" .. String.Format("%s: a kill with a thrown body, %d.",
+					CSH_Theme.Word("Graphics/csh_meatmissile.png", "MEAT MISSILE"), CvInt('csh_style_meatmissile'));
+		if (CSH_Game.BDP())
+			doc = doc .. "|TEXT;" .. String.Format("%s: a kill by a melee hit from behind, %d.",
+					CSH_Theme.Word("Graphics/csh_backsmack.png", "BACKSMACK"), CvInt('csh_style_backsmack'))
+				.. "|TEXT;" .. String.Format("%s: a kill by the fists' uppercut, %d.",
+					CSH_Theme.Word("Graphics/csh_uppercut.png", "UPPERCUT"), CvInt('csh_style_uppercut'))
+				.. "|TEXT;" .. String.Format("%s: a kill by landing from a jump, %d.",
+					CSH_Theme.Word("Graphics/csh_goombastomp.png", "GOOMBA STOMP"), CvInt('csh_style_goomba'))
+				.. "|TEXT;" .. String.Format("%s: a monster your vehicle runs down, %d.",
+					CSH_Theme.Word("Graphics/csh_roadkill.png", "ROADKILL"), CvInt('csh_style_roadkill'))
+				.. "|TEXT;" .. String.Format("%s: a punch to a chaingunner or Ubersoldat that has not seen you, +%d.",
+					CSH_Theme.Word("Graphics/csh_stealthkill.png", "STEALTH KILL"), CvInt('csh_gk_stealth'));
+
 		// CSH_Game.MinionOwner: the allies a player summons in Russian Overkill and Guncaster.
 		if (g == CSH_GAME_RO || g == CSH_GAME_GUNCASTER)
 			doc = doc .. "|TEXT;Allies you summon score their kills' base value.";
@@ -382,8 +410,10 @@ class CSH_SkillsGuide : Service
 				"A monster's shot passing over you mid-slide scores %d, up to %d a slide.",
 				CvInt('csh_style_dodge'), CvInt('csh_style_dodge_max'));
 
-		// score.txt StyleKill, from Slide Dash's notices (partners.txt CSH_SlideDashListener).
-		if (CSH_Game.Slides() && CSH_Game.Loaded('SlideDash_Handler'))
+		// score.txt StyleKill, from Slide Dash's or the boost module's notices (partners.txt CSH_SlideDashListener,
+		// CSH_BoostListener).
+		bool boost = CSH_MoveAsk.Present("Boost");
+		if (CSH_Game.Slides() && (CSH_Game.Loaded('SlideDash_Handler') || boost))
 			doc = doc .. "|TEXT;" .. String.Format("%s: a kill within %s of a Slide Dash, %d.",
 				CSH_Theme.Word("Graphics/csh_slidedash.png", "SLIDE DASH"), after, CvInt('csh_style_slidedash'))
 				.. "|TEXT;" .. String.Format("%s: a kill within %s of a slide's second Slide Dash, %d.",
@@ -398,7 +428,42 @@ class CSH_SkillsGuide : Service
 			doc = doc .. "|TEXT;" .. String.Format("%s: a Meteor Smash's super smash, %d on landing.",
 				CSH_Theme.Word("Graphics/csh_supersmash.png", "SUPER METEOR"), CvInt('csh_style_supersmash'));
 
-		return doc .. StyleKeys();
+		return doc .. RollMoves(after, boost) .. StyleKeys();
+	}
+
+	// First Person Rolling's and the boost module's moves (score.txt RollKill, RollStrikeLanded, Tackled, SlideDodge).
+	private ui String RollMoves(String after, bool boost)
+	{
+		if (!CSH_MoveAsk.Present("FPRoll")) return "";
+
+		String doc = "|TEXT;" .. String.Format("%s: a kill by your own hit within %s of a roll, %d.",
+				CSH_Theme.Word("Graphics/csh_rollkill.png", "ROLL KILL"), after, CvInt('csh_style_rollkill'));
+		if (boost)
+			doc = doc .. "|TEXT;" .. String.Format("%s: the same after a boosted roll, %d; %s after two, %d.",
+				CSH_Theme.Word("Graphics/csh_boostroll.png", "BOOST ROLL"), CvInt('csh_style_boostroll'),
+				CSH_Theme.Word("Graphics/csh_doubleboost.png", "DOUBLE BOOST"), CvInt('csh_style_doubleboost'));
+		if (CvInt('csh_style_dodge_max') > 0)
+			doc = doc .. "|TEXT;" .. String.Format("%s: a monster's shot passing over you mid-roll, %d, up to %d a roll.",
+				CSH_Theme.Word("Graphics/csh_rolldodge.png", "ROLL DODGE"), CvInt('csh_style_rolldodge'),
+				CvInt('csh_style_dodge_max'));
+		doc = doc .. "|TEXT;" .. String.Format("%s: rolling into a monster, %d; %s, %d.",
+				CSH_Theme.Word("Graphics/csh_tackle.png", "TACKLE"), CvInt('csh_style_tackle'),
+				CSH_Theme.Word("Graphics/csh_tacklekill.png", "TACKLE KILL"), CvInt('csh_style_tacklekill'))
+			.. "|TEXT;" .. String.Format("%s, %s: the first hit of a kick or punch pressed mid-roll, %d.",
+				CSH_Theme.Word("Graphics/csh_rollkick.png", "ROLL KICK"),
+				CSH_Theme.Word("Graphics/csh_rollpunch.png", "ROLL PUNCH"), CvInt('csh_style_rollstrike'));
+		if (boost)
+			doc = doc .. "|TEXT;" .. String.Format("%s: the first hit of a boosted punch, %d.",
+				CSH_Theme.Word("Graphics/csh_dashpunch.png", "DASH PUNCH"), CvInt('csh_style_dashpunch'));
+		if (CSH_Game.Loaded('BtAdrenaline'))
+			doc = doc .. "|TEXT;" .. String.Format("%s: a kill mid-roll in slow motion, %d; %s upside down in the back flip, %d.",
+				CSH_Theme.Word("Graphics/csh_rollshot.png", "ROLL SHOT"), CvInt('csh_style_rollshot'),
+				CSH_Theme.Word("Graphics/csh_flipshot.png", "FLIP SHOT"), CvInt('csh_style_flipshot'));
+
+		String kick = CSH_Game.KickCommand();
+		doc = doc .. "|MOVE;ROLL=[fproll]";
+		if (kick.Length() > 0) doc = doc .. "|MOVE;ROLL KICK=[fproll] -> [" .. kick .. "]";
+		return doc;
 	}
 
 	// PB's KEYCONF: RequestTaunt. Dashes: CSH_Game.DashCommand; the slide is a MOVE row, CSH_Game.SlideMove.
@@ -655,7 +720,7 @@ class CSH_SkillsGuide : Service
 		// The games CSH_Game.Id names, main examples of each family (README.md Requirements lists every one).
 		return doc .. "|HEAD;GAMES"
 			.. "|TEXT;Doom, Heretic, Hexen"
-			.. "|TEXT;Project Brutality, Brutal Doom Platinum"
+			.. "|TEXT;Project Brutality, Brutal Doom, Brutal Doom Platinum"
 			.. "|TEXT;Doom 4 family: D4D, Embers of Armageddon"
 			.. "|TEXT;Doom 64: Unseen Evil, Retribution"
 			.. "|TEXT;Ashes 2063, BlooM, Total Chaos, Siren"

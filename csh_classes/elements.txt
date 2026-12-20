@@ -37,7 +37,8 @@ enum CSH_FinisherKind
 	CSH_FIN_FATALITY,	// PB brutalities; the most common
 	CSH_FIN_SAW,		// the Doom 2016 games' chainsaw kill, a glory kill with its own callout
 	CSH_FIN_WALLSTOMP,	// PB's wall kick fatality, an execution
-	CSH_FIN_KICKDOWN	// an execution of a monster the player's kick floored
+	CSH_FIN_KICKDOWN,	// an execution of a monster the player's kick floored
+	CSH_FIN_STEALTH		// Brutal Doom's stealth kill: a punch to a monster that has not seen the player
 }
 
 class CSH_Finishers
@@ -54,8 +55,18 @@ class CSH_Finishers
 		return CSH_Game.Finisher(damageType, victim, inflictor);
 	}
 
-	// The player in a PB or GloryKills execution, whose A_Die names no source: PB_SetPlayerExecutionProperties gives
-	// ExecutionToken just before it (BaseWeapon_Functions.zsc, PB_ExecuteGK). The nearest holder; null outside PB.
+	// Brutal Doom v21's executioner: it gives the player an ExecuteDowned token for the downed monster's type before the
+	// monster's A_Die (Zombiemen.txt:345-349, Tokens.txt:1332-1347).
+	private clearscope static bool Bd21Executing(Actor mo)
+	{
+		return CSH_Game.BD21()
+			&& (CSH_Game.Holds(mo, 'ExecuteDownedZombieman') || CSH_Game.Holds(mo, 'ExecuteDownedShotgunguy')
+				|| CSH_Game.Holds(mo, 'ExecuteDownedImp') || CSH_Game.Holds(mo, 'ExecuteDownedLabGuy'));
+	}
+
+	// The player in a PB, GloryKills or Brutal Doom v21 execution, whose A_Die names no source: PB_SetPlayerExecutionProperties
+	// gives ExecutionToken just before it (BaseWeapon_Functions.zsc, PB_ExecuteGK), Brutal Doom v21 an ExecuteDowned
+	// token (Bd21Executing). The nearest holder; null outside those.
 	clearscope static Actor Executioner(Actor victim)
 	{
 		Actor best = null;
@@ -66,7 +77,7 @@ class CSH_Finishers
 			if(!playeringame[i]) continue;
 
 			let mo = players[i].mo;
-			if(!mo || !CSH_Game.Holds(mo, 'ExecutionToken')) continue;
+			if(!mo || !(CSH_Game.Holds(mo, 'ExecutionToken') || Bd21Executing(mo))) continue;
 
 			double d = victim ? mo.Distance3D(victim) : 0;
 			if(!best || d < bestD)
@@ -125,6 +136,7 @@ class CSH_Finishers
 		{
 			case CSH_FIN_WALLSTOMP: return max(0, csh_gk_wallstomp);
 			case CSH_FIN_KICKDOWN:  return max(0, csh_gk_kickdown);
+			case CSH_FIN_STEALTH:   return max(0, csh_gk_stealth);
 		}
 		return 0;
 	}
@@ -139,6 +151,9 @@ class CSH_Finishers
 			case CSH_FIN_KICKDOWN:   return chain >= csh_gk_ripandtear
 									  ? "Graphics/csh_ripandtear.png"
 									  : "Graphics/csh_kickdown.png";
+			case CSH_FIN_STEALTH:    return chain >= csh_gk_ripandtear
+									  ? "Graphics/csh_ripandtear.png"
+									  : "Graphics/csh_stealthkill.png";
 			case CSH_FIN_CRUCIBLE:   return "Graphics/csh_crucible.png";
 			case CSH_FIN_BLOODPUNCH: return "Graphics/csh_bloodpunch.png";
 			case CSH_FIN_SAW:        return chain >= csh_gk_ripandtear
@@ -284,6 +299,9 @@ class CSH_Elements
 	// BLAST is the explosion itself (user, 2026-12-16). PB's and Platinum's Shrapnel is fragments thrown beside it
 	// (PB: PB_Shrapnel, 2 damage, from ThrownGrenades.zs, SuperGL.zs, ProxMine.zsc; Platinum: ShrapnelPieceDamaging,
 	// RocketBackblast2, NailgunShrapnel); PB's Blast is kinetic (IceSpear, ASG Chunk3, PB_JavelinProjectile).
+	// Brutal Doom v21 runs as Doom too: its frag grenade's whole blast is Shrapnel (Grenades.txt:357-366), and no
+	// weapon of its deals ice (bd21.md section 10: Fire.txt:269, :493, Plasma.txt:510, Railgun.txt:614, BFG.txt:193,
+	// Explosives.txt:10, :84).
 	clearscope static String WeaponTypes(int el)
 	{
 		int game = CSH_Game.Id();
@@ -310,6 +328,18 @@ class CSH_Elements
 				case CSH_EL_ELEC:  return "Plasma|Railgun";
 				case CSH_EL_ACID:  return "Desintegrate";
 				case CSH_EL_BLAST: return "ExplosiveImpact|Explosive";
+			}
+			return "";
+		}
+
+		if(CSH_Game.BD21())
+		{
+			switch(el)
+			{
+				case CSH_EL_FIRE:  return "Fire|Flames";
+				case CSH_EL_ELEC:  return "Plasma|Railgun";
+				case CSH_EL_ACID:  return "Desintegrate";
+				case CSH_EL_BLAST: return "ExplosiveImpact|Explosive|Shrapnel";
 			}
 			return "";
 		}

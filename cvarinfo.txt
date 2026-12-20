@@ -147,6 +147,9 @@ server noarchive bool		csh_debug_style			= false;
 // Prints each slide's start and stop with the player's height, slide hits, slide kills, dodges and whether
 // each Meteor Smash launched from a slide.
 server noarchive bool		csh_debug_slide			= false;
+// Prints First Person Rolling's notices, each roll's state changes, roll kills, dodges, tackles, strikes and top-ups,
+// and Brutal Doom's shield blocks and curbstomps.
+server noarchive bool		csh_debug_roll			= false;
 // Prints when one monster gets more than one passive ModifyDamage pass in a tic. A PB bullet may produce
 // two (MathNMixins.zsc:513, p_interaction.cpp:1179), applying every bonus twice.
 server noarchive bool		csh_debug_passes		= false;
@@ -296,6 +299,36 @@ server noarchive int	csh_style_boomerang = 250;
 server noarchive int	csh_style_demon = 100;
 server noarchive int	csh_style_combo = 400;
 server noarchive int	csh_style_combo_window = 140;
+// Brutal Doom's own kills (CSH_ModKill), per kill: v21's pistol behind a held body (SHIELD KILL) and a thrown body (MEAT
+// MISSILE); Platinum 4's melee hit from behind (BACKSMACK), its uppercut, and a vehicle running a monster down (ROADKILL).
+server noarchive int	csh_style_shieldkill = 300;
+server noarchive int	csh_style_meatmissile = 350;
+server noarchive int	csh_style_backsmack = 300;
+server noarchive int	csh_style_uppercut = 250;
+server noarchive int	csh_style_roadkill = 250;
+// Brutal Doom v21's human shield: a monster's shot striking the held body, one payout a tic, up to
+// csh_style_humanshield_max a body. Its curbstomp of a crawling body, which counts no kill.
+server noarchive int	csh_style_humanshield = 250;
+server noarchive int	csh_style_humanshield_max = 4;
+server noarchive int	csh_style_curbstomp = 300;
+// Added to csh_gk_score: Brutal Doom v21's stealth kill, a punch to a monster that has not seen the player.
+server noarchive int	csh_gk_stealth = 200;
+// First Person Rolling and the boost module (CSH_FPRollListener, CSH_BoostListener, CSH_MoveAsk): a kill within csh_style_window of a roll's last tic, after one
+// boost (BOOST ROLL) or two (DOUBLE BOOST) in place of ROLL KILL; a monster's shot passing over the tucked roll, up to
+// csh_style_dodge_max a roll; a tackle's hit and its kill; the first melee hit of a strike pressed in a roll (ROLL KICK,
+// ROLL PUNCH), or of a boosted punch (DASH PUNCH), landed within csh_roll_strike_reach tics of the press; a kill in a
+// bullet-time roll, upside down in the back flip (FLIP SHOT) or not (ROLL SHOT), in place of ROLL KILL.
+server noarchive int	csh_style_rollkill = 300;
+server noarchive int	csh_style_boostroll = 450;
+server noarchive int	csh_style_doubleboost = 700;
+server noarchive int	csh_style_rolldodge = 400;
+server noarchive int	csh_style_tackle = 260;
+server noarchive int	csh_style_tacklekill = 350;
+server noarchive int	csh_style_rollstrike = 350;
+server noarchive int	csh_style_dashpunch = 400;
+server noarchive int	csh_style_rollshot = 300;
+server noarchive int	csh_style_flipshot = 500;
+server noarchive int	csh_roll_strike_reach = 40;
 server noarchive bool	csh_combo_enabled = true;
 // Chain timeout in tics. The window grows with the built multiplier, capped at csh_combo_window_max.
 server noarchive int	csh_combo_window = 50;

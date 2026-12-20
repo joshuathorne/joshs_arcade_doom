@@ -223,6 +223,30 @@ CALLOUTS = {
     "csh_boomerang":     ("BOOMERANG!!",     (255, 200, 60)),
     "csh_demon":         ("DEMON!!!",        (200, 20, 20)),
     "csh_combo":         ("COMBO!!!",        (200, 110, 255)),
+    # Brutal Doom's own kills and moves (CSH_ModKill, CSH_FIN_STEALTH, CSH_ScoreHandler.ShieldBlocked and Curbstomped):
+    # v21's held body and what it does in blood red, Platinum's backsmack in BACKSTAB's purple, its uppercut in gold, a
+    # vehicle's kill in orange.
+    "csh_stealthkill":   ("STEALTH KILL!",   (196, 72, 255)),
+    "csh_curbstomp":     ("CURBSTOMP!!",     (230, 70, 70)),
+    "csh_humanshield":   ("HUMAN SHIELD!",   (230, 70, 70)),
+    "csh_shieldkill":    ("SHIELD KILL!",    (230, 70, 70)),
+    "csh_meatmissile":   ("MEAT MISSILE!",   (230, 70, 70)),
+    "csh_backsmack":     ("BACKSMACK!!",     (196, 72, 255)),
+    "csh_uppercut":      ("UPPERCUT!!",      (255, 200, 60)),
+    "csh_roadkill":      ("ROADKILL!!",      (255, 150, 50)),
+    # First Person Rolling's moves (CSH_FPRollListener): roll kills in DASH KILL's green, the strikes in gold, the tackle
+    # in orange, the dodge in SLIDE DODGE's blue, the bullet-time shots in cyan.
+    "csh_rollkill":      ("ROLL KILL!",      (140, 255, 90)),
+    "csh_boostroll":     ("BOOST ROLL!",     (140, 255, 90)),
+    "csh_doubleboost":   ("DOUBLE BOOST!",   (140, 255, 90)),
+    "csh_rolldodge":     ("ROLL DODGE!",     (110, 200, 255)),
+    "csh_tackle":        ("TACKLE!!!",       (255, 150, 50)),
+    "csh_tacklekill":    ("TACKLE KILL!",    (255, 150, 50)),
+    "csh_rollkick":      ("ROLL KICK!!",     (255, 200, 60)),
+    "csh_rollpunch":     ("ROLL PUNCH!",     (255, 200, 60)),
+    "csh_dashpunch":     ("DASH PUNCH!",     (255, 200, 60)),
+    "csh_rollshot":      ("ROLL SHOT!!",     (90, 230, 255)),
+    "csh_flipshot":      ("FLIP SHOT!!",     (90, 230, 255)),
 
     "csh_shatter":    ("SHATTER!!!",    (190, 245, 255)),
     "csh_inferno":    ("INFERNO!!!",    (255, 70, 0)),

@@ -42,6 +42,11 @@ class csh_Brain : inventory
 	// Maptime of a Goomba stomp's lethal blow here, -1 none (CSH_Game.Goomba, CSH_ModKill).
 	int		stompTic;
 
+	// Maptime of First Person Rolling's tackle here and of Brutal Doom Platinum's hit from behind, -1 none
+	// (CSH_ScoreHandler.RollKill, CSH_ModKill).
+	int		tackleTic;
+	int		backsmackTic;
+
 	// All damage the player dealt over this monster's life, elemental or not,
 	// for the per-species results rollup.
 	int		tookFromPlayer;
@@ -86,6 +91,8 @@ class csh_Brain : inventory
 		kickTic = -1;
 		blowTic = -1;
 		stompTic = -1;
+		tackleTic = -1;
+		backsmackTic = -1;
 	}
 
 	// The player's kick still holds this monster: within csh_kickdown_window of it and, in PB, still down
@@ -275,6 +282,12 @@ class csh_Brain : inventory
 
 		blowTic = level.maptime;
 
+		// First Person Rolling's top-up on a strike belongs to the hit before it: a blow, never a second hit.
+		if(sc && sc.RollTopUp(source)) return;
+
+		// Platinum's backsmack reads the projectile as it strikes, before Striker turns it into its owner.
+		if(CSH_Game.Backsmack(inflictor, monster)) backsmackTic = level.maptime;
+
 		inflictor = CSH_HitLocation.Striker(inflictor);
 
 		// Pass counter for csh_debug_passes. A PB bullet gets two per pellet: PB's own
@@ -408,6 +421,18 @@ class csh_Brain : inventory
 		if(csh_style_moves && sc)
 			shotFlags |= sc.StyleMoveFlags(damageType, inflictor, source);
 
+		// First Person Rolling: a tackle, and the first melee hit of a strike pressed in a roll.
+		if(csh_style_moves && sc && pnum >= 0 && damage > 0)
+		{
+			if(damageType == 'FPRollTackle')
+			{
+				tackleTic = level.maptime;
+				sc.Tackled(pnum);
+			}
+			else if(shotFlags & CSH_KICK) sc.RollStrikeLanded(pnum, true);
+			else if((shotFlags & CSH_KNIFE) || sc.PunchFlags(inflictor, source, damageType) != 0) sc.RollStrikeLanded(pnum, false);
+		}
+
 		// A kick or slide lands: the juggle shots and a kickdown execution may follow (KickLive).
 		if(!smash && damage > 0 && (shotFlags & (CSH_KICK | CSH_SLIDE)))
 		{
@@ -441,7 +466,7 @@ class csh_Brain : inventory
 		// Distinct damage sources for the style chain, counted on every hit.
 		if(sc && pnum >= 0)
 			sc.RegisterStyle(pnum, damageType, inflictor, source, monster, shotFlags,
-							 load ? load.StyleKey() : "");
+							 (load ? load.StyleKey() : "") .. sc.RollStyleKey(pnum));
 
 		// PB's locational verdict arrives as the damage type (see CSH_Zones). Gated on PBRuled:
 		// Brutal Doom Platinum also deals 'Head', 'Leg' and 'Dick' with no locational multiplier.

@@ -11,6 +11,12 @@ class CSH_GameNames
 			if(own.Length() > 0) return own;
 		}
 
+		if(CSH_Game.BD21())
+		{
+			String own = Bd21Monster(cls);
+			if(own.Length() > 0) return own;
+		}
+
 		switch(CSH_Game.Id())
 		{
 			case CSH_GAME_D64UE: return D64Monster(cls);
@@ -688,6 +694,30 @@ class CSH_GameNames
 			case 'RevenantU': return "REVENANT";
 			case 'ZombieMainBattleTank': return "ZOMBIE TANK";
 			case 'ZombieMainBattleTankBody1': return "ZOMBIE TANK";
+		}
+		return "";
+	}
+
+	private clearscope static String Bd21Monster(Name cls)
+	{
+		switch(cls)
+		{
+			case 'CrawlingDyingSpider': return "ARACHNOTRON";
+			case 'ZombieArtilleryTank': return "ARTILLERY TANK";
+			case 'ZombieArtilleryTankTurret': return "ARTILLERY TANK";
+			case 'EasyMarineRifleAlive': return "EVIL MARINE";
+			case 'EvilMarinePlasma': return "EVIL MARINE";
+			case 'EvilMarineRifle': return "EVIL MARINE";
+			case 'Motherdemon': return "MOTHER DEMON";
+			case 'Nazi': return "NAZI";
+			case 'PoorPinkyLostHisArm': return "PINKY DEMON";
+			case 'RevenantU': return "REVENANT";
+			case 'ArmlessFuzzy': return "SPECTRE";
+			case 'ArmlessSpectro': return "SPECTRE";
+			case 'ZombieHelicopter': return "ZOMBIE HELICOPTER";
+			case 'ZombieMech': return "ZOMBIE MECH";
+			case 'ZombieMainBattleTank': return "ZOMBIE TANK";
+			case 'ZombieMainBattleTankTurret': return "ZOMBIE TANK";
 		}
 		return "";
 	}

@@ -88,9 +88,10 @@ ELEMENTS = {
     "elements_rumble",
     # the EMP readout: whether it shows, where, how big
     "elements_emp_readout", "elements_emp_readout_x", "elements_emp_readout_y", "elements_emp_readout_size",
-    # the chemical fire, its smoke volume, the frozen barrels' fog and frost on floors, each on or off; the fire's art,
-    # new or classic
-    "elements_chem_fire", "elements_smoke_volume", "elements_barrel_fog", "elements_frost_floor", "elements_fire_art",
+    # the chemical fire, its smoke volume, the frozen barrels' fog, frost on floors and its vapor, each on or off; the
+    # fire's art, new or classic
+    "elements_chem_fire", "elements_smoke_volume", "elements_barrel_fog", "elements_frost_floor", "elements_frost_vapor",
+    "elements_fire_art",
     # elements_debug is a console-only readout.
 }
 
@@ -99,9 +100,16 @@ SCOPE = {
     # scope_debug is a console-only readout; scope_mag_* are design constants.
 }
 
+FIRST_PERSON_ROLLING = {
+    "fproll_enabled", "fproll_air", "fproll_turnaround", "fproll_boost", "fproll_ram", "fproll_strike",
+    "fproll_boost_strike", "fproll_bt_shoot",
+    "fproll_dodge", "fproll_blur",
+    # fproll_debug is a console-only readout; the roll's timing, speeds, sizes and blur length are design constants.
+}
+
 # Mod folder name -> (cvar prefixes it declares, player-settings set name, set).
-# pda_themes: none; its themes follow the PDA's Navigation and Bar Position.
-PDA_THEMES = set()
+# pda_themes: the demo switch; its themes follow the PDA's Navigation and Bar Position.
+PDA_THEMES = {"pda_themes_demo"}
 # haptics: none; the engine's haptics_* settings apply.
 HAPTICS = set()
 # intent_sim: none; a measuring harness driven from the console, shipped in no profile.
@@ -116,6 +124,7 @@ MODS = {
     "elements": (("elements_",), "ELEMENTS", ELEMENTS),
     "haptics": (("haptics_hpt_",), "HAPTICS", HAPTICS),
     "scope": (("scope_",), "SCOPE", SCOPE),
+    "first_person_rolling": (("fproll_",), "FIRST_PERSON_ROLLING", FIRST_PERSON_ROLLING),
     "intent_sim": (("sim_",), "INTENT_SIM", INTENT_SIM),
 }
 

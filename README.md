@@ -15,6 +15,7 @@ Each game has its own moves, rewards, monster names and attack timings. Supporte
 |---|---|
 | Project Brutality | Staging 11-1-26 |
 | Brutal Doom Platinum | 4.0 alpha |
+| Brutal Doom | v21.14.0 |
 | Ashes 2063, Ashes: Afterglow | Enriched 2.23, Afterglow 1.10 |
 | Brutal Wolfenstein | 7.0 |
 | Doom 64: Unseen Evil, Doom 64 Retribution | 1.0.3, 1.5 |
@@ -61,7 +62,7 @@ A hit scores each of its named shots times the multiplier. The highest one shows
 | PUNCH! | Fists | 115 |
 | KICK! | A kick | 110 |
 | SLIDE! | Your slide | 260 |
-| KNIFE! | A knife or melee swing; some games name their own: MACE!, CABER!, BAT!, SAW! (Russian Overkill), BLADE! (Guncaster, Painslayer, Brutal Wolfenstein), MACHETE! (Trailblazer), CLEAVE! (MetaDoom, Hexen) | 130 |
+| KNIFE! | A knife or melee swing; some games name their own: MACE!, CABER!, BAT!, SAW! (Russian Overkill, Brutal Doom), BLADE! (Guncaster, Painslayer, Brutal Wolfenstein), MACHETE! (Trailblazer), CLEAVE! (MetaDoom, Hexen, Brutal Doom's axe) | 130 |
 | THROWN! | A thrown weapon | 140 |
 | JUGGLE HEADSHOT! | The head of a monster in the air from your kick or slide | 250 |
 | JUGGLE NUTSHOT! | The groin of a monster in the air from your kick or slide (Project Brutality) | 300 |

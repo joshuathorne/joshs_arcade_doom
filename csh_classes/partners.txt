@@ -53,6 +53,90 @@ class CSH_SlideDashListener : Service
 	}
 }
 
+// First Person Rolling notifies ServiceIterator.Find("FPRoll") (contract agreed with its maintainer, 2026-12-19):
+// GetInt("fproll.roll", kind, the roll's place in its chain, push speed, the player) at each roll's start, the kind
+// "forward", "back", "left", "right" or "air", the place 1 unless a boost chained it; GetInt("fproll.strike", "kick",
+// "melee", "fire" or "altfire", 0, 0, the player) at the press of a strike out of a roll.
+class CSH_FPRollListener : Service
+{
+	override int GetInt(String request, String stringArg, int intArg, double doubleArg,
+						Object objectArg, Name nameArg)
+	{
+		let sc = CSH_ScoreHandler.Get();
+		if(!sc) return 0;
+
+		if(request == "fproll.roll") sc.RollStarted(Actor(objectArg), stringArg, intArg);
+		else if(request == "fproll.strike") sc.RollStrike(Actor(objectArg), stringArg, intArg != 0);
+		return 0;
+	}
+}
+
+// The boost module (Project Brutality's dash meter spent on slides, rolls and punches) notifies ServiceIterator.Find("Boost"):
+// GetInt("boost.roll", kind, the roll's place in its chain, 0, the player) as a boost chains a roll; GetInt("boost.strike",
+// "kick", "melee", "fire", "altfire" or "dashpunch", 1, 0, the player) at the press of a boosted strike or a punch after
+// the dash; GetInt("boost.slidedash", "dash" or "revive", the dash's count in its slide, its speed, the player) as a
+// crouch tap dashes a slide.
+class CSH_BoostListener : Service
+{
+	override int GetInt(String request, String stringArg, int intArg, double doubleArg,
+						Object objectArg, Name nameArg)
+	{
+		let sc = CSH_ScoreHandler.Get();
+		if(!sc) return 0;
+
+		if(request == "boost.roll") sc.RollStarted(Actor(objectArg), stringArg, intArg);
+		else if(request == "boost.strike") sc.RollStrike(Actor(objectArg), stringArg, true);
+		else if(request == "boost.slidedash") sc.SlideDashed(Actor(objectArg), intArg);
+		return 0;
+	}
+}
+
+// What First Person Rolling and the boost module answer about a player now, each through its own Service under its word:
+// "fproll.state" (ROLLING, UNTOUCHABLE, BULLETTIME, UPSIDEDOWN, STRIKE, the kind in bits 8-10) and "boost.state"
+// (BOOSTED, BOOSTSTRIKE), ORed into one state; "fproll.topup" or "boost.topup" 1 while that mod's extra damage on a
+// strike runs, which the arcade folds into the hit before it. This mod's listeners answer 0.
+class CSH_MoveAsk
+{
+	const ROLLING = 1;
+	const UNTOUCHABLE = 2;
+	const BOOSTED = 4;
+	const BULLETTIME = 8;
+	const UPSIDEDOWN = 16;
+	const STRIKE = 32;
+	const BOOSTSTRIKE = 64;
+
+	// Whether a Service of another mod carries the word: any whose class name holds it and is not this mod's.
+	clearscope static bool Present(String word)
+	{
+		for(int i = 0; i < AllClasses.Size(); i++)
+		{
+			let c = AllClasses[i];
+			if(!(c is "Service")) continue;
+
+			String cn = c.GetClassName();
+			if(cn.IndexOf(word) >= 0 && !(cn.Left(4) ~== "CSH_")) return true;
+		}
+		return false;
+	}
+
+	play static int Ask(String word, String request, Actor pawn)
+	{
+		if(!pawn) return 0;
+
+		int bits = 0;
+		let it = ServiceIterator.Find(word);
+		Service s;
+		while((s = it.Next())) bits |= s.GetInt(request, "", 0, 0, pawn);
+		return bits;
+	}
+
+	// The kind in a state: 1 forward, 2 back, 3 left, 4 right, 5 air, 0 none.
+	clearscope static int Kind(int state)
+	{
+		return (state >> 8) & 7;
+	}
+}
+
 // Elements (elements service.zs Elem_ElementsService) answers about a death, asked at the kill (CSH_ElemKill):
 // GetInt(request, "", 0, 0, actor). "elements.blast", the inflictor: 1 an exploding object's blast, 2 one another's
 // blast set off. "elements.spread", the inflictor: 1 fire passed on from a burning monster. "elements.shorted", the
