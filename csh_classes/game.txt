@@ -117,6 +117,13 @@ class CSH_Game
 	// as Doom.
 	clearscope static bool BDBE() { return Loaded('BEWeapon'); }
 
+	// Project MSX, by its player class (actordefs/player.txt:4), which only MSX and its Enemies-only packs declare. It runs
+	// as Doom.
+	clearscope static bool MSX() { return Loaded('msx_player'); }
+
+	// Project Malice, a monster randomizer that loads in any game, by its monsters' base (Actors/Monsters/MonsterBase.txt:1).
+	clearscope static bool Malice() { return Loaded('PMMonsterBase'); }
+
 	// Any class, Actor or not: D4D's marker is a Service, Embers' a StaticEventHandler.
 	clearscope static bool Loaded(Name cls)
 	{
@@ -168,6 +175,8 @@ class CSH_Game
 		if(BDP()) return "bdp";
 		if(BD21()) return "bd21";
 		if(BDBE()) return "bdbe";
+		// Measured with Project Malice, whose monsters fill every Doom slot in the MSX setup.
+		if(MSX()) return "msx";
 
 		switch(Id())
 		{
@@ -264,6 +273,7 @@ class CSH_Game
 
 		if(BD21()) return Bd21Punch(by);
 		if(BDBE()) return BdbePunch(by, source);
+		if(MSX()) return MsxPunch(by) || MsxHeavy(by);
 
 		switch(Id())
 		{
@@ -364,6 +374,31 @@ class CSH_Game
 		return BdbeKickPunch(by, source);
 	}
 
+	// Project MSX's punches: the fists' jab and tapped Alt-fire, punch_impact, and every gun's Alt-fire bash, meleepuff, a
+	// punch_impact by exact name (fists.txt:102, :407, :419; sfx.txt:227).
+	private clearscope static bool MsxPunch(Name by)
+	{
+		return by == 'punch_impact' || by == 'meleepuff';
+	}
+
+	// Project MSX's charged power punch, its four levels and the shockwaves of the upper three, untyped radius damage from
+	// the player (fists.txt:276-358, :526, :610, :677).
+	private clearscope static bool MsxHeavy(Name by)
+	{
+		switch(by)
+		{
+			case 'megapunch_lvl1':
+			case 'megapunch_lvl2':
+			case 'megapunch_lvl3':
+			case 'megapunch_MAX':
+			case 'megapunch_lvl2_Blast':
+			case 'megapunch_lvl3_Blast':
+			case 'megapunch_MAX_Blast':
+				return true;
+		}
+		return false;
+	}
+
 	// A Black Edition KickAttack or SuperKickAttack thrown as a punch: its thrower holds no Kicking.
 	private clearscope static bool BdbeKickPunch(Name by, Actor source)
 	{
@@ -388,6 +423,7 @@ class CSH_Game
 
 		// Black Edition's fists and every gun's quick punch under PowerStrength (LoveFistFury.zsc:315, BaseClass.zsc:260).
 		if(BDBE()) return source.FindInventory('PowerStrength') != null;
+		if(MSX()) return inflictor && MsxHeavy(inflictor.GetClassName());
 
 		switch(Id())
 		{
@@ -615,6 +651,14 @@ class CSH_Game
 	clearscope static bool MisnamedMove(Actor inflictor)
 	{
 		if(BDBE()) return inflictor && BdbeKickPunch(inflictor.GetClassName(), inflictor.target);
+
+		// Project Malice's whip knife and thrown maggots and chunks, the player's only when MSX's MAX power punch reflects
+		// them (Whiplash.txt:539, Infested.txt:149, HorrorspawnVariants.txt:531; fists.txt:347, p_map.cpp:3768).
+		if(Malice() && inflictor)
+		{
+			Name mb = inflictor.GetClassName();
+			if(mb == 'PM_WhiplashKnife' || mb == 'PM_InfestedThrownMaggots' || mb == 'PM_HSpawnThrownChunk') return true;
+		}
 
 		if(BD21())
 		{
@@ -913,8 +957,11 @@ class CSH_Game
 	// True while `who` dashes: PB holds PlayerDashed for a dash's first 7 tics (PlayerPawn.zc:1772,
 	// :1787-1790). D4D runs its dash overlay through Overlay.Dashing and Overlay.DashWait (D4DDashing).
 	// Embers Eternal holds PowerDash for its dash's 6 tics (EOA-Eternal.pk3 ZSCRIPT.DE:143-147).
+	// Project MSX's evade holds EvadingPlayer for its 20 tics (acs/scripts.txt:1975-2039).
 	play static bool Dashed(Actor who)
 	{
+		if(MSX()) return Holds(who, 'EvadingPlayer');
+
 		switch(Id())
 		{
 			case CSH_GAME_D4D:    return D4DDashing(who);
@@ -1130,6 +1177,14 @@ class CSH_Game
 		{
 			return by == 'ThrowedBarrel'
 				|| ((by == 'FragGranadeExplosionz' || by == 'FragGranadeExplosionzSelf') && source && source.player);
+		}
+
+		// Project MSX's frag grenade and its four cooked levels, held on its grenade key, each exploding as itself with its
+		// thrower as source (fraggren.txt:439-656).
+		if(MSX())
+		{
+			return (by == 'frag_grenade' || by == 'pow_frag-l1' || by == 'pow_frag-l2' || by == 'pow_frag-l3'
+				|| by == 'pow_frag-MAX') && source && source.player;
 		}
 
 		switch(Id())

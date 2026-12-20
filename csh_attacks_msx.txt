@@ -1,0 +1,481 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|394|270
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim3_msx.log
+# Measured at skill 3 against a non-player dummy: melee labels
+# adjacent, the rest 256 map units off; damage from full-health trials.
+PM_Abhorrent|missile|3|8|0|0|PM_AbhorSoulVomit|None|2|ABHRG1|PM Abhor Soul Vomit|1.000|0
+PM_Abhorrent|missile|15|1|0|0|PM_AbhorSoulVomit|None|27|ABHRI1|PM Abhor Soul Vomit|1.000|0
+PM_Beholder|melee|1|11|40|40|PM_BeholderGoreShot|None|7|CAB1B1|PM Beholder Gore Shot|1.000|40
+PM_Beholder|melee|2|3|40|40|PM_BeholderGoreShot|None|7|CAB1C1|PM Beholder Gore Shot|1.000|40
+PM_Beholder|melee|3|2|40|40|PM_BeholderGoreShot|None|22|CAB1D1|PM Beholder Gore Shot|1.000|40
+PM_Beholder|melee|4|19|8|28|-|Melee|4|CAB1A1|Melee|1.000|8
+PM_Beholder|rush|1|29|50|60|PM_BeholderGoreShot|None|6|CAB1E1|PM Beholder Gore Shot|1.000|50
+PM_Blasphemer|fireball|0|1|102|102|PM_BlashemerBHBall|Fire|27|DISCE1|PM Blashemer BH Ball|1.000|102
+PM_Blasphemer|fireball|23|21|102|102|PM_BlashemerBHBall|Fire|3|DISCA1|PM Blashemer BH Ball|1.000|102
+PM_Blasphemer|fireballproceed|0|1|102|102|PM_BlasphemerFireball|Fire|54|DISCF1|PM Blasphemer Fireball|1.000|102
+PM_Blasphemer|weaver|0|1|30|40|PM_BlasphemerWeaver|None|61|DISCC1|PM Blasphemer Weaver|1.000|30
+PM_BloodSkull|charge|0|4|10|10|PM_BloodSpit|None|58|SWBSA1|PM Blood Spit|1.000|10
+PM_BloodSkull|charge|6|7|15|15|-|Melee|6|SWBSB1|Charge|1.000|15
+PM_BloodStalker|melee|2|11|12|12|CBruteJump|Melee|4|SAR2E1|C Brute Jump|1.000|12
+PM_BloodStalker|melee|3|4|12|12|CBruteJump|Melee|4|SAR2F1|C Brute Jump|1.000|12
+PM_BloodStalker|melee|4|19|12|12|CBruteJump|Melee|2|SAR2G1|C Brute Jump|1.000|12
+PM_Blot|melee|1|1|8|8|-|Melee|166|EYESA1|Melee|1.000|8
+PM_Broken|missile|0|33|9|9|PM_BrokenPlasmaShot|None|2|-|PM Broken Plasma Shot|1.000|9
+PM_Broken|missile|1|7|9|9|PM_BrokenPlasmaShot|None|2|VDGYE1|PM Broken Plasma Shot|1.000|9
+PM_Broken|shoot|4|1|90|90|PM_BrokenBulletTracer|None|1|VDGYF1|PM Broken Bullet Tracer|1.000|90
+PM_Broken|shootingspam|2|2|351|351|PM_BrokenBulletTracer|None|12|VDGYG0|PM Broken Bullet Tracer|1.000|351
+PM_Broken|shootingspam|3|1|351|351|PM_BrokenBulletTracer|None|12|VDGYH0|PM Broken Bullet Tracer|1.000|351
+PM_Broken|shootingspamend|2|13|9|9|PM_BrokenPlasmaShot|None|5|VDGYA1|PM Broken Plasma Shot|1.000|9
+PM_Bruiser|melee|1|1|62|62|PM_BruiserFlamer|Fire|90|I01AE1I1|PM Bruiser Flamer|1.000|62
+PM_Bruiser|melee|35|1|62|62|PM_BruiserFlamer|Fire|12|I01AF1J1|PM Bruiser Flamer|1.000|62
+PM_Bruiser|melee|40|1|62|62|PM_BruiserFlamer|Fire|31|I01AG1K1|PM Bruiser Flamer|1.000|62
+PM_Bruiser|melee|64|38|19|19|PM_BruiserSmallFireball|Fire|2|I01AD1|PM Bruiser Small Fireball|1.000|19
+PM_Brute|bite|1|8|12|12|BruteJump|Melee|4|BRUTE1|Brute Jump|1.000|12
+PM_Brute|bite|2|3|12|12|BruteJump|Melee|6|BRUTF1|Brute Jump|1.000|12
+PM_Brute|bite|3|3|12|12|BruteJump|Melee|4|BRUTG1|Brute Jump|1.000|12
+PM_Brute|bite|4|15|12|12|BruteJump|Melee|10|BRUTA1C1|Brute Jump|1.000|12
+PM_Brute|bite|7|1|12|12|BruteJump|Melee|12|BRUTB1D1|Brute Jump|1.000|12
+PM_Brute|bite|9|27|12|12|BruteJump|Melee|8|BRUTA1C1|Brute Jump|1.000|12
+PM_Brute|bite|12|23|12|12|BruteJump|Melee|8|BRUTB1D1|Brute Jump|1.000|12
+PM_Bulltubus|melee|4|1|50|50|PM_BulltubusShotgunTracer|PM_BulltubusMelee|66|FEFEG1|PM Bulltubus Shotgun Tracer|1.000|50
+PM_Bulltubus|melee|58|1|50|50|PM_BulltubusShotgunTracer|PM_BulltubusMelee|4|FEFEI1|PM Bulltubus Shotgun Tracer|1.000|50
+PM_BurntSoul|missile|2|19|15|15|-|Melee|4|BSOUA1|Missile|1.000|15
+PM_BurntSoul|missile|3|16|15|15|-|Melee|4|BSOUB1|Missile|1.000|15
+PM_BurntSoul|missile|6|1|15|15|-|Melee|8|BSOUC1|Missile|1.000|15
+PM_BurntSoul|missile|8|3|15|15|-|Melee|6|BSOUD1|Missile|1.000|15
+PM_Cadaver|melee|0|11|30|30|-|Melee|6|CREVG1|Melee|1.000|30
+PM_Cadaver|melee|2|5|30|30|-|Melee|6|CREVH1|Melee|1.000|30
+PM_Cadaver|melee|3|17|30|30|-|Melee|4|CREVI1|Melee|1.000|30
+PM_Cadaver|melee|6|2|30|30|PM_CadaverHRocket|None|3|CREVB1E1|PM Cadaver H Rocket|1.000|30
+PM_Cadaver|missile|3|1|30|30|PM_CadaverHRocket|None|9|CREVJ1|PM Cadaver H Rocket|1.000|30
+PM_Cadaver|missile|25|13|30|30|PM_CadaverRocket|None|2|CREVK1|PM Cadaver Rocket|1.000|30
+PM_Cadaver|specialbarrage|2|18|30|30|PM_CadaverRocket|None|2|CKLAB0|PM Cadaver Rocket|1.000|30
+PM_Cadaver|specialbarrage|3|22|30|30|PM_CadaverRocket|None|4|CKLAC0|PM Cadaver Rocket|1.000|30
+PM_Cadaver|specialbarrage|4|25|30|30|PM_CadaverRocket|None|6|CKLAD0|PM Cadaver Rocket|1.000|30
+PM_Cadaver|specialbarrage|5|28|30|30|PM_CadaverRocket|None|4|CKLAE0|PM Cadaver Rocket|1.000|30
+PM_Charred|fireleft|3|17|18|18|PM_CharredBarrageBall|Fire|2|CH5RC1|PM Charred Barrage Ball|1.000|18
+PM_Charred|fireleft|6|17|18|18|PM_CharredBallNoGravityFast|Fire|15|CH5RB1|PM Charred Ball No Gravity Fast|1.000|18
+PM_Charred|fireleft|11|3|18|18|PM_CharredBarrageBall|Fire|62|CH5RE1|PM Charred Barrage Ball|1.000|18
+PM_Charred|fireleft|24|1|18|18|PM_CharredBarrageBall|Fire|8|CH5RF1|PM Charred Barrage Ball|1.000|18
+PM_Charred|fireleft|30|1|18|18|PM_CharredBarrageBall|Fire|12|CH5RG1|PM Charred Barrage Ball|1.000|18
+PM_Charred|fireleft|35|27|18|18|PM_CharredBarrageBall|Fire|3|CH5RA1|PM Charred Barrage Ball|1.000|18
+PM_Charred|fireleft|48|25|18|18|PM_CharredBallNoGravityFast|Fire|3|CH5RD1|PM Charred Ball No Gravity Fast|1.000|18
+PM_CivilianZombie|missileloop|0|11|10|10|PM_RevolverTracer|None|14|THPZE1|PM Revolver Tracer|1.000|10
+PM_CivilianZombie|missileloop|1|24|10|10|PM_RevolverTracer|None|2|THPZF1|PM Revolver Tracer|1.000|10
+PM_ControlledSoldier|melee|0|9|9|10|-|Melee|6|ZHU1C1|Melee|1.000|9
+PM_ControlledSoldier|melee|1|17|9|10|-|Melee|4|ZHU1B1|Melee|1.000|9
+PM_Corpulent|Pain|7|27|65|65|PM_CorpulentFlamer|Fire|3|M01AB1|PM Corpulent Flamer|1.000|65
+PM_Corpulent|Pain|10|18|65|65|PM_CorpulentFlamer|Fire|3|M01AC1|PM Corpulent Flamer|1.000|65
+PM_Corpulent|Pain|14|15|65|65|PM_CorpulentFlamer|Fire|1|M01AD1|PM Corpulent Flamer|1.000|65
+PM_Corpulent|Spawn|0|36|65|65|PM_CorpulentFlamer|Fire|3|M01AA1|PM Corpulent Flamer|1.000|65
+PM_Corpulent|missile|4|1|65|65|PM_CorpulentFlamer|Fire|46|M01AG1|PM Corpulent Flamer|1.000|65
+PM_Corpulent|missile|17|1|65|65|PM_CorpulentFlamer|Fire|72|M01AH1|PM Corpulent Flamer|1.000|65
+PM_Corpulent|missile|19|8|65|65|PM_CorpulentFlamer|Fire|5|M01AI1|PM Corpulent Flamer|1.000|65
+PM_CyberBrute|Pain|0|10|12|14|CBruteJump|Melee|4|CBRUH1|C Brute Jump|1.000|12
+PM_CyberBrute|melee|0|2|12|14|CBruteJump|Melee|8|CBRUE1|C Brute Jump|1.000|12
+PM_CyberBrute|melee|6|1|12|14|CBruteJump|Melee|10|CBRUF1|C Brute Jump|1.000|12
+PM_CyberBrute|melee|7|1|12|14|CBruteJump|Melee|10|CBRUG1|C Brute Jump|1.000|12
+PM_CyberFodder|missile|2|16|34|34|ZombieFire|Fire|4|CFODE1|Zombie Fire|1.000|34
+PM_CyberFodder|missile|4|1|34|34|ZombieFire|Fire|30|CFODF1|Zombie Fire|1.000|34
+PM_CyberFodder|missile|11|1|34|34|ZombieFire|Fire|135|CFODG1|Zombie Fire|1.000|34
+PM_CyberSpectre|lunge|0|16|11|12|CBruteJump|Melee|4|CYSPH1|C Brute Jump|1.000|11
+PM_CyberSpectre|lunge|1|2|11|12|CBruteJump|Melee|8|CYSPE1|C Brute Jump|1.000|11
+PM_CyberSpectre|lunge|5|1|11|12|CBruteJump|Melee|10|CYSPF1|C Brute Jump|1.000|11
+PM_CyberSpectre|melee|9|1|11|12|CBruteJump|Melee|10|CYSPG1|C Brute Jump|1.000|11
+PM_DeathEmissary|fireeps|72|20|24|24|PM_AbhorSoulVomit|None|5|LMDAA1|PM Abhor Soul Vomit|1.000|24
+PM_DeathEmissary|fireeps|74|23|24|24|PM_AbhorSoulVomit|None|4|LMDAB1|PM Abhor Soul Vomit|1.000|24
+PM_DeathEmissary|fireeps|78|20|24|24|PM_AbhorSoulVomit|None|5|LMDAC1|PM Abhor Soul Vomit|1.000|24
+PM_DeathEmissary|fireeps|80|26|24|24|PM_AbhorSoulVomit|None|4|LMDAD1|PM Abhor Soul Vomit|1.000|24
+PM_DeathEmissary|missile|5|1|56|56|PM_AbhorSoulVomit|None|34|LMDAE1|PM Abhor Soul Vomit|1.000|56
+PM_DecayedCommando|missile|5|1|154|154|PM_PelletTracer|None|17|DCOMG1|PM Pellet Tracer|1.000|154
+PM_DecayedCommando|missile|7|1|154|154|PM_PelletTracer|None|19|DCOME1|PM Pellet Tracer|1.000|154
+PM_DecayedCommando|missile|20|1|154|154|PM_PelletTracer|None|9|DCOMF1|PM Pellet Tracer|1.000|154
+PM_DecayedShotgunner|missile|4|2|21|21|PM_PelletTracer|None|4|SPO6E1|PM Pellet Tracer|1.000|21
+PM_DecayedShotgunner|missile|6|2|14|14|PM_PelletTracer|None|4|SPO6F1|PM Pellet Tracer|1.000|14
+PM_DecayedSoldier|missile|4|1|13|18|PM_BulletTracer|None|7|POSKE1|PM Bullet Tracer|1.000|13
+PM_DecayedSoldier|missile|5|3|13|18|PM_BulletTracer|None|6|POSKF1|PM Bullet Tracer|1.000|13
+PM_DecayedSoldier|missileend|4|17|13|18|PM_BulletTracer|None|6|POSKA1|PM Bullet Tracer|1.000|13
+PM_DecayedSoldier|missileend|6|11|13|18|PM_BulletTracer|None|6|POSKB1|PM Bullet Tracer|1.000|13
+PM_DecayedSoldier|missileend|9|8|13|18|PM_BulletTracer|None|5|POSKC1|PM Bullet Tracer|1.000|13
+PM_DecayedSoldier|missileend|11|8|13|18|PM_BulletTracer|None|4|POSKD1|PM Bullet Tracer|1.000|13
+PM_DecayedSoldier|rollleft|1|2|13|18|PM_BulletTracer|None|4|ZRO1A0|PM Bullet Tracer|1.000|13
+PM_DecayedSoldier|rollleft|3|2|13|18|PM_BulletTracer|None|2|ZRO1E0|PM Bullet Tracer|1.000|13
+PM_DecayedSoldier|rollleft|4|5|13|18|PM_BulletTracer|None|2|ZRO1D0|PM Bullet Tracer|1.000|13
+PM_DecayedSoldier|rollleft|5|8|13|18|PM_BulletTracer|None|2|ZRO1C0|PM Bullet Tracer|1.000|13
+PM_DecayedSoldier|rollleft|6|5|13|18|PM_BulletTracer|None|2|ZRO1B0|PM Bullet Tracer|1.000|13
+PM_Defiler|Pain|1|27|0|0|DefilerBreath|Fire|8|DEFIG1|Defiler Breath|1.000|0
+PM_Defiler|firebreath|0|6|77|77|DefilerBreath|Fire|18|DEFID1|Defiler Breath|1.000|77
+PM_Defiler|firebreath|9|4|77|77|DefilerBreath|Fire|2|DEFIE1|Defiler Breath|1.000|77
+PM_Defiler|firebreath|11|1|77|77|DefilerBreath|Fire|94|DEFIF1|Defiler Breath|1.000|77
+PM_DemonTechBrute|melee|0|2|32|32|CBruteJump|Melee|6|CRG2H1|C Brute Jump|1.000|32
+PM_DemonTechBrute|melee|6|2|120|120|PM_DTechBall|None|6|CRG2E1|PM D Tech Ball|1.000|120
+PM_DemonTechBrute|melee|8|13|32|32|CBruteJump|Melee|12|CRG2A1C1|C Brute Jump|1.000|32
+PM_DemonTechBrute|melee|16|11|32|32|CBruteJump|Melee|12|CRG2B1D1|C Brute Jump|1.000|32
+PM_DemonTechBrute|melee|19|12|30|30|CBruteJump|Melee|6|CRG2A1C1|C Brute Jump|1.000|30
+PM_DemonTechBrute|melee|23|15|32|32|CBruteJump|Melee|8|CRG2B1D1|C Brute Jump|1.000|32
+PM_DemonTechBrute|missile|6|2|120|120|PM_DTechBall|None|5|CRG2F1|PM D Tech Ball|1.000|120
+PM_DemonTechSpectre|melee|4|2|30|30|CBruteJump|Melee|6|CRG3H1|C Brute Jump|1.000|30
+PM_DemonTechSpectre|melee|6|2|21|21|PM_DTechSpectreShot|None|4|CRG3E1|PM D Tech Spectre Shot|1.000|21
+PM_DemonTechSpectre|melee|16|11|7|12|PM_DTechSpectreShot|None|3|CRG3F1|PM D Tech Spectre Shot|1.000|7
+PM_DemonTechSpectre|meleeend|22|30|7|12|PM_DTechSpectreShot|None|4|CRG3A1C1|PM D Tech Spectre Shot|1.000|7
+PM_DemonTechSpectre|meleeend|26|28|7|12|PM_DTechSpectreShot|None|4|CRG3B1D1|PM D Tech Spectre Shot|1.000|7
+PM_DemonTechSpectre|meleeend|29|26|7|12|PM_DTechSpectreShot|None|4|CRG3A1C1|PM D Tech Spectre Shot|1.000|7
+PM_Depraved|melee|1|9|35|56|-|Melee|4|INCAG1R1|Melee|1.000|35
+PM_Depraved|melee|4|4|35|56|-|Melee|4|INCAH1S1|Melee|1.000|35
+PM_Depraved|melee|5|14|14|56|-|Melee|2|INCAI1T1|Melee|1.000|14
+PM_Depraved|melee2|1|9|35|56|-|Melee|2|INCAG1R1|Melee 2|1.000|35
+PM_Depraved|melee2|3|4|35|56|-|Melee|2|INCAH1S1|Melee 2|1.000|35
+PM_Depraved|melee2|4|14|35|56|-|Melee|1|INCAI1T1|Melee 2|1.000|35
+PM_Depraved|missile|3|1|24|24|PM_DepravedSpit|None|49|INCAJ1|PM Depraved Spit|1.000|24
+PM_Depraved|missile|17|20|24|24|PM_DepravedSpit|None|3|INCAU1|PM Depraved Spit|1.000|24
+PM_Depraved|missile|18|17|24|24|PM_DepravedSpit|None|3|INCAK1|PM Depraved Spit|1.000|24
+PM_Devil|fireleft|0|17|15|20|PM_DevilImpBall|None|3|D3IMA1|PM Devil Imp Ball|1.000|15
+PM_Devil|fireleft|2|11|15|20|PM_DevilImpBall|None|4|D3IMC1|PM Devil Imp Ball|1.000|15
+PM_Devil|fireleft|4|14|15|20|PM_DevilImpBall|None|4|D3IMB1|PM Devil Imp Ball|1.000|15
+PM_Devil|fireleft|8|1|15|20|PM_DevilImpBall|None|13|D3IME1|PM Devil Imp Ball|1.000|15
+PM_Devil|fireleft|22|1|12|12|PM_DevilImpBall|Fire|6|D3IMF1|PM Devil Imp Ball|1.000|12
+PM_Devil|fireleft|28|25|15|20|PM_DevilImpBall|None|1|D3IMG1|PM Devil Imp Ball|1.000|15
+PM_Devil|fireleft|44|16|15|20|PM_DevilImpBall|None|3|D3IMD1|PM Devil Imp Ball|1.000|15
+PM_Devil|melee|3|7|15|20|PM_DevilImpBall|None|4|D3IMW0|PM Devil Imp Ball|1.000|15
+PM_Devil|standoffcheck|10|42|12|12|PM_DevilImpBall|Fire|2|D3IMX1|PM Devil Imp Ball|1.000|12
+PM_Devil|standoffcheck|16|24|12|12|PM_DevilImpBall|Fire|3|D3IMY1|PM Devil Imp Ball|1.000|12
+PM_Director|bigplasmagun|2|1|0|0|PM_DirectorPlasmaLaser|None|138|DIRET1|PM Director Plasma Laser|1.000|0
+PM_Director|bigplasmagun|64|1|0|0|PM_DirectorPlasmaLaser|None|38|DIREU1|PM Director Plasma Laser|1.000|0
+PM_Draugr|firecannon|1|28|40|40|PM_DraugrFastBall|Fire|2|DRG2A0|PM Draugr Fast Ball|1.000|40
+PM_Draugr|firecannon|2|23|40|40|PM_DraugrFastBall|Fire|2|DRG2B0|PM Draugr Fast Ball|1.000|40
+PM_Draugr|firecannon|3|18|40|40|PM_DraugrFastBall|Fire|2|DRG2C0|PM Draugr Fast Ball|1.000|40
+PM_Draugr|firecannon|4|6|40|40|PM_DraugrFastBall|Fire|16|DRGRG1|PM Draugr Fast Ball|1.000|40
+PM_Draugr|firecannon|12|5|40|40|PM_DraugrFastBall|Fire|2|DRGRH1|PM Draugr Fast Ball|1.000|40
+PM_Draugr|firecannon|20|17|23|24|-|Melee|8|DRGRA1|Firecannon|1.000|23
+PM_Draugr|melee|0|11|23|24|-|Melee|12|DRGRJ1|Melee|1.000|23
+PM_Draugr|melee|2|5|23|24|-|Melee|6|DRGRK1|Melee|1.000|23
+PM_Draugr|melee|4|28|23|24|-|Melee|4|DRGRL1|Melee|1.000|23
+PM_EntropicAvatar|Pain|3|13|140|396|PM_EAvatarSoulVomit|None|3|RUNRD0|PM E Avatar Soul Vomit|1.000|140
+PM_EntropicAvatar|icebreath|0|3|140|396|PM_EAvatarSoulVomit|None|6|RUW1F0|PM E Avatar Soul Vomit|1.000|140
+PM_EntropicAvatar|icebreath|4|23|140|396|PM_EAvatarSoulVomit|None|2|RUNRE0|PM E Avatar Soul Vomit|1.000|140
+PM_EntropicAvatar|icebreath|132|1|140|396|PM_EAvatarSoulVomit|None|3|RUNRF0|PM E Avatar Soul Vomit|1.000|140
+PM_EntropicAvatar|icebreath|133|1|140|396|PM_EAvatarSoulVomit|None|2|RUNRG0|PM E Avatar Soul Vomit|1.000|140
+PM_EntropicAvatar|melee|4|2|70|70|-|Melee|8|RUNCA0|Melee|1.000|70
+PM_EntropicAvatar|melee|8|1|70|70|-|Melee|3|RUNCB0|Melee|1.000|70
+PM_EntropicAvatar|melee|12|2|70|70|-|Melee|3|RUNCC0|Melee|1.000|70
+PM_EntropicAvatar|melee|16|1|70|70|-|Melee|2|RUNCD0|Melee|1.000|70
+PM_EntropicAvatar|melee|28|18|70|70|-|Melee|8|RUW2A0|Melee|1.000|70
+PM_EntropicAvatar|melee|30|16|70|70|-|Melee|8|RUW2B0|Melee|1.000|70
+PM_EntropicAvatar|melee|32|14|70|70|-|Melee|8|RUW2C0|Melee|1.000|70
+PM_EntropicAvatar|melee|36|21|70|70|-|Melee|6|RUW2D0|Melee|1.000|70
+PM_EntropicAvatar|melee|40|20|70|70|-|Melee|8|RUW2F0|Melee|1.000|70
+PM_EntropicAvatar|soulvomitquick|7|1|140|396|PM_EAvatarSoulVomit|None|1|RUNRH0|PM E Avatar Soul Vomit|1.000|140
+PM_Exile|fireball|0|31|55|55|PM_ExileFireball|None|2|EILEJ1|PM Exile Fireball|1.000|55
+PM_Exile|fireball|1|27|55|55|PM_ExileFireball|None|2|EILEK1|PM Exile Fireball|1.000|55
+PM_Exile|fireball|2|23|55|55|PM_ExileFireball|None|2|EILEL1|PM Exile Fireball|1.000|55
+PM_Exile|fireball|3|19|55|55|PM_ExileFireball|None|2|EILEM1|PM Exile Fireball|1.000|55
+PM_Exile|fireball|4|11|55|55|PM_ExileFireball|None|4|EILEN1|PM Exile Fireball|1.000|55
+PM_Exile|fireball|6|3|55|55|PM_ExileFireball|None|4|EILEO1|PM Exile Fireball|1.000|55
+PM_FOCRifle|missile|0|26|45|45|PM_FOCTracer|None|20|-|PM FOC Tracer|1.000|45
+PM_FOCRifle|missile|3|2|45|45|PM_FOCTracer|None|13|UDM2E1|PM FOC Tracer|1.000|45
+PM_FOCRifle|missile|6|4|45|45|PM_FOCTracer|None|7|UDM2F1|PM FOC Tracer|1.000|45
+PM_FOCRifle|missileend|2|39|0|0|PM_FOCTracer|-|1|UDM2A1|PM FOC Tracer|1.000|0
+PM_FOCRifle|missileend|4|33|0|0|PM_FOCTracer|-|1|UDM2B1|PM FOC Tracer|1.000|0
+PM_FOCRifle|missileend|6|31|0|0|PM_FOCTracer|-|1|UDM2C1|PM FOC Tracer|1.000|0
+PM_FOCRifle|missileend|8|28|0|0|PM_FOCTracer|-|3|UDM2D1|PM FOC Tracer|1.000|0
+PM_FOCShotgun|missile|0|26|27|27|PM_FOCTracer|None|20|-|PM FOC Tracer|1.000|27
+PM_FOCShotgun|missile|3|6|27|27|PM_FOCTracer|None|6|SPS4E1|PM FOC Tracer|1.000|27
+PM_FOCShotgun|missileend|2|29|0|0|PM_FOCTracer|None|2|SPS4A1|PM FOC Tracer|1.000|0
+PM_FOCShotgun|missileend|4|41|0|0|PM_FOCTracer|None|2|SPS4B1|PM FOC Tracer|1.000|0
+PM_FOCShotgun|missileend|6|36|0|0|PM_FOCTracer|None|2|SPS4C1|PM FOC Tracer|1.000|0
+PM_FOCShotgun|missileend|8|30|0|0|PM_FOCTracer|None|2|SPS4D1|PM FOC Tracer|1.000|0
+PM_FShotgunner|missile|2|6|7|7|PM_PelletTracer|None|8|F1SHE1|PM Pellet Tracer|1.000|7
+PM_FallenMarine|missile|8|5|0|0|PM_BulletTracer|None|6|ZSP2A1|PM Bullet Tracer|1.000|0
+PM_FallenMarine|missile|10|5|9|18|PM_BulletTracer|None|9|ZSP2B1|PM Bullet Tracer|1.000|9
+PM_FallenMarine|missile|13|6|9|18|PM_BulletTracer|None|6|ZSP2C1|PM Bullet Tracer|1.000|9
+PM_FallenMarine|missile|15|6|9|9|PM_BulletTracer|None|3|ZSP2D1|PM Bullet Tracer|1.000|9
+PM_FallenMarine|missileback|1|3|0|0|PM_BulletTracer|None|7|ZSP2E1|PM Bullet Tracer|1.000|0
+PM_FallenMarine|missileback|3|5|0|0|PM_BulletTracer|None|4|ZSP2F1|PM Bullet Tracer|1.000|0
+PM_FallenShotgunner|missile|3|3|27|27|PM_BulletTracer|None|9|ZSP1E1|PM Bullet Tracer|1.000|27
+PM_FallenShotgunner|missile|10|21|27|27|PM_BulletTracer|None|5|ZSP1A1|PM Bullet Tracer|1.000|27
+PM_FallenShotgunner|missile|14|15|27|27|PM_BulletTracer|None|5|ZSP1B1|PM Bullet Tracer|1.000|27
+PM_FallenShotgunner|missile|27|13|27|27|PM_BulletTracer|None|1|ZSP1C1|PM Bullet Tracer|1.000|27
+PM_FeralImp|fireballs|3|3|10|10|-|None|20|1ROOE1|Fireballs|1.000|10
+PM_FeralImp|fireballs|13|1|10|10|-|None|10|1ROOF1|Fireballs|1.000|10
+PM_FeralImp|fireballs|19|12|10|10|-|None|2|1ROOG1|Fireballs|1.000|10
+PM_FeralImp|fireballs|23|1|10|10|-|None|10|1ROOI1|Fireballs|1.000|10
+PM_FeralImp|fireballs|30|25|10|10|-|None|2|1ROAH1|Fireballs|1.000|10
+PM_FeralImp|fireballs|31|10|14|14|PM_FeralImpBall|Fire|7|1ROOB1|PM Feral Imp Ball|1.000|14
+PM_FeralImp|fireballs|34|10|20|30|FeralLunge|None|6|1ROOA1|Feral Lunge|1.000|20
+PM_FeralImp|fireballs|39|16|20|30|FeralLunge|None|4|1ROOC1|Feral Lunge|1.000|20
+PM_FeralImp|fireballs|42|12|20|30|FeralLunge|None|4|1ROOD1|Feral Lunge|1.000|20
+PM_FeralImp|firespit|0|4|32|50|PM_FeralImpSpitFireball|Fire|4|1ROTH1|PM Feral Imp Spit Fireball|1.000|32
+PM_FeralImp|firespit|2|4|32|50|PM_FeralImpSpitFireball|Fire|9|1ROTC1|PM Feral Imp Spit Fireball|1.000|32
+PM_FeralImp|firespit|7|38|32|50|PM_FeralImpSpitFireball|Fire|1|1ROSA1|PM Feral Imp Spit Fireball|1.000|32
+PM_FeralImp|melee|3|3|0|0|PM_FeralImpBall|Fire|1|1ROTD1|PM Feral Imp Ball|1.000|0
+PM_FeralImp|melee|8|1|0|0|PM_FeralImpBall|Fire|1|1ROTE1|PM Feral Imp Ball|1.000|0
+PM_FeralImp|melee|9|5|14|14|PM_FeralImpBall|Fire|2|1ROTF1|PM Feral Imp Ball|1.000|14
+PM_Fiend|chargeloop|0|1|0|0|FiendRocketPunch|None|144|FIENH1|Fiend Rocket Punch|1.000|0
+PM_Fiend|chargeloop|24|1|0|0|FiendRocketPunch|None|56|FIENI1|Fiend Rocket Punch|1.000|0
+PM_Fiend|chargeloop|40|16|52|52|FiendRocketPunch|None|4|FIENA1D1|Fiend Rocket Punch|1.000|52
+PM_Fiend|chargeloop|42|14|52|52|FiendRocketPunch|None|4|FIENB1E1|Fiend Rocket Punch|1.000|52
+PM_Fiend|chargeloop|44|12|52|52|FiendRocketPunch|None|4|FIENC1F1|Fiend Rocket Punch|1.000|52
+PM_Fiend|chargeloop|47|11|0|0|FiendRocketPunch|None|1|FIENA1D1|Fiend Rocket Punch|1.000|0
+PM_Fiend|chargeloop|49|15|64|64|PM_FiendSmallRocket|None|4|FIENB1E1|PM Fiend Small Rocket|1.000|64
+PM_Fiend|chargeloop|51|11|64|64|PM_FiendSmallRocket|None|4|FIENC1F1|PM Fiend Small Rocket|1.000|64
+PM_Fiend|melee|0|1|132|132|PM_FiendSmallRocket|None|9|FIENG1|PM Fiend Small Rocket|1.000|132
+PM_Fiend|missile|1|1|15|15|FiendRocketPunch|None|18|FIENJ1|Fiend Rocket Punch|1.000|15
+PM_Fiend|missile|7|2|15|15|FiendRocketPunch|None|4|FIENK1|Fiend Rocket Punch|1.000|15
+PM_Fleshspawn|charge|0|43|2|2|-|Melee|2|FLSPC1|Charge|1.000|2
+PM_Fleshspawn|charge|2|28|2|2|-|Melee|2|FLSPD1|Charge|1.000|2
+PM_Fleshspawn|charge|3|2|2|2|-|Melee|6|FLSPE1|Charge|1.000|2
+PM_Fleshspawn|charge|4|6|2|2|-|Melee|4|FLSPF1|Charge|1.000|2
+PM_Fusionite|missile|1|2|17|25|PM_FusionShot|None|34|FSPIG1|PM Fusion Shot|1.000|17
+PM_Fusionite|missile|4|6|17|25|PM_FusionShot|None|15|FSPIH1|PM Fusion Shot|1.000|17
+PM_Gazer|missile|0|1|20|20|-|Melee|38|PRIDA0|Missile|1.000|20
+PM_Glutton|melee|0|11|8|8|PM_GluttonBloodshot|None|4|BPBIA1|PM Glutton Blood Shot|1.000|8
+PM_Glutton|melee|1|1|8|8|PM_GluttonBloodshot|None|8|BPBIB1|PM Glutton Blood Shot|1.000|8
+PM_Glutton|melee|2|17|8|8|PM_GluttonBloodshot|None|4|BPBIC1|PM Glutton Blood Shot|1.000|8
+PM_GraveGuard|firebreath|0|18|96|161|PM_HFuryFirebreath|Fire|14|-|PM H Fury Firebreath|1.000|96
+PM_GraveGuard|firebreath|2|1|257|257|PM_HFuryFirebreath|Fire|162|HFRYP1|PM H Fury Firebreath|1.000|257
+PM_GraveGuard|firebreath|94|12|67|98|PM_HFuryFirebreath|Fire|5|HFRYA1|PM H Fury Firebreath|1.000|67
+PM_GraveGuard|firebreath|96|15|35|37|PM_HellsFurySoul|None|3|HFRYB1|PM Hells Fury Soul|1.000|35
+PM_GraveGuard|firebreath|102|18|67|98|PM_HFuryFirebreath|Fire|4|HFRYC1|PM H Fury Firebreath|1.000|67
+PM_GraveGuard|firebreath|104|15|67|98|PM_HFuryFirebreath|Fire|3|HFRYD1|PM H Fury Firebreath|1.000|67
+PM_GraveGuard|firebreathcheck|2|4|67|98|PM_HFuryFirebreath|Fire|27|HFRYE1|PM H Fury Firebreath|1.000|67
+PM_GraveGuard|firebreathcheck|11|1|67|98|PM_HFuryFirebreath|Fire|11|HFRYF1|PM H Fury Firebreath|1.000|67
+PM_GraveGuard|firebreathcheck|15|41|67|98|PM_HFuryFirebreath|Fire|2|HFRYG1|PM H Fury Firebreath|1.000|67
+PM_GrossElemental|missile|0|2|60|60|PM_GElemVenomBurst|None|4|DFLYD1|PM G Elem Venom Burst|1.000|60
+PM_GrossElemental|missile|4|9|60|60|PM_GElemVenomBurst|None|2|DFLYE1|PM G Elem Venom Burst|1.000|60
+PM_GrossElemental|missile|15|21|60|60|PM_GElemVenomBurst|None|14|DFLYA1|PM G Elem Venom Burst|1.000|60
+PM_GrossElemental|missile|17|17|60|60|PM_GElemVenomBurst|None|12|DFLYB1|PM G Elem Venom Burst|1.000|60
+PM_GrossElemental|missile|19|13|60|60|PM_GElemVenomBurst|None|2|DFLYC1|PM G Elem Venom Burst|1.000|60
+PM_Harvester|melee|4|13|8|15|PM_SmallSoulHarvesterBall|None|6|SLHVE1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|5|11|8|15|PM_SmallSoulHarvesterBall|None|6|SLHVF1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|6|9|8|15|PM_SmallSoulHarvesterBall|None|6|SLHVG1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|7|7|8|15|PM_SmallSoulHarvesterBall|None|6|SLHVH1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|8|5|8|15|PM_SmallSoulHarvesterBall|None|6|SLHVI1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|9|3|8|15|PM_SmallSoulHarvesterBall|None|6|SLHVJ1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|10|1|8|15|PM_SmallSoulHarvesterBall|None|6|SLHVK1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|11|9|8|8|PM_SmallSoulHarvesterBall|None|4|SLHVL1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|12|16|8|15|PM_SmallSoulHarvesterBall|None|4|SLHVM1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|16|17|8|8|PM_SmallSoulHarvesterBall|None|6|SLHVA1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|19|15|8|8|PM_SmallSoulHarvesterBall|None|4|SLHVB1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|23|29|8|8|PM_SmallSoulHarvesterBall|None|3|SLHVC1|PM Small Soul Harvester Ball|1.000|8
+PM_Harvester|melee|26|23|8|8|PM_SmallSoulHarvesterBall|None|3|SLHVD1|PM Small Soul Harvester Ball|1.000|8
+PM_HeavyCarbineZombie|melee|0|15|6|6|-|Melee|2|HCPOD1|Melee|1.000|6
+PM_HeavyCarbineZombie|melee|1|1|9|9|PM_CarbineBullet|None|52|HCPOE1|PM Carbine Bullet|1.000|9
+PM_HeavyCarbineZombie|missile|5|3|9|9|PM_CarbineBullet|None|32|HCPOF1|PM Carbine Bullet|1.000|9
+PM_Hectebus|missile|3|1|30|30|PM_HectebusBall|Fire|34|TABUG1|PM Hectebus Ball|1.000|30
+PM_Hectebus|missile|28|4|30|30|PM_HectebusBall|Fire|3|TABUH1|PM Hectebus Ball|1.000|30
+PM_Hectebus|missile|29|9|30|30|PM_HectebusBall|Fire|2|TABUI1|PM Hectebus Ball|1.000|30
+PM_Hectebus|missileend|3|37|30|30|PM_HectebusBall|Fire|5|TABUA1|PM Hectebus Ball|1.000|30
+PM_Hectebus|missileend|6|28|30|30|PM_HectebusBall|Fire|6|TABUB1|PM Hectebus Ball|1.000|30
+PM_Hectebus|missileend|9|22|30|30|PM_HectebusBall|Fire|3|TABUC1|PM Hectebus Ball|1.000|30
+PM_Hectebus|missileend|13|26|30|30|PM_HectebusBall|Fire|1|TABUD1|PM Hectebus Ball|1.000|30
+PM_HellPriest|missile|2|12|62|62|PM_AcolyteShot|Ice|2|ACOLD1|PM Acolyte Shot|1.000|62
+PM_HellPriest|missile|3|1|47|47|PM_AcolyteShot|Ice|16|ACOLE1|PM Acolyte Shot|1.000|47
+PM_HellPriest|missile|4|2|62|62|PM_AcolyteShot|Ice|10|ACOLF1|PM Acolyte Shot|1.000|62
+PM_HellPriest|missile|16|13|48|50|PM_AcolyteShot|Ice|6|ACOLA1|PM Acolyte Shot|1.000|48
+PM_HellPriest|missile|24|15|44|44|PM_AcolyteShot|Ice|10|ACOLB1|PM Acolyte Shot|1.000|44
+PM_HellifiedSoldier|chargeup|0|3|158|158|PM_HellifiedSoldierBall|None|17|HFS1F1|PM Hellified Soldier Ball|1.000|158
+PM_HellifiedSoldier|chargeup|38|4|33|33|PM_HellifiedSoldierBall|None|6|HFS1G1|PM Hellified Soldier Ball|1.000|33
+PM_Hellion|attackend|0|3|13|13|PM_HellionFlare|Fire|3|HELNL1|PM Hellion|1.000|13
+PM_Hellion|attackend|3|45|13|13|PM_HellionFlare|Fire|1|HELNA1D1|PM Hellion|1.000|13
+PM_Hellion|attackend|5|43|13|13|PM_HellionFlare|Fire|3|HELNB1E1|PM Hellion|1.000|13
+PM_Hellion|attackend|7|45|19|24|PM_HellionFlare|Fire|1|HELNC1F1|PM Hellion|1.000|19
+PM_Hellion|attackend|11|43|19|24|PM_HellionFlare|Fire|1|HELNA1D1|PM Hellion|1.000|19
+PM_Hellion|burst|1|41|13|13|PM_HellionFlare|Fire|2|HELNG1|PM Hellion|1.000|13
+PM_Hellion|burst|3|35|13|13|PM_HellionFlare|Fire|2|HELNH1|PM Hellion|1.000|13
+PM_Hellion|burst|4|29|13|13|PM_HellionFlare|Fire|2|HELNI1|PM Hellion|1.000|13
+PM_Hellion|burst|5|23|13|13|PM_HellionFlare|Fire|2|HELNJ1|PM Hellion|1.000|13
+PM_Hellion|burst|6|1|13|13|PM_HellionFlare|Fire|25|HELNK1|PM Hellion|1.000|13
+PM_HeresyLord|melee|2|8|30|30|PM_HeresyLordRedBall|Fire|28|LOHSE1|PM Heresy Lord Red Ball|1.000|30
+PM_HeresyLord|melee|3|6|30|30|-|Melee|6|LOHSF1|Melee|1.000|30
+PM_HeresyLord|melee|4|20|30|30|-|Melee|4|LOHSG1|Melee|1.000|30
+PM_HeresyLord|melee|14|28|30|30|PM_HeresyLordRedBall|Fire|1|LOHSD1|PM Heresy Lord Red Ball|1.000|30
+PM_Host|charge|5|15|63|63|PM_HostSprayPuke|None|11|HOS1A1C1|PM Host Spray Puke|1.000|63
+PM_Host|charge|9|13|63|63|PM_HostSprayPuke|None|12|HOS1B1D1|PM Host Spray Puke|1.000|63
+PM_Host|charge|12|11|63|63|PM_HostSprayPuke|None|12|HOS1A1C1|PM Host Spray Puke|1.000|63
+PM_Host|charge|16|9|63|63|PM_HostSprayPuke|None|12|HOS1B1D1|PM Host Spray Puke|1.000|63
+PM_Host|melee|0|8|63|63|PM_HostSprayPuke|None|2|HOS1E1|PM Host Spray Puke|1.000|63
+PM_Host|melee|1|1|63|63|PM_HostSprayPuke|None|40|HOS1F1|PM Host Spray Puke|1.000|63
+PM_Host|melee|3|21|24|28|-|Melee|4|HOS1G1|Melee|1.000|24
+PM_Husk|melee|2|1|12|12|PM_HuskSmallFireball|Fire|48|GHULG1|PM Husk Small Fireball|1.000|12
+PM_Husk|melee|5|2|12|12|PM_HuskSmallFireball|Fire|12|GHULH1|PM Husk Small Fireball|1.000|12
+PM_Husk|melee|6|3|12|12|PM_HuskSmallFireball|Fire|16|GHULI1|PM Husk Small Fireball|1.000|12
+PM_Husk|melee|13|21|8|8|PM_HuskMeteor|Melee|4|GHULA1D1|PM Husk Meteor|1.000|8
+PM_Husk|melee|15|19|8|8|PM_HuskMeteor|Melee|3|GHULB1E1|PM Husk Meteor|1.000|8
+PM_Husk|melee|17|23|8|8|PM_HuskMeteor|Melee|3|GHULC1F1|PM Husk Meteor|1.000|8
+PM_Husk|melee|21|17|8|8|PM_HuskMeteor|Melee|4|GHULA1D1|PM Husk Meteor|1.000|8
+PM_Husk|melee|23|11|8|8|PM_HuskMeteor|Melee|4|GHULB1E1|PM Husk Meteor|1.000|8
+PM_Husk|melee|25|5|8|8|PM_HuskMeteor|Melee|4|GHULC1F1|PM Husk Meteor|1.000|8
+PM_Infernal|fireball|0|11|57|57|PM_InfernalFireball|Fire|4|INFRA1|PM Infernal Fireball|1.000|57
+PM_Infernal|fireball|3|9|57|57|PM_InfernalFireball|Fire|10|INFRH1|PM Infernal Fireball|1.000|57
+PM_Infernal|fireball|5|4|57|57|PM_InfernalFireball|Fire|10|INFRI1|PM Infernal Fireball|1.000|57
+PM_Infernal|melee|2|1|80|80|-|PM_InfernalMelee|90|INFRK1|Pm_infernal Melee|1.000|80
+PM_Infested|melee|0|4|30|30|PM_InfestedThrownMaggots|None|7|ZKELG1|PM Infested Thrown Maggots|1.000|30
+PM_Infested|melee|2|1|30|30|-|Melee|18|ZKELH1|Melee|1.000|30
+PM_Infested|melee|8|18|30|30|-|Melee|4|ZKELI1|Melee|1.000|30
+PM_Infested|melee|10|22|30|30|PM_InfestedThrownMaggots|None|2|ZKELA1D1|PM Infested Thrown Maggots|1.000|30
+PM_Infested|melee|12|18|30|30|PM_InfestedThrownMaggots|None|4|ZKELB1E1|PM Infested Thrown Maggots|1.000|30
+PM_Infested|melee|14|14|30|30|PM_InfestedThrownMaggots|None|4|ZKELC1F1|PM Infested Thrown Maggots|1.000|30
+PM_Infested|melee|17|34|30|30|PM_InfestedThrownMaggots|None|2|ZKELA1D1|PM Infested Thrown Maggots|1.000|30
+PM_Infested|melee|19|30|30|30|PM_InfestedThrownMaggots|None|2|ZKELB1E1|PM Infested Thrown Maggots|1.000|30
+PM_Infested|melee|21|26|30|30|PM_InfestedThrownMaggots|None|2|ZKELC1F1|PM Infested Thrown Maggots|1.000|30
+PM_Infested|missile|2|17|30|30|PM_InfestedThrownMaggots|None|1|ZKELL1|PM Infested Thrown Maggots|1.000|30
+PM_MutatedGunner|melee|0|11|30|50|-|Melee|12|D3C2A1|Melee|1.000|30
+PM_MutatedGunner|melee|2|1|27|27|PM_BulletTracer|None|58|D3C2E1|PM Bullet Tracer|1.000|27
+PM_MutatedGunner|melee|3|18|30|50|-|Melee|4|D3C2V1|Melee|1.000|30
+PM_MutatedGunner|missile|9|2|27|27|PM_BulletTracer|None|22|D3C2F1|PM Bullet Tracer|1.000|27
+PM_MutatedGunner|spit|1|1|10|10|PM_BloodSpit|None|34|D3C2G1|PM Blood Spit|1.000|10
+PM_Nailgunner|missile|4|4|36|36|PM_NailgunnerNail|None|6|PNGZE1|PM Nailgunner Nail|1.000|36
+PM_Nailgunner|missile|7|2|36|36|PM_NailgunnerNail|None|2|PNGZF1|PM Nailgunner Nail|1.000|36
+PM_Nailgunner|missile3|2|25|72|72|PM_NailgunnerNail|None|4|PNGZA1|PM Nailgunner Nail|1.000|72
+PM_Nailgunner|missile3|5|22|54|60|PM_NailgunnerNail|None|8|PNGZB1|PM Nailgunner Nail|1.000|54
+PM_Nailgunner|missile3|65|25|72|72|PM_NailgunnerNail|None|4|PNGZC1|PM Nailgunner Nail|1.000|72
+PM_Nailgunner|missile3|69|22|72|72|PM_NailgunnerNail|None|3|PNGZD1|PM Nailgunner Nail|1.000|72
+PM_NetherImp|melee|0|8|96|176|PM_NetherShortPalpaArcs|Electric|46|DRKFE1|PM Nether Short Palpa Arcs|1.000|96
+PM_NetherImp|melee|14|1|96|176|PM_NetherShortPalpaArcs|Electric|12|DRKFF1|PM Nether Short Palpa Arcs|1.000|96
+PM_NetherImp|melee|18|1|96|176|PM_NetherShortPalpaArcs|Electric|43|DRKFG1|PM Nether Short Palpa Arcs|1.000|96
+PM_Nightmare|melee|1|16|10|16|PM_NightmareWindPull2|None|6|NMREE1|PM Nightmare Wind Pull|1.000|10
+PM_Nightmare|melee|4|12|10|16|PM_NightmareWindPull2|None|4|NMREF1|PM Nightmare Wind Pull|1.000|10
+PM_Nightmare|melee|7|1|10|16|PM_NightmareWindPull2|None|140|NMREG1|PM Nightmare Wind Pull|1.000|10
+PM_Noble|fireball1|0|5|32|32|PM_NobleFireball|Fire|33|NO1SE1|PM Noble Fireball|1.000|32
+PM_Noble|fireball1|8|1|32|32|PM_NobleFireball|Fire|19|NO1SF1|PM Noble Fireball|1.000|32
+PM_Noble|fireball1|13|12|32|32|PM_NobleFireball|Fire|2|NO1SG1|PM Noble Fireball|1.000|32
+PM_Noble|fireball1|14|5|32|32|PM_NobleFireball|Fire|6|NO2SE1|PM Noble Fireball|1.000|32
+PM_Noble|fireball1|17|1|32|32|PM_NobleFireball|Fire|9|NO2SF1|PM Noble Fireball|1.000|32
+PM_Noble|fireball1|22|12|32|32|PM_NobleFireball|Fire|2|NO2SG1|PM Noble Fireball|1.000|32
+PM_Noble|fireball1|26|14|29|30|-|Melee|6|NO1SA1|Fireball 1|1.000|29
+PM_Noble|fireball1|30|15|32|32|PM_NobleFireball|Fire|6|NO1SB1|PM Noble Fireball|1.000|32
+PM_Noble|fireball1|35|17|32|32|PM_NobleFireball|Fire|3|NO1SC1|PM Noble Fireball|1.000|32
+PM_Noble|fireball1|39|17|32|32|PM_NobleFireball|Fire|3|NO1SD1|PM Noble Fireball|1.000|32
+PM_PhaseBrute|bite|1|8|16|16|BruteJump|Melee|4|PRUTE1|Brute Jump|1.000|16
+PM_PhaseBrute|bite|2|3|16|16|BruteJump|Melee|6|PRUTF1|Brute Jump|1.000|16
+PM_PhaseBrute|bite|3|3|16|16|BruteJump|Melee|6|PRUTG1|Brute Jump|1.000|16
+PM_PhaseBrute|bite|4|29|16|16|BruteJump|Melee|6|PRU1A1C1|Brute Jump|1.000|16
+PM_PhaseBrute|bite|8|25|16|16|BruteJump|Melee|8|PRU1B1D1|Brute Jump|1.000|16
+PM_PhaseBrute|bite|11|21|16|16|BruteJump|Melee|8|PRU1A1C1|Brute Jump|1.000|16
+PM_PhaseBrute|bite|15|17|16|16|BruteJump|Melee|8|PRU1B1D1|Brute Jump|1.000|16
+PM_PhaseBrute|melee|1|15|16|16|BruteJump|Melee|2|PRUTA1C1|Brute Jump|1.000|16
+PM_PhaseBrute|melee|7|1|16|16|BruteJump|Melee|6|PRUTB1D1|Brute Jump|1.000|16
+PM_PhaseCaco|missile|3|3|34|34|PM_PhaseCacoBall|Cacoball|9|CAC4B1|PM Phase Caco Ball|1.000|34
+PM_PhaseCaco|missile|4|1|34|34|PM_PhaseCacoBall|Cacoball|10|CAC4C1|PM Phase Caco Ball|1.000|34
+PM_PhaseCaco|missile|5|10|34|34|PM_PhaseCacoBall|Cacoball|31|CAC4D1|PM Phase Caco Ball|1.000|34
+PM_PhaseCaco|missile|9|5|34|34|PM_PhaseCacoBall|Cacoball|3|CAC4A1|PM Phase Caco Ball|1.000|34
+PM_PistolZombie|charge|0|32|0|0|PM_BulletTracer|-|3|A02AA1|PM Bullet Tracer|1.000|0
+PM_PistolZombie|charge|2|29|0|0|PM_BulletTracer|-|3|A02AB1|PM Bullet Tracer|1.000|0
+PM_PistolZombie|charge|4|26|0|0|PM_BulletTracer|-|6|A02AC1|PM Bullet Tracer|1.000|0
+PM_PistolZombie|charge|7|18|0|0|PM_BulletTracer|-|16|A02AG1|PM Bullet Tracer|1.000|0
+PM_PistolZombie|charge|82|20|9|9|PM_BulletTracer|None|2|A02AD1|PM Bullet Tracer|1.000|9
+PM_PistolZombie|missileloop|0|24|9|9|PM_BulletTracer|None|1|A02AF1|PM Bullet Tracer|1.000|9
+PM_PistolZombie|missileloop|1|5|0|0|PM_BulletTracer|-|3|A02AE1|PM Bullet Tracer|1.000|0
+PM_Plasmatron|missile|2|19|47|48|PM_PTronBallSmall|None|2|PL01A1D1|PM P Tron Ball Small|1.000|47
+PM_Plasmatron|missile|3|1|47|48|PM_PTronBallSmall|None|27|PL01G1|PM P Tron Ball Small|1.000|47
+PM_Plasmatron|missile|24|6|47|48|PM_PTronBallSmall|None|7|PL01H1|PM P Tron Ball Small|1.000|47
+PM_Prowler|charge|3|15|20|30|CBruteJump|Melee|2|SHDWA1|C Brute Jump|1.000|20
+PM_Prowler|chargechoice|5|9|20|30|CBruteJump|Melee|24|SHDWE1|C Brute Jump|1.000|20
+PM_Prowler|chargeloop|0|12|20|30|CBruteJump|Melee|15|SCR_A1|C Brute Jump|1.000|20
+PM_Prowler|chargeloop|4|12|20|30|CBruteJump|Melee|8|SCR_B1|C Brute Jump|1.000|20
+PM_Prowler|chargeloop|7|12|20|30|CBruteJump|Melee|2|SCR_C1|C Brute Jump|1.000|20
+PM_Prowler|chargeloop|11|17|13|16|CBruteJump|Melee|6|SCR_D1|C Brute Jump|1.000|13
+PM_Prowler|melee|5|1|20|30|CBruteJump|Melee|88|SHDWF1|C Brute Jump|1.000|20
+PM_Prowler|melee|18|18|20|30|CBruteJump|Melee|6|SHDWG1|C Brute Jump|1.000|20
+PM_RFZombie|missile|4|1|18|18|PM_BulletTracer|None|20|RFTRE1|PM Bullet Tracer|1.000|18
+PM_RFZombie|missile|6|1|18|18|PM_BulletTracer|None|5|RFTRF1|PM Bullet Tracer|1.000|18
+PM_RFZombie|missile|9|13|18|18|PM_BulletTracer|None|5|RFTRA1|PM Bullet Tracer|1.000|18
+PM_RFZombie|missile|13|7|18|18|PM_BulletTracer|None|4|RFTRB1|PM Bullet Tracer|1.000|18
+PM_RFZombie|missile|18|13|9|9|PM_BulletTracer|None|3|RFTRC1|PM Bullet Tracer|1.000|9
+PM_RFZombie|missile|22|17|18|18|PM_BulletTracer|None|4|RFTRD1|PM Bullet Tracer|1.000|18
+PM_Skulker|bursttele|0|20|20|20|-|Melee|8|-|Bursttele|1.000|20
+PM_Skulker|bursttele|2|28|20|20|-|Melee|8|SKU1I0|Bursttele|1.000|20
+PM_Skulker|melee|4|9|20|20|-|Melee|6|SKU1E1|Melee|1.000|20
+PM_Skulker|melee|7|4|20|20|-|Melee|2|SKU1F1|Melee|1.000|20
+PM_SlugShotgunner|missile|3|6|10|14|PM_PelletTracer|None|6|SPS4E1|PM Pellet Tracer|1.000|10
+PM_Squire|chargeattack|3|4|32|32|PM_SquireFireball|Fire|39|BOS6E1|PM Squire Fireball|1.000|32
+PM_Squire|chargeattack|4|1|32|32|PM_SquireFireball|Fire|9|BOS6F1|PM Squire Fireball|1.000|32
+PM_Squire|chargeattack|7|1|18|18|HKLunge3|None|5|BOS6A1C1|HK Lunge|1.000|18
+PM_Squire|chargeattack|10|1|18|18|HKLunge3|None|7|BOS6B1D1|HK Lunge|1.000|18
+PM_Squire|chargeattack|13|1|18|18|HKLunge3|None|5|BOS6A1C1|HK Lunge|1.000|18
+PM_Squire|chargeattack|16|29|18|18|HKLunge3|None|2|BOS6B1D1|HK Lunge|1.000|18
+PM_Squire|chargeattack|25|43|32|32|PM_SquireFireball|Fire|1|BOS6G1|PM Squire Fireball|1.000|32
+PM_Tainted|melee|0|15|10|15|-|Melee|4|BZRDE1|Melee|1.000|10
+PM_Tainted|melee|1|7|10|15|-|Melee|4|BZRDF1|Melee|1.000|10
+PM_Tainted|melee|2|20|10|15|-|Melee|2|BZRDG1|Melee|1.000|10
+PM_Tainted|melee|9|3|0|0|PM_TaintedBounceShot|None|60|BZRDA1|PM Tainted Bounce Shot|1.000|0
+PM_Tainted|melee|19|26|0|0|PM_TaintedBounceShot|None|2|BZRDB1|PM Tainted Bounce Shot|1.000|0
+PM_Tainted|melee|22|20|0|0|PM_TaintedBounceShot|None|2|BZRDC1|PM Tainted Bounce Shot|1.000|0
+PM_Tainted|melee|24|17|0|0|PM_TaintedBounceShot|None|1|BZRDD1|PM Tainted Bounce Shot|1.000|0
+PM_Tainted|missile2|7|2|0|0|PM_TaintedBounceShot|None|15|BZRDH1|PM Tainted Bounce Shot|1.000|0
+PM_Tyrant|melee|2|4|215|215|DefilerBreath|Fire|8|DUKEB1|Defiler Breath|1.000|215
+PM_Tyrant|missile0|2|1|252|462|TyrantStreamRocket|None|41|DUKEE1|Tyrant Stream Rocket|1.000|252
+PM_Tyrant|missile0|5|1|42|137|TyrantSmallRocket|None|30|DUKEF1|Tyrant Small Rocket|1.000|42
+PM_VoidFloater|lunge|3|3|198|198|CBruteJump|Melee|2|VIFLA1|C Brute Jump|1.000|198
+PM_VoidFloater|lunge|4|3|198|198|CBruteJump|Melee|2|VIFLB1|C Brute Jump|1.000|198
+PM_VoidFloater|lunge|5|3|198|198|CBruteJump|Melee|2|VIFLC1|C Brute Jump|1.000|198
+PM_VoidFloater|lunge|6|1|52|70|PM_FloaterBall|Ice|13|VIFLD1|PM Floater Ball|1.000|52
+PM_Vore|melee|2|9|10|10|PM_VoreDagger|None|5|VOREG1|PM Vore Dagger|1.000|10
+PM_Vore|melee|8|4|10|10|PM_VoreDagger|None|34|VOREH1|PM Vore Dagger|1.000|10
+PM_Vore|melee|13|1|10|10|PM_VoreDagger|None|17|VOREI1|PM Vore Dagger|1.000|10
+PM_Watcher|melee|0|14|8|8|PM_WatcherShotSmall|Ice|2|WATCB1|PM Watcher Shot Small|1.000|8
+PM_Watcher|melee|1|9|8|8|PM_WatcherShotSmall|Ice|2|WATCC1|PM Watcher Shot Small|1.000|8
+PM_Watcher|melee|2|4|8|8|PM_WatcherShotSmall|Ice|3|WATCD1|PM Watcher Shot Small|1.000|8
+PM_Watcher|melee|3|11|8|8|PM_WatcherShotSmall|Ice|3|WATCA1|PM Watcher Shot Small|1.000|8
+PM_Watcher|missile|5|5|8|8|PM_WatcherShotSmall|Ice|1|WATCE1|PM Watcher Shot Small|1.000|8
+PM_Watcher|missile|12|2|8|8|PM_WatcherShotSmall|Ice|1|WATCF1|PM Watcher Shot Small|1.000|8
+PM_Watcher|missile|37|3|8|8|PM_WatcherShotSmall|Ice|5|WATCG1|PM Watcher Shot Small|1.000|8
+PM_Whiplash|melee|3|2|13|13|PM_WhiplashMelee|None|30|WHIPE1|PM Whiplash Melee|1.000|13
+PM_Whiplash|melee|13|1|13|13|PM_WhiplashMelee|None|20|WHIPF1|PM Whiplash Melee|1.000|13
+PM_Whiplash|melee|20|2|13|13|PM_WhiplashMelee|None|5|WHIPG1|PM Whiplash Melee|1.000|13
+PM_Whiplash|melee|31|23|10|10|PM_WhiplashMelee|None|3|WHIPA1|PM Whiplash Melee|1.000|10
+PM_Whiplash|melee|36|17|6|10|PM_WhiplashKnife|None|8|WHIPB1|PM Whiplash Knife|1.000|6
+PM_Whiplash|melee|42|23|10|10|PM_WhiplashKnife|None|2|WHIPC1|PM Whiplash Knife|1.000|10
+PM_Whiplash|missile2|1|1|10|10|PM_WhiplashKnife|None|16|WHI2E0|PM Whiplash Knife|1.000|10
+PM_Whiplash|missile4|5|14|6|12|PM_WhiplashMelee|None|27|WHIPU1|PM Whiplash Melee|1.000|6
+PM_Wicked|missile|5|5|25|25|PM_WickedCopyBall|Fire|37|WIC2I1|PM Wicked Copy Ball|1.000|25
+PM_Wicked|missile|11|1|25|25|PM_WickedCopyBall|Fire|27|WIC2J1|PM Wicked Copy Ball|1.000|25
+PM_Wicked|missile|23|4|25|25|PM_WickedCopyBall|Fire|4|WIC2K1|PM Wicked Copy Ball|1.000|25
+PM_Wicked|missile|29|13|25|25|PM_WickedCopyBall|Fire|3|WIC2A1C1|PM Wicked Copy Ball|1.000|25
+PM_Wicked|missile|31|33|25|25|PM_WickedCopyBall|Fire|2|WIC2B1D1|PM Wicked Copy Ball|1.000|25
+PM_Wicked|missile|33|25|25|25|PM_WickedCopyBall|Fire|2|WIC2A1C1|PM Wicked Copy Ball|1.000|25
+PM_Wicked|missile|35|17|25|25|PM_WickedCopyBall|Fire|2|WIC2B1D1|PM Wicked Copy Ball|1.000|25
+PM_WolfSS_MP40|missile|6|23|22|36|PM_BulletTracer|None|2|SSWVE0|PM Bullet Tracer|1.000|22
+PM_WolfSS_MP40|missile|7|3|22|36|PM_BulletTracer|None|10|SSWVF0|PM Bullet Tracer|1.000|22
+PM_WolfSS_MP40|missile|9|4|22|36|PM_BulletTracer|None|6|SSWVG0|PM Bullet Tracer|1.000|22
+PM_Wretched|Pain|0|17|16|16|BruteJump|Melee|2|C1C2E1|Brute Jump|1.000|16
+PM_Wretched|bite|0|9|20|20|PM_WretchedBall|Electric|7|C1C2B1|PM Wretched Ball|1.000|20
+PM_Wretched|bite|5|13|16|16|BruteJump|Melee|2|C1C2A1|Brute Jump|1.000|16
+PM_Wretched|bite|9|16|20|20|PM_WretchedBall|Electric|8|CA2BA1|PM Wretched Ball|1.000|20
+PM_Wretched|bite|17|16|20|20|PM_WretchedBall|Electric|3|CA2CA1|PM Wretched Ball|1.000|20
+PM_Wretched|bite2|1|4|20|20|PM_WretchedBall|Electric|7|C1C2C1|PM Wretched Ball|1.000|20
+PM_Wretched|bite3|0|1|12|12|BruteJump|Melee|18|C1C2D1|Brute Jump|1.000|12
+PM_Zephyr|aimingatme|6|12|11|11|PM_FastImpBall|Fire|7|CBELD0|PM Fast Imp Ball|1.000|11
+PM_Zephyr|aimingatme|8|16|11|11|PM_FastImpBall|Fire|4|CBELC0|PM Fast Imp Ball|1.000|11
+PM_Zephyr|aimingatme|12|20|11|11|PM_FastImpBall|Fire|2|CBELA0|PM Fast Imp Ball|1.000|11
+PM_Zephyr|firedodge|1|7|11|11|PM_FastImpBall|Fire|14|BELAA1|PM Fast Imp Ball|1.000|11
+PM_Zephyr|firedodge|5|1|11|11|PM_FastImpBall|Fire|18|BELAF1|PM Fast Imp Ball|1.000|11
+PM_Zephyr|firedodge|13|12|11|11|PM_FastImpBall|Fire|4|CBELB0|PM Fast Imp Ball|1.000|11
+PM_Zephyr|firedodge|18|16|11|11|PM_FastImpBall|Fire|4|BELAB1|PM Fast Imp Ball|1.000|11
+PM_Zephyr|firedodge|21|14|11|11|PM_FastImpBall|Fire|5|BELAC1|PM Fast Imp Ball|1.000|11
+PM_Zephyr|firedodge|23|12|11|11|PM_FastImpBall|Fire|5|BELAD1|PM Fast Imp Ball|1.000|11
+PM_Zephyr|firedodge|26|12|11|11|PM_FastImpBall|Fire|3|BELAE1|PM Fast Imp Ball|1.000|11
+PM_ZombieMarine|missile|4|1|18|27|PM_BulletTracer|None|16|UDM2E1|PM Bullet Tracer|1.000|18
+PM_ZombieMarine|missile|6|3|18|27|PM_BulletTracer|None|13|UDM2F1|PM Bullet Tracer|1.000|18
+PM_ZombieMarine|missile|20|7|9|18|PM_BulletTracer|None|6|UDM2A1|PM Bullet Tracer|1.000|9
+PM_ZombieMarine|missile|24|29|9|9|PM_BulletTracer|None|2|UDM2B1|PM Bullet Tracer|1.000|9
+PM_ZombieMarine|missile|29|21|9|9|PM_BulletTracer|None|2|UDM2C1|PM Bullet Tracer|1.000|9
+PM_ZombieMarine|missile|33|15|9|18|PM_BulletTracer|None|2|UDM2D1|PM Bullet Tracer|1.000|9
+PM_ZombieSoldier|lunge|0|9|0|0|HorrorLunge|-|6|POS1A1|Horror Lunge|1.000|0
+PM_ZombieSoldier|lunge|4|1|8|8|PM_HSpawnSpitterBlood|None|16|POS1B1|PM H Spawn Spitter Blood|1.000|8
+PM_ZombieSoldier|lunge|6|21|8|8|PM_HSpawnSpitterBlood|None|4|POS1D1|PM H Spawn Spitter Blood|1.000|8
+PM_ZombieSoldier|lunge|16|8|8|8|PM_HSpawnSpitterBlood|None|10|POS1C1|PM H Spawn Spitter Blood|1.000|8
+PM_ZombieSoldier|missile|3|2|18|18|PM_BulletTracer|None|14|POS1E1|PM Bullet Tracer|1.000|18
+PM_ZombieSoldier|missile|7|4|18|18|PM_BulletTracer|None|5|POS1F1|PM Bullet Tracer|1.000|18
+PM_ZombieTrooper|missile|5|1|18|36|PM_BulletTracer|None|15|UTM2E1|PM Bullet Tracer|1.000|18
+PM_ZombieTrooper|missile|10|1|18|36|PM_BulletTracer|None|7|UTM2F1|PM Bullet Tracer|1.000|18
+PM_ZombieTrooper|missile|21|14|18|18|PM_BulletTracer|None|2|UTM2A1|PM Bullet Tracer|1.000|18
+PM_ZombieTrooper|missile|25|10|18|18|PM_BulletTracer|None|3|UTM2B1|PM Bullet Tracer|1.000|18
+PM_ZombieTrooper|missile|30|8|45|45|PM_BulletTracer|None|5|UTM2C1|PM Bullet Tracer|1.000|45
+PM_ZombieTrooper|missile|34|7|18|36|PM_BulletTracer|None|3|UTM2D1|PM Bullet Tracer|1.000|18

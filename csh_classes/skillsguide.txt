@@ -358,6 +358,9 @@ class CSH_SkillsGuide : Service
 				.. "|TEXT;" .. String.Format("%s: a kill with a thrown body, %d.",
 					CSH_Theme.Word("Graphics/csh_meatmissile.png", "MEAT MISSILE"), CvInt('csh_style_meatmissile'));
 		// Black Edition's glory kill (game.txt Finisher) and its fatality punch (CSH_Finishers.Classify).
+		// Project MSX's evade, a tap of a move key with Run held (CSH_Game.Dashed), which has no key of its own.
+		if (CSH_Game.MSX() && CvBool('csh_style_moves'))
+			doc = doc .. "|TEXT;Dash: tap a move key with Run held.";
 		if (CSH_Game.BDBE())
 			doc = doc .. "|TEXT;" .. String.Format("Glory kills and fatalities: %d each, on a chain of their own.",
 					CvInt('csh_gk_score'));
@@ -391,7 +394,7 @@ class CSH_SkillsGuide : Service
 			doc = doc .. "|TEXT;" .. String.Format(
 				"Kills by your own hit within %s of a slide score %d; in slow motion %d. Deaths from burns and wounds score none of these.",
 				after, CvInt('csh_style_slide'), CvInt('csh_style_slowmo'));
-		else if (CSH_Game.DashCommand().Length() > 0)
+		else if (CSH_Game.DashCommand().Length() > 0 || CSH_Game.MSX())
 			doc = doc .. "|TEXT;" .. String.Format(
 				"Kills by your own hit within %s of a dash score %d; in slow motion %d. Deaths from burns and wounds score none of these.",
 				after, CvInt('csh_style_dash'), CvInt('csh_style_slowmo'));

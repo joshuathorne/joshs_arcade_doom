@@ -49,6 +49,8 @@ TESTED = [
     ("bdp", "CSH_Game.BDP()", "Bdp"),
     ("bd21", "CSH_Game.BD21()", "Bd21"),
     ("bdbe", "CSH_Game.BDBE()", "Bdbe"),
+    # Project Malice loads over any game; its table is asked first wherever it is loaded.
+    ("malice", "CSH_Game.Malice()", "Malice"),
 ]
 
 

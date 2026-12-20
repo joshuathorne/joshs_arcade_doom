@@ -23,6 +23,12 @@ class CSH_GameNames
 			if(own.Length() > 0) return own;
 		}
 
+		if(CSH_Game.Malice())
+		{
+			String own = MaliceMonster(cls);
+			if(own.Length() > 0) return own;
+		}
+
 		switch(CSH_Game.Id())
 		{
 			case CSH_GAME_D64UE: return D64Monster(cls);
@@ -756,6 +762,29 @@ class CSH_GameNames
 			case 'ZombiemanLastStand1': return "ZOMBIEMAN";
 			case 'ZombiemanLastStand2': return "ZOMBIEMAN";
 			case 'ZombiemanSaciLol': return "ZOMBIEMAN";
+		}
+		return "";
+	}
+
+	private clearscope static String MaliceMonster(Name cls)
+	{
+		switch(cls)
+		{
+			case 'FleshPod': return "FLESH POD";
+			case 'ActiveSwarm': return "FLY SWARM";
+			case 'MaliceSwarm': return "FLY SWARM";
+			case 'PM_SleepingHorrorspawn1': return "HORRORSPAWN";
+			case 'PM_SleepingHorrorspawn2': return "HORRORSPAWN";
+			case 'PM_SleepingHorrorspawn22': return "HORRORSPAWN";
+			case 'PM_SleepingHorrorspawn3': return "HORRORSPAWN";
+			case 'PM_SleepingHorrorspawn33': return "HORRORSPAWN";
+			case 'PM_SleepingHorrorspawn4': return "HORRORSPAWN";
+			case 'PM_SleepingHorrorspawn44': return "HORRORSPAWN";
+			case 'LargeWhiteMaggot': return "MAGGOT";
+			case 'PassiveMaggot': return "MAGGOT";
+			case 'Mimic': return "MIMIC";
+			case 'PM_RotflyMaggot': return "ROTFLY MAGGOT";
+			case 'PM_AmbushRotfly': return "ROTFLY SWARM";
 		}
 		return "";
 	}

@@ -812,7 +812,7 @@ class CSH_ScoreHandler : EventHandler
 	// Stylish-melee flags, from the damage type then the inflictor class name. PB's berserk kicks
 	// share ExtremePunches with the fists, so only the class tells them apart. Kick wins.
 	// A slide is its own move in every game that has one; every other game's swings, kicks and
-	// throws come next, from CSH_Game, Brutal Doom v21's and Black Edition's too, though they run as Doom.
+	// throws come next, from CSH_Game, Brutal Doom v21's, Black Edition's and Project MSX's too, though they run as Doom.
 	int StyleMoveFlags(Name damageType, Actor inflictor, Actor source = null)
 	{
 		if(CSH_Game.SlideHit(source, damageType, inflictor))
@@ -824,7 +824,7 @@ class CSH_ScoreHandler : EventHandler
 			return CSH_SLIDE;
 		}
 
-		if(CSH_Game.Id() != CSH_GAME_DOOM || CSH_Game.BD21() || CSH_Game.BDBE())
+		if(CSH_Game.Id() != CSH_GAME_DOOM || CSH_Game.BD21() || CSH_Game.BDBE() || CSH_Game.MSX())
 		{
 			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CSH_KNIFE;
 			if(CSH_Game.ThrowHit(damageType, inflictor, source)) return CSH_THROWN;
@@ -2221,6 +2221,24 @@ class CSH_ScoreHandler : EventHandler
 		if(hasRoll > 0) st |= CSH_MoveAsk.Ask("FPRoll", "fproll.state", pawn);
 		if(hasDash > 0) st |= CSH_MoveAsk.Ask("Dash", "dash.state", pawn);
 		return st;
+	}
+
+	// A PB fist strike (MeleeStrike*, the kick MeleeStrikeSuperRound aside) thrown while the Dash module holds its strike
+	// window open: scored with no HEADSHOT, so the Dash Punch and the top-up that rides its multiplier land what PB's
+	// dropkick would on the same monster (the user, 2026-12-19: "the punch should have dropkick parity").
+	bool DashPunch(Actor source, Actor inflictor)
+	{
+		if(!source || !source.player || !inflictor) return false;
+		if(hasDash < 0) hasDash = CSH_MoveAsk.Present("Dash");
+		if(hasDash <= 0) return false;
+
+		String c = String.Format("%s", inflictor.GetClassName());
+		c = c.MakeLower();
+		if(c.IndexOf("meleestrike") != 0 || c == "meleestrikesuperround") return false;
+
+		bool strike = (CSH_MoveAsk.Ask("Dash", "dash.state", source) & CSH_MoveAsk.DASHSTRIKE) != 0;
+		if(strike && csh_debug_roll) Console.Printf("csh roll: Dash Punch %s scored with no headshot", c);
+		return strike;
 	}
 
 	// Whether this damage is a top-up on a strike already scored, from First Person Rolling or the Dash module.

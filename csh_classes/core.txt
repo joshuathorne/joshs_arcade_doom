@@ -503,8 +503,8 @@ class csh_Brain : inventory
 						   (pbHead != hit.isHead)
 						   ? "  \cj(geometry disagreed)\c-" : "");
 
-		// Headshot.
-		if(csh_headshots_enabled && !smash && (hit.isHead || pbHead) && !pbNotHead)
+		// Headshot. A Dash Punch takes none (CSH_ScoreHandler.DashPunch), and its top-up rides this hit's multiplier.
+		if(csh_headshots_enabled && !smash && (hit.isHead || pbHead) && !pbNotHead && !(sc && sc.DashPunch(source, inflictor)))
 		{
 			// DMG_INFLICTOR_IS_PUFF marks a hitscan hit.
 			double factor = (flags & DMG_INFLICTOR_IS_PUFF)

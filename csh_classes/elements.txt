@@ -332,6 +332,17 @@ class CSH_Elements
 			return "";
 		}
 
+		// Project MSX: the grenades' frag_explosion, the cannon's SlugImpact blast, and the Chimaera's bolts, concussion_blast,
+		// which Classify already reads as BLAST by its "concuss" (fraggren.txt:439, msx.md section 9).
+		if(CSH_Game.MSX())
+		{
+			switch(el)
+			{
+				case CSH_EL_BLAST: return "frag_explosion|SlugImpact|concussion_blast";
+			}
+			return "";
+		}
+
 		if(CSH_Game.BD21() || CSH_Game.BDBE())
 		{
 			switch(el)
