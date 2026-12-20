@@ -18,7 +18,7 @@ Each game has its own moves, rewards, monster names and attack timings. Supporte
 | Brutal Doom | v21.14.0 |
 | Brutal Doom Black Edition | 3.37 |
 | Project MSX, with Project Malice | 0.2a, Update 5 |
-| Pandemonia, with Anarchy, Insurrection and Renovation | 2.5.4.2 (GZDoom 4.12.2) |
+| Pandemonia, with Anarchy, Insurrection and Renovation | 2.5.4.2 |
 | Ashes 2063, Ashes: Afterglow | Enriched 2.23, Afterglow 1.10 |
 | Brutal Wolfenstein | 7.0 |
 | Doom 64: Unseen Evil, Doom 64 Retribution | 1.0.3, 1.5 |
@@ -31,7 +31,7 @@ Each game has its own moves, rewards, monster names and attack timings. Supporte
 | Russian Overkill, The Guncaster, The Trailblazer, Painslayer, MetaDoom, Beautiful Doom, over Doom II | git c984fe7, 5f44fc7, a7b7d68, a6e338d, 638444f, 96fcd0c |
 | Hideous Destructor, over Doom II | 5.0.4a pre (git 2e4e686), UZDoom 5 only |
 
-Siren and D4D fail to load on UZDoom 5. Run Siren on GZDoom 4.12.2 and D4D on GZDoom 4.14.
+Siren, Pandemonia and D4D fail to load on UZDoom 5. Run Siren and Pandemonia on GZDoom 4.12.2 and D4D on GZDoom 4.14.
 
 Russian Overkill needs GZDoom 4.13.1 or later, or UZDoom; The Guncaster needs GZDoom 4.14.0 or later, or UZDoom. Neither loads on VKDoom.
 
@@ -65,16 +65,16 @@ A hit scores each of its named shots times the multiplier. The highest one shows
 | PUNCH! | Fists | 115 |
 | KICK! | A kick | 110 |
 | SLIDE! | Your slide | 260 |
-| KNIFE! | A knife or melee swing; some games name their own: MACE!, CABER!, BAT!, SAW! (Russian Overkill, Brutal Doom), BLADE! (Guncaster, Painslayer, Brutal Wolfenstein), MACHETE! (Trailblazer), CLEAVE! (MetaDoom, Hexen, Brutal Doom's axe) | 130 |
+| KNIFE! | A knife or melee swing; some games name their own: MACE!, CABER!, BAT!, SAW! (Russian Overkill, Brutal Doom, Black Edition, Pandemonia), BLADE! (Guncaster, Painslayer, Brutal Wolfenstein), MACHETE! (Trailblazer, Black Edition), CLEAVE! (MetaDoom, Hexen, Brutal Doom's axe) | 130 |
 | THROWN! | A thrown weapon | 140 |
 | JUGGLE HEADSHOT! | The head of a monster in the air from your kick or slide | 250 |
 | JUGGLE NUTSHOT! | The groin of a monster in the air from your kick or slide (Project Brutality) | 300 |
 | SCOPED! | Through a scope | 50 |
 | SIGHTED! | Down the sights | 30 |
-| GLORY KILL! | An execution | 300 |
+| GLORY KILL! | An execution, Black Edition's glory kill among them | 300 |
 | KICKDOWN EXECUTION! | An execution of a monster your kick knocked down (Project Brutality) | 550 |
 | WALL STOMP! | An execution of a zombieman or shotgunner against a wall (Project Brutality) | 450 |
-| STEALTH KILL! | A punch to a monster that has not seen you (Brutal Doom; Platinum's chaingunner and Ubersoldat) | 500 |
+| STEALTH KILL! | A punch to a monster that has not seen you (Brutal Doom v21; Platinum's chaingunner and Ubersoldat) | 500 |
 
 With other mods:
 
@@ -106,7 +106,7 @@ The first four rows pay for a kill by your own hit. A monster that dies of a bur
 | Kill | Points |
 |---|---|
 | Within 2 s of a Project Brutality taunt | 300 |
-| Within 2 s of a dash | 150 |
+| Within 2 s of a dash, Project MSX's evade among them | 150 |
 | During a slide or within 2 s after it | 300 |
 | In slow motion or bullet time | 200 |
 | SLIDE DODGE!: a shot passes over you mid-slide | 400 |
