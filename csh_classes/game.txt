@@ -113,6 +113,10 @@ class CSH_Game
 	// v22, the Call of Doom builds and Schism share its BrutalWeapon base). It runs as Doom.
 	clearscope static bool BD21() { return Loaded('Shot_Gun2'); }
 
+	// Brutal Doom Black Edition, by its weapon base (BaseClass.zsc:70), which only its 3.37 and 3.38 declare. It runs
+	// as Doom.
+	clearscope static bool BDBE() { return Loaded('BEWeapon'); }
+
 	// Any class, Actor or not: D4D's marker is a Service, Embers' a StaticEventHandler.
 	clearscope static bool Loaded(Name cls)
 	{
@@ -163,6 +167,7 @@ class CSH_Game
 	{
 		if(BDP()) return "bdp";
 		if(BD21()) return "bd21";
+		if(BDBE()) return "bdbe";
 
 		switch(Id())
 		{
@@ -258,6 +263,7 @@ class CSH_Game
 		Name by = inflictor ? inflictor.GetClassName() : 'None';
 
 		if(BD21()) return Bd21Punch(by);
+		if(BDBE()) return BdbePunch(by, source);
 
 		switch(Id())
 		{
@@ -340,6 +346,30 @@ class CSH_Game
 		return false;
 	}
 
+	// Brutal Doom Black Edition's punches: the jab, the machete combo's and berserk punches, the fatality punch and the
+	// super hook (MELEE.txt:335-396), and the fists' Alt-fire and every gun's quick punch, which fire KickAttack and
+	// SuperKickAttack without the Kicking token that kickem's script 301 gives a kick (LoveFistFury.zsc:390-543,
+	// BaseClass.zsc:352-879, COMMANDS.acs:33-66).
+	private clearscope static bool BdbePunch(Name by, Actor source)
+	{
+		switch(by)
+		{
+			case 'MeleeStrikeNormal':
+			case 'MeleeStrike1':
+			case 'MeleeStrike1Berserked':
+			case 'MeleeStrike1Fatality':
+			case 'MeleeStrikeSuperHook':
+				return true;
+		}
+		return BdbeKickPunch(by, source);
+	}
+
+	// A Black Edition KickAttack or SuperKickAttack thrown as a punch: its thrower holds no Kicking.
+	private clearscope static bool BdbeKickPunch(Name by, Actor source)
+	{
+		return (by == 'KickAttack' || by == 'SuperKickAttack') && source && !Holds(source, 'Kicking');
+	}
+
 	// A heavy fist: Doom's, BlooM's and Doom 64's under PowerStrength (weaponfist.zs:65-66,
 	// Doom_Weapons.txt:52, D64 items.zsc:20), Hexen's third punch in a row, thrown with HammerPuff
 	// (fighterfist.zs:81-85), Heretic's Staff under the Tome of Power (StaffPowered,
@@ -355,6 +385,9 @@ class CSH_Game
 
 		// Brutal Doom v21's fists under PowerStrength, which swaps in the Smash and Fatality punches (Melee.txt:273).
 		if(BD21()) return held == 'Melee_Attacks' && source.FindInventory('PowerStrength') != null;
+
+		// Black Edition's fists and every gun's quick punch under PowerStrength (LoveFistFury.zsc:315, BaseClass.zsc:260).
+		if(BDBE()) return source.FindInventory('PowerStrength') != null;
 
 		switch(Id())
 		{
@@ -427,6 +460,7 @@ class CSH_Game
 		Name by = inflictor ? inflictor.GetClassName() : 'None';
 
 		if(BD21()) return Bd21Swing(by).Length() > 0;
+		if(BDBE()) return BdbeSwing(by).Length() > 0;
 
 		switch(Id())
 		{
@@ -513,6 +547,23 @@ class CSH_Game
 		return "";
 	}
 
+	// Brutal Doom Black Edition's swings, by inflictor: the chainsaw's puffs (PUFF.txt:918-985), SAW; the machete's
+	// KnifeSwing and SuperKnifeSwing (MELEE.txt:688, :727), MACHETE.
+	private clearscope static String BdbeSwing(Name by)
+	{
+		switch(by)
+		{
+			case 'SSawPuff':
+			case 'SSawPuff2':
+			case 'SSawPuff3':
+				return "SAW";
+			case 'KnifeSwing':
+			case 'SuperKnifeSwing':
+				return "MACHETE";
+		}
+		return "";
+	}
+
 	// MetaDoom's chainsaw: its quick melee hits through MetaChainsawMeleePuff, and Fire's A_Saw deals Melee through a
 	// BulletPuff with the chainsaw in hand (actors/weapons/metachainsaw.zsc:57-184); its thrown ChainsawSlash fan carries
 	// no type.
@@ -538,6 +589,10 @@ class CSH_Game
 
 		Name by = inflictor.GetClassName();
 
+		// Black Edition's combo kicks KickLeft and KickRight hit through MeleePuff, type Melee, which nothing else fires
+		// (BaseClass.zsc:1054, :1069; LoveFistFury.zsc:560, :573).
+		if(BDBE()) return by == 'MeleePuff';
+
 		switch(Id())
 		{
 			case CSH_GAME_SIREN:     return by == 'KickAttack' || by == 'FlyingKickAttack';
@@ -555,9 +610,12 @@ class CSH_Game
 	// stick off are DynamiteBerserkKick and its five kin (zscript/guns/projectile/Dynamite.txt:689-843).
 	// Brutal Doom v21 deals Kick with its vehicles' crashes (HitSides kin, VehicleCrashes.txt:1-117) and treads
 	// (TnkTreadsDamage kin, Repairs.txt:461-527), the grenade launcher's bouncing grenade (Explosives.txt:259-277), and
-	// the execution animation's kick on its puppet (ExecutionAttackKick, Melee.txt:1664).
+	// the execution animation's kick on its puppet (ExecutionAttackKick, Melee.txt:1664). Black Edition's punches that
+	// fire its kick classes (BdbeKickPunch), whose thrower is the missile's target.
 	clearscope static bool MisnamedMove(Actor inflictor)
 	{
+		if(BDBE()) return inflictor && BdbeKickPunch(inflictor.GetClassName(), inflictor.target);
+
 		if(BD21())
 		{
 			return IsA(inflictor, 'HitSides') || IsA(inflictor, 'TnkTreadsDamage')
@@ -641,8 +699,8 @@ class CSH_Game
 			|| Holds(mo, 'GrabbedANazi') || Holds(mo, 'GrabbedAImp');
 	}
 
-	// Brutal Doom v21's crawling bodies, DyingZombieman and kin (Zombiemen.txt:2206, Sergeants.txt, Imps.txt): no monster,
-	// and no kill counted.
+	// Brutal Doom v21's crawling bodies, DyingZombieman and kin (Zombiemen.txt:2206, Sergeants.txt, Imps.txt): shootable
+	// bodies outside the monster count.
 	clearscope static bool Crawler(Actor a)
 	{
 		if(!a || a.bIsMonster || !BD21()) return false;
@@ -799,10 +857,11 @@ class CSH_Game
 	// This game has a jump kick, Cancel_Controller.MeleeMove's CANCEL_JUMPKICK: PB's AirKickAttack and DropKickAttack
 	// families, which Brutal Wolfenstein declares too (actors/misc/PLAYER.txt:2628-2636, fired from
 	// actors/weaps/GRANATA.txt:89-104), Brutal Doom Platinum 4's MeleeAttackAir, Brutal Doom v21's AirKickAttack and
-	// SuperAirKickAttack (Melee.txt:1536, :1543), Siren's FlyingKickAttack (JumpKickHit).
+	// SuperAirKickAttack (Melee.txt:1536, :1543), Black Edition's of the same names (MELEE.txt:278, :286), Siren's
+	// FlyingKickAttack (JumpKickHit).
 	clearscope static bool JumpKicks()
 	{
-		if(PB() || BDP() || BD21()) return true;
+		if(PB() || BDP() || BD21() || BDBE()) return true;
 
 		int g = Id();
 		return g == CSH_GAME_BWOLF || g == CSH_GAME_SIREN;
@@ -902,7 +961,7 @@ class CSH_Game
 	// and those KickHit names.
 	clearscope static bool Kicks()
 	{
-		if(PB() || BDP() || BD21()) return true;
+		if(PB() || BDP() || BD21() || BDBE()) return true;
 
 		switch(Id())
 		{
@@ -924,7 +983,7 @@ class CSH_Game
 	}
 
 	// The command that kicks, for KEYS rows. PB kicks on +user4 (KEYCONF.txt); Brutal Doom Platinum, Brutal Doom v21
-	// (KEYCONF.txt:27-29) and Brutal Wolfenstein on their kickem alias (Wolfenstein's KEYCONF.txt:18-24).
+	// (KEYCONF.txt:27-29), Black Edition (KEYCONF:5-7) and Brutal Wolfenstein on their kickem alias (Wolfenstein's KEYCONF.txt:18-24).
 	// Siren kicks with a second Quick Knife press (SI_BaseWeapon.zc:183, :204-236). Guncaster kicks on Zoom from any
 	// weapon (zscript/guns/shared/Weapon.txt:702-741), Hideous Destructor on Use (zscript/pl_extras.zs:428-537),
 	// Beautiful Doom's Modern set on +user1 (KEYCONF.txt:3-5, Z_BDoom/bd_weapon.zc:579-592). Marty's kicks are
@@ -932,7 +991,7 @@ class CSH_Game
 	clearscope static String KickCommand()
 	{
 		if(PB()) return "+user4";
-		if(BDP() || BD21() || Id() == CSH_GAME_BWOLF) return "kickem";
+		if(BDP() || BD21() || BDBE() || Id() == CSH_GAME_BWOLF) return "kickem";
 
 		switch(Id())
 		{
@@ -946,10 +1005,12 @@ class CSH_Game
 
 	// The quick melee any weapon in hand throws, for KEYS rows: PB's knife on +user2, Ashes' Bootknife on
 	// +user1 (KEYCONF.txt:4), Siren's Quick Knife on +user2 (SirenMaster/KEYCONF.txt), Brutal Wolfenstein's
-	// punchem alias, its Quick Melee Attack (KEYCONF.txt). The Doom 2016 games' punch (QuickPunch).
+	// punchem alias, its Quick Melee Attack (KEYCONF.txt). The Doom 2016 games' punch (QuickPunch). Black Edition's qmelee
+	// punches from every gun (KEYCONF:9-11, COMMANDS.acs:4-31).
 	clearscope static String KnifeCommand()
 	{
 		if(PB()) return "+user2";
+		if(BDBE()) return "qmelee";
 
 		switch(Id())
 		{
@@ -972,10 +1033,11 @@ class CSH_Game
 	}
 
 	// True when the quick melee (KnifeCommand) is a punch, which FistHit takes: the Doom 2016 games', Trailblazer's and
-	// MetaDoom's.
+	// MetaDoom's, Black Edition's.
 	clearscope static bool QuickPunch()
 	{
 		if(PB()) return false;
+		if(BDBE()) return true;
 
 		switch(Id())
 		{
@@ -1060,6 +1122,14 @@ class CSH_Game
 			return String.Format("%s", by).MakeLower().IndexOf("throwed") == 0 || by == 'SergeantHeadThrown'
 				|| by == 'ThrownCacodemonEyeBall' || by == 'PoorLostSoul' || by == 'HandGrenade' || by == 'HandGrenadeAlt'
 				|| by == 'HandGrenadeDroped' || (by == 'FragGrenadeExplosion' && source && source.player);
+		}
+
+		// Black Edition: the thrown barrel (MELEE.txt:113) and the frag grenade's blast, thrown or cooked in hand, which
+		// names its thrower (EXPLOSIVES.txt:333-346); its grenades themselves deal nothing.
+		if(BDBE())
+		{
+			return by == 'ThrowedBarrel'
+				|| ((by == 'FragGranadeExplosionz' || by == 'FragGranadeExplosionzSelf') && source && source.player);
 		}
 
 		switch(Id())
@@ -1166,6 +1236,11 @@ class CSH_Game
 			String w = Bd21Swing(by);
 			return w.Length() > 0 ? w : "CLEAVE";
 		}
+		if(BDBE())
+		{
+			String w = BdbeSwing(by);
+			return w.Length() > 0 ? w : "MACHETE";
+		}
 
 		switch(Id())
 		{
@@ -1202,6 +1277,7 @@ class CSH_Game
 	clearscope static String SwingWords()
 	{
 		if(BD21()) return "CLEAVE,SAW";
+		if(BDBE()) return "MACHETE,SAW";
 
 		switch(Id())
 		{
@@ -1235,6 +1311,11 @@ class CSH_Game
 		}
 
 		if(BDP()) return (inflictor && inflictor == victim && damageType == 'Melee') ? CSH_FIN_STEALTH : CSH_FIN_NONE;
+
+		// Black Edition's glory kill, GloryKillPuff's GloryKill with the player as source (GLORYKILL.txt:17,
+		// BaseClass.zsc:103-109). Its stealth kill arrives as the punch's Melee kill: the A_Die("Stealthy") its death state
+		// runs (IMPS.txt:1177, :1707-1724) finds the body unshootable already (p_interaction.cpp:385, :743).
+		if(BDBE()) return damageType == 'GloryKill' ? CSH_FIN_EXECUTION : CSH_FIN_NONE;
 
 		switch(Id())
 		{
@@ -1424,6 +1505,19 @@ class CSH_Game
 	}
 }
 
+// Brutal Doom v21's head box a thrown body struck (CSH_ScoreHandler.WorldThingDamaged): it passes the blow on to its
+// monster as itself (Head_Sys.txt:1-41), so a kill it deals is MEAT MISSILE (CSH_ModKill.Classify).
+class csh_BodyMark : Inventory
+{
+	Default
+	{
+		Inventory.MaxAmount 1;
+		+INVENTORY.UNDROPPABLE
+		+INVENTORY.UNTOSSABLE
+		+INVENTORY.QUIET
+	}
+}
+
 // A weapon mod's own kill, named by that mod's rule (user's words, 2026-12-19, both rounds): a style kill on top of the
 // kill, counted per player and kind and paid the next tic with the elemental kills (CSH_ScoreHandler.ModKill, FlushKills).
 // New kinds go before CSH_MK_COUNT: a saved CSH_PlayerScore keeps their counts by index.
@@ -1450,25 +1544,25 @@ class CSH_ModKill
 	// The kind of a player's kill, or -1. `stomped`: its lethal blow was a Goomba stomp (csh_Brain.stompTic); `hooked`:
 	// the victim anchors the player's meathook pull (CSH_ScoreHandler.TrackHooks); `combo`: a named combo dealt it
 	// (ComboName, CSH_ScoreHandler.TrackCombos); `backsmack`: its lethal blow struck from behind in Brutal Doom Platinum
-	// (CSH_Game.Backsmack, csh_Brain.backsmackTic).
-	clearscope static int Classify(Actor victim, Actor inflictor, bool stomped, bool hooked, bool combo, bool backsmack)
+	// (CSH_Game.Backsmack, csh_Brain.backsmackTic); `shielding`: the killer's own blow while holding Brutal Doom v21's
+	// body (CSH_Game.Shielding), whose shield weapons fire MeatShieldTracer (ZmanShield.txt:42 and kin).
+	clearscope static int Classify(Actor victim, Actor inflictor, bool stomped, bool hooked, bool combo, bool backsmack,
+								   bool shielding)
 	{
 		if(!victim) return -1;
 		if(stomped) return CSH_MK_GOOMBA;
 		if(hooked)  return CSH_MK_MEATHOOK;
 		if(combo)   return CSH_MK_COMBO;
 		if(backsmack) return CSH_MK_BACKSMACK;
+		if(shielding) return CSH_MK_SHIELDKILL;
 		if(!inflictor) return -1;
 
 		Name by = inflictor.GetClassName();
 
-		// Brutal Doom v21: the shield weapons' MeatShieldTracer (ZmanShield.txt:42 and kin; Tracers.txt:91), and the bodies
-		// thrown as ThrowedZman and its kin (ZmanShield.txt:102, ImpShield.txt:99 and the rest).
+		// Brutal Doom v21: a thrown body, ThrowedZman and its kin (ZmanShield.txt:102, ImpShield.txt:99 and the rest), or
+		// the head box it struck, which passes the blow on as itself (Head_Sys.txt:1-41; csh_BodyMark).
 		if(CSH_Game.BD21())
-		{
-			if(by == 'MeatShieldTracer') return CSH_MK_SHIELDKILL;
-			return CSH_Game.IsA(inflictor, 'ThrowedZman') ? CSH_MK_MEATMISSILE : -1;
-		}
+			return CSH_Game.IsA(inflictor, 'ThrowedZman') || inflictor.CountInv("csh_BodyMark") ? CSH_MK_MEATMISSILE : -1;
 
 		// Brutal Doom Platinum: the uppercut's MeleeAttackUppercut, its blow and its berserk blast (D/Melee.txt:874-916,
 		// Z/Weapons/Slot1/Melee.txt:557-566); a vehicle as its own inflictor (veh_halobase.zsc:141).

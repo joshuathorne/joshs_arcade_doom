@@ -37,26 +37,11 @@ class CSH_CookGrenadesListener : Service
 	}
 }
 
-// Slide Dash (slide_dash dash.zs Announce): GetInt("slidedash.dash", "dash" or "revive", the dash's count this
-// slide, its speed, the player) each time a crouch tap dashes a slide; "revive" brings back a slide that ran out
-// within the tap.
-class CSH_SlideDashListener : Service
-{
-	override int GetInt(String request, String stringArg, int intArg, double doubleArg,
-						Object objectArg, Name nameArg)
-	{
-		if(request != "slidedash.dash") return 0;
-
-		let sc = CSH_ScoreHandler.Get();
-		if(sc) sc.SlideDashed(Actor(objectArg), intArg);
-		return 0;
-	}
-}
-
 // First Person Rolling notifies ServiceIterator.Find("FPRoll") (contract agreed with its maintainer, 2026-12-19):
 // GetInt("fproll.roll", kind, the roll's place in its chain, push speed, the player) at each roll's start, the kind
-// "forward", "back", "left", "right" or "air", the place 1 unless a boost chained it; GetInt("fproll.strike", "kick",
-// "melee", "fire" or "altfire", 0, 0, the player) at the press of a strike out of a roll.
+// "forward", "back", "left", "right" or "air", the place 1 unless a dash chained it; GetInt("fproll.strike", "kick",
+// "melee", "fire", "altfire", "equipment", "cannon" or "crucible", 1 out of a dash roll, 0, the player) at a strike's
+// launch out of a roll, and at a melee press with the gun up mid-roll.
 class CSH_FPRollListener : Service
 {
 	override int GetInt(String request, String stringArg, int intArg, double doubleArg,
@@ -71,12 +56,13 @@ class CSH_FPRollListener : Service
 	}
 }
 
-// The boost module (Project Brutality's dash meter spent on slides, rolls and punches) notifies ServiceIterator.Find("Boost"):
-// GetInt("boost.roll", kind, the roll's place in its chain, 0, the player) as a boost chains a roll; GetInt("boost.strike",
-// "kick", "melee", "fire", "altfire" or "dashpunch", 1, 0, the player) at the press of a boosted strike or a punch after
-// the dash; GetInt("boost.slidedash", "dash" or "revive", the dash's count in its slide, its speed, the player) as a
-// crouch tap dashes a slide.
-class CSH_BoostListener : Service
+// The Dash module (Project Brutality's dash meter spent on slides, rolls and punches) notifies
+// ServiceIterator.Find("Dash"): GetInt("dash.slide", "dash" or "revive", the dash's count in its slide, its speed, the
+// player) as a crouch tap dashes a slide (DASH SLIDE, DOUBLE DASH SLIDE); GetInt("dash.roll", kind, the roll's place in
+// its chain, its push, the player) as a dash chains a roll; GetInt("dash.strike", "kick", "melee", "fire", "altfire",
+// "equipment", "cannon", "crucible" or "dashpunch", 1, 0, the player) at the press of a dash strike or a punch after the
+// dash.
+class CSH_DashListener : Service
 {
 	override int GetInt(String request, String stringArg, int intArg, double doubleArg,
 						Object objectArg, Name nameArg)
@@ -84,28 +70,28 @@ class CSH_BoostListener : Service
 		let sc = CSH_ScoreHandler.Get();
 		if(!sc) return 0;
 
-		if(request == "boost.roll") sc.RollStarted(Actor(objectArg), stringArg, intArg);
-		else if(request == "boost.strike") sc.RollStrike(Actor(objectArg), stringArg, true);
-		else if(request == "boost.slidedash") sc.SlideDashed(Actor(objectArg), intArg);
+		if(request == "dash.roll") sc.RollStarted(Actor(objectArg), stringArg, intArg);
+		else if(request == "dash.strike") sc.RollStrike(Actor(objectArg), stringArg, true);
+		else if(request == "dash.slide") sc.DashSlid(Actor(objectArg), intArg);
 		return 0;
 	}
 }
 
-// What First Person Rolling and the boost module answer about a player now, each through its own Service under its word:
-// "fproll.state" (ROLLING, UNTOUCHABLE, BULLETTIME, UPSIDEDOWN, STRIKE, the kind in bits 8-10) and "boost.state"
-// (BOOSTED, BOOSTSTRIKE), ORed into one state; "fproll.topup" or "boost.topup" 1 while that mod's extra damage on a
+// What First Person Rolling and the Dash module answer about a player now, each through its own Service under its word:
+// "fproll.state" (ROLLING, UNTOUCHABLE, BULLETTIME, UPSIDEDOWN, STRIKE, the kind in bits 8-10) and "dash.state"
+// (DASHED, DASHSTRIKE), ORed into one state; "fproll.topup" or "dash.topup" 1 while that mod's extra damage on a
 // strike runs, which the arcade folds into the hit before it. This mod's listeners answer 0.
 class CSH_MoveAsk
 {
 	const ROLLING = 1;
 	const UNTOUCHABLE = 2;
-	const BOOSTED = 4;
+	const DASHED = 4;
 	const BULLETTIME = 8;
 	const UPSIDEDOWN = 16;
 	const STRIKE = 32;
-	const BOOSTSTRIKE = 64;
+	const DASHSTRIKE = 64;
 
-	// Whether a Service of another mod carries the word: any whose class name holds it and is not this mod's.
+	// Whether a Service of another mod carries the word: any whose class name holds it outside this mod's CSH_ prefix.
 	clearscope static bool Present(String word)
 	{
 		for(int i = 0; i < AllClasses.Size(); i++)

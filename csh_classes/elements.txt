@@ -332,7 +332,7 @@ class CSH_Elements
 			return "";
 		}
 
-		if(CSH_Game.BD21())
+		if(CSH_Game.BD21() || CSH_Game.BDBE())
 		{
 			switch(el)
 			{

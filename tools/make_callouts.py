@@ -190,10 +190,9 @@ CALLOUTS = {
     "csh_tauntkill":  ("TAUNT KILL!",   (255, 80, 200)),
     "csh_dashkill":   ("DASH KILL!!",   (140, 255, 90)),
     "csh_slidekill":  ("SLIDE KILL!",   (255, 150, 50)),
-    # A kill soon after Slide Dash's crouch-tap dash in a slide (CSH_SlideDashListener).
-    "csh_slidedash":  ("SLIDE DASH!",   (255, 150, 50)),
-    # A kill soon after a slide's second dash (DOUBLE DASH).
-    "csh_doubledash": ("DOUBLE DASH!",  (255, 150, 50)),
+    # A kill soon after the Dash module's crouch-tap dash in a slide (CSH_DashListener), and after a slide's second.
+    "csh_dashslide":       ("DASH SLIDE!",        (255, 150, 50)),
+    "csh_doubledashslide": ("DOUBLE DASH SLIDE!", (255, 150, 50)),
     "csh_slidedodge": ("SLIDE DODGE!",  (110, 200, 255)),
     # Gun Bonsai's weapon level-up (CSH_ScoreHandler.BonsaiLevel).
     "csh_levelup":    ("LEVEL UP!!",    (255, 205, 40)),
@@ -234,11 +233,12 @@ CALLOUTS = {
     "csh_backsmack":     ("BACKSMACK!!",     (196, 72, 255)),
     "csh_uppercut":      ("UPPERCUT!!",      (255, 200, 60)),
     "csh_roadkill":      ("ROADKILL!!",      (255, 150, 50)),
-    # First Person Rolling's moves (CSH_FPRollListener): roll kills in DASH KILL's green, the strikes in gold, the tackle
+    # First Person Rolling's moves (CSH_FPRollListener) and the Dash module's rolls and punch (CSH_DashListener): roll
+    # kills in DASH KILL's green, the strikes in gold, the tackle
     # in orange, the dodge in SLIDE DODGE's blue, the bullet-time shots in cyan.
     "csh_rollkill":      ("ROLL KILL!",      (140, 255, 90)),
-    "csh_boostroll":     ("BOOST ROLL!",     (140, 255, 90)),
-    "csh_doubleboost":   ("DOUBLE BOOST!",   (140, 255, 90)),
+    "csh_dashroll":       ("DASH ROLL!",        (140, 255, 90)),
+    "csh_doubledashroll": ("DOUBLE DASH ROLL!", (140, 255, 90)),
     "csh_rolldodge":     ("ROLL DODGE!",     (110, 200, 255)),
     "csh_tackle":        ("TACKLE!!!",       (255, 150, 50)),
     "csh_tacklekill":    ("TACKLE KILL!",    (255, 150, 50)),

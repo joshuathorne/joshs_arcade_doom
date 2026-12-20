@@ -101,10 +101,14 @@ SCOPE = {
 }
 
 FIRST_PERSON_ROLLING = {
-    "fproll_enabled", "fproll_air", "fproll_turnaround", "fproll_boost", "fproll_ram", "fproll_strike",
-    "fproll_boost_strike", "fproll_bt_shoot",
+    "fproll_enabled", "fproll_air", "fproll_turnaround", "fproll_ram", "fproll_strike", "fproll_bt_shoot",
     "fproll_dodge", "fproll_blur",
     # fproll_debug is a console-only readout; the roll's timing, speeds, sizes and blur length are design constants.
+}
+
+DASH = {
+    "dash_slide", "dash_roll", "dash_strike",
+    # dash_debug is a console-only readout; the tap window, speeds, damage and windows are design constants.
 }
 
 # Mod folder name -> (cvar prefixes it declares, player-settings set name, set).
@@ -125,6 +129,7 @@ MODS = {
     "haptics": (("haptics_hpt_",), "HAPTICS", HAPTICS),
     "scope": (("scope_",), "SCOPE", SCOPE),
     "first_person_rolling": (("fproll_",), "FIRST_PERSON_ROLLING", FIRST_PERSON_ROLLING),
+    "dash": (("dash_",), "DASH", DASH),
     "intent_sim": (("sim_",), "INTENT_SIM", INTENT_SIM),
 }
 

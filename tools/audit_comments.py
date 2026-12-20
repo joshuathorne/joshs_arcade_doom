@@ -22,6 +22,7 @@ BUDGET = {
     "haptics": ("haptics",            0),
     "scope":   ("scope",              0),
     "fproll":  ("first_person_rolling", 0),
+    "dash":    ("dash", 0),
 }
 
 RUN = 15        # consecutive // lines that count as an essay

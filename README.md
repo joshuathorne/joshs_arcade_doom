@@ -71,6 +71,7 @@ A hit scores each of its named shots times the multiplier. The highest one shows
 | GLORY KILL! | An execution | 300 |
 | KICKDOWN EXECUTION! | An execution of a monster your kick knocked down (Project Brutality) | 550 |
 | WALL STOMP! | An execution of a zombieman or shotgunner against a wall (Project Brutality) | 450 |
+| STEALTH KILL! | A punch to a monster that has not seen you (Brutal Doom; Platinum's chaingunner and Ubersoldat) | 500 |
 
 With other mods:
 
@@ -84,6 +85,14 @@ With other mods:
 | SLIDE METEOR! | Meteor Smash, off a slide | 800 for the landing |
 | COOKED! | Cook Grenades | 120 |
 | LEVEL UP!! | Gun Bonsai: a weapon levels up; each level of a weapon type pays once. Single player only | 500 |
+| DASH SLIDE!, DOUBLE DASH SLIDE! | Dash: a kill within 2 s of a slide's dash, its second dash | 450, 700 |
+| ROLL KILL! | First Person Rolling: a kill by your own hit during a roll or within 2 s after it | 300 |
+| DASH ROLL!, DOUBLE DASH ROLL! | Dash: the same after one Dash Roll, after two | 450, 700 |
+| ROLL DODGE! | A shot passes over you mid-roll, up to 3 a roll | 400 |
+| TACKLE!, TACKLE KILL! | Rolling into a monster; the kill | 260, 350 |
+| ROLL KICK!, ROLL PUNCH! | The first hit of a kick or punch pressed mid-roll, within about 1 s | 350 |
+| DASH PUNCH! | Dash: the first hit of a Dash Punch | 400 |
+| ROLL SHOT!, FLIP SHOT! | A kill mid-roll in bullet time; upside down in the back flip | 300, 500 |
 
 ## Style
 
@@ -111,6 +120,14 @@ The first four rows pay for a kill by your own hit. A monster that dies of a bur
 | MEATHOOK!: the monster the meathook pulled you to, within 2 s (MetaDoom) | 300 |
 | BOOMERANG!: the Macheterang on its way back (Trailblazer) | 250 |
 | COMBO! with the combo's name: a named combo (Russian Overkill, Painslayer) | 400 |
+| CURBSTOMP!!: your kick finishes a crawling body (Brutal Doom) | 300 |
+| HUMAN SHIELD!: a monster's shot hits the body you hold, up to 4 a body (Brutal Doom) | 250 |
+| SHIELD KILL!: a kill while you hold a body (Brutal Doom) | 300 |
+| MEAT MISSILE!: a thrown body (Brutal Doom) | 350 |
+| BACKSMACK!!: a melee hit from behind (Brutal Doom Platinum) | 300 |
+| UPPERCUT!!: the fists' uppercut (Brutal Doom Platinum) | 250 |
+| GOOMBA STOMP!: landing from a jump (Brutal Doom Platinum) | 300 |
+| ROADKILL!!: your vehicle runs it down (Brutal Doom Platinum) | 250 |
 
 Allies you summon in Russian Overkill and Guncaster score their kills' base value for you.
 
@@ -184,7 +201,8 @@ Each part runs only while its mod is loaded.
 - DamNums: element damage colors.
 - Meteor Smash: METEOR! by level and element, and SLIDE METEOR!.
 - Cook Grenades: COOKED!.
-- Slide Dash: SLIDE DASH! and DOUBLE DASH!.
+- Dash: DASH SLIDE!, DOUBLE DASH SLIDE!, DASH ROLL!, DOUBLE DASH ROLL! and DASH PUNCH!.
+- First Person Rolling: ROLL KILL!, ROLL DODGE!, TACKLE!, ROLL KICK!, ROLL PUNCH!, ROLL SHOT! and FLIP SHOT!.
 - Elements: elemental kills.
 - Gun Bonsai: LEVEL UP!! when a weapon levels up.
 

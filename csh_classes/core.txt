@@ -47,6 +47,11 @@ class csh_Brain : inventory
 	int		tackleTic;
 	int		backsmackTic;
 
+	// The damage multiplier this monster's last scored pass applied and its tic: a top-up on that hit lands scaled the
+	// same (First Person Rolling's and the Dash module's strike top-ups, CSH_ScoreHandler.RollTopUp).
+	double	hitMult;
+	int		hitMultTic;
+
 	// All damage the player dealt over this monster's life, elemental or not,
 	// for the per-species results rollup.
 	int		tookFromPlayer;
@@ -93,6 +98,7 @@ class csh_Brain : inventory
 		stompTic = -1;
 		tackleTic = -1;
 		backsmackTic = -1;
+		hitMultTic = -1;
 	}
 
 	// The player's kick still holds this monster: within csh_kickdown_window of it and, in PB, still down
@@ -282,8 +288,13 @@ class csh_Brain : inventory
 
 		blowTic = level.maptime;
 
-		// First Person Rolling's top-up on a strike belongs to the hit before it: a blow, never a second hit.
-		if(sc && sc.RollTopUp(source)) return;
+		// First Person Rolling's top-up on a strike belongs to the hit before it: it marks the blow, takes that hit's
+		// multiplier and returns before scoring.
+		if(sc && sc.RollTopUp(source))
+		{
+			if(hitMultTic == level.maptime) newdamage = max(1, int(round(damage * hitMult)));
+			return;
+		}
 
 		// Platinum's backsmack reads the projectile as it strikes, before Striker turns it into its owner.
 		if(CSH_Game.Backsmack(inflictor, monster)) backsmackTic = level.maptime;
@@ -324,6 +335,9 @@ class csh_Brain : inventory
 		dupInflictor = inflictor;
 		dupTic = level.maptime;
 		dupType = damageType;
+
+		hitMult = 1.0;
+		hitMultTic = level.maptime;
 
 		// This mod's synthesized damage types must not re-enter. PB's 'Avoid' is a 1-point nudge into a
 		// monster's Pain.Avoid dodge, dealt as a grenade comes to rest (ThrownGrenades.zs Death,
@@ -694,6 +708,7 @@ class csh_Brain : inventory
 		}
 
 		newDamage = finalDmg;
+		hitMult = capped;
 
 		// Feedback. Only states this burst has not reported are announced. The window is anchored
 		// to the burst start so sustained fire expires it (chaingun: 4 tics, weaponchaingun.zs:31).

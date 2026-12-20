@@ -43,11 +43,12 @@ GAMES = [
 ]
 
 # Monster tables for games told apart by a test rather than an id, asked before the id's table and passed over
-# when they lack the class: Brutal Doom Platinum and Brutal Doom v21 run as Doom (CSH_Game.Id), and CSH_Game.BDP and
-# CSH_Game.BD21 name them.
+# when they lack the class: Brutal Doom Platinum, Brutal Doom v21 and Black Edition run as Doom (CSH_Game.Id), and
+# CSH_Game.BDP, CSH_Game.BD21 and CSH_Game.BDBE name them.
 TESTED = [
     ("bdp", "CSH_Game.BDP()", "Bdp"),
     ("bd21", "CSH_Game.BD21()", "Bd21"),
+    ("bdbe", "CSH_Game.BDBE()", "Bdbe"),
 ]
 
 

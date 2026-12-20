@@ -17,6 +17,12 @@ class CSH_GameNames
 			if(own.Length() > 0) return own;
 		}
 
+		if(CSH_Game.BDBE())
+		{
+			String own = BdbeMonster(cls);
+			if(own.Length() > 0) return own;
+		}
+
 		switch(CSH_Game.Id())
 		{
 			case CSH_GAME_D64UE: return D64Monster(cls);
@@ -718,6 +724,38 @@ class CSH_GameNames
 			case 'ZombieMech': return "ZOMBIE MECH";
 			case 'ZombieMainBattleTank': return "ZOMBIE TANK";
 			case 'ZombieMainBattleTankTurret': return "ZOMBIE TANK";
+		}
+		return "";
+	}
+
+	private clearscope static String BdbeMonster(Name cls)
+	{
+		switch(cls)
+		{
+			case 'HansGrosse': return "HANS GROSSE";
+			case 'BrutalStealthDoomImp': return "IMP";
+			case 'Imp': return "IMP";
+			case 'ImpDyingOfBloodLoss': return "IMP";
+			case 'ImpFish': return "IMP";
+			case 'PainElemental1': return "PAIN ELEMENTAL";
+			case 'RevenantU': return "REVENANT";
+			case 'DyingSergeant': return "SHOTGUN GUY";
+			case 'SergeantGotHisLegBlowed': return "SHOTGUN GUY";
+			case 'SergeantLastStand1': return "SHOTGUN GUY";
+			case 'SergeantLastStand2': return "SHOTGUN GUY";
+			case 'ArmlessClassicSpectre': return "SPECTRE";
+			case 'ArmlessSpectre': return "SPECTRE";
+			case 'ClassicSpectro': return "SPECTRE";
+			case 'Spectro': return "SPECTRE";
+			case 'SuperMastermind': return "SPIDER MASTERMIND";
+			case 'TheSpiderMastermind': return "SPIDER MASTERMIND";
+			case 'DyingZombieman': return "ZOMBIEMAN";
+			case 'DyingZombiemanNoArm': return "ZOMBIEMAN";
+			case 'ZombieManDyingAfterFatality': return "ZOMBIEMAN";
+			case 'ZombiemanGotHisLegBlowed': return "ZOMBIEMAN";
+			case 'ZombiemanLastStand1': return "ZOMBIEMAN";
+			case 'ZombiemanLastStand2': return "ZOMBIEMAN";
+			case 'ZombiemanSaciLol': return "ZOMBIEMAN";
 		}
 		return "";
 	}

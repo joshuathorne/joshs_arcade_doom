@@ -1,0 +1,174 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|299|169
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim3_bdbe.log
+# Measured at skill 3 against a non-player dummy: melee labels
+# adjacent, the rest 256 map units off; damage from full-health trials.
+Arachnotron1|missile|0|20|72|72|EnemyPlasmaBall|Plasma|2|BSPIA1D1|Plasma Ball|1.000|72
+Arachnotron1|missile|11|1|72|72|EnemyPlasmaBall|Plasma|12|BSPIG1|Plasma Ball|1.000|72
+Arachnotron1|missile|13|1|200|200|EnemyPlasmaBall|Plasma|24|BSPIH1|Plasma Ball|1.000|200
+BaronofHell2|melee|6|5|68|81|-|BHFT|6|BOSSE1|Melee|1.000|68
+BaronofHell2|melee|7|4|68|81|-|BHFT|6|ZBOSB1|Melee|1.000|68
+BaronofHell2|melee|9|3|68|81|-|BHFT|7|BOSSF1|Melee|1.000|68
+BaronofHell2|melee|10|1|68|81|-|BHFT|6|ZBOSD1|Melee|1.000|68
+BaronofHell2|melee|13|2|68|81|-|BHFT|4|ZBOSF1|Melee|1.000|68
+BaronofHell2|melee|28|13|34|34|GreenPlasmaBall|GreenFire|7|BOSSA1|Green Plasma Ball|1.000|34
+BaronofHell2|melee|36|33|34|34|GreenPlasmaBall|GreenFire|3|BOSSB1|Green Plasma Ball|1.000|34
+BaronofHell2|melee|39|25|34|34|GreenPlasmaBall|GreenFire|4|BOSSC1|Green Plasma Ball|1.000|34
+BaronofHell2|melee|44|17|34|34|GreenPlasmaBall|GreenFire|4|BOSSD1|Green Plasma Ball|1.000|34
+BaronofHell2|melee2|5|5|68|81|-|BHFT|3|BOSSG1|Melee 2|1.000|68
+BaronofHell2|missilebarrel|4|42|373|373|ThrowedBarrel|Explosive|2|BOBAB0|Throwed Barrel|1.000|373
+BaronofHell2|missilebarrel|5|38|373|373|ThrowedBarrel|Explosive|2|BOBAC0|Throwed Barrel|1.000|373
+BaronofHell2|missilebarrel|6|9|373|373|ThrowedBarrel|Explosive|6|BOBAD0|Throwed Barrel|1.000|373
+BaronofHell2|missilebarrel|11|25|373|373|ThrowedBarrel|Explosive|2|BOBAE0|Throwed Barrel|1.000|373
+BaronofHell2|missilebarrel|13|1|373|373|ThrowedBarrel|Explosive|2|BOSSP1|Throwed Barrel|1.000|373
+BaronofHell2|missilebarrel|15|3|33|33|GreenPlasmaBall|GreenFire|3|BOSSQ1|Green Plasma Ball|1.000|33
+BaronofHell2|missilebarrel|16|2|373|373|ThrowedBarrel|Explosive|2|BOSSR1|Throwed Barrel|1.000|373
+BullDemon|melee|3|4|6|8|DemonAttack|Eat|13|SSRGG1|Demon Attack|1.000|6
+BullDemon|melee|7|3|6|8|DemonAttack|Eat|3|SSRGH1|Demon Attack|1.000|6
+BullDemon|melee|8|1|6|8|DemonAttack|Eat|9|SSRGI1|Demon Attack|1.000|6
+BullDemon|melee|11|32|6|8|DemonAttack|Eat|1|SSRGJ1|Demon Attack|1.000|6
+BullDemon|melee|12|31|6|8|DemonAttack|Eat|1|SSRGK1|Demon Attack|1.000|6
+BullDemon|melee|13|19|6|8|DemonAttack|Eat|1|SSRGL1|Demon Attack|1.000|6
+BullDemon|melee|29|3|25|25|-|StunDamage|4|SSRGA1|Stun Damage|1.000|25
+BullDemon|melee|32|23|25|25|-|StunDamage|2|SSRGB1|Stun Damage|1.000|25
+BullDemon|melee|33|19|25|25|-|StunDamage|2|SSRGC1|Stun Damage|1.000|25
+BullDemon|melee|35|15|25|25|-|StunDamage|2|SSRGD1|Stun Damage|1.000|25
+BullDemon|melee|37|11|25|25|-|StunDamage|2|SSRGE1|Stun Damage|1.000|25
+BullDemon|melee|38|7|25|25|-|StunDamage|2|SSRGF1|Stun Damage|1.000|25
+BullDemon|meleedown|0|11|7|7|DemonAttack|Eat|2|PDEVA1|Demon Attack|1.000|7
+BullDemon|meleedown|1|5|7|7|DemonAttack|Eat|2|PDEVB1|Demon Attack|1.000|7
+BullDemon|meleedown|2|24|7|7|DemonAttack|Eat|1|PDEVC1|Demon Attack|1.000|7
+Cacodemon_|melee|0|5|15|35|CacodemonBite|CACOBITE|36|HEADB1|Cacodemon Bite|1.000|15
+Cacodemon_|melee|2|1|15|35|CacodemonBite|CACOBITE|36|HEADC1|Cacodemon Bite|1.000|15
+Cacodemon_|melee|5|9|15|35|CacodemonBite|CACOBITE|16|HEADD1|Cacodemon Bite|1.000|15
+Cacodemon_|melee|8|9|20|25|CacodemonBall_|Plasma|29|HEADA1|Cacodemon Ball|1.000|20
+ChaingunGuy1|missile|2|1|109|109|MonsterMinigunTracer|MonsterCutLess|78|MPOSE1|Minigun Tracer|1.000|109
+ChaingunGuy1|missile|11|1|109|109|MonsterMinigunTracer|MonsterCutLess|62|MPOSF1|Minigun Tracer|1.000|109
+ChaingunGuy1|specialattack|11|38|27|28|MonsterMinigunTracer|MonsterCutLess|6|MPOSA1|Minigun Tracer|1.000|27
+ChaingunGuy1|specialattack|16|30|27|28|MonsterMinigunTracer|MonsterCutLess|8|MPOSB1|Minigun Tracer|1.000|27
+ChaingunGuy1|specialattack|20|24|27|28|MonsterMinigunTracer|MonsterCutLess|7|MPOSC1|Minigun Tracer|1.000|27
+ChaingunGuy1|specialattack|25|24|27|28|MonsterMinigunTracer|MonsterCutLess|1|MPOSD1|Minigun Tracer|1.000|27
+ClassicSpectro|melee|4|4|4|4|SpectreAttack|Eat|8|SSRGG1|Spectre Attack|1.000|4
+ClassicSpectro|melee|8|3|4|4|SpectreAttack|Eat|2|SSRGH1|Spectre Attack|1.000|4
+ClassicSpectro|melee|9|1|4|4|SpectreAttack|Eat|6|SSRGI1|Spectre Attack|1.000|4
+ClassicWolfensteinSS|missile|0|19|9|15|-|Bullet|2|SSWVE0|Gunfire|1.000|9
+ClassicWolfensteinSS|missile|1|5|9|15|-|Bullet|8|SSWVF0|Gunfire|1.000|9
+ClassicWolfensteinSS|missile|2|9|9|15|-|Bullet|4|SSWVG0|Gunfire|1.000|9
+HellKnight2|melee|0|7|20|80|-|HKFT|10|BOS2E1|Melee|1.000|20
+HellKnight2|melee|1|3|0|0|GreenFlamethrowerMissile|GreenFire|5|SBOSB1|Green Flamethrower Missile|1.000|0
+HellKnight2|melee|3|1|20|80|-|HKFT|10|BOS2F1|Melee|1.000|20
+HellKnight2|melee|4|2|40|70|-|HKFT|10|SBOSD1|Melee|1.000|40
+HellKnight2|melee|5|7|0|0|GreenFlamethrowerMissile|GreenFire|2|BOS2G1|Green Flamethrower Missile|1.000|0
+HellKnight2|melee|6|14|40|70|-|HKFT|8|SBOSF1|Melee|1.000|40
+HellKnight2|melee|16|38|0|0|GreenFlamethrowerMissile|GreenFire|4|BOS2A1|Green Flamethrower Missile|1.000|0
+HellKnight2|melee|21|30|0|0|GreenFlamethrowerMissile|GreenFire|4|BOS2B1|Green Flamethrower Missile|1.000|0
+HellKnight2|melee|25|26|0|0|GreenFlamethrowerMissile|GreenFire|2|BOS2C1|Green Flamethrower Missile|1.000|0
+HellKnight2|missileinrage|5|11|27|35|GreenPlasmaBall|GreenFire|2|BAS2E1|Green Plasma Ball|1.000|27
+HellKnight2|missileinrage|6|5|27|35|GreenPlasmaBall|GreenFire|2|BAS2F1|Green Plasma Ball|1.000|27
+HellKnight2|missileinrage|7|17|27|35|GreenPlasmaBall|GreenFire|2|BAS2G1|Green Plasma Ball|1.000|27
+Imp|fireballattack|1|3|16|18|FireBall_|Burn|21|TROOE1|Fireball|1.000|16
+Imp|fireballattack|25|1|16|18|FireBall_|Burn|3|TROOF1|Fireball|1.000|16
+Imp|fireballattack|27|11|11|15|FlamethrowerMissileImp|Fire|2|TROOG1|Flamethrower Missile Imp|1.000|11
+Imp|fireballattack|29|44|16|18|FireBall_|Burn|1|TRSOK1|Fireball|1.000|16
+Imp|fireballattack|30|43|16|18|FireBall_|Burn|1|TRSOJ1|Fireball|1.000|16
+Imp|fireballattack|48|22|12|17|FireBall_|Burn|8|TROOA1|Fireball|1.000|12
+Imp|fireballattack|56|20|12|17|FireBall_|Burn|2|TROOB1|Fireball|1.000|12
+Imp|fireballattack|62|18|16|18|FireBall_|Burn|8|TROOC1|Fireball|1.000|16
+Imp|fireballattack|69|23|16|18|FireBall_|Burn|3|TROOD1|Fireball|1.000|16
+Imp|melee|5|17|12|17|FireBall_|Burn|2|TROTC1|Fireball|1.000|12
+Imp|melee|6|13|12|17|FireBall_|Burn|2|TROTD1|Fireball|1.000|12
+Imp|melee|11|9|12|17|FireBall_|Burn|2|TROTE1|Fireball|1.000|12
+Imp|melee|12|5|12|17|FireBall_|Burn|4|TROTF1|Fireball|1.000|12
+Imp|melee|19|1|16|18|FireBall_|Burn|2|TROTG1|Fireball|1.000|16
+Imp|specialattack|5|1|11|15|FlamethrowerMissileImp|Fire|3|TROOI1|Flamethrower Missile Imp|1.000|11
+Mancubus|melee|1|4|4|4|FlamethrowerMissile|Fire|6|FATTG1|Flamethrower Missile|1.000|4
+Mancubus|melee|6|19|4|4|FlamethrowerMissile|Fire|2|FATTH1|Flamethrower Missile|1.000|4
+Mancubus|melee|7|9|4|4|FlamethrowerMissile|Fire|2|FATTI1|Flamethrower Missile|1.000|4
+Mancubus|missile|5|14|26|28|BigFireBall|Fire|4|FATAA1|Big Fireball|1.000|26
+Mancubus|missile|8|9|26|28|BigFireBall|Fire|4|FATAB1|Big Fireball|1.000|26
+Mancubus|missile|9|4|26|28|BigFireBall|Fire|8|FATAC1|Big Fireball|1.000|26
+Mancubus|missile|10|2|26|28|BigFireBall|Fire|6|FATAD1|Big Fireball|1.000|26
+Mancubus|missile|14|19|26|28|BigFireBall|Fire|2|FATAE1|Big Fireball|1.000|26
+PainElemental1|melee|1|14|12|15|CacodemonBite|CACOBITE|6|PATTA1|Cacodemon Bite|1.000|12
+PainElemental1|melee|2|11|12|15|CacodemonBite|CACOBITE|6|PATTB1|Cacodemon Bite|1.000|12
+PainElemental1|melee|3|8|12|15|CacodemonBite|CACOBITE|6|PATTC1|Cacodemon Bite|1.000|12
+PainElemental1|melee|4|5|12|15|CacodemonBite|CACOBITE|6|PATTD1|Cacodemon Bite|1.000|12
+PainElemental1|melee|5|2|12|15|CacodemonBite|CACOBITE|4|PATTE1|Cacodemon Bite|1.000|12
+Revenant1|melee|1|11|40|50|-|RVFT|12|SKELG1|Melee|1.000|40
+Revenant1|melee|3|5|40|50|-|RVFT|6|SKELH1|Melee|1.000|40
+Revenant1|melee|5|18|40|50|-|RVFT|4|SKELI1|Melee|1.000|40
+Revenant1|missile|4|14|23|24|RevenantMissile|ExplosiveImpact|2|SKLAA0|Revenant Missile|1.000|23
+Revenant1|missile|5|17|23|24|RevenantMissile|ExplosiveImpact|4|SKLAB0|Revenant Missile|1.000|23
+Revenant1|missile|6|23|23|24|RevenantMissile|ExplosiveImpact|8|SKLAC0|Revenant Missile|1.000|23
+Revenant1|missile|7|26|23|24|RevenantMissile|ExplosiveImpact|4|SKLAD0|Revenant Missile|1.000|23
+Revenant1|missile|9|20|23|24|RevenantMissile|ExplosiveImpact|4|SKLAE0|Revenant Missile|1.000|23
+Revenant1|missile|16|1|24|26|RevenantBalls|ExplosiveImpact|2|SKELK1|Revenant Balls|1.000|24
+Revenant1|missile|18|7|23|24|RevenantMissile|ExplosiveImpact|6|SKELJ1|Revenant Missile|1.000|23
+ShotgunGuy1|avoidright|2|36|3|3|ShotgunguyTracer|MonsterShotgunBullet|1|ZRO3A0|Shotgunguy Tracer|1.000|3
+ShotgunGuy1|avoidright|3|34|3|3|ShotgunguyTracer|MonsterShotgunBullet|1|ZRO3B0|Shotgunguy Tracer|1.000|3
+ShotgunGuy1|avoidright|4|32|3|3|ShotgunguyTracer|MonsterShotgunBullet|1|ZRO3C0|Shotgunguy Tracer|1.000|3
+ShotgunGuy1|avoidright|5|30|3|3|ShotgunguyTracer|MonsterShotgunBullet|1|ZRO3D0|Shotgunguy Tracer|1.000|3
+ShotgunGuy1|avoidright|6|28|3|3|ShotgunguyTracer|MonsterShotgunBullet|1|ZRO3E0|Shotgunguy Tracer|1.000|3
+ShotgunGuy1|avoidright|7|26|3|3|ShotgunguyTracer|MonsterShotgunBullet|1|ZRO3F0|Shotgunguy Tracer|1.000|3
+ShotgunGuy1|avoidright|8|24|3|3|ShotgunguyTracer|MonsterShotgunBullet|1|ZRO3G0|Shotgunguy Tracer|1.000|3
+ShotgunGuy1|avoidright|9|22|3|3|ShotgunguyTracer|MonsterShotgunBullet|1|ZRO3H0|Shotgunguy Tracer|1.000|3
+ShotgunGuy1|missile|10|19|12|15|ShotgunguyTracer|MonsterShotgunBullet|6|SPSRA1|Shotgunguy Tracer|1.000|12
+ShotgunGuy1|missile|15|16|12|15|ShotgunguyTracer|MonsterShotgunBullet|3|SPSRC1|Shotgunguy Tracer|1.000|12
+ShotgunGuy1|missile|17|3|12|15|ShotgunguyTracer|MonsterShotgunBullet|6|SPOSE1|Shotgunguy Tracer|1.000|12
+ShotgunGuy1|missile|59|37|3|3|ShotgunguyTracer|MonsterShotgunBullet|1|SPOSA1|Shotgunguy Tracer|1.000|3
+TehArchvile|melee|0|28|10|10|-|Fire|6|NVILA1|Burn|1.000|10
+TehArchvile|melee|1|27|10|10|-|Fire|6|NVILB1|Burn|1.000|10
+TehArchvile|melee|2|25|10|10|-|Fire|6|NVILC1|Burn|1.000|10
+TehArchvile|melee|3|23|10|10|-|Fire|6|NVILD1|Burn|1.000|10
+TehArchvile|melee|4|21|10|10|-|Fire|6|NVILE1|Burn|1.000|10
+TehArchvile|melee|5|19|10|10|-|Fire|6|NVILF1|Burn|1.000|10
+TehArchvile|melee|6|17|10|10|-|Fire|6|NVILG1|Burn|1.000|10
+TehArchvile|melee|7|15|10|10|-|Fire|6|NVILH1|Burn|1.000|10
+TehArchvile|melee|8|13|10|10|-|Fire|6|NVILI1|Burn|1.000|10
+TehArchvile|melee|9|11|10|10|-|Fire|6|NVILJ1|Burn|1.000|10
+TehArchvile|melee|10|9|10|10|-|Fire|6|NVILL1|Burn|1.000|10
+TehArchvile|melee|11|7|10|10|-|Fire|6|NVILM1|Burn|1.000|10
+TehArchvile|melee|12|5|10|10|-|Fire|6|NVILN1|Burn|1.000|10
+TehArchvile|melee|13|3|10|10|-|Fire|6|NVILO1|Burn|1.000|10
+TehArchvile|melee|14|1|10|10|-|Fire|6|NVILQ1|Burn|1.000|10
+TehArchvile|melee|15|29|10|10|-|Fire|4|NVILR1|Burn|1.000|10
+TehArchvile|missile|14|41|82|82|-|Fire|2|DIABF1|Burn|1.000|82
+TehArchvile|missile|25|22|82|82|-|Fire|2|NVILK1|Burn|1.000|82
+TehArchvile|missile|32|15|82|82|-|Fire|2|NVILP1|Burn|1.000|82
+TehLostSoul|missile|2|2|40|40|-|Melee|14|LSOLB1|Missile|1.000|40
+TehLostSoul|missile|15|2|40|40|-|Melee|2|LSOLA1|Missile|1.000|40
+TheCyberdemon|missile|3|3|138|150|CyberBalls|Explosive|10|SMCSA1|Cyber Balls|1.000|138
+TheCyberdemon|missile|4|1|138|150|CyberBalls|Explosive|10|SMCSB1|Cyber Balls|1.000|138
+TheCyberdemon|missile|5|1|138|150|CyberBalls|Explosive|18|SMCSC1|Cyber Balls|1.000|138
+TheCyberdemon|missile|7|6|161|474|CyberBalls|Explosive|1|SMCSD1|Cyber Balls|1.000|161
+TheCyberdemon|missile|10|1|161|474|CyberBalls|Explosive|1|SMCSE1|Cyber Balls|1.000|161
+TheCyberdemon|missile|45|1|161|474|CyberBalls|Explosive|2|SMCMA1|Cyber Balls|1.000|161
+TheCyberdemon|missile|46|6|161|474|CyberBalls|Explosive|2|SMCMB1|Cyber Balls|1.000|161
+TheCyberdemon|missile|49|3|161|474|CyberBalls|Explosive|2|SMCMC1|Cyber Balls|1.000|161
+TheCyberdemon|missile|51|1|161|474|CyberBalls|Explosive|2|SMCMD1|Cyber Balls|1.000|161
+TheCyberdemon|missile|53|1|138|150|CyberBalls|Explosive|2|SMCME1|Cyber Balls|1.000|138
+TheCyberdemon|missile|57|9|161|474|CyberBalls|Explosive|2|SMCMF1|Cyber Balls|1.000|161
+TheCyberdemon|missile|58|11|161|474|CyberBalls|Explosive|2|SMCMG1|Cyber Balls|1.000|161
+TheCyberdemon|missile|59|13|161|474|CyberBalls|Explosive|1|SMCMH1|Cyber Balls|1.000|161
+TheCyberdemon|specialattack|1|1|161|474|CyberBalls|Explosive|12|CYBRE1|Cyber Balls|1.000|161
+TheCyberdemon|specialattack|3|5|161|474|CyberBalls|Explosive|12|CYBRF1|Cyber Balls|1.000|161
+TheCyberdemon|stomp|1|11|165|165|CyberStomp|Stomp|4|CYBRZ1|Cyber Stomp|1.000|165
+TheCyberdemon|stomp|4|6|165|165|CyberStomp|Stomp|4|CYMAA1|Cyber Stomp|1.000|165
+TheCyberdemon|stomp|7|42|165|165|CyberStomp|Stomp|1|CYMAB1|Cyber Stomp|1.000|165
+TheSpiderMastermind|missile|2|9|16|51|MastermindTracer|ExplosiveImpact|6|SPIDA1D1|Mastermind Tracer|1.000|16
+TheSpiderMastermind|missile|8|3|16|51|MastermindTracer|ExplosiveImpact|38|SPIDH1|Mastermind Tracer|1.000|16
+TheSpiderMastermind|missile|28|1|16|51|MastermindTracer|ExplosiveImpact|38|SPIDG1|Mastermind Tracer|1.000|16
+Zombie_Man|missile|12|21|3|3|ZombieManTracer|MonsterBullet|8|POSSA1|Zombie Man Tracer|1.000|3
+Zombie_Man|missile|14|13|6|6|ZombieManTracer|MonsterBullet|4|PSSAA1|Zombie Man Tracer|1.000|6
+Zombie_Man|missile|15|9|6|6|ZombieManTracer|MonsterBullet|4|PSSAB1|Zombie Man Tracer|1.000|6
+Zombie_Man|missile|17|1|6|6|ZombieManTracer|MonsterBullet|12|POSSE1|Zombie Man Tracer|1.000|6
+Zombie_Man|missile|21|3|6|6|ZombieManTracer|MonsterBullet|8|POSSF1|Zombie Man Tracer|1.000|6
+Zombie_Man|missile|62|17|3|3|ZombieManTracer|MonsterBullet|8|POSSB1|Zombie Man Tracer|1.000|3
+Zombie_Man|missile|65|15|4|7|ZombieManTracer|MonsterBullet|4|POSSC1|Zombie Man Tracer|1.000|4
+Zombie_Man|missile|69|15|6|6|ZombieManTracer|MonsterBullet|3|POSSD1|Zombie Man Tracer|1.000|6
