@@ -812,7 +812,8 @@ class CSH_ScoreHandler : EventHandler
 	// Stylish-melee flags, from the damage type then the inflictor class name. PB's berserk kicks
 	// share ExtremePunches with the fists, so only the class tells them apart. Kick wins.
 	// A slide is its own move in every game that has one; every other game's swings, kicks and
-	// throws come next, from CSH_Game, Brutal Doom v21's, Black Edition's and Project MSX's too, though they run as Doom.
+	// throws come next, from CSH_Game, Brutal Doom v21's, Black Edition's, Project MSX's and Pandemonia's too, though they
+	// run as Doom.
 	int StyleMoveFlags(Name damageType, Actor inflictor, Actor source = null)
 	{
 		if(CSH_Game.SlideHit(source, damageType, inflictor))
@@ -824,11 +825,11 @@ class CSH_ScoreHandler : EventHandler
 			return CSH_SLIDE;
 		}
 
-		if(CSH_Game.Id() != CSH_GAME_DOOM || CSH_Game.BD21() || CSH_Game.BDBE() || CSH_Game.MSX())
+		if(CSH_Game.Id() != CSH_GAME_DOOM || CSH_Game.BD21() || CSH_Game.BDBE() || CSH_Game.MSX() || CSH_Game.Pand())
 		{
 			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CSH_KNIFE;
 			if(CSH_Game.ThrowHit(damageType, inflictor, source)) return CSH_THROWN;
-			if(CSH_Game.KickHit(damageType, inflictor)) return CSH_KICK;
+			if(CSH_Game.KickHit(damageType, inflictor, source)) return CSH_KICK;
 			if(CSH_Game.OwnsMoves() || CSH_Game.MisnamedMove(inflictor)) return 0;
 		}
 

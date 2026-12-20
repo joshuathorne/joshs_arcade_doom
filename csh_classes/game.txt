@@ -124,6 +124,12 @@ class CSH_Game
 	// Project Malice, a monster randomizer that loads in any game, by its monsters' base (Actors/Monsters/MonsterBase.txt:1).
 	clearscope static bool Malice() { return Loaded('PMMonsterBase'); }
 
+	// Pandemonia with Insurrection, whose weapons the player holds there (PandIZS/BaseActors.txt:33). It runs as Doom.
+	clearscope static bool Pand() { return Loaded('PandInsWeapon'); }
+
+	// Pandemonia's monsters, the base of every one (PandZS/MonsterBase.txt:1), in any game its monster builds load over.
+	clearscope static bool PandMonsters() { return Loaded('PandMonster'); }
+
 	// Any class, Actor or not: D4D's marker is a Service, Embers' a StaticEventHandler.
 	clearscope static bool Loaded(Name cls)
 	{
@@ -177,6 +183,8 @@ class CSH_Game
 		if(BDBE()) return "bdbe";
 		// Measured with Project Malice, whose monsters fill every Doom slot in the MSX setup.
 		if(MSX()) return "msx";
+		// Measured over the 170 monsters Pandemonia's Game Level reaches (intent_sim/rosters/pand.txt).
+		if(PandMonsters()) return "pand";
 
 		switch(Id())
 		{
@@ -274,6 +282,7 @@ class CSH_Game
 		if(BD21()) return Bd21Punch(by);
 		if(BDBE()) return BdbePunch(by, source);
 		if(MSX()) return MsxPunch(by) || MsxHeavy(by);
+		if(Pand()) return PandFist(w, by, source) == 1;
 
 		switch(Id())
 		{
@@ -374,6 +383,24 @@ class CSH_Game
 		return BdbeKickPunch(by, source);
 	}
 
+	// Pandemonia's fist combo (Insurrection's Pand_Fist over Pandemonia's states): every hit strikes through FistPuff,
+	// FistPuffStrong under berserk, type Melee (PandZS/Weapons/Slot1/Fist.txt:117, :143); the third, the Kick label's,
+	// is a kick, its blow six states in (Insurrection PandIZS/Weapons/Slot1/Fist.txt:66-78). 1 a jab, 2 the kick, 0 neither.
+	private clearscope static int PandFist(Weapon w, Name by, Actor source)
+	{
+		if(!w || w.GetClassName() != 'Pand_Fist' || !(by == 'FistPuff' || by == 'FistPuffStrong')) return 0;
+		if(!source || !source.player) return 1;
+
+		let psp = source.player.FindPSprite(PSP_WEAPON);
+		State st = w.FindStateByString("Kick", true);
+		for(int i = 0; i < 8 && st && psp; i++)
+		{
+			if(psp.CurState == st) return 2;
+			st = st.NextState;
+		}
+		return 1;
+	}
+
 	// Project MSX's punches: the fists' jab and tapped Alt-fire, punch_impact, and every gun's Alt-fire bash, meleepuff, a
 	// punch_impact by exact name (fists.txt:102, :407, :419; sfx.txt:227).
 	private clearscope static bool MsxPunch(Name by)
@@ -424,6 +451,8 @@ class CSH_Game
 		// Black Edition's fists and every gun's quick punch under PowerStrength (LoveFistFury.zsc:315, BaseClass.zsc:260).
 		if(BDBE()) return source.FindInventory('PowerStrength') != null;
 		if(MSX()) return inflictor && MsxHeavy(inflictor.GetClassName());
+		// Pandemonia's berserk fist, FistPuffStrong under PandemoniaBerserk : PowerStrength (Fist.txt:39, :59, :75).
+		if(Pand()) return inflictor && inflictor.GetClassName() == 'FistPuffStrong';
 
 		switch(Id())
 		{
@@ -497,6 +526,9 @@ class CSH_Game
 
 		if(BD21()) return Bd21Swing(by).Length() > 0;
 		if(BDBE()) return BdbeSwing(by).Length() > 0;
+		// Pandemonia's chainsaw strikes through SawPuff, type Bullet (PandZS/SFX/WeapEffects.txt:129; Insurrection's
+		// Slot1/Chainsaw.txt:47-69), so the class and the held saw tell it.
+		if(Pand()) return by == 'SawPuff' && w.GetClassName() == 'Pand_Chainsaw';
 
 		switch(Id())
 		{
@@ -619,11 +651,14 @@ class CSH_Game
 	// among them (zscript/guns/shared/Weapon.txt:573-697, projectile/Melee.txt:90-746, :1234-1790).
 	// Hideous Destructor: the Use kick through a kickchecker (zscript/pl_extras.zs:539-574, zscript/player.zs:476).
 	// Beautiful Doom: the fist's and the quick kick's puffs (Z_BDoom/w_fist.zc:938-1192, bd_weapon.zc:691).
-	clearscope static bool KickHit(Name damageType, Actor inflictor)
+	clearscope static bool KickHit(Name damageType, Actor inflictor, Actor source = null)
 	{
 		if(!inflictor) return false;
 
 		Name by = inflictor.GetClassName();
+
+		// Pandemonia's fist combo ends in a kick through the punch's own puff (PandFist).
+		if(Pand()) return PandFist(Held(source), by, source) == 2;
 
 		// Black Edition's combo kicks KickLeft and KickRight hit through MeleePuff, type Melee, which nothing else fires
 		// (BaseClass.zsc:1054, :1069; LoveFistFury.zsc:560, :573).
@@ -1008,7 +1043,7 @@ class CSH_Game
 	// and those KickHit names.
 	clearscope static bool Kicks()
 	{
-		if(PB() || BDP() || BD21() || BDBE()) return true;
+		if(PB() || BDP() || BD21() || BDBE() || Pand()) return true;
 
 		switch(Id())
 		{
@@ -1296,6 +1331,7 @@ class CSH_Game
 			String w = BdbeSwing(by);
 			return w.Length() > 0 ? w : "MACHETE";
 		}
+		if(Pand()) return "SAW";
 
 		switch(Id())
 		{
@@ -1333,6 +1369,7 @@ class CSH_Game
 	{
 		if(BD21()) return "CLEAVE,SAW";
 		if(BDBE()) return "MACHETE,SAW";
+		if(Pand()) return "SAW";
 
 		switch(Id())
 		{

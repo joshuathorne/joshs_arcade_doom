@@ -29,6 +29,12 @@ class CSH_GameNames
 			if(own.Length() > 0) return own;
 		}
 
+		if(CSH_Game.PandMonsters())
+		{
+			String own = PandMonster(cls);
+			if(own.Length() > 0) return own;
+		}
+
 		switch(CSH_Game.Id())
 		{
 			case CSH_GAME_D64UE: return D64Monster(cls);
@@ -785,6 +791,15 @@ class CSH_GameNames
 			case 'Mimic': return "MIMIC";
 			case 'PM_RotflyMaggot': return "ROTFLY MAGGOT";
 			case 'PM_AmbushRotfly': return "ROTFLY SWARM";
+		}
+		return "";
+	}
+
+	private clearscope static String PandMonster(Name cls)
+	{
+		switch(cls)
+		{
+			case 'SpiderOmegaSparkFake': return "SPIDER OMEGASPARK";
 		}
 		return "";
 	}

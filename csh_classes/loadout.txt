@@ -303,6 +303,9 @@ class CSH_Loadout
 		String tag = StringTable.Localize(w.GetTag(""), false);
 		if(tag.Length() == 0) tag = String.Format("%s", w.GetClassName());
 
+		// Insurrection colors each weapon's Tag as it spawns (PandIZS/BaseActors.txt:162).
+		if(CSH_Game.Pand()) tag = CSH_ModKill.Plain(tag);
+
 		// Brutal Wolfenstein ends four Tags with their slot: "Luger (SLOT 2)".
 		int slot = tag.IndexOf(" (SLOT");
 		if(slot > 0) tag = tag.Left(slot);

@@ -1,0 +1,893 @@
+# class|label|index|lead|dmg_med|dmg_max|projectile|damagetype|samples|sprite|move|pfactor|dmg_nominal
+# dmg_med is what the PLAYER TAKES - the player's own
+# DamageFactor is already inside it. dmg_nominal divides it
+# out, giving the monster's own figure. See csh_pbscale.txt
+# @player; '-' means the factor is 0, so the attack cannot
+# hurt the player at all.
+# roster|345|283
+# GENERATED - do not edit. Regenerate with
+#   Addons/CUSTOM/intent_sim/make_table.py E:/tmp/sim4_pand.log
+# Measured at skill 3 against a non-player dummy: melee labels
+# adjacent, the rest 256 map units off; damage from full-health trials.
+Abaddon|firebreath|2|15|72|72|AbaddonSmallBall|Fire|2|HED3B1|Abaddon Small Ball|1.000|72
+Abaddon|firebreath|3|7|72|72|AbaddonSmallBall|Fire|2|HED3C1|Abaddon Small Ball|1.000|72
+Abaddon|firebreath|5|1|72|72|AbaddonSmallBall|Fire|12|HED3D1|Abaddon Small Ball|1.000|72
+AbyssalCultLeader|missile|3|9|75|75|AbyssalShotgunTracer|AbyssFire|2|ACTLE1|Abyssal Shotgun Tracer|1.000|75
+AbyssalCultLeader|missile|4|1|75|75|AbyssalShotgunTracer|AbyssFire|8|ACTLF1|Abyssal Shotgun Tracer|1.000|75
+AbyssalCultLeader|missile|6|21|75|75|AbyssalShotgunTracer|AbyssFire|3|ACTLA1|Abyssal Shotgun Tracer|1.000|75
+AbyssalCultLeader|missile|8|15|75|75|AbyssalShotgunTracer|AbyssFire|4|ACTLB1|Abyssal Shotgun Tracer|1.000|75
+AbyssalCultLeader|missile|10|12|75|75|AbyssalShotgunTracer|AbyssFire|3|ACTLC1|Abyssal Shotgun Tracer|1.000|75
+AbyssalCultLeader|missile|12|27|75|75|AbyssalShotgunTracer|AbyssFire|2|ACTLD1|Abyssal Shotgun Tracer|1.000|75
+AbyssalCultLeader|missile2|1|9|75|75|AbyssalShotgunTracer|AbyssFire|1|ACT2A1|Abyssal Shotgun Tracer|1.000|75
+AbyssalCultist|missile|0|7|15|15|AbyssalCultWeaveBall|Abyss|8|ABCTE1|Abyssal Cult Weave Ball|1.000|15
+AbyssalCultist|missile|4|21|15|15|AbyssalCultWeaveBall|Abyss|5|ABCTA1C1|Abyssal Cult Weave Ball|1.000|15
+AbyssalCultist|missile|6|18|15|15|AbyssalCultWeaveBall|Abyss|5|ABCTB1D1|Abyssal Cult Weave Ball|1.000|15
+AbyssalCultist|missile|8|24|15|15|AbyssalCultWeaveBall|Abyss|4|ABCTA1C1|Abyssal Cult Weave Ball|1.000|15
+AbyssalCultist|missile|10|18|15|15|AbyssalCultWeaveBall|Abyss|4|ABCTB1D1|Abyssal Cult Weave Ball|1.000|15
+AbyssalDesecrator|abyssalplasma|1|3|80|80|AbyssalDesecratorPlasmaBall|Abyss|24|ADESE1|Abyssal Desecrator Plasma Ball|1.000|80
+AbyssalDesecrator|abyssalplasma|3|2|80|80|AbyssalDesecratorPlasmaBall|Abyss|21|ADESU1|Abyssal Desecrator Plasma Ball|1.000|80
+AbyssalDesecrator|melee|6|15|80|80|AbyssalDesecratorPlasmaBall|Abyss|1|ADESR1|Abyssal Desecrator Plasma Ball|1.000|80
+AbyssalDesecrator|melee|7|7|80|80|AbyssalDesecratorPlasmaBall|Abyss|1|ADESS1|Abyssal Desecrator Plasma Ball|1.000|80
+AbyssalDesecrator|melee|8|1|400|400|AbyssalSavageFlare|AbyssFire|8|ADEST1|Abyssal Savage|1.000|400
+AbyssalDesecrator|melee|9|14|140|140|AbyssalSavageFlare|AbyssFire|2|ADESA1|Abyssal Savage|1.000|140
+AbyssalDesecrator|melee|11|44|80|80|AbyssalDesecratorPlasmaBall|Abyss|1|ADESB1|Abyssal Desecrator Plasma Ball|1.000|80
+AbyssalDesecrator|melee|14|34|80|80|AbyssalDesecratorPlasmaBall|Abyss|2|ADESC1|Abyssal Desecrator Plasma Ball|1.000|80
+AbyssalDesecrator|melee|16|24|80|80|AbyssalDesecratorPlasmaBall|Abyss|2|ADESD1|Abyssal Desecrator Plasma Ball|1.000|80
+AbyssalNecrodemon|darkbeam|1|1|525|525|NecrodemonBile|Plague|18|ABCCE1|Necrodemon Bile|1.000|525
+AbyssalNecrodemon|darkbeam|2|1|525|525|NecrodemonBile|Plague|16|ABCCF1|Necrodemon Bile|1.000|525
+AbyssalNecrodemon|darkbeam|5|1|525|525|NecrodemonDarkBeam|Abyss|1|ABCCG1|Necrodemon Dark Beam|1.000|525
+AbyssalNecrodemon|firebarrage|0|19|80|80|AbyssalSavageBall|AbyssFire|2|ABCCB1|Abyssal Savage Ball|1.000|80
+AbyssalNecrodemon|firebarrage|1|9|80|80|AbyssalSavageBall|AbyssFire|2|ABCCC1|Abyssal Savage Ball|1.000|80
+AbyssalNecrodemon|firebarrage|3|11|80|80|AbyssalSavageBall|AbyssFire|2|ABCCD1|Abyssal Savage Ball|1.000|80
+AbyssalNecrodemon|firebreath|2|19|244|244|AbyssalFlame|AbyssFire|2|ABCCH1|Abyssal Flame|1.000|244
+AbyssalNecrodemon|firebreath|3|9|244|244|AbyssalFlame|AbyssFire|2|ABCCI1|Abyssal Flame|1.000|244
+AbyssalNecrodemon|firebreath|5|1|244|244|AbyssalFlame|AbyssFire|2|ABCCJ1|Abyssal Flame|1.000|244
+AbyssalSavage|firebarrage|1|10|160|160|AbyssalSavageFlare|AbyssFire|34|ASV1I1|Abyssal Savage|1.000|160
+AbyssalSavage|firebarrage|18|9|160|160|AbyssalSavageFlare|AbyssFire|2|ASV1J1|Abyssal Savage|1.000|160
+AbyssalSavage|firebarrage|20|13|50|50|AbyssalSavageDarkBall|Abyss|6|ASV1A1|Abyssal Savage Dark Ball|1.000|50
+AbyssalSavage|firebarrage|22|10|50|50|AbyssalSavageDarkBall|Abyss|5|ASV1B1|Abyssal Savage Dark Ball|1.000|50
+AbyssalSavage|firebarrage|24|24|50|50|AbyssalSavageDarkBall|Abyss|4|ASV1C1|Abyssal Savage Dark Ball|1.000|50
+AbyssalSavage|firebarrage|26|18|50|50|AbyssalSavageDarkBall|Abyss|4|ASV1D1|Abyssal Savage Dark Ball|1.000|50
+AbyssalSavage|melee|0|7|40|40|AbyssalSavageDarkMelee|Abyss|2|ASV2G1|Abyssal Savage Dark Melee|1.000|40
+AbyssalSavage|melee|1|3|40|40|AbyssalSavageDarkMelee|Abyss|2|ASV2H1|Abyssal Savage Dark Melee|1.000|40
+AbyssalSavage|melee|2|13|40|40|AbyssalSavageDarkMelee|Abyss|2|ASV2I1|Abyssal Savage Dark Melee|1.000|40
+AbyssalSavage|melee|3|7|40|40|AbyssalSavageDarkMelee|Abyss|2|ASV2J1|Abyssal Savage Dark Melee|1.000|40
+AbyssalSavage|melee|4|3|40|40|AbyssalSavageDarkMelee|Abyss|2|ASV2K1|Abyssal Savage Dark Melee|1.000|40
+AbyssalSavage|melee|5|13|40|40|AbyssalSavageDarkMelee|Abyss|2|ASV2L1|Abyssal Savage Dark Melee|1.000|40
+AbyssalSavage|melee|7|7|40|40|AbyssalSavageDarkMelee|Abyss|2|ASV2M1|Abyssal Savage Dark Melee|1.000|40
+AbyssalSavage|melee|8|3|40|40|AbyssalSavageDarkMelee|Abyss|2|ASV2N1|Abyssal Savage Dark Melee|1.000|40
+Afrit|comet|0|19|98|98|AfritFireBall|Fire|1|FRITE1|Afrit Fireball|1.000|98
+Afrit|comet|1|9|98|98|AfritFireBall|Fire|1|FRITF1|Afrit Fireball|1.000|98
+Afrit|melee|0|15|42|42|-|Melee|6|FRITS1V1|Melee|1.000|42
+Afrit|melee|1|7|42|42|-|Melee|6|FRITT1W1|Melee|1.000|42
+Afrit|melee|2|23|42|42|-|Melee|4|FRITU1X1|Melee|1.000|42
+Afrit|missile|4|15|98|98|AfritFireBall|Fire|1|FRITS1V1|Afrit Fireball|1.000|98
+Afrit|missile|5|7|98|98|AfritFireBall|Fire|1|FRITT1W1|Afrit Fireball|1.000|98
+Agathodemon|melee|0|5|30|30|-|Melee|12|AGAHC1|Melee|1.000|30
+Agathodemon|melee|1|1|22|22|AgathodemonBall|Plasma|2|AGAHD1|Agathodemon Ball|1.000|22
+Agathodemon|melee|3|15|22|22|AgathodemonBall|Plasma|2|AGAHB1|Agathodemon Ball|1.000|22
+Agathodemon|melee|4|26|22|22|AgathodemonBall|Plasma|20|AGAHA1|Agathodemon Ball|1.000|22
+AncientGladiator|attackend|0|1|913|913|GladiatorFireMissile|Fire|2|AGLFI1|Gladiator Fire Missile|1.000|913
+AncientGladiator|attackend|2|23|94|94|GladiatorMissile|Explosive|1|AGLDA1|Gladiator Missile|1.000|94
+AncientGladiator|firemissiles|1|1|913|913|GladiatorFireMissile|Fire|14|AGLFA1|Gladiator Fire Missile|1.000|913
+AncientGladiator|firemissiles|7|1|877|877|GladiatorFireMissile|Fire|4|AGLFC1|Gladiator Fire Missile|1.000|877
+AncientGladiator|firemissiles|9|1|877|877|GladiatorFireMissile|Fire|4|AGLFD1|Gladiator Fire Missile|1.000|877
+AncientGladiator|flamethrower|6|1|877|877|GladiatorFireMissile|Fire|1|AGLFB1|Gladiator Fire Missile|1.000|877
+AncientGladiator|lasercannon|1|1|94|94|GladiatorMissile|Explosive|45|AGLFE1|Gladiator Missile|1.000|94
+AncientGladiator|melee|0|15|100|100|-|Melee|2|AGLDG1|Melee|1.000|100
+AncientGladiator|melee|1|5|100|100|-|Melee|2|AGLDH1|Melee|1.000|100
+AncientGladiator|missile2|2|21|52|94|GladiatorMiniMissile|Explosive|6|SKELA1D1|Gladiator Mini Missile|1.000|52
+AncientGladiator|missile2|4|39|52|94|GladiatorMiniMissile|Explosive|4|SKELB1E1|Gladiator Mini Missile|1.000|52
+AncientGladiator|missile2|6|35|52|94|GladiatorMiniMissile|Explosive|4|SKELC1F1|Gladiator Mini Missile|1.000|52
+AncientGladiator|missile2|8|31|52|94|GladiatorMiniMissile|Explosive|4|SKELA1D1|Gladiator Mini Missile|1.000|52
+AncientGladiator|missile2|10|27|52|94|GladiatorMiniMissile|Explosive|4|SKELB1E1|Gladiator Mini Missile|1.000|52
+AncientGladiator|missile2|12|23|52|94|GladiatorMiniMissile|Explosive|4|SKELC1F1|Gladiator Mini Missile|1.000|52
+Annihilator|missile|1|11|208|208|NewRocket|Explosive|2|ANNIE1|Rocket|1.000|208
+Annihilator|missile|4|11|208|208|NewRocket|Explosive|2|ANNIQ1|Rocket|1.000|208
+Annihilator|missile|6|11|208|208|NewRocket|Explosive|2|ANNIR1|Rocket|1.000|208
+Apollyon|melee|0|11|45|45|-|Melee|2|APLYJ1|Melee|1.000|45
+Apollyon|melee|1|5|45|45|-|Melee|2|APLYK1|Melee|1.000|45
+Apollyon|melee|4|1|208|208|DropFire|Fire|6|APLYA1|Drop Fire|1.000|208
+Apollyon|melee|6|1|208|208|DropFire|Fire|6|APLYB1|Drop Fire|1.000|208
+Apollyon|melee|8|1|208|208|DropFire|Fire|4|APLYC1|Drop Fire|1.000|208
+Apollyon|melee|10|1|208|208|DropFire|Fire|3|APLYD1|Drop Fire|1.000|208
+Apollyon|melee|12|9|208|208|DropFire|Fire|2|APLYE1|Drop Fire|1.000|208
+Apollyon|melee|14|5|208|208|DropFire|Fire|2|APLYF1|Drop Fire|1.000|208
+Apollyon|missile|1|2|208|208|DropFire|Fire|11|APLYG1|Drop Fire|1.000|208
+Apollyon|missile|5|2|208|208|DropFire|Fire|4|APLYH1|Drop Fire|1.000|208
+Apollyon|missile|12|16|208|208|DropFire|Fire|2|APLYI1|Drop Fire|1.000|208
+Arachknight|missile|0|15|216|216|WeakPlasmaBall|Plasma|2|ARAKA1D1|Weak Plasma Ball|1.000|216
+Arachknight|missile|2|3|216|216|WeakPlasmaBall|Plasma|23|ARAKQ1|Weak Plasma Ball|1.000|216
+Arachknight|missile|3|2|216|216|WeakPlasmaBall|Plasma|23|ARAKR1|Weak Plasma Ball|1.000|216
+Arachnophyte|firestormloop|0|1|583|583|EnemyFirestormTracer|Fire|46|-|Fire Storm Tracer|1.000|583
+Arachnophyte|firestormloop|1|1|583|583|EnemyFirestormTracer|Fire|44|-|Fire Storm Tracer|1.000|583
+Arachnophyte|missile|3|7|414|414|EnemyFirestormTracer|Fire|3|-|Fire Storm Tracer|1.000|414
+Arachnophyte|switch|7|44|414|414|EnemyFirestormTracer|Fire|1|API0D1|Fire Storm Tracer|1.000|414
+Arachnophyte|switch|8|39|414|414|EnemyFirestormTracer|Fire|1|API0E1|Fire Storm Tracer|1.000|414
+Arachnophyte|switch|9|34|414|414|EnemyFirestormTracer|Fire|1|API2N1|Fire Storm Tracer|1.000|414
+Arachnoscorcher|fireballloop|0|3|570|570|ArachnoscorcherFireball|Fire|22|INCNG1|Arachnoscorcher Fireball|1.000|570
+Arachnoscorcher|fireballloop|1|6|570|570|ArachnoscorcherFireball|Fire|20|INCNH1|Arachnoscorcher Fireball|1.000|570
+ArchonOfHell|comet|0|23|0|0|DarkCyberdemonFloorFireProj|Fire|1|BOS4M1|Dark Cyberdemon Floor Fire|1.000|0
+ArchonOfHell|comet|1|11|0|0|DarkCyberdemonFloorFireProj|Fire|1|BOS4N1|Dark Cyberdemon Floor Fire|1.000|0
+ArchonOfHell|melee|1|15|44|44|-|Melee|4|BOS4E1I1|Melee|1.000|44
+ArchonOfHell|melee|2|7|44|44|-|Melee|4|BOS4F1J1|Melee|1.000|44
+ArchonOfHell|melee|3|1|0|0|DarkCyberdemonFloorFireProj|Fire|3|BOS4G1K1|Dark Cyberdemon Floor Fire|1.000|0
+ArchonOfHell|melee|4|19|44|44|-|Melee|2|BOS4H1L1|Melee|1.000|44
+ArchonOfHell|melee|5|15|44|44|-|Melee|2|BOS4E1I1|Melee|1.000|44
+ArchonOfHell|melee|6|7|44|44|-|Melee|2|BOS4F1J1|Melee|1.000|44
+ArchonOfHell|melee|7|23|44|44|-|Melee|2|BOS4G1K1|Melee|1.000|44
+ArchonOfHell|melee|8|19|44|44|-|Melee|2|BOS4H1L1|Melee|1.000|44
+AssaultGunner|missile|0|1|9|18|EnemyBulletTracer|Bullet|42|RFTRE1|Bullet Tracer|1.000|9
+AssaultGunner|missile|2|3|9|18|EnemyBulletTracer|Bullet|40|RFTRF1|Bullet Tracer|1.000|9
+AtomBlasterZombie|missile|0|1|78|156|NailgunAtomShot|Bullet|32|NGPOE1|Nailgun Atom Shot|1.000|78
+AtomBlasterZombie|missile|1|4|78|156|NailgunAtomShot|Bullet|30|NGPOF1|Nailgun Atom Shot|1.000|78
+AtomBlasterZombie|missiledone|1|12|26|26|NailgunAtomShot|Bullet|8|NGPOA1|Nailgun Atom Shot|1.000|26
+AtomBlasterZombie|missiledone|3|12|26|26|NailgunAtomShot|Bullet|6|NGPOB1|Nailgun Atom Shot|1.000|26
+AtomBlasterZombie|missiledone|5|24|26|26|NailgunAtomShot|Bullet|4|NGPOC1|Nailgun Atom Shot|1.000|26
+AtomBlasterZombie|missiledone|7|18|26|26|NailgunAtomShot|Bullet|6|NGPOD1|Nailgun Atom Shot|1.000|26
+AugmentedArachnotron|missile|0|19|585|585|RepeaterPlasma|Plasma|2|BSP2A1D1|Repeater Plasma|1.000|585
+AugmentedArachnotron|missile|1|3|585|585|RepeaterPlasma|Plasma|16|BSP2G1|Repeater Plasma|1.000|585
+AugmentedArachnotron|missile|2|1|585|585|RepeaterPlasma|Plasma|16|BSP2R1|Repeater Plasma|1.000|585
+AugmentedArachnotron|missile|3|4|585|585|RepeaterPlasma|Plasma|28|BSP2H1|Repeater Plasma|1.000|585
+AugmentedArachnotron|missile|4|2|585|585|RepeaterPlasma|Plasma|14|BSP2Q1|Repeater Plasma|1.000|585
+AutoShotgunZombie|missile|1|9|13|18|EnemyBulletTracer|Bullet|8|EASZE1|Bullet Tracer|1.000|13
+AutoShotgunZombie|missile|5|14|13|18|EnemyBulletTracer|Bullet|6|EASZF1|Bullet Tracer|1.000|13
+AutoShotgunZombie|missileend|2|15|18|18|EnemyBulletTracer|Bullet|6|EASZA1|Bullet Tracer|1.000|18
+AutoShotgunZombie|missileend|4|12|18|18|EnemyBulletTracer|Bullet|7|EASZB1|Bullet Tracer|1.000|18
+AutoShotgunZombie|missileend|6|12|18|18|EnemyBulletTracer|Bullet|6|EASZC1|Bullet Tracer|1.000|18
+AutoShotgunZombie|missileend|8|21|18|18|EnemyBulletTracer|Bullet|4|EASZD1|Bullet Tracer|1.000|18
+AutomatonElemental|bombs|1|7|240|240|LaserRifleProjectileAlt|Plasma|15|AELEN1|Laser Rifle Projectile Alt|1.000|240
+AutomatonElemental|bombs|3|1|240|240|LaserRifleProjectileAlt|Plasma|5|AELEO1|Laser Rifle Projectile Alt|1.000|240
+AutomatonElemental|melee|0|5|34|34|-|Melee|12|AELEE1|Melee|1.000|34
+AutomatonElemental|melee|1|11|34|34|-|Melee|6|AELEF1|Melee|1.000|34
+AutomatonElemental|melee|3|15|240|240|LaserRifleProjectileAlt|Plasma|5|AELED1|Laser Rifle Projectile Alt|1.000|240
+AutomatonElemental|melee|4|18|240|240|LaserRifleProjectileAlt|Plasma|3|AELEA1|Laser Rifle Projectile Alt|1.000|240
+AutomatonElemental|melee|6|27|240|240|LaserRifleProjectileAlt|Plasma|2|AELEB1|Laser Rifle Projectile Alt|1.000|240
+AutomatonElemental|melee|8|21|240|240|LaserRifleProjectileAlt|Plasma|2|AELEC1|Laser Rifle Projectile Alt|1.000|240
+AutomatonElemental|shoulderlasers|3|3|240|240|LaserRifleProjectileAlt|Plasma|4|AELEP1|Laser Rifle Projectile Alt|1.000|240
+AutomatonElemental|shoulderlasers|4|3|240|240|LaserRifleProjectileAlt|Plasma|4|AELEQ1|Laser Rifle Projectile Alt|1.000|240
+BFG10kWarrior|missile|1|3|183|183|EnemyBFG10kTracer|Plasma|34|BF_TE1|Bfg10k Tracer|1.000|183
+BFG10kWarrior|missile|14|8|183|183|EnemyBFG10kTracer|Plasma|10|BF_TF1|Bfg10k Tracer|1.000|183
+BFGCommando|missile|1|19|400|400|NewBFGBall|Plasma|4|BFGZE1|BFG Ball|1.000|400
+BFGCommando|missile|3|9|400|400|NewBFGBall|Plasma|2|BFGZF1|BFG Ball|1.000|400
+BloodFiend|melee|0|7|25|25|-|Melee|6|SAR3E1|Melee|1.000|25
+BloodFiend|melee|1|3|25|25|-|Melee|6|SAR3F1|Melee|1.000|25
+BloodFiend|melee|2|15|25|25|-|Melee|4|SAR3G1|Melee|1.000|25
+BloodFiend|melee|3|15|20|25|BloodFiendBile|Melee|8|SAR3A1|Blood Fiend Bile|1.000|20
+BloodFiend|melee|5|11|20|25|BloodFiendBile|Melee|10|SAR3B1|Blood Fiend Bile|1.000|20
+BloodFiend|melee|7|9|20|25|BloodFiendBile|Melee|9|SAR3C1|Blood Fiend Bile|1.000|20
+BloodFiend|melee|9|17|20|25|BloodFiendBile|Melee|7|SAR3D1|Blood Fiend Bile|1.000|20
+BrimstoneImp|melee|0|7|309|309|BrimstoneImpMelee|Fire|6|DHMPE1V1|Brimstone Imp Melee|1.000|309
+BrimstoneImp|melee|1|3|309|309|BrimstoneImpMelee|Fire|6|DHMPF1W1|Brimstone Imp Melee|1.000|309
+BrimstoneImp|melee|2|4|309|309|BrimstoneImpMelee|Fire|6|DHMPG1X1|Brimstone Imp Melee|1.000|309
+BrimstoneImp|melee|3|3|93|120|DropFire|Fire|2|DHMPE1V1|Drop Fire|1.000|93
+BrimstoneImp|melee|4|3|309|309|BrimstoneImpMelee|Fire|6|DHMPF1W1|Brimstone Imp Melee|1.000|309
+BrimstoneImp|melee|5|3|93|120|DropFire|Fire|2|DHMPG1X1|Drop Fire|1.000|93
+BrimstoneImp|melee|6|1|93|120|DropFire|Fire|4|DHMPA1C1|Drop Fire|1.000|93
+BrimstoneImp|melee|8|1|93|120|DropFire|Fire|4|DHMPB1D1|Drop Fire|1.000|93
+BrimstoneImp|melee|10|1|93|120|DropFire|Fire|4|DHMPA1C1|Drop Fire|1.000|93
+BrimstoneImp|melee|12|1|93|120|DropFire|Fire|2|DHMPB1D1|Drop Fire|1.000|93
+BruiserDemon|floorfire|2|11|257|257|BruiserSmallFireball|Fire|15|BRSSK1|Bruiser Small Fireball|1.000|257
+BruiserDemon|floorfire|17|9|257|257|BruiserSmallFireball|Fire|1|BRSSL1|Bruiser Small Fireball|1.000|257
+BruiserDemon|floorfire|18|9|257|257|BruiserSmallFireball|Fire|1|BRSSM1|Bruiser Small Fireball|1.000|257
+BruiserDemon|melee|1|4|257|257|BruiserSmallFireball|Fire|2|BRSSE1|Bruiser Small Fireball|1.000|257
+BruiserDemon|melee|2|7|44|80|-|Melee|2|BRSSF1|Melee|1.000|44
+BruiserDemon|melee|3|1|257|257|BruiserSmallFireball|Fire|8|BRSSG1|Bruiser Small Fireball|1.000|257
+BruiserDemon|melee|4|15|44|80|-|Melee|4|BRSSH1|Melee|1.000|44
+BruiserDemon|melee|5|7|44|80|-|Melee|4|BRSSI1|Melee|1.000|44
+BruiserDemon|melee|6|1|257|257|BruiserSmallFireball|Fire|6|BRSSJ1|Bruiser Small Fireball|1.000|257
+BruiserDemon|melee|7|1|257|257|BruiserSmallFireball|Fire|4|BRSSA1|Bruiser Small Fireball|1.000|257
+BruiserDemon|melee|9|2|257|257|BruiserSmallFireball|Fire|3|BRSSB1|Bruiser Small Fireball|1.000|257
+BruiserDemon|melee|11|3|257|257|BruiserSmallFireball|Fire|2|BRSSC1|Bruiser Small Fireball|1.000|257
+BruiserDemon|melee|13|1|257|257|BruiserSmallFireball|Fire|2|BRSSD1|Bruiser Small Fireball|1.000|257
+Cacobot|melee|0|5|35|35|-|Melee|12|CABTC1|Melee|1.000|35
+Cacobot|melee|1|1|135|135|CacobotBall|Plasma|8|CABTD1|Cacobot Ball|1.000|135
+Cacobot|melee|3|15|135|135|CacobotBall|Plasma|2|CABTB1|Cacobot Ball|1.000|135
+ChaingunZombie|missile|0|3|67|72|EnemyBulletTracer|Bullet|52|CPOSE1|Bullet Tracer|1.000|67
+ChaingunZombie|missile|1|2|67|72|EnemyBulletTracer|Bullet|52|CPOSF1|Bullet Tracer|1.000|67
+ChaosAcolyte|missile|0|7|56|56|ChaosAcolyteProjectile|None|4|MAGEE1|Chaos Acolyte|1.000|56
+ChaosAcolyte|missile|3|1|56|56|ChaosAcolyteProjectile|None|12|MAGEF1|Chaos Acolyte|1.000|56
+ChaosBeholder|lightninghands|0|34|189|189|BeholderHomingBall|Chaos|2|CBHLJ1|Beholder Homing Ball|1.000|189
+ChaosBeholder|lightninghands|3|1|189|189|BeholderHomingBall|Chaos|30|CBHLK1|Beholder Homing Ball|1.000|189
+ChaosBeholder|melee|0|5|60|60|-|Melee|12|CBHLE1|Melee|1.000|60
+ChaosBeholder|melee|1|1|189|189|BeholderHomingBall|Chaos|4|CBHLF1|Beholder Homing Ball|1.000|189
+ChaosBeholder|melee|3|19|189|189|BeholderHomingBall|Chaos|1|CBHLD1|Beholder Homing Ball|1.000|189
+ChaosCultist|missile|0|7|44|44|FastChaosImpBall|Chaos|6|CULTE1|Fast Chaos Imp Ball|1.000|44
+ChaosCultist|missile|4|18|44|44|FastChaosImpBall|Chaos|4|CULTA1C1|Fast Chaos Imp Ball|1.000|44
+ChaosCultist|missile|6|36|44|44|FastChaosImpBall|Chaos|2|CULTB1D1|Fast Chaos Imp Ball|1.000|44
+ChaosCultist|missile|8|30|44|44|FastChaosImpBall|Chaos|2|CULTA1C1|Fast Chaos Imp Ball|1.000|44
+ChaosCultist|missile|10|24|44|44|FastChaosImpBall|Chaos|2|CULTB1D1|Fast Chaos Imp Ball|1.000|44
+ChaosDeathmark|missile|0|44|40|40|-|Chaos|2|CMRKE1|Chaos|1.000|40
+ChaosDeathmark|missile|1|34|40|40|-|Chaos|2|CMRKF1|Chaos|1.000|40
+ChaosDeathmark|missile|3|1|40|40|-|Chaos|48|CMRKG1|Chaos|1.000|40
+ChaosEcclesiarch|missile|2|6|442|442|AeonstaveHomingFlux2|Chaos|8|CHRCI1|Aeonstave Homing Flux|1.000|442
+ChaosEcclesiarch|missile|7|1|442|442|AeonstaveHomingFlux2|Chaos|1|CHRCJ1|Aeonstave Homing Flux|1.000|442
+ChaosFlayer|melee|1|7|30|35|ChaosFlayerProjectile|Melee|14|CFLAE1|Chaos Flayer|1.000|30
+ChaosFlayer|melee|3|1|30|35|ChaosFlayerProjectile|Melee|12|CFLAF1|Chaos Flayer|1.000|30
+ChaosFlayer|melee|5|17|30|30|-|Melee|4|CFLAG1|Melee|1.000|30
+ChaosHollow|melee|0|15|50|50|-|Melee|6|HLLWG1R1|Melee|1.000|50
+ChaosHollow|melee|1|1|50|50|-|Melee|20|HLLWH1S1|Melee|1.000|50
+ChaosHollow|melee|2|27|50|50|-|Melee|4|HLLWI1T1|Melee|1.000|50
+ChaosHollow|melee|4|17|50|50|-|Melee|8|HLLWA1D1|Melee|1.000|50
+ChaosHollow|melee|6|17|50|50|-|Melee|6|HLLWB1E1|Melee|1.000|50
+ChaosHollow|melee|8|22|50|50|-|Melee|4|HLLWC1F1|Melee|1.000|50
+ChaosHollow|melee|10|20|50|50|-|Melee|4|HLLWA1D1|Melee|1.000|50
+ChaosHollow|melee|12|18|50|50|-|Melee|4|HLLWB1E1|Melee|1.000|50
+ChaosHollow|melee|14|16|50|50|-|Melee|4|HLLWC1F1|Melee|1.000|50
+ChaosHollow|missile|3|1|67|67|HollowSkullBall|Chaos|38|HLLWJ1|Hollow Skull Ball|1.000|67
+ChaosImp|melee|0|9|22|22|FastChaosImpBall|Chaos|6|CHIME1|Fast Chaos Imp Ball|1.000|22
+ChaosImp|melee|1|4|22|22|FastChaosImpBall|Chaos|6|CHIMF1|Fast Chaos Imp Ball|1.000|22
+ChaosImp|melee|2|1|22|22|FastChaosImpBall|Chaos|7|CHIMG1|Fast Chaos Imp Ball|1.000|22
+ChaosImp|melee|4|10|66|66|ChaosImpRipperBall|Chaos|12|CHIMA1C1|Chaos Imp Ripper Ball|1.000|66
+ChaosImp|melee|6|16|66|66|ChaosImpRipperBall|Chaos|10|CHIMB1D1|Chaos Imp Ripper Ball|1.000|66
+ChaosImp|melee|8|14|66|66|ChaosImpRipperBall|Chaos|10|CHIMA1C1|Chaos Imp Ripper Ball|1.000|66
+ChaosImp|melee|10|12|66|66|ChaosImpRipperBall|Chaos|7|CHIMB1D1|Chaos Imp Ripper Ball|1.000|66
+ChaosMonolith|missile|3|15|918|918|MonolithGaussAnnihilator|Chaos|62|MNLTM1|Monolith Gauss Annihilator|1.000|918
+ChaosMonolith|missile|48|1|918|918|MonolithGaussAnnihilator|Chaos|28|MNLTN1|Monolith Gauss Annihilator|1.000|918
+ChaosObserver|missile|3|1|108|108|ChaosShrapnel|Bullet|21|COBVM1|Chaos Shrapnel|1.000|108
+ChaosObserver|missile|4|4|432|432|ChaosWarriorProjectile|Chaos|18|COBVC1|Chaos Warrior|1.000|432
+ChaosObserver|missile|5|4|432|432|ChaosWarriorProjectile|Chaos|18|COBVD1|Chaos Warrior|1.000|432
+ChaosOphydian|melee|1|6|35|65|-|Melee|20|CPHYE1|Melee|1.000|35
+ChaosOphydian|melee|3|1|35|65|-|Melee|20|CPHYF1|Melee|1.000|35
+ChaosOphydian|melee|5|19|35|35|-|Melee|4|CPHYG1|Melee|1.000|35
+ChaosPylon|Spawn|0|39|90|90|PylonFlux|Chaos|1|CPYLJ1|Pylon Flux|1.000|90
+ChaosPylon|dash|0|40|90|90|PylonFlux|Chaos|6|-|Pylon Flux|1.000|90
+ChaosPylon|missile|2|19|236|236|PylonFlux|Chaos|17|CPYLG1|Pylon Flux|1.000|236
+ChaosPylon|missile|3|1|236|236|PylonFlux|Chaos|21|CPYLH1|Pylon Flux|1.000|236
+ChaosPylon|missile|5|9|236|236|PylonFlux|Chaos|1|CPYLI1|Pylon Flux|1.000|236
+ChaosPylon|missiledone|3|27|90|90|PylonFlux|Chaos|1|CPYLA0|Pylon Flux|1.000|90
+ChaosPylon|missiledone|4|23|90|90|PylonFlux|Chaos|1|CPYLB0|Pylon Flux|1.000|90
+ChaosPylon|missiledone|5|43|90|90|PylonFlux|Chaos|1|CPYLC0|Pylon Flux|1.000|90
+ChaosPylon|missiledone|6|39|90|90|PylonFlux|Chaos|1|CPYLD0|Pylon Flux|1.000|90
+ChaosPylon|missiledone|7|35|90|90|PylonFlux|Chaos|1|CPYLE0|Pylon Flux|1.000|90
+ChaosPylon|missiledone|8|31|90|90|PylonFlux|Chaos|1|CPYLF0|Pylon Flux|1.000|90
+ChaosStalker|chargeattack|1|11|203|203|OphydianHomingFlux|Chaos|14|CSTKE1|Ophydian Homing Flux|1.000|203
+ChaosStalker|chargeattack|14|1|450|450|OphydianHomingFlux|Chaos|28|CSTKF1|Ophydian Homing Flux|1.000|450
+ChaosStalker|chargeattack|28|1|450|450|OphydianHomingFlux|Chaos|26|CSTKG1|Ophydian Homing Flux|1.000|450
+ChaosStalker|melee|0|8|30|30|-|Melee|12|CSTKH1|Melee|1.000|30
+ChaosStalker|melee|2|2|30|30|-|Melee|12|CSTKI1|Melee|1.000|30
+ChaosStalker|melee|4|17|30|30|-|Melee|4|CSTKJ1|Melee|1.000|30
+ChaosUmbra|chargeup|2|1|30|30|ChaosWarriorProjectile|Melee|21|CHMBB1|Chaos Warrior|1.000|30
+ChaosUmbra|missile|1|8|30|30|ChaosWarriorProjectile|Melee|6|CHMBA1|Chaos Warrior|1.000|30
+ChaosWarrior|missile|0|19|24|24|ChaosWarriorProjectile|Chaos|2|NWARE1|Chaos Warrior|1.000|24
+ChaosWarrior|missile|1|9|24|24|ChaosWarriorProjectile|Chaos|2|NWARF1|Chaos Warrior|1.000|24
+CinderZombie|missile|0|2|108|108|EnemyFirestormTracer|Fire|6|PDWPE1|Fire Storm Tracer|1.000|108
+CinderZombie|missile|1|3|108|108|EnemyFirestormTracer|Fire|5|PDWPF1|Fire Storm Tracer|1.000|108
+Conflagrator|missile|3|13|216|228|BruiserSmallFireball|Fire|2|CONFT1|Bruiser Small Fireball|1.000|216
+Conflagrator|missile|4|1|216|228|BruiserSmallFireball|Fire|40|CONFG1|Bruiser Small Fireball|1.000|216
+Conflagrator|missile|5|1|290|290|AvatarNapalm|Fire|5|CONFH1|Avatar Napalm|1.000|290
+Conflagrator|missiledone|2|13|290|290|AvatarNapalm|Fire|6|CONFA1D1|Avatar Napalm|1.000|290
+Conflagrator|missiledone|4|11|290|290|AvatarNapalm|Fire|5|CONFB1E1|Avatar Napalm|1.000|290
+Conflagrator|missiledone|7|19|290|290|AvatarNapalm|Fire|6|CONFC1F1|Avatar Napalm|1.000|290
+Conflagrator|missiledone|9|15|290|290|AvatarNapalm|Fire|6|CONFA1D1|Avatar Napalm|1.000|290
+Conflagrator|missiledone|12|21|290|290|AvatarNapalm|Fire|4|CONFB1E1|Avatar Napalm|1.000|290
+Conflagrator|missiledone|14|17|290|290|AvatarNapalm|Fire|4|CONFC1F1|Avatar Napalm|1.000|290
+Corpulent|missile|1|3|420|420|DropFire|Fire|8|CORPG1|Drop Fire|1.000|420
+Corpulent|missile|3|1|420|420|DropFire|Fire|5|CORPH1|Drop Fire|1.000|420
+Corpulent|missile|4|1|420|420|DropFire|Fire|4|CORPI1|Drop Fire|1.000|420
+Crackodemon|melee|0|4|30|30|CrackodemonBall|Plasma|3|HED9C1|Crackodemon Ball|1.000|30
+Crackodemon|melee|1|1|30|30|CrackodemonBall|Plasma|1|HED9D1|Crackodemon Ball|1.000|30
+Crackodemon|melee|3|9|30|30|CrackodemonBall|Plasma|3|HED9B1|Crackodemon Ball|1.000|30
+Cryptek|missile|4|41|126|126|CryptekEnergyBall|Chaos|1|CRYPH1|Cryptek Energy Ball|1.000|126
+Cryptek|missile|5|35|126|126|CryptekEnergyBall|Chaos|1|CRYPI1|Cryptek Energy Ball|1.000|126
+Cryptek|missile|6|29|126|126|CryptekEnergyBall|Chaos|5|CRYPJ1|Cryptek Energy Ball|1.000|126
+Cryptek|missile|7|23|126|126|CryptekEnergyBall|Chaos|5|CRYPK1|Cryptek Energy Ball|1.000|126
+Cryptek|missile|8|17|126|126|CryptekEnergyBall|Chaos|5|CRYPL1|Cryptek Energy Ball|1.000|126
+Cryptek|missile|9|11|126|126|CryptekEnergyBall|Chaos|5|CRYPM1|Cryptek Energy Ball|1.000|126
+Cryptek|missile|10|5|126|126|CryptekEnergyBall|Chaos|5|CRYPN1|Cryptek Energy Ball|1.000|126
+CyberHellKnight|melee|0|15|30|30|-|Melee|6|CBO2P1|Melee|1.000|30
+CyberHellKnight|melee|1|7|30|30|-|Melee|6|CBO2Q1|Melee|1.000|30
+CyberHellKnight|melee|2|23|30|30|-|Melee|4|CBO2R1|Melee|1.000|30
+CyberHellKnight|rocket|0|9|63|94|NobleRocket|Explosive|4|CBO2E1|Noble Rocket|1.000|63
+CyberHellViscount|darkblaster|0|6|111|111|RedDarkMiniBlast|Fire|6|CYVSE1|Red Dark Mini Blast|1.000|111
+CyberHellViscount|darkblaster|2|13|111|111|RedDarkMiniBlast|Fire|2|CYVSF1|Red Dark Mini Blast|1.000|111
+CyberHellViscount|melee|0|15|36|36|-|Melee|6|CYVSP1|Melee|1.000|36
+CyberHellViscount|melee|1|7|36|36|-|Melee|6|CYVSQ1|Melee|1.000|36
+CyberHellViscount|melee|2|23|36|36|-|Melee|4|CYVSR1|Melee|1.000|36
+CyberImp|fireball|0|7|8|30|-|Imp|2|CIMPV1|Imp|1.000|8
+CyberImp|fireball|1|3|8|30|-|Imp|2|CIMPW1|Imp|1.000|8
+CyberImp|fireball|2|29|8|30|-|Imp|2|CIMPX1|Imp|1.000|8
+CyberImp|fireball|4|23|8|30|-|Imp|2|CIMPE1|Imp|1.000|8
+CyberImp|fireball|5|3|8|30|-|Imp|6|CIMPF1|Imp|1.000|8
+CyberImp|fireball|6|8|8|30|-|Imp|2|CIMPG1|Imp|1.000|8
+Cyberwarden|charge|0|21|80|80|NewGrenade|Explosive|2|CWDEK1|Grenade|1.000|80
+Cyberwarden|charge|2|25|80|80|NewGrenade|Explosive|12|CWDEE1|Grenade|1.000|80
+Cyberwarden|charge|5|22|80|80|NewGrenade|Explosive|12|CWDEF1|Grenade|1.000|80
+Cyberwarden|charge|9|31|80|80|NewGrenade|Explosive|6|CWDEG1|Grenade|1.000|80
+Cyberwarden|charge|12|28|80|80|NewGrenade|Explosive|6|CWDEH1|Grenade|1.000|80
+Cyberwarden|melee|0|11|80|80|NewGrenade|Explosive|2|CWDEM1|Grenade|1.000|80
+Cyberwarden|melee|1|7|45|45|-|Melee|6|CWDEN1|Melee|1.000|45
+Cyberwarden|melee|2|19|80|80|NewGrenade|Explosive|2|CWDEO1|Grenade|1.000|80
+Cyberwarden|missile|2|7|80|80|NewGrenade|Explosive|4|CWDEI1|Grenade|1.000|80
+Cyberwarden|missile|4|15|80|80|NewGrenade|Explosive|2|CWDEJ1|Grenade|1.000|80
+Cybruiser|melee|0|15|40|40|-|Melee|6|BRUSG1|Melee|1.000|40
+Cybruiser|melee|1|7|40|40|-|Melee|6|BRUSH1|Melee|1.000|40
+Cybruiser|melee|2|23|40|40|-|Melee|4|BRUSI1|Melee|1.000|40
+Cybruiser|missile|2|9|80|80|NewGrenade|Explosive|8|BRUSE1|Grenade|1.000|80
+Cybruiser|missile|5|19|80|80|NewGrenade|Explosive|2|BRUSF1|Grenade|1.000|80
+Cydestructor|melee|0|15|40|40|-|Melee|6|BRUSG1|Melee|1.000|40
+Cydestructor|melee|1|7|40|40|-|Melee|6|BRUSH1|Melee|1.000|40
+Cydestructor|melee|2|23|40|40|-|Melee|4|BRUSI1|Melee|1.000|40
+Cydestructor|missile|2|2|80|80|EnemyBulletTracer|Explosive|8|CYDSE1|Bullet Tracer|1.000|80
+Cydestructor|missile|5|6|80|80|EnemyBulletTracer|Explosive|3|CYDSH1|Bullet Tracer|1.000|80
+Cydestructor|missile|7|6|80|80|EnemyBulletTracer|Explosive|2|CYDSI1|Bullet Tracer|1.000|80
+DarkAnnihilator|Pain|0|29|1222|1222|DarkMiniBlast|Fire|13|DNNIG1|Dark Mini Blast|1.000|1222
+DarkAnnihilator|missile|1|9|1391|1391|DarkMiniBlast|Fire|4|DNNIE1|Dark Mini Blast|1.000|1391
+DarkAnnihilator|missile|5|3|1391|1391|DarkMiniBlast|Fire|8|DNNIQ1|Dark Mini Blast|1.000|1391
+DarkAnnihilator|missile|7|3|1391|1391|DarkMiniBlast|Fire|6|DNNIR1|Dark Mini Blast|1.000|1391
+DarkAnnihilator|missiledone|2|13|1222|1222|DarkMiniBlast|Fire|5|DNNIA1C1|Dark Mini Blast|1.000|1222
+DarkAnnihilator|missiledone|4|14|896|896|DarkMiniBlast|Explosive|8|DNNIB1D1|Dark Mini Blast|1.000|896
+DarkAnnihilator|missiledone|6|19|1222|1222|DarkMiniBlast|Fire|4|DNNIA1C1|Dark Mini Blast|1.000|1222
+DarkAnnihilator|missiledone|8|15|1222|1222|DarkMiniBlast|Fire|4|DNNIB1D1|Dark Mini Blast|1.000|1222
+DarkCacodemon|melee|0|4|25|25|DarkCacodemonBall|Plasma|4|DCACC1|Dark Cacodemon Ball|1.000|25
+DarkCacodemon|melee|1|9|25|25|DarkCacodemonBall|Plasma|2|DCACD1|Dark Cacodemon Ball|1.000|25
+DarkCacodemon|melee|3|9|25|25|DarkCacodemonBall|Plasma|2|DCACB1|Dark Cacodemon Ball|1.000|25
+DarkCardinal|bigcomet|3|19|177|177|DarkCardinalSmallComet|Plasma|1|CARDN0|Dark Cardinal Small Comet|1.000|177
+DarkCardinal|bigcomet|4|4|177|177|DarkCardinalSmallComet|Plasma|5|CARDM0|Dark Cardinal Small Comet|1.000|177
+DarkCardinal|missile|4|4|208|208|DarkRocket|Explosive|6|CARDC1|Dark Rocket|1.000|208
+DarkCardinal|missile|6|9|208|208|DarkRocket|Explosive|2|CARDD1|Dark Rocket|1.000|208
+DarkCardinal|rush|0|22|177|177|DarkCardinalSmallComet|Plasma|12|CARDA1|Dark Cardinal Small Comet|1.000|177
+DarkCardinal|rush|3|20|177|177|DarkCardinalSmallComet|Plasma|8|CARDB1|Dark Cardinal Small Comet|1.000|177
+DarkCyberdemon|Pain|0|35|185|185|DarkCyberdemonFloorFireProj|Plasma|12|DCYBG1|Dark Cyberdemon Floor Fire|1.000|185
+DarkCyberdemon|missile|3|3|107|107|DarkMiniBlast|Explosive|11|DCYBE1|Dark Mini Blast|1.000|107
+DarkCyberdemon|missile|4|7|107|107|DarkMiniBlast|Explosive|8|DCYBF1|Dark Mini Blast|1.000|107
+DarkCyberdemon|rush|0|11|185|185|DarkCyberdemonFloorFireProj|Plasma|4|DCYBA1|Dark Cyberdemon Floor Fire|1.000|185
+DarkCyberdemon|rush|2|11|107|107|DarkMiniBlast|Explosive|8|DCYBB1|Dark Mini Blast|1.000|107
+DarkCyberdemon|rush|4|7|107|107|DarkMiniBlast|Explosive|6|DCYBC1|Dark Mini Blast|1.000|107
+DarkCyberdemon|rush|6|15|185|185|DarkCyberdemonFloorFireProj|Plasma|2|DCYBD1|Dark Cyberdemon Floor Fire|1.000|185
+DarkCyberwarden|charge|0|1|126|184|DarkMiniBlast|Plasma|4|DWDEK1|Dark Mini Blast|1.000|126
+DarkCyberwarden|charge|2|2|126|184|DarkMiniBlast|Plasma|10|DWDEE1|Dark Mini Blast|1.000|126
+DarkCyberwarden|charge|5|6|61|61|EnemyBFG10kTracer|Plasma|3|DWDEF1|Bfg10k Tracer|1.000|61
+DarkCyberwarden|charge|9|3|61|61|EnemyBFG10kTracer|Plasma|3|DWDEG1|Bfg10k Tracer|1.000|61
+DarkCyberwarden|charge|12|2|61|61|EnemyBFG10kTracer|Plasma|1|DWDEH1|Bfg10k Tracer|1.000|61
+DarkCyberwarden|chargestop|3|30|61|61|EnemyBFG10kTracer|Plasma|2|DWDEA1|Bfg10k Tracer|1.000|61
+DarkCyberwarden|chargestop|5|24|61|61|EnemyBFG10kTracer|Plasma|2|DWDEB1|Bfg10k Tracer|1.000|61
+DarkCyberwarden|chargestop|8|42|61|61|EnemyBFG10kTracer|Plasma|2|DWDEC1|Bfg10k Tracer|1.000|61
+DarkCyberwarden|chargestop|10|36|61|61|EnemyBFG10kTracer|Plasma|4|DWDED1|Bfg10k Tracer|1.000|61
+DarkCyberwarden|melee|0|15|55|55|-|Melee|6|DWDEM1|Melee|1.000|55
+DarkCyberwarden|melee|1|7|55|55|-|Melee|6|DWDEN1|Melee|1.000|55
+DarkCyberwarden|melee|2|23|55|55|-|Melee|4|DWDEO1|Melee|1.000|55
+DarkCyberwarden|missile|2|9|126|184|DarkMiniBlast|Plasma|6|DWDEI1|Dark Mini Blast|1.000|126
+DarkCyberwarden|missile|8|15|65|65|DarkMiniBlast|Plasma|1|DWDEJ1|Dark Mini Blast|1.000|65
+DarkCyberwarden|ram|1|39|124|183|ArchonComet|Electric|1|DWDEL1|Archon Comet|1.000|124
+DarkCybruiser|melee|0|15|40|40|-|Melee|6|DBRSG1|Melee|1.000|40
+DarkCybruiser|melee|1|7|40|40|-|Melee|6|DBRSH1|Melee|1.000|40
+DarkCybruiser|melee|2|23|40|40|-|Melee|4|DBRSI1|Melee|1.000|40
+DarkCybruiser|missile|3|1|40|40|BFG10kBall|Plasma|33|DBRSE1|Bfg10k Ball|1.000|40
+DarkCybruiser|missile|7|15|40|40|BFG10kBall|Plasma|1|DBRSF1|Bfg10k Ball|1.000|40
+DarkCydestructor|melee|2|1|168|168|ChaosShrapnel|Bullet|13|DYDSE1|Chaos Shrapnel|1.000|168
+DarkCydestructor|melee|5|4|168|168|ChaosShrapnel|Bullet|5|DYDSH1|Chaos Shrapnel|1.000|168
+DarkCydestructor|melee|7|4|168|168|ChaosShrapnel|Bullet|4|DYDSI1|Chaos Shrapnel|1.000|168
+DarkDemolisher|See|4|4|62|63|DarkDemolisherFloorFireProj|Fire|1|DDMOB1E1|Dark Demolisher Floor Fire|1.000|62
+DarkDemolisher|See|7|31|62|63|DarkDemolisherFloorFireProj|Fire|1|DDMOC1F1|Dark Demolisher Floor Fire|1.000|62
+DarkDemolisher|See|12|4|62|63|DarkDemolisherFloorFireProj|Fire|1|DDMOB1E1|Dark Demolisher Floor Fire|1.000|62
+DarkDemolisher|bfg|4|4|62|63|DarkDemolisherFloorFireProj|Fire|3|DDMOG1|Dark Demolisher Floor Fire|1.000|62
+DarkDemolisher|bfg|11|9|62|63|DarkDemolisherFloorFireProj|Fire|1|DDMOH1|Dark Demolisher Floor Fire|1.000|62
+DarkDemolisher|missile|3|29|62|63|DarkDemolisherFloorFireProj|Fire|1|DDMOT1|Dark Demolisher Floor Fire|1.000|62
+DarkDemolisher|missile|4|14|62|63|DarkDemolisherFloorFireProj|Fire|17|DDMOU1|Dark Demolisher Floor Fire|1.000|62
+DarkElemental|melee|0|5|34|34|-|Melee|12|DPAIE1|Melee|1.000|34
+DarkElemental|melee|1|11|34|34|-|Melee|6|DPAIF1|Melee|1.000|34
+DarkElemental|melee|3|15|32|32|DarkElementalBile|Plague|2|DPAID1|Dark Elemental Bile|1.000|32
+DarkImp|melee|0|15|26|26|-|Melee|6|DRKIE1|Melee|1.000|26
+DarkImp|melee|1|7|26|26|-|Melee|6|DRKIF1|Melee|1.000|26
+DarkImp|melee|2|21|26|26|-|Melee|4|DRKIG1|Melee|1.000|26
+DarkImp|missile2|0|15|14|14|NightmareDemonBall|Fire|2|DRKIV1|Nightmare Demon Ball|1.000|14
+DarkImp|missile2|1|7|14|14|NightmareDemonBall|Fire|2|DRKIW1|Nightmare Demon Ball|1.000|14
+DarkMastermind|See|4|4|47|48|DarkCyberdemonFloorFireProj|Fire|1|DSPDB1E1|Dark Cyberdemon Floor Fire|1.000|47
+DarkMastermind|See|7|31|47|48|DarkCyberdemonFloorFireProj|Fire|1|DSPDC1F1|Dark Cyberdemon Floor Fire|1.000|47
+DarkMastermind|See|12|4|47|48|DarkCyberdemonFloorFireProj|Fire|1|DSPDB1E1|Dark Cyberdemon Floor Fire|1.000|47
+DarkMastermind|darkattack|0|14|47|48|DarkCyberdemonFloorFireProj|Fire|20|DSPDU1|Dark Cyberdemon Floor Fire|1.000|47
+DarkMastermind|missile|3|29|47|48|DarkCyberdemonFloorFireProj|Fire|2|DSPDT1|Dark Cyberdemon Floor Fire|1.000|47
+DarkMastermind|missile|6|5|47|48|DarkCyberdemonFloorFireProj|Fire|3|DSPDG1|Dark Cyberdemon Floor Fire|1.000|47
+DarkRevenant|melee|0|11|30|30|-|Melee|6|GSKLG1|Melee|1.000|30
+DarkRevenant|melee|1|5|30|30|-|Melee|6|GSKLH1|Melee|1.000|30
+DarkRevenant|melee|2|17|30|30|-|Melee|4|GSKLI1|Melee|1.000|30
+DarkRevenant|missile|0|9|30|30|DarkRevenantTracer|Explosive|2|GSKLR1|Dark Revenant Tracer|1.000|30
+DarkVile|missile|2|23|60|60|DarkvileLightningBall|Plasma|1|DVILG1|Darkvile Lightning Ball|1.000|60
+DarkVile|missile|3|20|60|60|DarkvileLightningBall|Plasma|1|DVILH1|Darkvile Lightning Ball|1.000|60
+DarkVile|missile|4|17|60|60|DarkvileLightningBall|Plasma|1|DVILI1|Darkvile Lightning Ball|1.000|60
+DarkVile|missile|5|14|60|60|DarkvileLightningBall|Plasma|2|DVILJ1|Darkvile Lightning Ball|1.000|60
+DarkVile|missile|6|11|60|60|DarkvileLightningBall|Plasma|2|DVILK1|Darkvile Lightning Ball|1.000|60
+DarkVile|missile|7|8|60|60|DarkvileLightningBall|Plasma|2|DVILL1|Darkvile Lightning Ball|1.000|60
+DarkVile|missile|8|5|60|60|DarkvileLightningBall|Plasma|2|DVILM1|Darkvile Lightning Ball|1.000|60
+DarkVile|missile|9|2|60|60|DarkvileLightningBall|Plasma|2|DVILN1|Darkvile Lightning Ball|1.000|60
+DarkVile|missile|10|2|60|60|DarkvileLightningBall|Plasma|2|DVILO1|Darkvile Lightning Ball|1.000|60
+Darkbeast|melee|0|7|32|32|-|Melee|6|CLNKE1|Melee|1.000|32
+Darkbeast|melee|1|1|16|16|DarkbeastProjectile|Electric|28|CLNKF1|Darkbeast|1.000|16
+Darkbeast|melee|2|13|32|32|-|Melee|4|CLNKG1|Melee|1.000|32
+Darkbeast|melee|4|17|16|16|DarkbeastProjectile|Electric|8|CLNKA1|Darkbeast|1.000|16
+Darkbeast|melee|6|17|16|16|DarkbeastProjectile|Electric|6|CLNKB1|Darkbeast|1.000|16
+Darkbeast|melee|8|25|16|16|DarkbeastProjectile|Electric|8|CLNKC1|Darkbeast|1.000|16
+Darkbeast|melee|10|21|16|16|DarkbeastProjectile|Electric|8|CLNKD1|Darkbeast|1.000|16
+Delusion|Pain|0|9|24|24|-|Melee|2|SARGH1|Attack|1.000|24
+Delusion|melee|0|7|24|24|-|Melee|7|SARGE1|Melee|1.000|24
+Delusion|melee|1|3|24|24|-|Melee|6|SARGF1|Melee|1.000|24
+Delusion|melee|2|15|24|24|-|Melee|4|SARGG1|Melee|1.000|24
+Demolisher|bfg|4|2|780|780|MastermindTracer|Bullet|7|DEMOT1|Mastermind Tracer|1.000|780
+Demolisher|missile|2|7|780|780|MastermindTracer|Bullet|5|DEMOV1|Mastermind Tracer|1.000|780
+Demolisher|missile|5|1|780|780|MastermindTracer|Bullet|19|DEMOG1|Mastermind Tracer|1.000|780
+Demolisher|missile|6|1|780|780|MastermindTracer|Bullet|18|DEMOH1|Mastermind Tracer|1.000|780
+Demolitron|Spawn|0|19|0|0|EnemyBulletTracer|Bullet|2|MSPIA1D1|Bullet Tracer|1.000|0
+Demolitron|chainguns|3|1|0|0|EnemyBulletTracer|Bullet|36|MSPIQ1|Bullet Tracer|1.000|0
+Demolitron|chainguns|4|1|0|0|EnemyBulletTracer|Bullet|34|MSPIR1|Bullet Tracer|1.000|0
+Desolator|missile|1|3|40|54|EnemyBulletTracer|Bullet|7|CYDCE1|Bullet Tracer|1.000|40
+Desolator|missile|2|7|40|54|EnemyBulletTracer|Bullet|6|CYDCF1|Bullet Tracer|1.000|40
+Desolator|missiledone|2|21|80|80|NewGrenade|Explosive|5|CYDCA1|Grenade|1.000|80
+Desolator|missiledone|4|15|80|80|NewGrenade|Explosive|6|CYDCB1|Grenade|1.000|80
+Desolator|missiledone|6|12|80|80|NewGrenade|Explosive|5|CYDCC1|Grenade|1.000|80
+Desolator|missiledone|8|27|80|80|NewGrenade|Explosive|4|CYDCD1|Grenade|1.000|80
+Desolator|streetsweeper|1|19|40|54|EnemyBulletTracer|Bullet|1|CYDCG1|Bullet Tracer|1.000|40
+Desolator|streetsweeper|2|1|40|54|EnemyBulletTracer|Bullet|18|CYDCH1|Bullet Tracer|1.000|40
+Desolator|streetsweeper|3|3|40|54|EnemyBulletTracer|Bullet|17|CYDCI1|Bullet Tracer|1.000|40
+Devil|melee|0|8|40|40|AfritFireBall|Fire|31|TRO2E1V1|Afrit Fireball|1.000|40
+Devil|melee|1|5|20|20|-|Melee|4|TRO2F1W1|Melee|1.000|20
+Devil|melee|2|15|20|20|-|Melee|2|TRO2G1X1|Melee|1.000|20
+Devil|melee|3|11|20|20|-|Melee|2|TRO2E1V1|Melee|1.000|20
+Devil|melee|4|5|20|20|-|Melee|2|TRO2F1W1|Melee|1.000|20
+Devil|melee|5|15|20|20|-|Melee|2|TRO2G1X1|Melee|1.000|20
+Devil|melee|6|14|40|40|AfritFireBall|Fire|3|TRO2A1C1|Afrit Fireball|1.000|40
+Devil|melee|8|29|40|40|AfritFireBall|Fire|2|TRO2B1D1|Afrit Fireball|1.000|40
+Devil|melee|10|23|40|40|AfritFireBall|Fire|2|TRO2A1C1|Afrit Fireball|1.000|40
+Devil|melee|12|17|40|40|AfritFireBall|Fire|2|TRO2B1D1|Afrit Fireball|1.000|40
+Diabolist|firemortar|8|41|92|92|DiabolistFireMortar|Fire|6|DIABH1|Diabolist Fire Mortar|1.000|92
+Diabolist|firemortar|13|31|92|92|DiabolistFireMortar|Fire|10|DIABI1|Diabolist Fire Mortar|1.000|92
+Diabolist|firemortar|18|29|92|92|DiabolistFireMortar|Fire|2|DIABJ1|Diabolist Fire Mortar|1.000|92
+Diabolist|firemortar|19|17|116|116|DiabolistFlare|Fire|2|DIABK1|Diabolist|1.000|116
+Diabolist|firemortar|20|11|116|116|DiabolistFlare|Fire|2|DIABL1|Diabolist|1.000|116
+Diabolist|firemortar|21|5|116|116|DiabolistFlare|Fire|2|DIABM1|Diabolist|1.000|116
+Diabolist|firemortar|22|1|116|116|DiabolistFlare|Fire|14|DIABN1|Diabolist|1.000|116
+Diabolist|firemortar|23|1|116|116|DiabolistFlare|Fire|13|DIABO1|Diabolist|1.000|116
+Diabolist|firemortar|30|1|116|116|DiabolistFlare|Fire|1|DIABP1|Diabolist|1.000|116
+Distortionist|missile|3|39|85|85|-|Distortion|2|DIS1I1|Distortion|1.000|85
+Distortionist|missile|6|29|85|85|-|Distortion|2|DIS1J1|Distortion|1.000|85
+Distortionist|missile|7|23|85|85|-|Distortion|2|DIS1K1|Distortion|1.000|85
+Distortionist|missile|8|17|85|85|-|Distortion|2|DIS1L1|Distortion|1.000|85
+Distortionist|missile|9|11|85|85|-|Distortion|2|DIS1M1|Distortion|1.000|85
+Distortionist|missile|10|5|85|85|-|Distortion|2|DIS1N1|Distortion|1.000|85
+Dreamweaver|bigball|1|1|32|32|DreamweaverFlower|Explosive|9|DRWVE1|Dreamweaver Flower|1.000|32
+Dreamweaver|bigball|4|5|32|32|DreamweaverFlower|Explosive|5|DRWVF1|Dreamweaver Flower|1.000|32
+Electrosoul|missile|2|10|14|14|ElectrosoulBall|Electric|6|ELSLA1|Electrosoul Ball|1.000|14
+Electrosoul|missile|8|1|14|14|ElectrosoulBall|Electric|21|ELSLB1|Electrosoul Ball|1.000|14
+Epic2Alien|missile|0|13|54|54|Epic2AlienTracer|Bullet|2|E2ALE0|Epic2 Alien Tracer|1.000|54
+Epic2Alien|missile|1|2|54|54|Epic2AlienTracer|Bullet|6|E2ALF0|Epic2 Alien Tracer|1.000|54
+Epic2Alien|missile|2|5|54|54|Epic2AlienTracer|Bullet|4|E2ALG0|Epic2 Alien Tracer|1.000|54
+Eradicator|minigun|1|9|42|42|EnemyFirestormTracer|Fire|2|ERADG1|Fire Storm Tracer|1.000|42
+Eradicator|minigun|4|1|42|42|EnemyFirestormTracer|Fire|18|ERADH1|Fire Storm Tracer|1.000|42
+Eradicator|minigun|5|1|42|42|EnemyFirestormTracer|Fire|17|ERADI1|Fire Storm Tracer|1.000|42
+Eradicator|missile|4|8|42|42|EnemyFirestormTracer|Fire|5|ERADE1|Fire Storm Tracer|1.000|42
+Eradicator|missile|7|1|42|42|EnemyFirestormTracer|Fire|1|ERADF1|Fire Storm Tracer|1.000|42
+FearBoss|megaball|31|43|52|80|HecticElectricBall|Melee|1|HFERM1|Hectic Electric Ball|1.000|52
+FearBoss|melee|2|7|52|80|HecticElectricBall|Melee|2|HFERE1H1|Hectic Electric Ball|1.000|52
+FearBoss|melee|3|3|52|80|HecticElectricBall|Melee|2|HFERF1I1|Hectic Electric Ball|1.000|52
+FearBoss|melee|4|1|60|80|HecticSmallFireball|Fire|9|HFERG1J1|Hectic Small Fireball|1.000|60
+FearBoss|melee|5|7|52|80|HecticElectricBall|Melee|2|HFERE1H1|Hectic Electric Ball|1.000|52
+FearBoss|melee|6|3|52|80|HecticElectricBall|Melee|2|HFERF1I1|Hectic Electric Ball|1.000|52
+FearBoss|melee|7|1|60|80|HecticSmallFireball|Fire|6|HFERG1J1|Hectic Small Fireball|1.000|60
+FearBoss|melee|10|13|52|80|HecticElectricBall|Melee|13|HFERA1C1|Hectic Electric Ball|1.000|52
+FearBoss|melee|12|9|52|80|HecticElectricBall|Melee|13|HFERB1D1|Hectic Electric Ball|1.000|52
+FearBoss|melee|14|21|52|80|HecticElectricBall|Melee|10|HFERA1C1|Hectic Electric Ball|1.000|52
+FearBoss|melee|16|17|52|80|HecticElectricBall|Melee|10|HFERB1D1|Hectic Electric Ball|1.000|52
+FusionArachnotron|missile|0|19|60|60|FusionShot|Plasma|2|FSPIA1D1|Fusion Shot|1.000|60
+FusionArachnotron|missile|1|2|60|60|FusionShot|Plasma|24|FSPIG1|Fusion Shot|1.000|60
+FusionArachnotron|missile|2|2|60|60|FusionShot|Plasma|22|FSPIH1|Fusion Shot|1.000|60
+GeneralRoasterock|legmissile|0|9|99|99|RoasterockMiniRocket|Explosive|2|ROSTI1|Roasterock Mini Rocket|1.000|99
+Ghorul|melee|2|11|25|25|GlaucomaMelee|Melee|6|KAKJE1|Glaucoma Melee|1.000|25
+Ghorul|melee|3|5|25|25|GlaucomaMelee|Melee|6|KAKJF1|Glaucoma Melee|1.000|25
+Ghorul|melee|4|1|75|75|GhorulThorn|Gore|8|KAKJG1|Ghorul Thorn|1.000|75
+Glaucoma|melee|0|3|30|30|GlaucomaMelee|Melee|20|GLCAC1|Glaucoma Melee|1.000|30
+Glaucoma|melee|2|1|92|92|GlaucomaBall|Gore|5|GLCAD1|Glaucoma Ball|1.000|92
+Glaucoma|melee|5|12|30|30|GlaucomaMelee|Melee|48|GLCAB1|Glaucoma Melee|1.000|30
+HadesElemental|charge|1|19|80|80|HadesSphere|Plasma|2|HELEE1|Hades Sphere|1.000|80
+HadesElemental|charge|2|9|80|80|HadesSphere|Plasma|2|HELEF1|Hades Sphere|1.000|80
+HadesElemental|charge|3|21|110|140|HadesSphere|None|2|HELEG1|Hades Sphere|1.000|110
+HadesElemental|chargeend|1|15|110|140|HadesSphere|None|2|HELEI0|Hades Sphere|1.000|110
+HadesElemental|chargeend|2|14|110|140|HadesSphere|None|2|HELEJ0|Hades Sphere|1.000|110
+HadesElemental|chargeend|3|9|110|140|HadesSphere|None|2|HELEK0|Hades Sphere|1.000|110
+HadesElemental|chargeend|4|4|110|140|HadesSphere|None|2|HELEL0|Hades Sphere|1.000|110
+HadesElemental|melee|2|5|40|40|-|Melee|12|HELEC1|Melee|1.000|40
+HadesElemental|melee|3|11|40|40|-|Melee|6|HELED1|Melee|1.000|40
+HadesElemental|melee|5|21|40|40|-|Melee|4|HELEB1|Melee|1.000|40
+Harvester|melee|1|38|48|48|HarvesterBall2|Fire|2|HARVE1|Harvester Ball|1.000|48
+Harvester|melee|2|33|48|48|HarvesterBall2|Fire|2|HARVF1|Harvester Ball|1.000|48
+Harvester|melee|3|28|48|48|HarvesterBall2|Fire|2|HARVG1|Harvester Ball|1.000|48
+Harvester|melee|4|23|48|48|HarvesterBall2|Fire|2|HARVH1|Harvester Ball|1.000|48
+Harvester|melee|5|17|48|48|HarvesterBall2|Fire|2|HARVI1|Harvester Ball|1.000|48
+Harvester|melee|6|11|48|48|HarvesterBall2|Fire|2|HARVJ1|Harvester Ball|1.000|48
+Harvester|melee|7|5|48|48|HarvesterBall2|Fire|2|HARVK1|Harvester Ball|1.000|48
+Hectebus|missile|0|4|32|32|HectebusFireball|Fire|6|HECTG1|Hectebus Fireball|1.000|32
+Hectebus|missile|1|19|32|32|HectebusFireball|Fire|4|HECTH1|Hectebus Fireball|1.000|32
+Hectebus|missile|2|9|32|32|HectebusFireball|Fire|4|HECTI1|Hectebus Fireball|1.000|32
+HecticBoss|megaball|1|15|44|80|-|Melee|2|HCTCK1|Megaball|1.000|44
+HecticBoss|megaball|16|7|44|80|-|Melee|2|HCTCL1|Megaball|1.000|44
+HecticBoss|melee|1|15|44|80|-|Melee|2|HCTCE1H1|Melee|1.000|44
+HecticBoss|melee|2|7|44|80|-|Melee|2|HCTCF1I1|Melee|1.000|44
+HecticBoss|melee|3|1|48|48|HecticSmallFireball|Fire|12|HCTCG1J1|Hectic Small Fireball|1.000|48
+HecticBoss|melee|4|15|44|80|-|Melee|2|HCTCE1H1|Melee|1.000|44
+HecticBoss|melee|5|7|44|80|-|Melee|2|HCTCF1I1|Melee|1.000|44
+HecticBoss|melee|6|23|44|80|-|Melee|2|HCTCG1J1|Melee|1.000|44
+Heliothrall|melee|0|15|55|55|-|Melee|6|PLCYG1|Melee|1.000|55
+Heliothrall|melee|1|7|55|55|-|Melee|6|PLCYH1|Melee|1.000|55
+Heliothrall|melee|2|23|55|55|-|Melee|4|PLCYI1|Melee|1.000|55
+Heliothrall|melee|4|29|90|90|HeliothrallLaser|Fire|5|PLCYA1|Heliothrall Laser|1.000|90
+Heliothrall|melee|6|25|90|90|HeliothrallLaser|Fire|6|PLCYB1|Heliothrall Laser|1.000|90
+Heliothrall|melee|9|21|90|90|HeliothrallLaser|Fire|6|PLCYC1|Heliothrall Laser|1.000|90
+Heliothrall|melee|11|17|90|90|HeliothrallLaser|Fire|6|PLCYD1|Heliothrall Laser|1.000|90
+Heliothrall|missile|3|1|300|480|HeliothrallBall|Fire|22|PLCYE1|Heliothrall Ball|1.000|300
+Heliothrall|missile|35|3|300|480|HeliothrallBall|Fire|19|PLCYF1|Heliothrall Ball|1.000|300
+HellPrinceAsch|barrage|1|12|120|120|AfritFireBall|Fire|1|ASC1L1|Afrit Fireball|1.000|120
+HellPrinceAsch|melee|1|4|344|599|DropFire|Fire|6|ASC1E1|Drop Fire|1.000|344
+HellPrinceAsch|melee|2|5|344|599|DropFire|Fire|6|ASC1F1|Drop Fire|1.000|344
+HellPrinceAsch|melee|3|6|344|599|DropFire|Fire|4|ASC1G1|Drop Fire|1.000|344
+HellPrinceAsch|melee|5|4|344|599|DropFire|Fire|4|ASC1I1|Drop Fire|1.000|344
+HellPrinceAsch|melee|6|5|344|599|DropFire|Fire|4|ASC1J1|Drop Fire|1.000|344
+HellPrinceAsch|melee|7|10|344|599|DropFire|Fire|4|ASC1K1|Drop Fire|1.000|344
+HellPrinceAsch|see3|2|42|120|120|AfritFireBall|Fire|1|ASC2M1|Afrit Fireball|1.000|120
+HellPrinceAsch|see3|3|18|120|120|AfritFireBall|Fire|4|ASC2L1|Afrit Fireball|1.000|120
+HellPrinceAsch_Seal|melee|1|4|348|606|DropFire|Fire|6|ASC1E1|Drop Fire|1.000|348
+HellPrinceAsch_Seal|melee|2|5|348|606|DropFire|Fire|6|ASC1F1|Drop Fire|1.000|348
+HellPrinceAsch_Seal|melee|3|5|517|517|DropFire|Fire|1|ASC1G1|Drop Fire|1.000|517
+HellPrinceAsch_Seal|melee|5|4|348|606|DropFire|Fire|4|ASC1I1|Drop Fire|1.000|348
+HellPrinceAsch_Seal|melee|6|5|348|606|DropFire|Fire|4|ASC1J1|Drop Fire|1.000|348
+HellPrinceAsch_Seal|melee|7|5|517|517|DropFire|Fire|1|ASC1K1|Drop Fire|1.000|517
+HellPrinceAsch_Seal|see3|1|7|517|517|DropFire|Fire|1|ASC2N1|Drop Fire|1.000|517
+HellPrinceAsch_Seal|see3|2|2|517|517|DropFire|Fire|1|ASC2M1|Drop Fire|1.000|517
+HellPrinceAsch_Seal|see3|3|1|517|517|DropFire|Fire|1|ASC2L1|Drop Fire|1.000|517
+HellViscount|melee|0|15|36|36|-|Melee|6|HVISE1P1|Melee|1.000|36
+HellViscount|melee|1|7|36|36|-|Melee|6|HVISF1Q1|Melee|1.000|36
+HellViscount|melee|2|23|36|36|-|Melee|4|HVISG1R1|Melee|1.000|36
+HellViscount|missile|4|15|40|40|HellViscountBall|Fire|1|HVISE1P1|Hell Viscount Ball|1.000|40
+HellViscount|missile|5|7|40|40|HellViscountBall|Fire|1|HVISF1Q1|Hell Viscount Ball|1.000|40
+HellViscount|spread|0|19|40|40|HellViscountBall|Fire|1|HVISS1|Hell Viscount Ball|1.000|40
+HellViscount|spread|1|9|40|40|HellViscountBall|Fire|1|HVIST1|Hell Viscount Ball|1.000|40
+HellWarden|melee|0|15|36|36|-|Melee|6|HWARE1|Melee|1.000|36
+HellWarden|melee|1|7|36|36|-|Melee|6|HWARF1|Melee|1.000|36
+HellWarden|melee|2|23|36|36|-|Melee|4|HWARG1|Melee|1.000|36
+HellfireAvatar|cannonball|6|5|100|943|AvatarGroundMagmaSmall|Fire|2|HAVAR1|Avatar Ground Magma Small|1.000|100
+HellfireAvatar|firebarrage|0|1|193|193|DropFire|Fire|22|HAVAE1|Drop Fire|1.000|193
+HellfireAvatar|firebarrage|2|1|193|193|DropFire|Fire|4|HAVAF1|Drop Fire|1.000|193
+HellfireAvatar|lungestomp|1|1|193|193|DropFire|Fire|1|HAVAV1|Drop Fire|1.000|193
+HellfireAvatar|lungestomp|2|1|1369|1369|DropFire|Fire|2|HAVAW1|Drop Fire|1.000|1369
+HellfireAvatar|lungestomp|5|1|525|951|DropFire|Fire|6|HAVAA1|Drop Fire|1.000|525
+HellfireAvatar|lungestomp|7|1|525|951|DropFire|Fire|5|HAVAB1|Drop Fire|1.000|525
+HellfireAvatar|lungestomp|10|1|193|193|DropFire|Fire|2|HAVAC1|Drop Fire|1.000|193
+HellfireAvatar|lungestomp|12|1|193|193|DropFire|Fire|1|HAVAD1|Drop Fire|1.000|193
+HellfireAvatar|missiledone2|0|1|100|943|AvatarGroundMagmaSmall|Fire|8|HAVAQ1|Avatar Ground Magma Small|1.000|100
+InfernalCommando|missile|1|4|98|99|CommandoComet|Fire|10|PYRZE1|Commando Comet|1.000|98
+InfernalCommando|missile|2|5|98|99|CommandoComet|Fire|2|PYRZF1|Commando Comet|1.000|98
+Infernalist|comets|1|29|98|98|DropFire|Fire|5|IFL2A1|Drop Fire|1.000|98
+Infernalist|comets|6|19|98|98|DropFire|Fire|5|IFL2B1|Drop Fire|1.000|98
+Infernalist|fireblast|1|1|72|72|DropFire|Fire|8|IFLIG1|Drop Fire|1.000|72
+Infernalist|fireblast|6|31|72|72|DropFire|Fire|10|IFLIH1|Drop Fire|1.000|72
+Infernalist|fireblast|11|21|72|72|DropFire|Fire|10|IFLII1|Drop Fire|1.000|72
+Infernalist|fireblast|16|19|72|72|DropFire|Fire|2|IFLIJ1|Drop Fire|1.000|72
+Infernalist|fireblast|17|14|72|72|DropFire|Fire|2|IFLIK1|Drop Fire|1.000|72
+Infernalist|fireblast|18|9|72|72|DropFire|Fire|2|IFLIL1|Drop Fire|1.000|72
+Infernalist|fireblast|19|4|72|72|DropFire|Fire|2|IFLIM1|Drop Fire|1.000|72
+Infernalist|fireblast|21|8|72|72|DropFire|Fire|2|IFLIN1|Drop Fire|1.000|72
+Infernalist|fireblast|22|4|72|72|DropFire|Fire|2|IFLIO1|Drop Fire|1.000|72
+Infernalist|fireblast|23|1|72|72|DropFire|Fire|2|IFLIP1|Drop Fire|1.000|72
+Infernalist|fireblast|24|1|72|72|DropFire|Fire|4|IFLIA1D1|Drop Fire|1.000|72
+Infernalist|fireblast|26|1|72|72|DropFire|Fire|4|IFLIB1E1|Drop Fire|1.000|72
+Infernalist|fireblast|28|1|72|72|DropFire|Fire|4|IFLIC1F1|Drop Fire|1.000|72
+Infernalist|fireblast|30|1|72|72|DropFire|Fire|2|IFLIA1D1|Drop Fire|1.000|72
+Infernalist|firemortar|8|41|92|92|DiabolistFireMortar|Fire|6|DIABH1|Diabolist Fire Mortar|1.000|92
+Infernalist|firemortar|13|31|92|92|DiabolistFireMortar|Fire|10|DIABI1|Diabolist Fire Mortar|1.000|92
+Infernalist|firemortar|18|29|92|92|DiabolistFireMortar|Fire|2|DIABJ1|Diabolist Fire Mortar|1.000|92
+Infernalist|firemortar|19|23|92|92|DiabolistFireMortar|Fire|2|DIABK1|Diabolist Fire Mortar|1.000|92
+Infernalist|firemortar|20|17|92|92|DiabolistFireMortar|Fire|2|DIABL1|Diabolist Fire Mortar|1.000|92
+Infernalist|firemortar|21|11|92|92|DiabolistFireMortar|Fire|2|DIABM1|Diabolist Fire Mortar|1.000|92
+Infernalist|firemortar|22|5|92|92|DiabolistFireMortar|Fire|4|DIABN1|Diabolist Fire Mortar|1.000|92
+Infernalist|firemortar|23|15|92|92|DiabolistFireMortar|Fire|2|DIABO1|Diabolist Fire Mortar|1.000|92
+Infernoble|firebomb|1|11|126|126|DropFire|Fire|30|PYROM1|Drop Fire|1.000|126
+Infernoble|firebomb|16|9|126|126|DropFire|Fire|2|PYRON1|Drop Fire|1.000|126
+Infernoble|firebomb|17|9|126|126|DropFire|Fire|2|PYROO1|Drop Fire|1.000|126
+Infernoble|firebomb|18|1|126|126|DropFire|Fire|2|PYROP1|Drop Fire|1.000|126
+Infernoble|firebomb|19|3|126|126|DropFire|Fire|5|PYROA1C1|Drop Fire|1.000|126
+Infernoble|firebomb|21|1|126|126|DropFire|Fire|4|PYROB1D1|Drop Fire|1.000|126
+Infernoble|firebomb|23|2|126|126|DropFire|Fire|4|PYROA1C1|Drop Fire|1.000|126
+Infernoble|firebomb|25|1|126|126|DropFire|Fire|4|PYROB1D1|Drop Fire|1.000|126
+Infernoble|melee|0|15|42|42|-|Melee|6|PYROE1I1|Melee|1.000|42
+Infernoble|melee|1|7|42|42|-|Melee|6|PYROF1J1|Melee|1.000|42
+Infernoble|melee|2|1|20|20|DiabolistFlare|Fire|2|PYROG1K1|Diabolist|1.000|20
+Infernoble|missile|6|19|20|20|DiabolistFlare|Fire|1|PYROH1L1|Diabolist|1.000|20
+Infernoble|missile|7|15|20|20|DiabolistFlare|Fire|1|PYROE1I1|Diabolist|1.000|20
+Infernoble|missile|8|7|20|20|DiabolistFlare|Fire|1|PYROF1J1|Diabolist|1.000|20
+Infernoble|missile|9|1|20|20|DiabolistFlare|Fire|1|PYROG1K1|Diabolist|1.000|20
+LaserRifleZombie|missile|0|6|30|30|LaserRifleProjectile|Plasma|8|RPOSE1|Laser Rifle|1.000|30
+LaserRifleZombie|missile|2|11|30|30|LaserRifleProjectile|Plasma|4|RPOSF1|Laser Rifle|1.000|30
+LesserCardinal|bfg10kballs|1|6|113|113|NightmareDemonBall|Fire|3|LCRDC1|Nightmare Demon Ball|1.000|113
+LesserCardinal|bfg10kballs|5|13|113|113|NightmareDemonBall|Fire|1|LCRDD1|Nightmare Demon Ball|1.000|113
+LesserCardinal|melee|0|15|36|36|-|Melee|6|LCRDE1|Melee|1.000|36
+LesserCardinal|melee|1|7|36|36|-|Melee|6|LCRDF1|Melee|1.000|36
+LesserCardinal|melee|2|1|56|98|NightmareDemonBall|Plasma|1|LCRDG1|Nightmare Demon Ball|1.000|56
+LesserCardinal|melee|5|22|113|113|NightmareDemonBall|Fire|23|LCRDA1|Nightmare Demon Ball|1.000|113
+LesserCardinal|melee|6|20|113|113|NightmareDemonBall|Fire|20|LCRDB1|Nightmare Demon Ball|1.000|113
+LightningElemental|charge|1|13|282|375|-|Elemental|23|LIELA1|Elemental|1.000|282
+LightningElemental|charge|11|3|282|375|-|Elemental|23|LIELC1|Elemental|1.000|282
+LightningElemental|charge|22|1|282|375|-|Elemental|5|LIELD1|Elemental|1.000|282
+LightningElemental|chargedone|5|21|282|375|-|Elemental|1|LIELB1|Elemental|1.000|282
+Mafibus|missile|1|4|278|278|MafibusComet|Fire|7|MFBSG1|Mafibus Comet|1.000|278
+Mafibus|missile|5|12|278|278|MafibusComet|Fire|4|MFBSH1|Mafibus Comet|1.000|278
+Mafibus|missile|6|2|278|278|MafibusComet|Fire|4|MFBSI1|Mafibus Comet|1.000|278
+MagmaDemon|melee|0|1|28|28|MagmaDemonMiniBall|Fire|3|MGDME1|Magma Demon Mini Ball|1.000|28
+MagmaDemon|melee|1|3|35|35|-|Melee|6|MGDMF1|Melee|1.000|35
+MagmaDemon|melee|2|15|35|35|-|Melee|4|MGDMG1|Melee|1.000|35
+MagmaDemon|melee|3|1|28|28|MagmaDemonMiniBall|Fire|6|MGDMA1|Magma Demon Mini Ball|1.000|28
+MagmaDemon|melee|5|23|28|28|MagmaDemonMiniBall|Fire|4|MGDMB1|Magma Demon Mini Ball|1.000|28
+MagmaDemon|melee|7|19|28|28|MagmaDemonMiniBall|Fire|4|MGDMC1|Magma Demon Mini Ball|1.000|28
+MagmaDemon|melee|9|17|28|28|MagmaDemonMiniBall|Fire|3|MGDMD1|Magma Demon Mini Ball|1.000|28
+Mancubus|missile|0|4|30|30|MancubusFireball|Fire|6|FATTG1|Mancubus Fireball|1.000|30
+Mancubus|missile|1|19|30|30|MancubusFireball|Fire|4|FATTH1|Mancubus Fireball|1.000|30
+Mancubus|missile|2|9|30|30|MancubusFireball|Fire|4|FATTI1|Mancubus Fireball|1.000|30
+Maxibus|missile|2|2|179|179|ArachnotronPlasmaBall|Plasma|13|MAXIG1|Arachnotron Plasma Ball|1.000|179
+Maxibus|missile|4|8|179|179|ArachnotronPlasmaBall|Plasma|8|MAXIH1|Arachnotron Plasma Ball|1.000|179
+Maxibus|missile|5|5|179|179|ArachnotronPlasmaBall|Plasma|8|MAXII1|Arachnotron Plasma Ball|1.000|179
+Maxibus|missileloop|2|12|260|260|MafibusComet|Fire|5|MFBSH1|Mafibus Comet|1.000|260
+Maxibus|missileloop|3|2|260|260|MafibusComet|Fire|5|MFBSI1|Mafibus Comet|1.000|260
+Maxibus|missileloop|4|4|260|260|MafibusComet|Fire|4|MFBSG1|Mafibus Comet|1.000|260
+MechDemon|melee|0|7|26|26|-|Melee|6|SRG2E1|Melee|1.000|26
+MechDemon|melee|1|3|26|26|-|Melee|6|SRG2F1|Melee|1.000|26
+MechDemon|melee|2|13|26|26|-|Melee|4|SRG2G1|Melee|1.000|26
+MissileRevenant|melee|0|11|30|30|-|Melee|6|RASKG1|Melee|1.000|30
+MissileRevenant|melee|1|5|30|30|-|Melee|6|RASKH1|Melee|1.000|30
+MissileRevenant|melee|2|17|30|30|-|Melee|4|RASKI1|Melee|1.000|30
+MissileRevenant|missile|0|6|94|94|RevenantMissile|Explosive|6|RASKJ1|Revenant Missile|1.000|94
+MyrkuraEvocation|missile|1|14|77|77|MyrkuraEvocationBolt|None|2|MYFXC0|Myrkura Evocation Bolt|1.000|77
+NailborgCommando|missile|0|1|352|352|EnemyNailProjectile|Bullet|48|NLBCE1|Nail|1.000|352
+NailborgCommando|missile|1|2|352|352|EnemyNailProjectile|Bullet|48|NLBCF1|Nail|1.000|352
+NailgunArachnotron|missile|0|19|112|112|EnemyNailProjectileSpecies|Bullet|2|CSPIA1D1|Nail Projectile Species|1.000|112
+NailgunArachnotron|missile|1|2|112|112|EnemyNailProjectileSpecies|Bullet|13|CSPIG1|Nail Projectile Species|1.000|112
+NailgunArachnotron|missile|2|2|112|112|EnemyNailProjectileSpecies|Bullet|13|CSPIH1|Nail Projectile Species|1.000|112
+NewArachnotron|missile|0|19|420|420|ArachnotronPlasmaBall|Plasma|2|BSPIA1D1|Arachnotron Plasma Ball|1.000|420
+NewArachnotron|missile|1|3|420|420|ArachnotronPlasmaBall|Plasma|34|BSPIG1|Arachnotron Plasma Ball|1.000|420
+NewArachnotron|missile|2|1|420|420|ArachnotronPlasmaBall|Plasma|34|BSPIH1|Arachnotron Plasma Ball|1.000|420
+NewArchvile|missile|4|39|89|89|-|None|2|VILEJ1|Missile|1.000|89
+NewArchvile|missile|5|31|89|89|-|None|2|VILEK1|Missile|1.000|89
+NewArchvile|missile|6|23|89|89|-|None|2|VILEL1|Missile|1.000|89
+NewArchvile|missile|7|15|89|89|-|None|2|VILEM1|Missile|1.000|89
+NewArchvile|missile|8|7|89|89|-|None|2|VILEN1|Missile|1.000|89
+NewBaronOfHell|melee|0|15|40|40|-|Melee|6|BOSSE1P1|Melee|1.000|40
+NewBaronOfHell|melee|1|7|40|40|-|Melee|6|BOSSF1Q1|Melee|1.000|40
+NewBaronOfHell|melee|2|23|40|40|-|Melee|4|BOSSG1R1|Melee|1.000|40
+NewBaronOfHell|missile|4|15|32|32|BaronBall2|Fire|1|BOSSE1P1|Baron Ball|1.000|32
+NewBaronOfHell|missile|5|7|32|32|BaronBall2|Fire|1|BOSSF1Q1|Baron Ball|1.000|32
+NewBaronOfHell|spreadattack|0|19|32|32|BaronBall2|Fire|1|BOSSS1|Baron Ball|1.000|32
+NewBaronOfHell|spreadattack|1|9|32|32|BaronBall2|Fire|1|BOSST1|Baron Ball|1.000|32
+NewBaronOfHell|spreadattack|2|1|32|32|BaronBall2|Fire|1|BOSSU1|Baron Ball|1.000|32
+NewCacodemon|melee|0|4|20|20|CacodemonBall2|Plasma|2|HEADC1|Cacodemon Ball|1.000|20
+NewCacodemon|melee|1|11|30|30|-|Melee|6|HEADD1|Melee|1.000|30
+NewCacodemon|melee|3|9|20|20|CacodemonBall2|Plasma|2|HEADB1|Cacodemon Ball|1.000|20
+NewCyberdemon|missile|0|5|208|208|NewRocket|Explosive|4|CYBRE1|Rocket|1.000|208
+NewCyberdemon|missile|1|23|208|208|NewRocket|Explosive|2|CYBRF1|Rocket|1.000|208
+NewDemon|melee|0|7|20|20|-|Melee|6|SARGE1|Melee|1.000|20
+NewDemon|melee|1|3|20|20|-|Melee|6|SARGF1|Melee|1.000|20
+NewDemon|melee|2|15|20|20|-|Melee|4|SARGG1|Melee|1.000|20
+NewHellKnight|melee|0|15|30|30|-|Melee|6|BOS2E1P1|Melee|1.000|30
+NewHellKnight|melee|1|7|30|30|-|Melee|6|BOS2F1Q1|Melee|1.000|30
+NewHellKnight|melee|2|23|30|30|-|Melee|4|BOS2G1R1|Melee|1.000|30
+NewHellKnight|missile|3|15|32|32|BaronBall2|Fire|2|BOS2E1P1|Baron Ball|1.000|32
+NewHellKnight|missile|4|7|32|32|BaronBall2|Fire|2|BOS2F1Q1|Baron Ball|1.000|32
+NewImp|melee|0|15|20|20|-|Melee|6|TROOE1|Melee|1.000|20
+NewImp|melee|1|7|20|20|-|Melee|6|TROOF1|Melee|1.000|20
+NewImp|melee|2|21|20|20|-|Melee|4|TROOG1|Melee|1.000|20
+NewImp|melee|3|33|12|12|ImpFireball|Fire|2|TROOA1|Imp Fireball|1.000|12
+NewImp|melee|5|27|12|12|ImpFireball|Fire|2|TROOB1|Imp Fireball|1.000|12
+NewImp|melee|7|21|12|12|ImpFireball|Fire|3|TROOC1|Imp Fireball|1.000|12
+NewImp|melee|9|18|12|12|ImpFireball|Fire|3|TROOD1|Imp Fireball|1.000|12
+NewLostSoul|missile|1|4|18|18|-|Melee|29|SKULA1|Missile|1.000|18
+NewLostSoul|missile|2|2|18|18|-|Melee|29|SKULB1|Missile|1.000|18
+NewLostSoul|missile|7|2|18|18|-|Melee|5|SKULC1|Missile|1.000|18
+NewLostSoul|missile|8|4|18|18|-|Melee|2|SKULD1|Missile|1.000|18
+NewPainElemental|melee|0|5|30|30|-|Melee|12|PAINE1|Melee|1.000|30
+NewPainElemental|melee|1|11|30|30|-|Melee|6|PAINF1|Melee|1.000|30
+NewPainElemental|melee|3|21|30|30|-|Melee|4|PAIND1|Melee|1.000|30
+NewRevenant|melee|0|11|30|30|-|Melee|6|SKELG1|Melee|1.000|30
+NewRevenant|melee|2|5|30|30|-|Melee|6|SKELH1|Melee|1.000|30
+NewRevenant|melee|3|17|30|30|-|Melee|4|SKELI1|Melee|1.000|30
+NewRevenant|missile|0|9|30|30|RevenantTracer2|Explosive|2|SKELR1|Revenant Tracer|1.000|30
+NewShotgunguy|missile|0|9|22|27|EnemyBulletTracer|Bullet|4|SPOSE1|Bullet Tracer|1.000|22
+NewShotgunguy|missile|8|15|22|27|EnemyBulletTracer|Bullet|8|SPOSA1|Bullet Tracer|1.000|22
+NewShotgunguy|missile|10|12|22|27|EnemyBulletTracer|Bullet|7|SPOSB1|Bullet Tracer|1.000|22
+NewShotgunguy|missile|12|27|22|27|EnemyBulletTracer|Bullet|4|SPOSC1|Bullet Tracer|1.000|22
+NewShotgunguy|missile|14|21|22|27|EnemyBulletTracer|Bullet|4|SPOSD1|Bullet Tracer|1.000|22
+NewSpectre|melee|0|7|24|24|-|Melee|6|SARGE1|Melee|1.000|24
+NewSpectre|melee|1|3|24|24|-|Melee|6|SARGF1|Melee|1.000|24
+NewSpectre|melee|2|15|24|24|-|Melee|4|SARGG1|Melee|1.000|24
+NewSpiderMastermind|missile|1|7|157|270|MastermindTracer|Bullet|4|SPIDT1|Mastermind Tracer|1.000|157
+NewSpiderMastermind|missile|4|1|157|270|MastermindTracer|Bullet|38|SPIDG1|Mastermind Tracer|1.000|157
+NewSpiderMastermind|missile|5|1|157|270|MastermindTracer|Bullet|36|SPIDH1|Mastermind Tracer|1.000|157
+NightmareDemon|melee|0|7|28|28|-|Melee|6|SAR4E1|Melee|1.000|28
+NightmareDemon|melee|1|3|28|28|-|Melee|6|SAR4F1|Melee|1.000|28
+NightmareDemon|melee|2|15|28|28|-|Melee|4|SAR4G1|Melee|1.000|28
+NightmareDemon|melee|3|11|14|14|NightmareDemonBall|Fire|11|SAR4A1|Nightmare Demon Ball|1.000|14
+NightmareDemon|melee|5|11|14|14|NightmareDemonBall|Fire|9|SAR4B1|Nightmare Demon Ball|1.000|14
+NightmareDemon|melee|7|17|14|14|NightmareDemonBall|Fire|6|SAR4C1|Nightmare Demon Ball|1.000|14
+NightmareDemon|melee|9|13|14|14|NightmareDemonBall|Fire|6|SAR4D1|Nightmare Demon Ball|1.000|14
+NightmareDemon|missile|1|9|14|14|NightmareDemonBall|Fire|5|SAR4O1|Nightmare Demon Ball|1.000|14
+NightmareDemon|missile|2|23|14|14|NightmareDemonBall|Fire|2|SAR4P1|Nightmare Demon Ball|1.000|14
+PandMauler|chargeloop|0|2|34|40|-|Melee|12|MAULA1|Charge Loop|1.000|34
+PandMauler|chargeloop|3|10|34|40|-|Melee|6|MAULB1|Charge Loop|1.000|34
+PandMauler|chargeloop|7|7|34|40|-|Melee|6|MAULC1|Charge Loop|1.000|34
+PandMauler|chargeloop|10|4|34|40|-|Melee|6|MAULD1|Charge Loop|1.000|34
+PandMauler|melee|1|1|34|40|-|Melee|8|MAULE1|Melee|1.000|34
+PandMauler|melee|2|3|34|34|-|Melee|6|MAULF1|Melee|1.000|34
+PandMauler|melee|3|13|34|34|-|Melee|4|MAULG1|Melee|1.000|34
+PandSentinel|melee|4|2|180|180|SentryFlame|Fire|4|SNTLE1|Sentry Flame|1.000|180
+PandSentinel|melee|8|1|180|180|SentryFlame|Fire|2|SNTLF1|Sentry Flame|1.000|180
+PandWraith|charge|0|7|30|30|WraithBall|Fire|10|WRTHA1|Wraith Ball|1.000|30
+PandWraith|charge|1|5|30|30|WraithBall|Fire|10|WRTHB1|Wraith Ball|1.000|30
+PandWraith|charge|2|11|30|30|WraithBall|Fire|7|WRTHC1|Wraith Ball|1.000|30
+PandWraith|charge|3|9|30|30|WraithBall|Fire|7|WRTHD1|Wraith Ball|1.000|30
+PandWraith|charge|6|3|30|30|WraithBall|Fire|2|WRTHE1|Wraith Ball|1.000|30
+PandWraith|charge|7|1|30|30|WraithBall|Fire|1|WRTHF1|Wraith Ball|1.000|30
+PandWraith|projectile|0|11|20|20|WraithBall|Fire|3|WRTHP1|Wraith Ball|1.000|20
+PandWraith|projectile|1|5|20|20|WraithBall|Fire|3|WRTHQ1|Wraith Ball|1.000|20
+PandWraith|projectile|2|29|20|20|WraithBall|Fire|1|WRTHR1|Wraith Ball|1.000|20
+Phantasm|missile|1|4|0|0|-|Melee|33|PHNTA1|Missile|1.000|0
+Phantasm|missile|2|2|0|0|-|Melee|32|PHNTB1|Missile|1.000|0
+Phantasm|missile|7|18|0|0|-|Melee|4|PHNTC1|Missile|1.000|0
+PhaseImp|melee|0|15|30|30|-|Melee|6|PHIME1|Melee|1.000|30
+PhaseImp|melee|1|7|30|30|-|Melee|6|PHIMF1|Melee|1.000|30
+PhaseImp|melee|2|21|30|30|-|Melee|4|PHIMG1|Melee|1.000|30
+PistolZombie|See|2|21|9|9|EnemyBulletTracer|Bullet|2|POSPB1|Bullet Tracer|1.000|9
+PistolZombie|See|4|13|9|9|EnemyBulletTracer|Bullet|3|POSPC1|Bullet Tracer|1.000|9
+PistolZombie|See|6|37|9|9|EnemyBulletTracer|Bullet|2|POSPD1|Bullet Tracer|1.000|9
+PistolZombie|Spawn|0|29|9|9|EnemyBulletTracer|Bullet|2|POSPA1|Bullet Tracer|1.000|9
+PistolZombie|missile|0|9|9|9|EnemyBulletTracer|Bullet|4|POSPE1|Bullet Tracer|1.000|9
+PistolZombie|missile|1|12|9|9|EnemyBulletTracer|Bullet|1|POSPF1|Bullet Tracer|1.000|9
+Plagueling|melee|2|15|37|45|HarmfulToxinCloudProj|Plague|4|PLGUE1|Harmful Toxin Cloud|1.000|37
+Plagueling|melee|3|7|37|45|HarmfulToxinCloudProj|Plague|4|PLGUF1|Harmful Toxin Cloud|1.000|37
+Plagueling|melee|4|1|37|45|HarmfulToxinCloudProj|Plague|30|PLGUG1|Harmful Toxin Cloud|1.000|37
+Plagueling|missile|6|2|72|90|HarmfulToxinCloud|Plague|5|PLGUA1C1|Harmful Toxin Cloud|1.000|72
+Plagueling|missile|8|9|72|90|HarmfulToxinCloud|Plague|2|PLGUB1D1|Harmful Toxin Cloud|1.000|72
+Plagueling|missile|10|3|72|90|HarmfulToxinCloud|Plague|2|PLGUA1C1|Harmful Toxin Cloud|1.000|72
+Plagueling|missile|12|2|72|90|HarmfulToxinCloud|Plague|2|PLGUB1D1|Harmful Toxin Cloud|1.000|72
+Plamexis|firemortar|3|29|26|179|PlamexisFireMortar|Fire|2|PLAMG1|Plamexis Fire Mortar|1.000|26
+Plamexis|firemortar|4|1|150|150|PlamexisLaser|Fire|58|PLAME1|Plamexis Laser|1.000|150
+Plamexis|firemortar|6|6|26|179|PlamexisFireMortar|Fire|10|PLAMF1|Plamexis Fire Mortar|1.000|26
+Plamexis|rush|1|37|188|188|PlamexisBall|Fire|4|PLAMA1|Plamexis Ball|1.000|188
+Plamexis|rush|3|33|188|188|PlamexisBall|Fire|4|PLAMB1|Plamexis Ball|1.000|188
+Plamexis|rush|5|31|188|188|PlamexisBall|Fire|4|PLAMC1|Plamexis Ball|1.000|188
+Plamexis|rush|8|31|188|188|PlamexisBall|Fire|4|PLAMD1|Plamexis Ball|1.000|188
+PlasmaPistolZombie|missile|0|9|18|18|WeakPlasmaBall|Plasma|5|SCZPE1|Weak Plasma Ball|1.000|18
+PlasmaPistolZombie|missile|1|12|18|18|WeakPlasmaBall|Plasma|3|SCZPF1|Weak Plasma Ball|1.000|18
+PlasmaRifleZombie|missile|0|1|252|252|WeakPlasmaBall|Plasma|25|ZMAYE1|Weak Plasma Ball|1.000|252
+PlasmaRifleZombie|missile|2|3|252|252|WeakPlasmaBall|Plasma|23|ZMAYF1|Weak Plasma Ball|1.000|252
+PlasmaticCacodemon|charge|1|21|45|45|-|Melee|4|PSCCB1|Charge|1.000|45
+PlasmaticCacodemon|charge|5|5|45|45|-|Melee|12|PSCCC1|Charge|1.000|45
+PlasmaticCacodemon|charge|9|1|477|883|NewBFGBall|Plasma|24|PSCCD1|BFG Ball|1.000|477
+PlasmaticElemental|melee|0|4|178|178|ArachnotronPlasmaBall|Plasma|4|PELEC1|Arachnotron Plasma Ball|1.000|178
+PlasmaticElemental|melee|1|2|178|178|ArachnotronPlasmaBall|Plasma|5|PELED1|Arachnotron Plasma Ball|1.000|178
+PlasmaticElemental|melee|3|9|178|178|ArachnotronPlasmaBall|Plasma|4|PELEB1|Arachnotron Plasma Ball|1.000|178
+PlayerEvocation|missile|1|14|250|250|PlayerEvocationAttack|player|4|MYFXC0|Player Evocation Attack|1.000|250
+Pulsedemon|missile|3|19|242|450|PulsedemonDistortionProj|Distortion|14|PUD1A1|Pulsedemon Distortion|1.000|242
+Pulsedemon|missile|11|12|242|450|PulsedemonDistortionProj|Distortion|14|PUD1B1|Pulsedemon Distortion|1.000|242
+Pulsedemon|missile|18|5|242|450|PulsedemonDistortionProj|Distortion|14|PUD1C1|Pulsedemon Distortion|1.000|242
+Pulsedemon|missile|25|1|242|450|PulsedemonDistortionProj|Distortion|8|PUD1D1|Pulsedemon Distortion|1.000|242
+PyroZombie|See|2|3|66|66|PyroZombieBlast|Fire|2|FLMZB1|Pyro Zombie Blast|1.000|66
+PyroZombie|Spawn|0|6|66|66|PyroZombieBlast|Fire|4|FLMZA1|Pyro Zombie Blast|1.000|66
+PyroZombie|missile|1|5|66|66|PyroZombieBlast|Fire|9|FLMZE1|Pyro Zombie Blast|1.000|66
+PyroZombie|missile|2|3|66|66|PyroZombieBlast|Fire|9|FLMZF1|Pyro Zombie Blast|1.000|66
+Pyrobruiser|firebomb|2|5|225|352|DropFire|Fire|71|PBRUE1|Drop Fire|1.000|225
+Pyrobruiser|firebomb|9|1|225|352|DropFire|Fire|7|PBRUF1|Drop Fire|1.000|225
+Pyrobruiser|melee|0|15|48|48|-|Melee|6|PBRUG1|Melee|1.000|48
+Pyrobruiser|melee|1|7|48|48|-|Melee|6|PBRUH1|Melee|1.000|48
+Pyrobruiser|melee|2|23|48|48|-|Melee|4|PBRUI1|Melee|1.000|48
+Pyrobruiser|melee|3|19|48|48|-|Melee|4|PBRUZ1|Melee|1.000|48
+QuadShotgunZombie|missile|3|9|63|63|EnemyBulletTracer|Bullet|4|QSZME1|Bullet Tracer|1.000|63
+QuadShotgunZombie|missileend|1|37|162|162|EnemyBulletTracer|Bullet|4|SADMA1|Bullet Tracer|1.000|162
+QuadShotgunZombie|missileend|3|31|162|162|EnemyBulletTracer|Bullet|4|SADMB1|Bullet Tracer|1.000|162
+QuadShotgunZombie|missileend|5|25|162|162|EnemyBulletTracer|Bullet|4|SADMC1|Bullet Tracer|1.000|162
+QuadShotgunZombie|missileend|7|22|162|162|EnemyBulletTracer|Bullet|4|SADMD1|Bullet Tracer|1.000|162
+RepeaterZombie|missile|1|5|897|897|RepeaterPlasma|Plasma|10|RPZ2E1|Repeater Plasma|1.000|897
+RepeaterZombie|missile|2|2|897|897|RepeaterPlasma|Plasma|10|RPZ2F1|Repeater Plasma|1.000|897
+RepeaterZombie|missile|11|1|897|897|RepeaterPlasma|Plasma|30|RPZ2G1|Repeater Plasma|1.000|897
+RepeaterZombie|missile|12|1|897|897|RepeaterPlasma|Plasma|30|RPZ2H1|Repeater Plasma|1.000|897
+RocketZombie|missile|1|11|208|208|NewRocket|Explosive|4|MPO2E1|Rocket|1.000|208
+RoyalGuardRhys_Seal|comet|0|23|540|540|RhysBall|Fire|1|RHYSM1|Rhys Ball|1.000|540
+RoyalGuardRhys_Seal|comet|1|11|540|540|RhysBall|Fire|1|RHYSN1|Rhys Ball|1.000|540
+RoyalGuardRhys_Seal|comet|2|3|540|540|RhysBall|Fire|2|RHYSO1|Rhys Ball|1.000|540
+RoyalGuardRhys_Seal|melee|1|9|540|540|RhysBall|Fire|1|RHYSE1I1|Rhys Ball|1.000|540
+RoyalGuardRhys_Seal|melee|2|4|540|540|RhysBall|Fire|1|RHYSF1J1|Rhys Ball|1.000|540
+Scoundrel|melee|0|7|22|22|-|Melee|4|SCONE1|Melee|1.000|22
+Scoundrel|melee|1|3|22|22|-|Melee|4|SCONF1|Melee|1.000|22
+Scoundrel|melee|2|13|22|22|-|Melee|2|SCONG1|Melee|1.000|22
+Scoundrel|melee|3|7|22|22|-|Melee|2|SCONV1|Melee|1.000|22
+Scoundrel|melee|4|3|22|22|-|Melee|2|SCONW1|Melee|1.000|22
+Scoundrel|melee|5|13|22|22|-|Melee|2|SCONX1|Melee|1.000|22
+Scoundrel|melee|7|12|16|16|ScoundrelBall|Plasma|4|SCONA1|Scoundrel Ball|1.000|16
+ScourgeZombie|missile|1|1|32|32|ScourgeProjectile|Plague|40|SCGZE1|Scourge|1.000|32
+ScourgeZombie|missile|11|7|32|32|ScourgeProjectile|Plague|20|SCGZF1|Scourge|1.000|32
+ScourgeZombie|missiledone|1|27|32|33|ScourgeProjectile|Plague|4|SCGZA1|Scourge|1.000|32
+ScourgeZombie|missiledone|3|21|32|33|ScourgeProjectile|Plague|5|SCGZB1|Scourge|1.000|32
+ScourgeZombie|missiledone|5|15|32|33|ScourgeProjectile|Plague|6|SCGZC1|Scourge|1.000|32
+ScourgeZombie|missiledone|7|12|32|33|ScourgeProjectile|Plague|5|SCGZD1|Scourge|1.000|32
+Scythe2Afrit|comets|0|19|164|164|DropFire|Fire|2|S2FRE1|Drop Fire|1.000|164
+Scythe2Afrit|comets|1|9|164|164|DropFire|Fire|2|S2FRF1|Drop Fire|1.000|164
+Scythe2Afrit|comets|2|1|164|164|DropFire|Fire|4|S2FRG1|Drop Fire|1.000|164
+Scythe2Afrit|melee|0|11|50|50|-|Melee|6|S2FRS1|Melee|1.000|50
+Scythe2Afrit|melee|1|5|50|50|-|Melee|6|S2FRT1|Melee|1.000|50
+Scythe2Afrit|melee|2|17|50|50|-|Melee|4|S2FRU1|Melee|1.000|50
+Scythe2Afrit|melee|4|3|164|164|DropFire|Fire|4|S2FRA1|Drop Fire|1.000|164
+Scythe2Afrit|melee|5|1|164|164|DropFire|Fire|4|S2FRB1|Drop Fire|1.000|164
+Scythe2Afrit|melee|6|2|164|164|DropFire|Fire|4|S2FRC1|Drop Fire|1.000|164
+Scythe2Afrit|melee|7|1|164|164|DropFire|Fire|3|S2FRD1|Drop Fire|1.000|164
+Scythe2Marine|missile|0|3|112|112|ArachnotronPlasmaBall|Plasma|34|S2MRE1|Arachnotron Plasma Ball|1.000|112
+Scythe2Marine|missile|1|2|112|112|ArachnotronPlasmaBall|Plasma|27|S2MRF1|Arachnotron Plasma Ball|1.000|112
+Scythe2Marine|missile|9|6|112|112|ArachnotronPlasmaBall|Plasma|16|S2MRA1|Arachnotron Plasma Ball|1.000|112
+Scythe2Marine|missile|11|4|112|112|ArachnotronPlasmaBall|Plasma|16|S2MRB1|Arachnotron Plasma Ball|1.000|112
+Scythe2Marine|missile|13|4|112|112|ArachnotronPlasmaBall|Plasma|11|S2MRC1|Arachnotron Plasma Ball|1.000|112
+Scythe2Marine|missile|15|4|112|112|ArachnotronPlasmaBall|Plasma|8|S2MRD1|Arachnotron Plasma Ball|1.000|112
+Sentry|melee|2|3|90|90|SentryFlame|Fire|3|SNTYE1|Sentry Flame|1.000|90
+Sentry|melee|5|1|90|90|SentryFlame|Fire|1|SNTYF1|Sentry Flame|1.000|90
+Sentry|missile2|2|21|20|30|SentryMiniRocket|Explosive|3|SKELA1D1|Sentry Mini Rocket|1.000|20
+Sentry|missile2|4|17|20|30|SentryMiniRocket|Explosive|4|SKELB1E1|Sentry Mini Rocket|1.000|20
+Sentry|missile2|6|13|20|30|SentryMiniRocket|Explosive|4|SKELC1F1|Sentry Mini Rocket|1.000|20
+Sentry|missile2|8|11|20|30|SentryMiniRocket|Explosive|3|SKELA1D1|Sentry Mini Rocket|1.000|20
+Sentry|missile2|10|29|20|30|SentryMiniRocket|Explosive|2|SKELB1E1|Sentry Mini Rocket|1.000|20
+Sentry|missile2|12|25|20|30|SentryMiniRocket|Explosive|2|SKELC1F1|Sentry Mini Rocket|1.000|20
+Seraph|missile|1|1|18|18|SeraphBulletTracer|spirit|51|CYBSB1|Seraph Bullet Tracer|1.000|18
+Seraph|missile|21|7|18|18|SeraphBulletTracer|spirit|16|CYBSC1|Seraph Bullet Tracer|1.000|18
+ShotgunAdmiral|missile|0|3|90|108|EnemyBulletTracer|Bullet|20|SADME1|Bullet Tracer|1.000|90
+ShotgunAdmiral|missile|1|3|90|108|EnemyBulletTracer|Bullet|19|SADMF1|Bullet Tracer|1.000|90
+ShotgunAdmiral|missileend|1|15|216|216|EnemyBulletTracer|Bullet|6|SADMA1|Bullet Tracer|1.000|216
+ShotgunAdmiral|missileend|3|12|216|216|EnemyBulletTracer|Bullet|5|SADMB1|Bullet Tracer|1.000|216
+ShotgunAdmiral|missileend|5|18|216|216|EnemyBulletTracer|Bullet|6|SADMC1|Bullet Tracer|1.000|216
+ShotgunAdmiral|missileend|7|12|216|216|EnemyBulletTracer|Bullet|7|SADMD1|Bullet Tracer|1.000|216
+SlugShotgunZombie|missile|0|6|35|35|EnemySlugTracer|Bullet|9|ESGZE1|Slug Tracer|1.000|35
+SlugShotgunZombie|missile|6|16|35|35|EnemySlugTracer|Bullet|5|ESGZA1|Slug Tracer|1.000|35
+SlugShotgunZombie|missile|8|25|35|35|EnemySlugTracer|Bullet|4|ESGZB1|Slug Tracer|1.000|35
+SlugShotgunZombie|missile|10|19|35|35|EnemySlugTracer|Bullet|4|ESGZC1|Slug Tracer|1.000|35
+SlugShotgunZombie|missile|12|16|35|35|EnemySlugTracer|Bullet|3|ESGZD1|Slug Tracer|1.000|35
+SoullessDrone|missile|2|7|30|30|LaserRifleProjectile|Plasma|6|DRONA1|Laser Rifle|1.000|30
+SoullessDrone|missile|8|3|30|30|LaserRifleProjectile|Plasma|3|DRONB1|Laser Rifle|1.000|30
+SpecOpsGunner|burst|0|1|76|108|EnemyBulletTracer|Bullet|42|-|Bullet Tracer|1.000|76
+SpecOpsGunner|burst|2|2|27|27|EnemyBulletTracer|Bullet|30|-|Bullet Tracer|1.000|27
+SpecOpsLieutenant|See|2|20|388|388|EnemyFirestormTracer|Fire|3|SPL0B1|Fire Storm Tracer|1.000|388
+SpecOpsLieutenant|See|4|38|388|388|EnemyFirestormTracer|Fire|2|SPL0C1|Fire Storm Tracer|1.000|388
+SpecOpsLieutenant|See|6|32|388|388|EnemyFirestormTracer|Fire|2|SPL0D1|Fire Storm Tracer|1.000|388
+SpecOpsLieutenant|Spawn|0|26|388|388|EnemyFirestormTracer|Fire|2|SPL0A1|Fire Storm Tracer|1.000|388
+SpecOpsLieutenant|missile|3|7|388|388|EnemyFirestormTracer|Fire|4|SPL0H1|Fire Storm Tracer|1.000|388
+SpecOpsLieutenant|missile|6|1|388|388|EnemyFirestormTracer|Fire|24|SPL0F1|Fire Storm Tracer|1.000|388
+SpecOpsLieutenant|missile|7|2|388|388|EnemyFirestormTracer|Fire|23|SPL0E1|Fire Storm Tracer|1.000|388
+SpecOpsLieutenant|rocket|1|7|388|388|EnemyFirestormTracer|Fire|2|SPL0I1|Fire Storm Tracer|1.000|388
+SpecOpsPlasmaGunner|missile|1|1|306|306|NewPlasmaBall|Plasma|41|-|Plasma Ball|1.000|306
+SpecOpsPlasmaGunner|missile|3|3|306|306|NewPlasmaBall|Plasma|38|-|Plasma Ball|1.000|306
+SpecOpsQuadShotgunner|missile|4|9|45|45|EnemyBulletTracer|Bullet|4|-|Bullet Tracer|1.000|45
+SpecOpsRifleman|missile|2|5|30|30|LaserRifleProjectile|Plasma|8|-|Laser Rifle|1.000|30
+SpecOpsRifleman|missile|5|10|30|30|LaserRifleProjectile|Plasma|4|-|Laser Rifle|1.000|30
+SpecOpsShotgunner|missile|1|9|27|27|EnemyBulletTracer|Bullet|2|-|Bullet Tracer|1.000|27
+SpecOpsSuperShotgunner|missile|2|9|38|50|EnemyBulletTracer|Bullet|5|-|Bullet Tracer|1.000|38
+SpiderMasterspark|greenstars|0|2|56|160|StarBallGreen|Plasma|16|SPR2A1|Star Ball Green|1.000|56
+SpiderMasterspark|missile|5|2|56|160|StarBallGreen|Plasma|15|SPR1A1|Star Ball Green|1.000|56
+SpiderMasterspark|missile|26|1|56|160|StarBallGreen|Plasma|6|SPR1B1|Star Ball Green|1.000|56
+SpiderMasterspark|missile|29|1|56|160|StarBallGreen|Plasma|20|SPR2B1|Star Ball Green|1.000|56
+SpiderMasterspark|missile|32|1|56|160|StarBallGreen|Plasma|6|SPR3B1|Star Ball Green|1.000|56
+SpiderMasterspark|missile|35|1|56|160|StarBallGreen|Plasma|6|SPR4B1|Star Ball Green|1.000|56
+SpiderMasterspark|missile|38|1|56|160|StarBallGreen|Plasma|6|SPR5B1|Star Ball Green|1.000|56
+SpiderMasterspark|missile|41|1|56|160|StarBallGreen|Plasma|5|SPR6B1|Star Ball Green|1.000|56
+SpiderMasterspark|redstars|0|3|52|64|StarBallRed|Plasma|24|SPR4A1|Star Ball Red|1.000|52
+SuperShotgunZombie|missile|2|9|27|27|EnemyBulletTracer|Bullet|4|SSGZE1|Bullet Tracer|1.000|27
+Tankubus2|attackend|0|5|45|72|EnemyBulletTracer|Bullet|8|TCU2A1|Bullet Tracer|1.000|45
+Tankubus2|missile|5|3|45|72|EnemyBulletTracer|Bullet|20|TCU2B1|Bullet Tracer|1.000|45
+Tankubus2|missile|6|3|45|72|EnemyBulletTracer|Bullet|18|TCU2C1|Bullet Tracer|1.000|45
+Tankubus2|rockets|2|11|45|72|EnemyBulletTracer|Bullet|1|TCU2D1|Bullet Tracer|1.000|45
+Tankubus2|rockets|4|11|45|72|EnemyBulletTracer|Bullet|1|TCU2E1|Bullet Tracer|1.000|45
+Terminator|minigun|1|9|15|75|MastermindTracer|Bullet|2|TERMG1|Mastermind Tracer|1.000|15
+Terminator|minigun|4|1|15|75|MastermindTracer|Bullet|18|TERMH1|Mastermind Tracer|1.000|15
+Terminator|minigun|5|1|15|75|MastermindTracer|Bullet|17|TERMI1|Mastermind Tracer|1.000|15
+Terminator|missile|2|4|15|75|MastermindTracer|Bullet|3|TERME1|Mastermind Tracer|1.000|15
+Terminator|missile|3|14|15|75|MastermindTracer|Bullet|1|TERMF1|Mastermind Tracer|1.000|15
+Widow|missile|3|5|36|36|WidowSmallShot|Plasma|2|WIDWG1|Widow Small Shot|1.000|36
+Widow|missile|34|25|36|36|WidowSmallShot|Plasma|2|WIDWA1D1|Widow Small Shot|1.000|36
+Witherdemon|melee|0|7|60|60|HarmfulToxinCloudProj|Plague|3|CALIF1|Harmful Toxin Cloud|1.000|60
+Witherdemon|melee|2|1|60|60|HarmfulToxinCloudProj|Plague|15|CALIG1|Harmful Toxin Cloud|1.000|60
+Witherdemon|melee|3|2|60|60|HarmfulToxinCloudProj|Plague|3|CALIE1|Harmful Toxin Cloud|1.000|60
+Wretch|lungeend|1|8|30|30|-|Melee|9|WRETA1|Lunge End|1.000|30
+Wretch|lungeend|3|13|30|30|-|Melee|2|WRETB1|Lunge End|1.000|30
+Wretch|lungeend|6|9|30|30|-|Melee|2|WRETC1|Lunge End|1.000|30
+Wretch|lungeend|8|9|30|30|-|Melee|6|WRETD1|Lunge End|1.000|30
+Wretch|melee|0|6|30|30|-|Melee|6|WRETE1|Melee|1.000|30
+Wretch|melee|1|3|30|30|-|Melee|6|WRETF1|Melee|1.000|30
+Wretch|melee|2|4|30|30|-|Melee|4|WRETG1|Melee|1.000|30
+myrkura|lunge|0|1|100|100|-|MyrkuraMelee|18|-|Myrkura Melee|1.000|100

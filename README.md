@@ -18,6 +18,7 @@ Each game has its own moves, rewards, monster names and attack timings. Supporte
 | Brutal Doom | v21.14.0 |
 | Brutal Doom Black Edition | 3.37 |
 | Project MSX, with Project Malice | 0.2a, Update 5 |
+| Pandemonia, with Anarchy, Insurrection and Renovation | 2.5.4.2 (GZDoom 4.12.2) |
 | Ashes 2063, Ashes: Afterglow | Enriched 2.23, Afterglow 1.10 |
 | Brutal Wolfenstein | 7.0 |
 | Doom 64: Unseen Evil, Doom 64 Retribution | 1.0.3, 1.5 |

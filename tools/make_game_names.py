@@ -51,6 +51,8 @@ TESTED = [
     ("bdbe", "CSH_Game.BDBE()", "Bdbe"),
     # Project Malice loads over any game; its table is asked first wherever it is loaded.
     ("malice", "CSH_Game.Malice()", "Malice"),
+    # Pandemonia's monsters, under any weapons; one class lacks a Tag of its own.
+    ("pand", "CSH_Game.PandMonsters()", "Pand"),
 ]
 
 

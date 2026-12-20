@@ -265,6 +265,9 @@ class CSH_Elements
 	// (ClassWeapons/Yuri/Punchokrator/Projectile.zsc:115, Afflictions/Pukeachu.zsc:15).
 	private clearscope static int OwnType(Name t)
 	{
+		// Pandemonia's Plague (pand.md section 11), which the substring rules miss.
+		if(CSH_Game.Pand() && t == 'Plague') return CSH_EL_ACID;
+
 		switch(CSH_Game.Id())
 		{
 			case CSH_GAME_HD:
@@ -334,6 +337,20 @@ class CSH_Elements
 
 		// Project MSX: the grenades' frag_explosion, the cannon's SlugImpact blast, and the Chimaera's bolts, concussion_blast,
 		// which Classify already reads as BLAST by its "concuss" (fraggren.txt:439, msx.md section 9).
+		// Pandemonia with Insurrection: every exploding player class deals Explosive; its plague and poison guns, ACID
+		// (pand.md section 11).
+		if(CSH_Game.Pand())
+		{
+			switch(el)
+			{
+				case CSH_EL_FIRE:  return "Fire|AbyssFire";
+				case CSH_EL_ELEC:  return "Plasma";
+				case CSH_EL_ACID:  return "Plague|Poison";
+				case CSH_EL_BLAST: return "Explosive";
+			}
+			return "";
+		}
+
 		if(CSH_Game.MSX())
 		{
 			switch(el)
