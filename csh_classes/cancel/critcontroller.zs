@@ -516,11 +516,11 @@ class Cancel_Controller : inventory
 								(0, 0, owner.height * 0.5), 0.4);
 		}
 
-		// Zion's own Pain.Stun gives its IsStunned token and runs 35 frames of 5 tics (ZION_HD.pk3 Imp:33-41), which
-		// outlasts this stagger and can leave the token held; Zion staggers through Pain.
-		State st = null;
-		if(CSH_Game.Id() != CSH_GAME_ZION) st = owner.FindState("Pain.Stun");
-		if(!st) st = owner.FindState("Pain");
+		// The stagger holds the monster's Pain frame. PB's Pain.Stun is its electrocution, StunElectrocute sparks for
+		// the stun grenade's Stun damage (IMPS.dec:705-717, ThrownGrenades.zs), so a kick or punch that staggered
+		// through it read as an electric hit and a kill during it scored SHORT CIRCUIT (CSH_ElemKill.Stunned; user,
+		// 2026-12-21: "electrical callouts during a melee brawl").
+		State st = owner.FindState("Pain");
 		if(!st) st = owner.FindState("Spawn");
 
 		if(st) owner.SetState(st);

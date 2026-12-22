@@ -98,6 +98,9 @@ OptionMenu "csh_Screen"
 	CshTheme "$CSH_ARCADE_THEME",				"csh_theme_choice"
 	StaticText "$CSH_ARCADE_THEME_HELP", "gray"
 	StaticText " "
+	option "$CSH_CALLOUTS",					"csh_callouts",				"cshCallouts"
+	option "$CSH_HUD",						"csh_hud",					"OnOff"
+	StaticText " "
 	option "$CSH_CALLOUT_POPUPS",			"csh_score_callouts",		"OnOff"
 	option "$CSH_STYLE_CALLOUTS",			"csh_style_callouts",		"OnOff"
 	option "$CSH_EQUIPMENT_CALLOUTS",		"csh_equip_callouts",		"OnOff"
@@ -273,6 +276,13 @@ optionValue "cshCardPos"
 	0, "$CSH_OFF"
 	1, "$CSH_TOP"
 	2, "$CSH_BOTTOM"
+}
+
+optionValue "cshCallouts"
+{
+	2, "$CSH_STANDARD"
+	1, "$CSH_FEWER"
+	0, "$CSH_OFF"
 }
 
 optionValue "cshRingPos"

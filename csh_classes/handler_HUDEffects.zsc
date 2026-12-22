@@ -251,6 +251,25 @@ class CSH_UIEffects : EventHandler
 		}
 	}
 
+	// Whether a living callout of fx's class shows the same art, or the same text, as fx.
+	private bool Repeats(UIEffect fx) const
+	{
+		let art = CSH_Effect_Callout_GFX(fx);
+		let words = CSH_Effect_Callout(fx);
+		if(!art && !words) return false;
+
+		for(int i = 0; i < effects.Size(); i++)
+		{
+			let had = CSH_TimedEffect(effects[i]);
+			if(!had || had == fx || had.life <= 0 || had.GetClass() != fx.GetClass()) continue;
+
+			if(art && CSH_Effect_Callout_GFX(had).graphic == art.graphic) return true;
+			if(words && CSH_Effect_Callout(had).text == words.text) return true;
+		}
+
+		return false;
+	}
+
 	// Adds an effect for other classes; an outside push into `effects` fails to compile as a readonly struct write.
 	play static void PushEffect(UIEffect fx)
 	{
@@ -258,6 +277,13 @@ class CSH_UIEffects : EventHandler
 
 		let handler = CSH_UIEffects(EventHandler.Find("CSH_UIEffects"));
 		if(!handler)
+		{
+			fx.Destroy();
+			return;
+		}
+
+		// Fewer callouts: one already on screen is not shown again.
+		if(csh_callouts == 1 && handler.Repeats(fx))
 		{
 			fx.Destroy();
 			return;

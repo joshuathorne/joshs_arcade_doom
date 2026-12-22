@@ -46,13 +46,13 @@ class CSH_Service : Service
 		if(which == THREAT)
 		{
 			let p = CSH_ThreatPanel(EventHandler.Find("CSH_ThreatPanel"));
-			if(!p || !csh_threat_panel) return "";
+			if(!p || !csh_hud || !csh_threat_panel) return "";
 			x = p.boxX; y = p.boxY; w = p.boxW; h = p.boxH;
 		}
 		else if(which == SCORE)
 		{
 			let c = CSH_ScoreHUD(EventHandler.Find("CSH_ScoreHUD"));
-			if(!c || !csh_score_enabled || !csh_score_hud) return "";
+			if(!c || !csh_score_enabled || !csh_hud || !csh_score_hud) return "";
 			x = c.boxX; y = c.boxY; w = c.boxW; h = c.boxH;
 		}
 		else return "";

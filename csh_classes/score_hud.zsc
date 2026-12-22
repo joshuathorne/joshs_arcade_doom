@@ -269,7 +269,7 @@ class CSH_ScoreHUD : EventHandler
 
 		if(sc.resTimer > 0) ResultsCard(sc);
 
-		if(!csh_score_hud) return;
+		if(!csh_hud || !csh_score_hud) return;
 
 		Font big = CSH_Art.Arcade();
 		Font small = big;

@@ -78,6 +78,11 @@ nosave noarchive string	csh_theme_active	= "";
 // the PDA's ARMORY; published by CSH_ThemeHandler (CSH_GameNames.WeaponList).
 nosave noarchive string	csh_game_weapons	= "";
 server bool		csh_score_callouts		= true;
+// Broad settings over the switches of each kind (user, 2026-12-21), shown in the PDA's UI tab beside the arcade theme:
+// callouts 2 standard, 1 fewer (no callout twice on screen at once), 0 off; the HUD's widgets (score card, chain
+// ring, threat panel) on or off. `nosave`: the PDA writes them from its menu.
+nosave int		csh_callouts			= 2;
+nosave bool		csh_hud					= true;
 // Presentation.
 server float	csh_sting_vol			= 0.75;
 // Parries (Parry mod; inert without it).
@@ -306,6 +311,11 @@ server noarchive int	csh_style_meatmissile = 350;
 server noarchive int	csh_style_backsmack = 300;
 server noarchive int	csh_style_uppercut = 250;
 server noarchive int	csh_style_roadkill = 250;
+// Project Brutality's chainsaw (user, 2026-12-21): RIP AND TEAR on the csh_saw_ripandtear'th kill by its teeth in one
+// rev, a rev ending after csh_saw_rev_gap tics (0.57 s) with no saw hit.
+server noarchive int	csh_style_ripandtear = 400;
+server noarchive int	csh_saw_ripandtear = 3;
+server noarchive int	csh_saw_rev_gap = 20;
 // Brutal Doom v21's human shield: a monster's shot striking the held body, one payout a tic, up to
 // csh_style_humanshield_max a body. Its curbstomp of a crawling body, outside the kill count.
 server noarchive int	csh_style_humanshield = 250;
@@ -317,7 +327,8 @@ server noarchive int	csh_gk_stealth = 200;
 // dash (DASH ROLL) or two (DOUBLE DASH ROLL) in place of ROLL KILL; a monster's shot passing over the tucked roll, up to
 // csh_style_dodge_max a roll; a tackle's hit and its kill; the first melee hit of a strike pressed in a roll (ROLL KICK,
 // ROLL PUNCH), or of a dash's punch (DASH PUNCH), landed within csh_roll_strike_reach tics of the press; a kill in a
-// bullet-time roll, upside down in the back flip (FLIP SHOT) or upright (ROLL SHOT), in place of ROLL KILL.
+// bullet-time roll, upside down in the back flip (FLIP SHOT) or upright (ROLL SHOT), in place of ROLL KILL; each kill by the
+// Buzzsaw's bite (BUZZSAW), or once a dash powered it (DASH BUZZSAW), in place of them all but TACKLE KILL.
 server noarchive int	csh_style_rollkill = 300;
 server noarchive int	csh_style_dashroll = 450;
 server noarchive int	csh_style_doubledashroll = 700;
@@ -328,6 +339,8 @@ server noarchive int	csh_style_rollstrike = 350;
 server noarchive int	csh_style_dashpunch = 400;
 server noarchive int	csh_style_rollshot = 300;
 server noarchive int	csh_style_flipshot = 500;
+server noarchive int	csh_style_buzzsaw = 400;
+server noarchive int	csh_style_dashbuzzsaw = 600;
 server noarchive int	csh_roll_strike_reach = 40;
 server noarchive bool	csh_combo_enabled = true;
 // Chain timeout in tics. The window grows with the built multiplier, capped at csh_combo_window_max.

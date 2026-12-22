@@ -614,6 +614,10 @@ class CSH_Effect_CancelMark : UIEffect
 // Spawners for every feedback effect.
 class CSH_Feedback
 {
+	// csh_callouts, the broad setting over each kind's own switch (user, 2026-12-21): 2 standard, 1 fewer (no callout
+	// twice on screen at once, CSH_UIEffects.Repeats), 0 none.
+	clearscope static bool Shown() { return csh_callouts > 0; }
+
 	// Positions and sizes a screen-space popup from the player's settings; sets alpha and frames.
 	play static void Place(CSH_TimedEffect fx)
 	{
@@ -831,7 +835,7 @@ class CSH_Feedback
 	// Elements.
 	play static void ElementProc(Actor source, Actor victim, int e)
 	{
-		if(!source || !csh_score_callouts) return;
+		if(!source || !csh_score_callouts || !Shown()) return;
 
 		String gfx = CSH_Elements.GetCallout(e);
 		if(gfx.Length() == 0) return;
@@ -843,7 +847,7 @@ class CSH_Feedback
 	// (Elements' "elements.chemfire" 1 and 2). Drawn at an element proc's size; the kill's callout carries the points.
 	play static void ChemFireHit(Actor victim, bool smoke)
 	{
-		if(!victim || !csh_score_callouts) return;
+		if(!victim || !csh_score_callouts || !Shown()) return;
 
 		CalloutGraphic(smoke ? "Graphics/csh_toxicsmoke.png" : "Graphics/csh_chemfire.png", 1.25, 0,
 					   Color(70, 255, 255, 255));
@@ -894,7 +898,7 @@ class CSH_Feedback
 	play static void ChampionKill(Actor source, Actor victim, String label,
 				  int col, int points, bool elite)
 	{
-		if(!source || !csh_score_callouts) return;
+		if(!source || !csh_score_callouts || !Shown()) return;
 
 		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
 		if(fx)
@@ -929,7 +933,7 @@ class CSH_Feedback
 		String gfx = CSH_Elements.ComboCallout(c);
 		int col = CSH_Elements.ComboColor(c);
 
-		if(gfx.Length() > 0 && csh_score_callouts)
+		if(gfx.Length() > 0 && csh_score_callouts && Shown())
 		{
 			let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
 			if(fx)
@@ -966,7 +970,7 @@ class CSH_Feedback
 	play static void ElementPair(Actor source, Actor victim, int incoming,
 								 int other, int points, int facts)
 	{
-		if(!source || !csh_score_callouts) return;
+		if(!source || !csh_score_callouts || !Shown()) return;
 
 		String a = CSH_Elements.DamageLabel(incoming);
 		String b = CSH_Elements.DamageLabel(other);
@@ -987,7 +991,7 @@ class CSH_Feedback
 	play static void StyleProc(Actor source, Actor victim, int count,
 							   int points)
 	{
-		if(!source || !csh_score_callouts) return;
+		if(!source || !csh_score_callouts || !Shown()) return;
 
 		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
 		if(!fx) return;
@@ -1012,7 +1016,7 @@ class CSH_Feedback
 	// `tag` their count above the word.
 	play static void StyleAward(Actor source, String gfx, int col, int points, Sound sting, String tag = "")
 	{
-		if(!source || !csh_score_callouts || gfx.Length() == 0) return;
+		if(!source || !csh_score_callouts || !Shown() || gfx.Length() == 0) return;
 
 		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
 		if(!fx) return;
@@ -1043,7 +1047,7 @@ class CSH_Feedback
 	// and the points below. Bigger with more hits and for the super smash.
 	play static void Smash(Actor source, int hits, int points, int element, String label, bool big)
 	{
-		if(!source || !csh_score_callouts) return;
+		if(!source || !csh_score_callouts || !Shown()) return;
 
 		let fx = CSH_Effect_Callout_GFX(new("CSH_Effect_Callout_GFX"));
 		if(!fx) return;
@@ -1083,7 +1087,7 @@ class CSH_Feedback
 	// covers both pieces.
 	play static void Equipment(Actor source, int kind)
 	{
-		if(!source || !csh_equip_callouts) return;
+		if(!source || !csh_equip_callouts || !Shown()) return;
 
 		String gfx = (kind == 1) ? "Graphics/csh_icebomb.png"
 								 : "Graphics/csh_flamebelch.png";
@@ -1097,7 +1101,7 @@ class CSH_Feedback
 	// Parry: the CSH_PARRY shot-state art and tint, matching the returned shot's callout.
 	play static void Parry(Actor source, int count, bool perfect, int points)
 	{
-		if(!source || !csh_score_callouts) return;
+		if(!source || !csh_score_callouts || !Shown()) return;
 
 		// The count goes into scale.
 		double scale = CSH_ShotStates.GetScale(CSH_PARRY)
@@ -1211,7 +1215,7 @@ class CSH_Feedback
 							  int points, String label = "", Actor inflictor = null)
 	{
 		if(topState == CSH_NONE) return;
-		if(!csh_score_callouts) return;
+		if(!csh_score_callouts || !Shown()) return;
 
 		String gfx = CSH_ShotStates.GetGraphic(topState, inflictor);
 		double s = CSH_ShotStates.GetScale(topState);

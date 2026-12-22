@@ -65,7 +65,7 @@ A hit scores each of its named shots times the multiplier. The highest one shows
 | PUNCH! | Fists | 115 |
 | KICK! | A kick | 110 |
 | SLIDE! | Your slide | 260 |
-| KNIFE! | A knife or melee swing; some games name their own: MACE!, CABER!, BAT!, SAW! (Russian Overkill, Brutal Doom, Black Edition, Pandemonia), BLADE! (Guncaster, Painslayer, Brutal Wolfenstein), MACHETE! (Trailblazer, Black Edition), CLEAVE! (MetaDoom, Hexen, Brutal Doom's axe) | 130 |
+| KNIFE! | A knife or melee swing; some games name their own: MACE!, CABER!, BAT!, SAW! (Project Brutality, Russian Overkill, Brutal Doom, Black Edition, Pandemonia), SLASH! (Project Brutality's chainsaw slashes), BLADE! (Guncaster, Painslayer, Brutal Wolfenstein), MACHETE! (Trailblazer, Black Edition), CLEAVE! (MetaDoom, Hexen, Brutal Doom's axe) | 130 |
 | THROWN! | A thrown weapon | 140 |
 | JUGGLE HEADSHOT! | The head of a monster in the air from your kick or slide | 250 |
 | JUGGLE NUTSHOT! | The groin of a monster in the air from your kick or slide (Project Brutality) | 300 |
@@ -96,6 +96,7 @@ With other mods:
 | ROLL KICK!, ROLL PUNCH! | The first hit of a kick or punch pressed mid-roll, within about 1 s | 350 |
 | DASH PUNCH! | Dash: the first hit of a Dash Punch | 400 |
 | ROLL SHOT!, FLIP SHOT! | A kill mid-roll in bullet time; upside down in the back flip | 300, 500 |
+| BUZZSAW!!!, DASH BUZZSAW!! | Each kill by the chainsaw's bite in a Buzzsaw roll; once a dash powered the saw | 400, 600 |
 
 ## Style
 
@@ -131,6 +132,7 @@ The first four rows pay for a kill by your own hit. A monster that dies of a bur
 | UPPERCUT!!: the fists' uppercut (Brutal Doom Platinum) | 250 |
 | GOOMBA STOMP!: landing from a jump (Brutal Doom Platinum) | 300 |
 | ROADKILL!!: your vehicle runs it down (Brutal Doom Platinum) | 250 |
+| RIP AND TEAR!: the third kill in one rev of the chainsaw (Project Brutality) | 400 |
 
 Allies you summon in Russian Overkill and Guncaster score their kills' base value for you.
 
@@ -179,6 +181,7 @@ Fire, ice, shock, acid and blast damage build up on monsters. In the weapon mods
 - The incoming panel lists up to three shots closing on you, soonest first.
 - With the PDA, each map ends on a results card. Records keep each map's best score and grade, and lifetime totals.
 - Screen & Sound > Arcade Theme picks the theme. Follows Theme, the default, matches the PDA's theme or the game.
+- Screen & Sound > Arcade Callouts: Standard shows every callout, Fewer never shows the same callout twice on screen at once, Off shows none. Arcade HUD turns the score card, chain ring and threat panel off together. Each callout and widget keeps its own switch. The PDA's UI tab has both under its arcade theme list.
 
 ## Settings
 
@@ -205,7 +208,7 @@ Each part runs only while its mod is loaded.
 - Meteor Smash: METEOR! by level and element, and SLIDE METEOR!.
 - Cook Grenades: COOKED!.
 - Dash: DASH SLIDE!, DOUBLE DASH SLIDE!, DASH ROLL!, DOUBLE DASH ROLL! and DASH PUNCH!.
-- First Person Rolling: ROLL KILL!, ROLL DODGE!, TACKLE!, ROLL KICK!, ROLL PUNCH!, ROLL SHOT! and FLIP SHOT!.
+- First Person Rolling: ROLL KILL!, ROLL DODGE!, TACKLE!, ROLL KICK!, ROLL PUNCH!, ROLL SHOT!, FLIP SHOT!, BUZZSAW!!! and DASH BUZZSAW!!.
 - Elements: elemental kills.
 - Gun Bonsai: LEVEL UP!! when a weapon levels up.
 

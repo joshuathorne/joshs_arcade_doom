@@ -145,6 +145,8 @@ CALLOUTS = {
     "csh_blade":      ("BLADE!!!",      (215, 235, 255)),
     "csh_machete":    ("MACHETE!!!",    (215, 235, 255)),
     "csh_cleave":     ("CLEAVE!!!",     (215, 235, 255)),
+    # Project Brutality's chainsaw slashes (CSH_Game.SawPart; user, 2026-12-21).
+    "csh_slash":      ("SLASH!!!",      (215, 235, 255)),
     "csh_thrown":     ("THROWN!!!",     (0, 220, 190)),
     # A shot into a monster the player's kick knocked into the air: the head, and PB's groin zone.
     "csh_jugglehead":  ("JUGGLE HEADSHOT!", (255, 70, 40)),
@@ -235,7 +237,7 @@ CALLOUTS = {
     "csh_roadkill":      ("ROADKILL!!",      (255, 150, 50)),
     # First Person Rolling's moves (CSH_FPRollListener) and the Dash module's rolls and punch (CSH_DashListener): roll
     # kills in DASH KILL's green, the strikes in gold, the tackle
-    # in orange, the dodge in SLIDE DODGE's blue, the bullet-time shots in cyan.
+    # in orange, the dodge in SLIDE DODGE's blue, the bullet-time shots in cyan, the Buzzsaw in orange-red.
     "csh_rollkill":      ("ROLL KILL!",      (140, 255, 90)),
     "csh_dashroll":       ("DASH ROLL!",        (140, 255, 90)),
     "csh_doubledashroll": ("DOUBLE DASH ROLL!", (140, 255, 90)),
@@ -247,6 +249,9 @@ CALLOUTS = {
     "csh_dashpunch":     ("DASH PUNCH!",     (255, 200, 60)),
     "csh_rollshot":      ("ROLL SHOT!!",     (90, 230, 255)),
     "csh_flipshot":      ("FLIP SHOT!!",     (90, 230, 255)),
+    # The Buzzsaw's kills in the sparks' orange-red.
+    "csh_buzzsaw":       ("BUZZSAW!!!",      (255, 90, 30)),
+    "csh_dashbuzzsaw":   ("DASH BUZZSAW!!",  (255, 90, 30)),
 
     "csh_shatter":    ("SHATTER!!!",    (190, 245, 255)),
     "csh_inferno":    ("INFERNO!!!",    (255, 70, 0)),

@@ -461,6 +461,11 @@ class CSH_SkillsGuide : Service
 		if (dash)
 			doc = doc .. "|TEXT;" .. String.Format("%s: the first hit of a Dash Punch, %d.",
 				CSH_Theme.Word("Graphics/csh_dashpunch.png", "DASH PUNCH"), CvInt('csh_style_dashpunch'));
+		doc = doc .. "|TEXT;" .. String.Format("%s: each kill by the chainsaw's bite in a Buzzsaw roll, %d.",
+			CSH_Theme.Word("Graphics/csh_buzzsaw.png", "BUZZSAW"), CvInt('csh_style_buzzsaw'));
+		if (dash)
+			doc = doc .. "|TEXT;" .. String.Format("%s: the same once a dash powers the saw, %d.",
+				CSH_Theme.Word("Graphics/csh_dashbuzzsaw.png", "DASH BUZZSAW"), CvInt('csh_style_dashbuzzsaw'));
 		if (CSH_Game.Loaded('BtAdrenaline'))
 			doc = doc .. "|TEXT;" .. String.Format("%s: a kill mid-roll in slow motion, %d; %s upside down in the back flip, %d.",
 				CSH_Theme.Word("Graphics/csh_rollshot.png", "ROLL SHOT"), CvInt('csh_style_rollshot'),

@@ -27,6 +27,7 @@ ARCADE = {
     "csh_loadout_enabled", "csh_vision_enabled", "csh_altfire_enabled",
     "csh_loadout_label",
     # screen and sound
+    "csh_callouts", "csh_hud",
     "csh_score_callouts", "csh_style_callouts", "csh_equip_callouts",
     "csh_score_floaters",
     "csh_mark_enabled", "csh_mark_glow", "csh_combo_ring", "csh_elem_pips",
@@ -101,7 +102,7 @@ SCOPE = {
 }
 
 FIRST_PERSON_ROLLING = {
-    "fproll_enabled", "fproll_air", "fproll_turnaround", "fproll_ram", "fproll_strike", "fproll_bt_shoot",
+    "fproll_enabled", "fproll_air", "fproll_turnaround", "fproll_ram", "fproll_strike", "fproll_buzzsaw", "fproll_bt_shoot",
     "fproll_dodge", "fproll_blur",
     # fproll_debug is a console-only readout; the roll's timing, speeds, sizes and blur length are design constants.
 }

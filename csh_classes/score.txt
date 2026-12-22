@@ -399,6 +399,11 @@ class CSH_ScoreHandler : EventHandler
 	int		dashTic[MAXPLAYERS];
 	bool	dashed[MAXPLAYERS];
 
+	// Project Brutality's chainsaw: the tic its teeth last struck for each player and the kills of this rev, for RIP
+	// AND TEAR (TrackSaw, ModKill).
+	int		sawHitTic[MAXPLAYERS];
+	int		sawRevKills[MAXPLAYERS];
+
 	// The slide each player is in or last left (CSH_Game.Sliding): its latest tic, whether a kill may still
 	// spend it, the dodges it paid, and last tic's reading. SmashStart reads the latest tic too.
 	int		slideTic[MAXPLAYERS];
@@ -824,6 +829,10 @@ class CSH_ScoreHandler : EventHandler
 							   String.Format("%s", damageType));
 			return CSH_SLIDE;
 		}
+
+		// Project Brutality's chainsaw: its teeth SAW, its slashes SLASH (CSH_Game.SawPart, CleaveWord; user, 2026-12-21).
+		int part = CSH_Game.SawPart(source, inflictor);
+		if(part == CSH_Game.SAW_TEETH || part == CSH_Game.SAW_SLASH) return CSH_KNIFE;
 
 		if(CSH_Game.Id() != CSH_GAME_DOOM || CSH_Game.BD21() || CSH_Game.BDBE() || CSH_Game.MSX() || CSH_Game.Pand())
 		{
@@ -1299,6 +1308,8 @@ class CSH_ScoreHandler : EventHandler
 		// Guncaster's stomp and Apocalypse strike as the pawn with another source (CSH_Game.Credited).
 		Actor by = CSH_Game.Credited(e.DamageSource, e.Inflictor);
 
+		if(by && by.player && e.Damage > 0) TrackSaw(by.PlayerNumber(), by, e.Inflictor);
+
 		// Brutal Doom v21: a monster's hit on the body the player holds, a thrown body striking a head box, and the player's
 		// kick finishing a crawling body.
 		if(csh_score_enabled && e.Damage > 0)
@@ -1572,7 +1583,7 @@ class CSH_ScoreHandler : EventHandler
 					brain.lastHurtTic == level.maptime;
 
 		ChampionKill(killer.PlayerNumber(), e.Thing);
-		StyleKill(killer.PlayerNumber(), e.Thing, blow, brain && brain.tackleTic == level.maptime);
+		StyleKill(killer.PlayerNumber(), e.Thing, e.Inflictor, blow, brain && brain.tackleTic == level.maptime);
 		ElemKill(killer.PlayerNumber(), e.Thing, e.Inflictor);
 		ModKill(killer.PlayerNumber(), e.Thing, e.Inflictor, brain, blow);
 
@@ -2418,7 +2429,7 @@ class CSH_ScoreHandler : EventHandler
 
 	// Kills in a stylish context, paid on the kill. Taunt is PB's netevent
 	// (PBHandler.zc:47); dash and slide come from TrackMoves.
-	private void StyleKill(int pnum, Actor victim, bool blow, bool tackled)
+	private void StyleKill(int pnum, Actor victim, Actor inflictor, bool blow, bool tackled)
 	{
 		if(!csh_style_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;
 
@@ -2479,7 +2490,7 @@ class CSH_ScoreHandler : EventHandler
 				Console.Printf("csh slide: kill %d tics after the slide's last tic", now - slideTic[pnum]);
 		}
 
-		RollKill(pnum, victim, tackled);
+		RollKill(pnum, victim, inflictor, tackled);
 
 		// No callout: one slowdown can cover several kills.
 		if(btRunning || sc.slowActive > 0)
@@ -2493,26 +2504,32 @@ class CSH_ScoreHandler : EventHandler
 		}
 	}
 
-	// A kill in or after a First Person Rolling roll, one callout a kill: a tackle's (TACKLE KILL); one in a bullet-time
-	// roll, upside down in the back flip (FLIP SHOT) or upright (ROLL SHOT); within csh_style_window of a roll's last tic, after
-	// one dash (DASH ROLL), two or more (DOUBLE DASH ROLL), or none (ROLL KILL). Each spends the roll.
-	private void RollKill(int pnum, Actor victim, bool tackled)
+	// A kill in or after a First Person Rolling roll, one callout a kill: a tackle's (TACKLE KILL); a bite of the roll's
+	// Buzzsaw, every one in the roll (BUZZSAW, DASH BUZZSAW once a dash powered it); one in a bullet-time roll, upside down
+	// in the back flip (FLIP SHOT) or upright (ROLL SHOT); within csh_style_window of a roll's last tic, after one dash
+	// (DASH ROLL), two or more (DOUBLE DASH ROLL), or none (ROLL KILL). Each spends the roll.
+	private void RollKill(int pnum, Actor victim, Actor inflictor, bool tackled)
 	{
 		if(!csh_style_moves) return;
 
 		int st = rollState[pnum];
+		bool sawn = (st & CSH_MoveAsk.BUZZSAW) && BuzzsawBite(pnum, inflictor);
 		bool live = rollArmed[pnum] && (level.maptime - rollTic[pnum]) <= max(1, csh_style_window);
-		if(!live && !tackled) return;
+		if(!live && !tackled && !sawn) return;
 
 		rollArmed[pnum] = false;
 
 		if(csh_debug_roll)
-			Console.Printf("csh roll: kill of %s, state %d, chain %d, %d tics after the roll%s",
+			Console.Printf("csh roll: kill of %s, state %d, chain %d, %d tics after the roll%s%s",
 						   victim ? victim.GetClassName() : 'None', st, rollChain[pnum], level.maptime - rollTic[pnum],
-						   tackled ? ", by the tackle" : "");
+						   tackled ? ", by the tackle" : "", sawn ? ", by the Buzzsaw's bite" : "");
 
 		if(tackled)
 			PayStyle(pnum, csh_style_tacklekill, "Graphics/csh_tacklekill.png", Font.CR_ORANGE, "csh/kick");
+		else if(sawn && (st & CSH_MoveAsk.DASHBUZZSAW))
+			PayStyle(pnum, csh_style_dashbuzzsaw, "Graphics/csh_dashbuzzsaw.png", Font.CR_RED, "csh/overkill");
+		else if(sawn)
+			PayStyle(pnum, csh_style_buzzsaw, "Graphics/csh_buzzsaw.png", Font.CR_RED, "csh/overkill");
 		else if((st & CSH_MoveAsk.ROLLING) && (st & CSH_MoveAsk.BULLETTIME) && (st & CSH_MoveAsk.UPSIDEDOWN))
 			PayStyle(pnum, csh_style_flipshot, "Graphics/csh_flipshot.png", Font.CR_CYAN, "csh/airshot");
 		else if((st & CSH_MoveAsk.ROLLING) && (st & CSH_MoveAsk.BULLETTIME))
@@ -2523,6 +2540,16 @@ class CSH_ScoreHandler : EventHandler
 			PayStyle(pnum, csh_style_dashroll, "Graphics/csh_dashroll.png", Font.CR_GREEN, "csh/kick");
 		else
 			PayStyle(pnum, csh_style_rollkill, "Graphics/csh_rollkill.png", Font.CR_GREEN, "csh/kick");
+	}
+
+	// Whether a kill came from the Buzzsaw's bite: it strikes with the chainsaw's own puff, Project Brutality's teeth
+	// (CSH_Game.SawPart) or Doom's BulletPuff (first_person_rolling roll.zs Bite). The roll rests the weapon while it saws,
+	// so no other shot of the player's carries that puff then.
+	private bool BuzzsawBite(int pnum, Actor inflictor)
+	{
+		if(!inflictor) return false;
+		if(CSH_Game.SawPart(players[pnum].mo, inflictor) == CSH_Game.SAW_TEETH) return true;
+		return inflictor.GetClassName() == 'BulletPuff';
 	}
 
 	// An elemental kill (CSH_ElemKill), counted toward next tic's payout.
@@ -2556,13 +2583,30 @@ class CSH_ScoreHandler : EventHandler
 		if(blow && !combo.Length() && comboTic[pnum] > 0 && now - comboTic[pnum] <= max(1, csh_style_combo_window))
 			combo = comboName[pnum];
 
+		// Project Brutality's chainsaw: RIP AND TEAR on the rev's csh_saw_ripandtear'th kill by its teeth, once a rev
+		// (TrackSaw). The saw's own puff with the saw in hand is the player's blow, so `blow` is not asked: it missed a
+		// kill of PB_ZombieScientistChainsawGK in a rev (measured, E:/tmp/sawtest).
+		bool ripping = CSH_Game.SawPart(players[pnum].mo, inflictor) == CSH_Game.SAW_TEETH
+					   && ++sawRevKills[pnum] == max(1, csh_saw_ripandtear);
+
 		int k = CSH_ModKill.Classify(victim, inflictor, brain && brain.stompTic == now, hooked, combo.Length() > 0,
 									 blow && brain && brain.backsmackTic == now,
-									 blow && players[pnum].mo && CSH_Game.Shielding(players[pnum].mo));
+									 blow && players[pnum].mo && CSH_Game.Shielding(players[pnum].mo),
+									 ripping);
 		if(k < 0 || k >= CSH_MK_COUNT) return;
 
 		sc.modKills[k]++;
 		if(k == CSH_MK_COMBO) sc.modCombo = combo;
+	}
+
+	// A rev of Project Brutality's chainsaw: its teeth striking with no gap over csh_saw_rev_gap tics; a gap starts a
+	// new one (RIP AND TEAR, ModKill).
+	private void TrackSaw(int pnum, Actor by, Actor inflictor)
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS || CSH_Game.SawPart(by, inflictor) != CSH_Game.SAW_TEETH) return;
+
+		if(level.maptime - sawHitTic[pnum] > max(1, csh_saw_rev_gap)) sawRevKills[pnum] = 0;
+		sawHitTic[pnum] = level.maptime;
 	}
 
 	// MetaDoom's meathook pulls the player to the monster it struck: hooked, it waits in its XDeath state with that

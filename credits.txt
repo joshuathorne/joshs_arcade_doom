@@ -34,8 +34,8 @@ Hit accuracy
  - The cancel ("critical") window and stagger duration are now cvars. They were
    hardcoded at 10 and 50 tics, tuned for vanilla windups; Project Brutality's
    attacks wind up far longer, which made cancels very hard to land.
- - The stagger now prefers a monster's Pain.Stun state where one exists, which
-   Project Brutality defines, instead of always using the generic Pain state.
+ - The stagger holds the monster's Pain state. Project Brutality's Pain.Stun is
+   its electrocution, which made a melee stagger look and score as electric.
  - Added a hit-zone bias slider and a diagnostic readout, to correct for the
    GZDoom 4.13+ sprite scaling change (ZDoom issue 2759) that Project Brutality
    warns about at startup - where the drawn head and the collision box disagree.

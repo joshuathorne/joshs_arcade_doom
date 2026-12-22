@@ -78,7 +78,7 @@ class CSH_DashListener : Service
 }
 
 // What First Person Rolling and the Dash module answer about a player now, each through its own Service under its word:
-// "fproll.state" (ROLLING, UNTOUCHABLE, BULLETTIME, UPSIDEDOWN, STRIKE, the kind in bits 8-10) and "dash.state"
+// "fproll.state" (ROLLING, UNTOUCHABLE, BULLETTIME, UPSIDEDOWN, STRIKE, the kind in bits 8-10, BUZZSAW, DASHBUZZSAW) and "dash.state"
 // (DASHED, DASHSTRIKE), ORed into one state; "fproll.topup" or "dash.topup" 1 while that mod's extra damage on a
 // strike runs, which the arcade folds into the hit before it. This mod's listeners answer 0.
 class CSH_MoveAsk
@@ -90,6 +90,10 @@ class CSH_MoveAsk
 	const UPSIDEDOWN = 16;
 	const STRIKE = 32;
 	const DASHSTRIKE = 64;
+	// First Person Rolling's Buzzsaw: a chainsaw held out through the roll, and one a dash powered
+	// (first_person_rolling roll.zs RollState).
+	const BUZZSAW = 4096;
+	const DASHBUZZSAW = 8192;
 
 	// Whether a Service of another mod carries the word: any whose class name holds it outside this mod's CSH_ prefix.
 	clearscope static bool Present(String word)

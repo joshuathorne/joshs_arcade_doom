@@ -88,6 +88,10 @@ CSH_TITLE = "Josh's Arcade Doom";
 
 CSH_SCORING = "Scoring";
 CSH_CALLOUT_POPUPS = "Callout Popups";
+CSH_CALLOUTS = "Arcade Callouts";
+CSH_HUD = "Arcade HUD";
+CSH_STANDARD = "Standard";
+CSH_FEWER = "Fewer";
 CSH_SCORE_HUD = "Score HUD";
 CSH_FEATURES = "Features";
 CSH_SHOTS = "Scoring";

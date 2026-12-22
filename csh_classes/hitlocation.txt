@@ -346,7 +346,7 @@ class CSH_ShotStates
 		switch(n)
 		{
 			case 'SAW': case 'HAMMER': case 'MACE': case 'CABER': case 'BAT':
-			case 'BLADE': case 'MACHETE': case 'CLEAVE':
+			case 'BLADE': case 'MACHETE': case 'CLEAVE': case 'SLASH':
 				return w;
 		}
 		return "KNIFE";

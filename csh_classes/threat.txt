@@ -130,7 +130,7 @@ class CSH_ThreatPanel : EventHandler
 
 	override void WorldTick()
 	{
-		if(!csh_threat_panel) return;
+		if(!csh_hud || !csh_threat_panel) return;
 
 		// Full actor sweep every csh_threat_rate tics.
 		if((level.maptime % max(1, csh_threat_rate)) != 0) return;
@@ -293,7 +293,7 @@ class CSH_ThreatPanel : EventHandler
 		bool previewing = CSH_Art.Previewing();
 		if(CSH_Art.MenuUp() && !previewing) return;
 
-		if(!csh_threat_panel) return;
+		if(!csh_hud || !csh_threat_panel) return;
 
 		Font fnt = CSH_Art.Arcade();
 		if(!fnt) return;
