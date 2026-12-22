@@ -1125,7 +1125,7 @@ class CSH_Feedback
 		source.A_StartSound("csh/rank", 112, 0, csh_sting_vol);
 	}
 
-	// Glory kills. The art switches to RIP AND TEAR at csh_gk_ripandtear.
+	// Glory kills and executions. The art switches to RIP AND TEAR at csh_gk_ripandtear.
 	play static void GloryKill(Actor source, Actor victim, int chain, int points,
 							   int kind = 0)
 	{
@@ -1143,7 +1143,7 @@ class CSH_Feedback
 						   * frandom[CSHFx](0.94, 1.08);
 			Place(fx);
 
-			if(chain > 1) fx.tagMult = String.Format("X%d GK", chain);
+			if(chain > 1) fx.tagMult = String.Format("X%d %s", chain, CSH_Finishers.Executions() ? "EXEC" : "GK");
 			if(csh_tag_points && points > 0)
 				fx.tagScore = String.Format("+%d", points);
 			// Same threshold as the art switch.

@@ -3289,7 +3289,7 @@ class CSH_ScoreHandler : EventHandler
 				Console.Printf("  Score %d / par %d  (rank %s)", sc.score, mapPar, rank);
 				Console.Printf("  Kills %d  specials %d  headshots %d  best chain %d",
 							   sc.kills, sc.specials, sc.headshots, sc.bestCombo);
-				Console.Printf("  Best glory kill chain : %d", sc.gkBest);
+				Console.Printf("  Best %s chain : %d", CSH_Finishers.Word().MakeLower(), sc.gkBest);
 				Console.Printf("  Best on file   : %d", mapHighScore);
 			}
 			return;
@@ -3749,7 +3749,7 @@ class CSH_ScoreHandler : EventHandler
 		if(sc.sighted > 0)
 			b = b .. ResultLine("SIGHTED", String.Format("%d", sc.sighted));
 		if(sc.gkBest > 0)
-			b = b .. ResultLine("GLORY CHAIN", String.Format("%d", sc.gkBest));
+			b = b .. ResultLine(CSH_Finishers.Executions() ? "EXECUTION CHAIN" : "GLORY CHAIN", String.Format("%d", sc.gkBest));
 		if(mapPrevBest > 0)
 			b = b .. ResultLine("BEST ON FILE", String.Format("%d", mapPrevBest));
 

@@ -71,7 +71,7 @@ A hit scores each of its named shots times the multiplier. One callout shows per
 | JUGGLE NUTSHOT! | The groin of a monster in the air from your kick or slide (Project Brutality) | 300 |
 | SCOPED! | Through a scope | 50 |
 | SIGHTED! | Down the sights | 30 |
-| GLORY KILL! | An execution. Some games show their own word: BRUTALITY! (Project Brutality), SAW GLORY KILL!, CRUCIBLE!, BLOOD PUNCH! | 300 |
+| GLORY KILL! | A glory kill. Project Brutality without GloryKills says EXECUTION!. Some kills show their own word: BRUTALITY! (Project Brutality), SAW GLORY KILL!, CRUCIBLE!, BLOOD PUNCH! | 300 |
 | KICKDOWN EXECUTION! | An execution of a monster your kick knocked down (Project Brutality) | 550 |
 | WALL STOMP! | An execution of a zombieman or shotgunner against a wall (Project Brutality) | 450 |
 | STEALTH KILL! | A punch to a monster that has not seen you (Brutal Doom v21; Platinum's chaingunner and Ubersoldat) | 500 |
@@ -159,9 +159,9 @@ F  D  C  B  A  S  SS  SSS  SLAYER  WARLORD  DEMIGOD  ANNIHILATOR  APOCALYPSE  OM
 - In MetaDoom a cancel refills your equipment by 1.5 s, a perfect cancel by 4 s. With GloryKills the same time comes off the Flame Belch and Ice Bomb cooldowns, and a perfect cancel adds a Crucible charge.
 - By default only melee, punches, kicks, jump kicks, slides, low blows (Project Brutality) and, without Project Brutality, hits within 128 map units cancel. Cancels > Gate Cancels To Only These Attacks sets which attacks cancel.
 
-## Glory kills
+## Glory kills and executions
 
-- An execution scores its callout's points plus the monster's kill value, times the chain multiplier, and adds 3 to the chain.
+- A glory kill or execution scores its callout's points plus the monster's kill value, times the chain multiplier, and adds 3 to the chain.
 - Executions within 7 s of each other form an execution chain. Each one after the first adds 50%.
 - From the 5th in a row each calls out RIP AND TEAR.
 - The 3rd banks x2's reward, the 6th x3's, the 9th x4's, the 12th x6's, the 15th and later x8's.

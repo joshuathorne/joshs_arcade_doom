@@ -42,14 +42,15 @@ class CSH_SkillsGuide : Service
 
 	// GLORY KILLS, a top-level group under Project Brutality: GloryKills' moves when it is loaded,
 	// found by its BPtoken (BloodPunch.txt), and the arcade's scoring. Without GloryKills, and in a
-	// game that executes monsters of its own (CSH_Game.GloryKills), the scoring page alone.
+	// game that executes monsters of its own (CSH_Game.GloryKills), the scoring page alone, named
+	// by the game's word (CSH_Finishers.Word).
 	private ui String GloryEntries()
 	{
 		bool score = CvBool('csh_gk_enabled');
 
 		if (!CSH_Game.PB()) return score && CSH_Game.GloryKills() ? "|GLORY KILLS;gk" : "";
 
-		if (!GloryKills()) return score ? "|GLORY KILLS;gk" : "";
+		if (!GloryKills()) return score ? "|" .. CSH_Finishers.Word() .. "S;gk" : "";
 
 		return "|GLORY KILLS;gks"
 			.. "|EXECUTIONS;gk.exec;gks"
@@ -524,10 +525,11 @@ class CSH_SkillsGuide : Service
 	{
 		bool gk = GloryKills();
 		bool pb = CSH_Game.PB();
-		String kills = pb ? "Executions" : "Glory kills and chainsaw kills";
+		bool exec = CSH_Finishers.Executions();
+		String kills = exec ? "Executions" : pb ? "Glory kills" : "Glory kills and chainsaw kills";
 		String key = pb ? "+user2" : CSH_Game.KnifeCommand();
 
-		String doc = (gk ? "HEAD;SCORING" : "HEAD;GLORY KILLS")
+		String doc = (gk ? "HEAD;SCORING" : "HEAD;" .. CSH_Finishers.Word() .. "S")
 			.. "|TEXT;" .. kills
 			.. (CvBool('csh_gk_holdchain')
 				? " score on a chain of their own and keep your combo alive."
@@ -548,7 +550,7 @@ class CSH_SkillsGuide : Service
 		if (!CvBool('csh_powers_enabled')) return doc;
 
 		return doc .. "|TEXT;" .. String.Format("Every %d %s bank a powerup.",
-												CvInt('csh_gk_bankevery'), pb ? "executions" : "glory kills");
+												CvInt('csh_gk_bankevery'), exec ? "executions" : "glory kills");
 	}
 
 	// GloryKills' pages read its cvars (its CVARINFO) and its classes by name. "Glorykills" is its

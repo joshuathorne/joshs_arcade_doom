@@ -102,8 +102,10 @@ CALLOUTS = {
 
     "csh_revenge":    ("REVENGE!!!",    (255, 0, 122)),
 
-    # Glory kills: the "Execution" damage type (PB fatalities and the GloryKills add-on).
+    # The "Execution" damage type: the GloryKills add-on's and the Doom 2016 games' glory kill, and PB's own
+    # execution under its own word (CSH_Finishers.Word).
     "csh_glorykill":  ("GLORY KILL!!",  (255, 120, 0)),
+    "csh_execution":  ("EXECUTION!!",   (255, 120, 0)),
     "csh_ripandtear": ("RIP AND TEAR!", (255, 40, 40)),
     # The Doom 2016 games' chainsaw kill, scored as a glory kill (CSH_FIN_SAW).
     "csh_sawglorykill": ("SAW GLORY KILL!", (255, 120, 0)),

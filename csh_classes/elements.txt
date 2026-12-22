@@ -31,7 +31,7 @@ enum CSH_ElemCombo
 enum CSH_FinisherKind
 {
 	CSH_FIN_NONE = -1,
-	CSH_FIN_EXECUTION,	// glory kill: GloryKills add-on, PB, the Doom 2016 games
+	CSH_FIN_EXECUTION,	// PB's execution, the GloryKills add-on's and the Doom 2016 games' glory kill (CSH_Finishers.Word)
 	CSH_FIN_CRUCIBLE,	// GloryKills add-on energy sword
 	CSH_FIN_BLOODPUNCH,	// GloryKills add-on charged melee
 	CSH_FIN_FATALITY,	// PB brutalities; the most common
@@ -129,6 +129,27 @@ class CSH_Finishers
 			   && t.HitType == TRACE_HitWall;
 	}
 
+	// PB names its finisher an execution (KEYCONF.txt "Quick Melee/Execution", MENUDEF.txt "Show Execution Indicator");
+	// GloryKills names its own a glory kill (menudef.addon "Glory kill") and runs PB's execution only with be_ExecutionsON
+	// off (BaseWeapon_Glorykill.zsc, QuickMelee). The Doom 2016 games and Black Edition say glory kill.
+	clearscope static bool Executions()
+	{
+		if(!CSH_Game.PB()) return false;
+		if(!CSH_Game.Loaded('BPtoken')) return true;
+
+		let on = CVar.FindCVar('be_ExecutionsON');
+		return on && !on.GetBool();
+	}
+
+	// The game's word for CSH_FIN_EXECUTION, in capitals.
+	clearscope static String Word() { return Executions() ? "EXECUTION" : "GLORY KILL"; }
+
+	// The CSH_FIN_EXECUTION callout's art.
+	clearscope static String Art()
+	{
+		return Executions() ? "Graphics/csh_execution.png" : "Graphics/csh_glorykill.png";
+	}
+
 	// Points a finisher earns over csh_gk_score.
 	clearscope static int Bonus(int k)
 	{
@@ -163,8 +184,7 @@ class CSH_Finishers
 									  ? "Graphics/csh_ripandtear.png"
 									  : "Graphics/csh_brutality.png";
 		}
-		return chain >= csh_gk_ripandtear ? "Graphics/csh_ripandtear.png"
-						  : "Graphics/csh_glorykill.png";
+		return chain >= csh_gk_ripandtear ? "Graphics/csh_ripandtear.png" : Art();
 	}
 }
 
