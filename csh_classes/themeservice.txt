@@ -8,9 +8,18 @@
 class CSH_ThemeRegistry ui
 {
 	// Longest theme name the menu row and the PDA's list fit.
-	const NAME_MAX = 20;
+	const NAME_MAX = 25;
 
-	// Offered themes, sorted by name, and the Service behind each, index-aligned.
+	// A theme's place in the list order (the user's); ORDER.Size() for one it does not name, which follows by name.
+	private ui static int Rank(String n)
+	{
+		static const String ORDER[] = { "Ghost (Project Brutality)", "Praetor", "Charnel", "Facet", "Grimoire", "Wasteland", "Castle" };
+		for(int i = 0; i < ORDER.Size(); i++)
+			if(ORDER[i] ~== n) return i;
+		return ORDER.Size();
+	}
+
+	// Offered themes in Rank's order, and the Service behind each, index-aligned.
 	ui static void Collect(out Array<String> names, out Array<Service> mods)
 	{
 		names.Clear();
@@ -25,8 +34,14 @@ class CSH_ThemeRegistry ui
 			String n = Ask(s, "theme.name");
 			if(n.Length() == 0 || n.Length() > NAME_MAX || n ~== "Doom" || n ~== Follows()) continue;
 
+			int rank = Rank(n);
 			int at = 0;
-			while(at < names.Size() && names[at] < n) at++;
+			while(at < names.Size())
+			{
+				int r = Rank(names[at]);
+				if(r > rank || (r == rank && names[at] >= n)) break;
+				at++;
+			}
 			names.Insert(at, n);
 			mods.Insert(at, s);
 		}
@@ -169,7 +184,7 @@ class CSH_ThemeGhost : Service
 	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
 		Object objectArg, Name nameArg)
 	{
-		if(request == "theme.name") return "Ghost";
+		if(request == "theme.name") return "Ghost (Project Brutality)";
 		if(request == "theme.skin") return "GHOST";
 		if(request == "theme.roles")
 			return "set=ghost|hud=CSHGHOST|title=hud"

@@ -3,22 +3,22 @@
 // GHOST: ice, amber, steel and alert.
 CshGhIce
 {
-	#4A7898  #F0FCFF
+	#1478FF  #C8F0FF
 }
 
 CshGhAmber
 {
-	#6A4810  #FFDC78
+	#F08A10  #FFE498
 }
 
 CshGhSteel
 {
-	#23405C  #7EB4D8
+	#1E6CC8  #9ACCF2
 }
 
 CshGhAlert
 {
-	#5A1408  #FF7458
+	#F0300C  #FFA894
 }
 
 // PRAETOR: white into steel, the flare's amber, a steel gray and the accent red.
