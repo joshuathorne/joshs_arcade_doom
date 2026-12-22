@@ -1,24 +1,24 @@
 // The arcade themes' text colors (CSH_Theme.Ink): the neutral HUD colors of its own themes, each after the PDA
 // theme of its name. A range runs dark to light across a glyph's luminance.
-// GHOST: ice, amber, steel and alert.
+// GHOST: PB's cyan as ice, a brighter cyan in the gold slot, steel, and the alert red.
 CshGhIce
 {
-	#1478FF  #C8F0FF
+	#0A78FF  #C8F4FF
 }
 
 CshGhAmber
 {
-	#F08A10  #FFE498
+	#1AA0FF  #F0FCFF
 }
 
 CshGhSteel
 {
-	#1E6CC8  #9ACCF2
+	#0A4C9C  #6AB8F0
 }
 
 CshGhAlert
 {
-	#F0300C  #FFA894
+	#FF1E3C  #FFA0AC
 }
 
 // PRAETOR: white into steel, the flare's amber, a steel gray and the accent red.

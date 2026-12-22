@@ -10,13 +10,18 @@ class CSH_ThemeRegistry ui
 	// Longest theme name the menu row and the PDA's list fit.
 	const NAME_MAX = 25;
 
-	// A theme's place in the list order (the user's); ORDER.Size() for one it does not name, which follows by name.
+	// A theme's place in the list order (the user's); 7 for one it does not name, which follows by name.
 	private ui static int Rank(String n)
 	{
-		static const String ORDER[] = { "Ghost (Project Brutality)", "Praetor", "Charnel", "Facet", "Grimoire", "Wasteland", "Castle" };
-		for(int i = 0; i < ORDER.Size(); i++)
-			if(ORDER[i] ~== n) return i;
-		return ORDER.Size();
+		String k = n.MakeLower();
+		if(k == "ghost (project brutality)") return 0;
+		if(k == "praetor")   return 1;
+		if(k == "charnel")   return 2;
+		if(k == "facet")     return 3;
+		if(k == "grimoire")  return 4;
+		if(k == "wasteland") return 5;
+		if(k == "castle")    return 6;
+		return 7;
 	}
 
 	// Offered themes in Rank's order, and the Service behind each, index-aligned.
@@ -175,10 +180,10 @@ class CSH_ThemeFacet : Service
 	}
 }
 
-// GHOST: Project Brutality's blue HUD as a monoline. Hollow capitals in a fine line of each state's color over a glow
-// of it, a hairline under the word; the same letters filled on the HUD; outlined icons; navy glass panels edged in
-// blue. Text decodes in from figures; callouts jitter in with a fading echo. Worn on Follows Theme while the PDA wears
-// GHOST.
+// GHOST: Project Brutality's blue HUD as neon. Hollow capitals in a fine line of each state's color over a glow of
+// it, a hairline under the word; the same tubes on the HUD in PB's cyan; outlined icons; dark glass panels inside one
+// cyan tube. Text decodes in from figures; callouts jitter in with a fading echo. Worn on Follows Theme while the PDA
+// wears GHOST.
 class CSH_ThemeGhost : Service
 {
 	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
