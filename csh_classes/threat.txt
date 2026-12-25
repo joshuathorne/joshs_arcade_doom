@@ -289,7 +289,7 @@ class CSH_ThreatPanel : EventHandler
 	override void RenderOverlay(RenderEvent e)
 	{
 		if(!CSH_Art.InLevel()) return;
-		if(automapactive) return;
+		if(CSH_Art.MapUp()) return;
 		bool previewing = CSH_Art.Previewing();
 		if(CSH_Art.MenuUp() && !previewing) return;
 

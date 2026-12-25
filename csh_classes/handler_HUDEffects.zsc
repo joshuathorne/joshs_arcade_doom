@@ -305,7 +305,7 @@ class CSH_UIEffects : EventHandler
 	
 	override void RenderOverlay(RenderEvent e)
 	{
-		if(!CSH_Art.InLevel() || automapactive) return;
+		if(!CSH_Art.InLevel() || CSH_Art.MapUp()) return;
 		if(CSH_Art.MenuUp()) return;
 
 		UIEffect.DrawEffects(effects, dT);

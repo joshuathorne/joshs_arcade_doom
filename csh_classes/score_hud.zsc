@@ -252,7 +252,7 @@ class CSH_ScoreHUD : EventHandler
 	{
 		if(!csh_score_enabled) return;
 		if(!CSH_Art.InLevel()) return;
-		if(automapactive) return;
+		if(CSH_Art.MapUp()) return;
 		if(CSH_Art.MenuUp() && !CSH_Art.Previewing()) return;
 
 		let sc = CSH_ScoreHandler.Get();

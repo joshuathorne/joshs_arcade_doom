@@ -10,7 +10,7 @@ class CSH_Art
 	}
 
 	// A menu pauses the world in single player (p_tick.cpp:59-66), so overlays hide
-	// under one. Callers test automapactive separately.
+	// under one. Callers test MapUp separately.
 	ui static bool MenuUp()
 	{
 		return Menu.GetCurrentMenu() != null;
@@ -21,6 +21,13 @@ class CSH_Art
 	ui static bool Previewing()
 	{
 		return CvarOn("pda_watching");
+	}
+
+	// The automap, or the PDA's map with the engine's automap closed under it (pda_map_up, set by
+	// PDA_MapOverlay), read by name.
+	ui static bool MapUp()
+	{
+		return automapactive || CvarOn("pda_map_up");
 	}
 
 	private ui static bool CvarOn(String cv)
