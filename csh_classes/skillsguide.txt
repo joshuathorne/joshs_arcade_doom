@@ -361,7 +361,7 @@ class CSH_SkillsGuide : Service
 		// Black Edition's glory kill (game.txt Finisher) and its fatality punch (CSH_Finishers.Classify).
 		// Project MSX's evade, a tap of a move key with Run held (CSH_Game.Dashed), which has no key of its own.
 		if (CSH_Game.MSX() && CvBool('csh_style_moves'))
-			doc = doc .. "|TEXT;Dash: tap a move key with Run held.";
+			doc = doc .. "|TEXT;Dash: tap a move key with {Run} held.";
 		if (CSH_Game.BDBE())
 			doc = doc .. "|TEXT;" .. String.Format("Glory kills and fatalities: %d each, on a chain of their own.",
 					CvInt('csh_gk_score'));
