@@ -383,7 +383,7 @@ class CSH_SkillsGuide : Service
 
 		if (!CvBool('csh_style_moves')) return doc;
 
-		// Taunt is PB's netevent, dash and slide CSH_Game.Dashed and Sliding (score.txt, StyleKill, SlideDodge).
+		// Taunt is PB's netevent, dash and slide CSH_Game.Dashed and Sliding (score.txt, StyleKill, Dodge).
 		String after = String.Format("%s s", Num(CvSecs('csh_style_window'), true));
 
 		if (CSH_Game.PB())
@@ -418,6 +418,12 @@ class CSH_SkillsGuide : Service
 				"A monster's shot passing over you mid-slide scores %d, up to %d a slide.",
 				CvInt('csh_style_dodge'), CvInt('csh_style_dodge_max'));
 
+		// score.txt Dodge, CSH_DODGE_JUMP.
+		if (level.IsJumpingAllowed() && CvInt('csh_style_jumpdodge') > 0 && CvInt('csh_style_dodge_max') > 0)
+			doc = doc .. "|TEXT;" .. String.Format("%s: a monster's shot passing under you mid-jump, %d, up to %d a jump.",
+				CSH_Theme.Word("Graphics/csh_jumpdodge.png", "JUMP DODGE"), CvInt('csh_style_jumpdodge'),
+				CvInt('csh_style_dodge_max'));
+
 		// score.txt StyleKill, from the Dash module's notices (partners.txt CSH_DashListener).
 		bool dash = CSH_MoveAsk.Present("Dash");
 		if (CSH_Game.Slides() && dash)
@@ -438,7 +444,7 @@ class CSH_SkillsGuide : Service
 		return doc .. RollMoves(after, dash) .. StyleKeys();
 	}
 
-	// First Person Rolling's and the Dash module's moves (score.txt RollKill, RollStrikeLanded, Tackled, SlideDodge).
+	// First Person Rolling's and the Dash module's moves (score.txt RollKill, RollStrikeLanded, Tackled, Dodge).
 	private ui String RollMoves(String after, bool dash)
 	{
 		if (!CSH_MoveAsk.Present("FPRoll")) return "";

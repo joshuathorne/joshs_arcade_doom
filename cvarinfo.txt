@@ -269,9 +269,12 @@ server noarchive int	csh_style_slide = 300;
 server noarchive int	csh_style_dashslide = 450;
 // DOUBLE DASH SLIDE: the same, after a slide's second dash (the dash meter's other charge), paid in place of DASH SLIDE.
 server noarchive int	csh_style_doubledashslide = 700;
-// Slide dodge: a monster's shot passing over the sliding player, one payout a tic, up to csh_style_dodge_max a slide.
+// Slide dodge: a monster's shot passing over the sliding player without hurting them, one payout a tic, up to
+// csh_style_dodge_max a slide. Jump dodge: the same for a shot passing under the airborne player's feet, up to
+// csh_style_dodge_max a jump.
 server noarchive int	csh_style_dodge = 400;
 server noarchive int	csh_style_dodge_max = 3;
+server noarchive int	csh_style_jumpdodge = 400;
 // Gun Bonsai: a weapon's level-up, once for each level of a weapon class (CSH_ScoreHandler.BonsaiLevel), times the chain.
 server noarchive int	csh_bonsai_levelup = 500;
 // Meteor Smash at its impact: a slide smash's own SLIDE SMASH, and the super smash (both charges) on its callout.

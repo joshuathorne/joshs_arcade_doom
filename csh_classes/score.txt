@@ -436,9 +436,36 @@ class CSH_ScoreHandler : EventHandler
 	int		shieldTic[MAXPLAYERS];
 	bool	shielding[MAXPLAYERS];
 
-	// Shots a slide dodge already paid for, and when; pruned after a second.
+	// The missiles spawned this map and still flying (WorldThingSpawned, CompactFlying).
+	Array<Actor>	flying;
+
+	// Shots a dodge already counted, and when; pruned after a second.
 	Array<Actor>	dodgedShot;
 	Array<int>		dodgedTic;
+
+	// The dodges (Dodge), each move's kind, and the tics a dodge waits unhurt before it pays.
+	enum ECSH_DodgeKind
+	{
+		CSH_DODGE_SLIDE,
+		CSH_DODGE_ROLL,
+		CSH_DODGE_JUMP
+	}
+	const CSH_DODGE_WAIT = 6;
+
+	// Dodges waiting out CSH_DODGE_WAIT (SettleDodges): the shot, the player, the kind, the crossing tic.
+	Array<Actor>	waitShot;
+	Array<int>		waitPnum;
+	Array<int>		waitKind;
+	Array<int>		waitTic;
+
+	// The shots that hurt a player in the last CSH_DODGE_WAIT tics (ShotHurt), and when.
+	Array<Actor>	hurtShot;
+	Array<int>		hurtPnum;
+	Array<int>		hurtTic;
+
+	// The jump each player is in (TrackMoves): the dodges it counted, and last tic's reading.
+	int		jumpDodges[MAXPLAYERS];
+	bool	airborne[MAXPLAYERS];
 
 	// MetaDoom's meathooks in flight (TrackHooks), and per player the monster the last pull anchored on and its last tic.
 	Array<Actor>	hooks;
@@ -1262,6 +1289,13 @@ class CSH_ScoreHandler : EventHandler
 	{
 		if(!e.Thing) return;
 
+		// The shots in flight, for the dodges (Dodge); compacted as the list grows.
+		if(e.Thing.bMissile)
+		{
+			if(flying.Size() >= 256) CompactFlying();
+			flying.Push(e.Thing);
+		}
+
 		// Parry_Flash: one per parry, on the player. Matched by class name so
 		// neither mod depends on the other.
 		if(e.Thing.GetClassName() == 'Parry_Flash')
@@ -1298,6 +1332,9 @@ class CSH_ScoreHandler : EventHandler
 	override void WorldThingDamaged(WorldEvent e)
 	{
 		if(!e.Thing) return;
+
+		// A shot's hit or burn on a player calls its dodge off (Dodge).
+		if(e.Thing.player && e.Inflictor && e.Inflictor.bMissile) ShotHurt(e.Thing.PlayerNumber(), e.Inflictor);
 
 		// Who dealt the blow, recorded on the victim; WorldThingDied lacks the
 		// source. Ungated: kill attribution on the results page depends on it.
@@ -2794,7 +2831,7 @@ class CSH_ScoreHandler : EventHandler
 
 		sliding[pnum] = slide;
 
-		if(slide && csh_score_enabled && csh_style_enabled) SlideDodge(pnum, mo, false);
+		if(slide && csh_score_enabled && csh_style_enabled) Dodge(pnum, mo, CSH_DODGE_SLIDE);
 
 		// First Person Rolling's and the Dash module's state this tic; a roll keeps its latest tic while it lasts.
 		int was = rollState[pnum];
@@ -2807,7 +2844,14 @@ class CSH_ScoreHandler : EventHandler
 			Console.Printf("csh roll: state %d -> %d at tic %d, height %.0f of %.0f", was, rollState[pnum], now,
 						   mo.Height, StandHeight(mo));
 
-		if(rolling && csh_score_enabled && csh_style_enabled) SlideDodge(pnum, mo, true);
+		if(rolling && csh_score_enabled && csh_style_enabled) Dodge(pnum, mo, CSH_DODGE_ROLL);
+
+		// A jump, or a fall: off the ground and out of deep water, on neither a slide nor a roll. Each counts its own dodges.
+		bool air = !slide && !rolling && !mo.player.onground && mo.pos.z > mo.floorz + 1 && mo.waterlevel < 2;
+		if(air && !airborne[pnum]) jumpDodges[pnum] = 0;
+		airborne[pnum] = air;
+
+		if(air && csh_score_enabled && csh_style_enabled) Dodge(pnum, mo, CSH_DODGE_JUMP);
 
 		// Brutal Doom v21's held body: a fresh one pays its own blocks.
 		bool held = CSH_Game.Shielding(mo);
@@ -2815,13 +2859,21 @@ class CSH_ScoreHandler : EventHandler
 		shielding[pnum] = held;
 	}
 
-	// A monster's damaging shot (CSH_ThreatPanel.Dodgeable) whose last move crossed the slider's axis
-	// in the band between the slider's height and standing height: it would have hit the player
-	// standing. Standing height is the class default as well as FullHeight, since A_SetSize also sets
-	// FullHeight (p_actionfunctions.cpp:5027-5030) and Brutal Wolfenstein's slide shrinks with it. WorldTick runs before thinkers move (p_tick.cpp:160-173),
-	// so a shot's last move is pos - vel to pos, and the slider's likewise. One payout a tic, at most
-	// csh_style_dodge_max a slide. A First Person Rolling roll tucks the body the same way (`roll`): ROLL DODGE.
-	private void SlideDodge(int pnum, PlayerPawn mo, bool roll)
+	// A monster's damaging shot (CSH_ThreatPanel.Dodgeable) whose last move crossed the player's axis where it would
+	// have hit them standing, and missed them as they moved. Standing height is the class default as well as FullHeight,
+	// since A_SetSize also sets FullHeight (p_actionfunctions.cpp:5027-5030) and Brutal Wolfenstein's slide shrinks with
+	// it. WorldTick runs before thinkers move (p_tick.cpp:160-173), so a shot's last move is pos - vel to pos, and the
+	// player's likewise. One a tic, at most csh_style_dodge_max a move:
+	// - CSH_DODGE_SLIDE, SLIDE DODGE: the shot's bottom between the slider's top and standing height.
+	// - CSH_DODGE_ROLL, ROLL DODGE: a First Person Rolling roll tucks the body the same way.
+	// - CSH_DODGE_JUMP, JUMP DODGE: the shot's top under the airborne player's feet and above the floor beneath them,
+	//   its bottom below standing height there: After Doom's ground waves (IconQuake, God.dec; HellfireWarlordFireBeam,
+	//   HellfireWarlord.dec, both +FLOORHUGGER).
+	// A dodge waits CSH_DODGE_WAIT tics before it pays (SettleDodges), and a shot that hurt the player in the wait before
+	// it crossed pays none: a shot that burns around itself as it flies (After Doom's IconBossDragonBreath, A_Explode
+	// each frame, Icon_projectiles.dec) passes over a slider and still hurts them. Its burn names the shot as inflictor
+	// (P_RadiusAttack), so ShotHurt calls the dodge off.
+	private void Dodge(int pnum, PlayerPawn mo, int kind)
 	{
 		int now = level.maptime;
 
@@ -2834,32 +2886,33 @@ class CSH_ScoreHandler : EventHandler
 			}
 		}
 
-		if((roll ? rollDodges[pnum] : slideDodges[pnum]) >= max(0, csh_style_dodge_max)) return;
+		if(DodgeCount(pnum, kind) >= max(0, csh_style_dodge_max) || DodgeValue(kind) <= 0) return;
 
+		bool jump = kind == CSH_DODGE_JUMP;
 		double stand = StandHeight(mo);
 		double low = mo.pos.z + mo.Height;
 		double high = mo.pos.z + stand;
-		if(high - low < 1.0) return;
+		if(!jump && high - low < 1.0) return;
 
 		let threat = CSH_ThreatPanel(EventHandler.Find("CSH_ThreatPanel"));
 		if(!threat) return;
 		vector2 wasAt = mo.pos.xy - mo.vel.xy;
 
 		int caught = 0;
-		String first = "";
+		Actor first;
 		double firstZ = 0;
 
-		let it = ThinkerIterator.Create("Actor");
-		Actor shot;
+		CompactFlying();
 
-		while(shot = Actor(it.Next()))
+		for(int k = 0; k < flying.Size(); k++)
 		{
-			if(!shot.bMissile || !shot.target || shot.target == mo) continue;
+			let shot = flying[k];
+			if(!shot.target || shot.target == mo) continue;
 			if(shot.target.player || shot.target.bFriendly) continue;
 			if(!threat.Dodgeable(shot)) continue;
 			if(dodgedShot.Find(shot) < dodgedShot.Size()) continue;
 
-			// The shot's last move relative to the slider's, and its closest approach to the axis.
+			// The shot's last move relative to the player's, and its closest approach to the axis.
 			vector2 d0 = (shot.pos.xy - shot.vel.xy) - wasAt;
 			vector2 seg = (shot.pos.xy - mo.pos.xy) - d0;
 			double len2 = seg dot seg;
@@ -2869,37 +2922,144 @@ class CSH_ScoreHandler : EventHandler
 			if(t < 0 || t >= 1) continue;
 			if((d0 + seg * t).Length() > mo.radius + shot.radius) continue;
 
-			// Above the slider's top touches it (P_CheckPosition overlap); below standing height would have.
+			// Above the slider's top touches it (P_CheckPosition overlap); below standing height would have. A jumper's
+			// feet are where they were at the crossing.
 			double z = shot.pos.z - shot.vel.z * (1 - t);
-			if(z <= low || z >= high) continue;
+			if(jump)
+			{
+				double feet = mo.pos.z - mo.vel.z * (1 - t);
+				double top = z + shot.Height;
+				if(top > feet || top <= mo.floorz || z >= mo.floorz + stand) continue;
+			}
+			else if(z <= low || z >= high) continue;
 
 			dodgedShot.Push(shot);
 			dodgedTic.Push(now);
 
+			if(HurtLately(pnum, shot, now)) continue;
+
 			if(caught++ == 0)
 			{
-				first = String.Format("%s", shot.GetClassName());
-				firstZ = z - mo.pos.z;
+				first = shot;
+				firstZ = z - (jump ? mo.floorz : mo.pos.z);
 			}
 		}
 
 		if(caught == 0) return;
 
-		if(roll)
+		waitShot.Push(first);
+		waitPnum.Push(pnum);
+		waitKind.Push(kind);
+		waitTic.Push(now);
+		AddDodge(pnum, kind, 1);
+
+		if(kind == CSH_DODGE_ROLL ? csh_debug_roll : csh_debug_slide)
+			Console.Printf("csh %s: dodged %d (%s at %.0f, band %.0f-%.0f), %d this %s, waiting", DodgeWord(kind), caught,
+						   first.GetClassName(), firstZ, jump ? 0 : mo.Height, stand, DodgeCount(pnum, kind),
+						   DodgeWord(kind));
+	}
+
+	// Drops the shots that are gone or have burst (P_ExplodeMissile clears MISSILE).
+	private void CompactFlying()
+	{
+		for(int i = flying.Size() - 1; i >= 0; i--)
+			if(!flying[i] || !flying[i].bMissile) flying.Delete(i);
+	}
+
+	// Each tic: pays the player's dodges that waited CSH_DODGE_WAIT unhurt, and forgets old hurts.
+	private void SettleDodges(int pnum)
+	{
+		int now = level.maptime;
+
+		for(int i = hurtShot.Size() - 1; i >= 0; i--)
 		{
-			rollDodges[pnum]++;
-			PayStyle(pnum, csh_style_rolldodge, "Graphics/csh_rolldodge.png", Font.CR_LIGHTBLUE, "csh/airshot");
-		}
-		else
-		{
-			slideDodges[pnum]++;
-			PayStyle(pnum, csh_style_dodge, "Graphics/csh_slidedodge.png", Font.CR_LIGHTBLUE, "csh/airshot");
+			if(!hurtShot[i] || now - hurtTic[i] > CSH_DODGE_WAIT)
+			{
+				hurtShot.Delete(i);
+				hurtPnum.Delete(i);
+				hurtTic.Delete(i);
+			}
 		}
 
-		if(roll ? csh_debug_roll : csh_debug_slide)
-			Console.Printf("csh %s: dodged %d (%s at %.0f, band %.0f-%.0f), %d this %s", roll ? "roll" : "slide",
-						   caught, first, firstZ, mo.Height, stand, roll ? rollDodges[pnum] : slideDodges[pnum],
-						   roll ? "roll" : "slide");
+		for(int i = waitShot.Size() - 1; i >= 0; i--)
+		{
+			if(waitPnum[i] != pnum || now - waitTic[i] < CSH_DODGE_WAIT) continue;
+
+			int kind = waitKind[i];
+			DropWait(i);
+
+			if(kind == CSH_DODGE_ROLL)
+				PayStyle(pnum, csh_style_rolldodge, "Graphics/csh_rolldodge.png", Font.CR_LIGHTBLUE, "csh/airshot");
+			else if(kind == CSH_DODGE_JUMP)
+				PayStyle(pnum, csh_style_jumpdodge, "Graphics/csh_jumpdodge.png", Font.CR_LIGHTBLUE, "csh/airshot");
+			else
+				PayStyle(pnum, csh_style_dodge, "Graphics/csh_slidedodge.png", Font.CR_LIGHTBLUE, "csh/airshot");
+		}
+	}
+
+	// A shot's hit or burn on the player (WorldThingDamaged): its waiting dodge is off, and its next crossing pays none.
+	private void ShotHurt(int pnum, Actor shot)
+	{
+		for(int i = waitShot.Size() - 1; i >= 0; i--)
+		{
+			if(waitShot[i] != shot || waitPnum[i] != pnum) continue;
+
+			int kind = waitKind[i];
+			AddDodge(pnum, kind, -1);
+			DropWait(i);
+
+			if(kind == CSH_DODGE_ROLL ? csh_debug_roll : csh_debug_slide)
+				Console.Printf("csh %s: %s hurt in the wait, no dodge", DodgeWord(kind), shot.GetClassName());
+		}
+
+		hurtShot.Push(shot);
+		hurtPnum.Push(pnum);
+		hurtTic.Push(level.maptime);
+	}
+
+	private bool HurtLately(int pnum, Actor shot, int now)
+	{
+		for(int i = 0; i < hurtShot.Size(); i++)
+			if(hurtShot[i] == shot && hurtPnum[i] == pnum && now - hurtTic[i] <= CSH_DODGE_WAIT) return true;
+
+		return false;
+	}
+
+	private void DropWait(int i)
+	{
+		waitShot.Delete(i);
+		waitPnum.Delete(i);
+		waitKind.Delete(i);
+		waitTic.Delete(i);
+	}
+
+	private int DodgeCount(int pnum, int kind)
+	{
+		if(kind == CSH_DODGE_ROLL) return rollDodges[pnum];
+		if(kind == CSH_DODGE_JUMP) return jumpDodges[pnum];
+		return slideDodges[pnum];
+	}
+
+	// A called-off dodge gives its place back, never below none: the move may have ended and another begun.
+	private void AddDodge(int pnum, int kind, int n)
+	{
+		if(kind == CSH_DODGE_ROLL) rollDodges[pnum] = max(0, rollDodges[pnum] + n);
+		else if(kind == CSH_DODGE_JUMP) jumpDodges[pnum] = max(0, jumpDodges[pnum] + n);
+		else slideDodges[pnum] = max(0, slideDodges[pnum] + n);
+	}
+
+	private int DodgeValue(int kind)
+	{
+		if(kind == CSH_DODGE_ROLL) return csh_style_rolldodge;
+		if(kind == CSH_DODGE_JUMP) return csh_style_jumpdodge;
+		return csh_style_dodge;
+	}
+
+	private String DodgeWord(int kind)
+	{
+		if(kind == CSH_DODGE_ROLL) return "roll";
+		if(kind == CSH_DODGE_JUMP) return "jump";
+		return "slide";
 	}
 
 	// The player's standing height: the class default, or FullHeight where that is taller.
@@ -3039,6 +3199,7 @@ class CSH_ScoreHandler : EventHandler
 				}
 			}
 
+			SettleDodges(i);
 			TrackMoves(i);
 			TrackCombos(i);
 
@@ -3139,6 +3300,8 @@ class CSH_ScoreHandler : EventHandler
 			rollArmed[i] = false;
 			rollChain[i] = 0;
 			rollDodges[i] = 0;
+			jumpDodges[i] = 0;
+			airborne[i] = false;
 			rollStrikeTic[i] = 0;
 			shieldBlocks[i] = 0;
 			shieldTic[i] = 0;
@@ -3147,6 +3310,14 @@ class CSH_ScoreHandler : EventHandler
 
 		dodgedShot.Clear();
 		dodgedTic.Clear();
+		flying.Clear();
+		waitShot.Clear();
+		waitPnum.Clear();
+		waitKind.Clear();
+		waitTic.Clear();
+		hurtShot.Clear();
+		hurtPnum.Clear();
+		hurtTic.Clear();
 
 		lastCommitTic = 0;
 		lastProgressTic = 0;

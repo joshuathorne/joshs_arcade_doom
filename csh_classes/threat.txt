@@ -76,7 +76,7 @@ class CSH_ThreatPanel : EventHandler
 		return mo.target && (mo.target.bIsMonster || mo.target.bCountkill);
 	}
 
-	// A shot the slide dodge pays for: IsDamaging, and without a measured list it also carries a Damage
+	// A shot a dodge pays for (CSH_ScoreHandler.Dodge): IsDamaging, and without a measured list it also carries a Damage
 	// value, positive or a damage function's -1 (vmthunks_actors.cpp:1991, p_mobj.cpp:3119-3132);
 	// decoration carries 0.
 	bool Dodgeable(Actor mo)

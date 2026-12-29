@@ -198,6 +198,8 @@ CALLOUTS = {
     "csh_dashslide":       ("DASH SLIDE!",        (255, 150, 50)),
     "csh_doubledashslide": ("DOUBLE DASH SLIDE!", (255, 150, 50)),
     "csh_slidedodge": ("SLIDE DODGE!",  (110, 200, 255)),
+    # A shot passing under a jump (CSH_ScoreHandler.Dodge), in SLIDE DODGE's blue.
+    "csh_jumpdodge":  ("JUMP DODGE!",   (110, 200, 255)),
     # Gun Bonsai's weapon level-up (CSH_ScoreHandler.BonsaiLevel).
     "csh_levelup":    ("LEVEL UP!!",    (255, 205, 40)),
 

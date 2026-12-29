@@ -91,7 +91,7 @@ With other mods:
 | DASH SLIDE!, DOUBLE DASH SLIDE! | Dash: a kill within 2 s of a slide's dash, its second dash | 450, 700 |
 | ROLL KILL! | First Person Rolling: a kill by your own hit during a roll or within 2 s after it | 300 |
 | DASH ROLL!, DOUBLE DASH ROLL! | Dash: the same after one Dash Roll, after two | 450, 700 |
-| ROLL DODGE! | A shot passes over you mid-roll, up to 3 a roll | 400 |
+| ROLL DODGE! | A shot passes over you mid-roll without hurting you, up to 3 a roll | 400 |
 | TACKLE!, TACKLE KILL! | Rolling into a monster; the kill | 260, 350 |
 | ROLL KICK!, ROLL PUNCH! | The first hit of a kick or punch pressed mid-roll, within about 1 s | 350 |
 | DASH PUNCH! | Dash: the first hit of a Dash Punch | 400 |
@@ -112,7 +112,8 @@ The first four rows pay for a kill by your own hit.
 | DASH KILL!: within 2 s of a dash (Project Brutality, D4D, Embers Eternal, Project MSX's evade) | 150 |
 | SLIDE KILL!: during a slide or within 2 s after it | 300 |
 | In slow motion or bullet time | 200 |
-| SLIDE DODGE!: a shot passes over you mid-slide, up to 3 a slide | 400 |
+| SLIDE DODGE!: a shot passes over you mid-slide without hurting you, up to 3 a slide | 400 |
+| JUMP DODGE!: a shot passes under you mid-jump without hurting you, up to 3 a jump | 400 |
 | CHAIN REACTION!: a barrel set off by another blast | 400 |
 | SCENERY!!!: a barrel set off any other way | 100 |
 | SHORT CIRCUIT!: a monster stunned by electricity | 300 |

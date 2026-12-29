@@ -229,7 +229,7 @@ class CSH_Game
 		return k.Length() > 0 ? "csh_attacks_" .. k .. ".txt" : "csh_attacks.txt";
 	}
 
-	// The projectiles measured to deal damage, for the threat panel and the slide dodge.
+	// The projectiles measured to deal damage, for the threat panel and the dodges.
 	clearscope static String ProjectileTable()
 	{
 		String k = TableKey();
