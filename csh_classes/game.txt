@@ -190,6 +190,9 @@ class CSH_Game
 		if(MSX()) return "msx";
 		// Measured over the 170 monsters Pandemonia's Game Level reaches (intent_sim/rosters/pand.txt).
 		if(PandMonsters()) return "pand";
+		// After Doom's maps place its own monsters beside PB's, so its tables hold PB's rows and After Doom's, these
+		// measured with After Doom loaded first (its ZombieScientist and FemaleScientist take those names from PB).
+		if(PB() && AfterDoom()) return "afterdoom";
 
 		switch(Id())
 		{
