@@ -35,6 +35,12 @@ class CSH_GameNames
 			if(own.Length() > 0) return own;
 		}
 
+		if(CSH_Game.AfterDoom())
+		{
+			String own = AfterDoomMonster(cls);
+			if(own.Length() > 0) return own;
+		}
+
 		switch(CSH_Game.Id())
 		{
 			case CSH_GAME_D64UE: return D64Monster(cls);
@@ -800,6 +806,46 @@ class CSH_GameNames
 		switch(cls)
 		{
 			case 'SpiderOmegaSparkFake': return "SPIDER OMEGASPARK";
+		}
+		return "";
+	}
+
+	private clearscope static String AfterDoomMonster(Name cls)
+	{
+		switch(cls)
+		{
+			case 'zMarine_Minigun': return "ALLIED MARINE";
+			case 'zMarine_PlasmaGun': return "ALLIED MARINE";
+			case 'zMarine_Rifle': return "ALLIED MARINE";
+			case 'zMarine_Shotgun': return "ALLIED MARINE";
+			case 'zMarineAllyMinigun': return "ALLIED MARINE";
+			case 'zMarineAllyMinigun2': return "ALLIED MARINE";
+			case 'zMarineAllyPistol': return "ALLIED MARINE";
+			case 'Cyber_BattleLord': return "BATTLE LORD";
+			case 'BelphegorCloney': return "BELPHEGOR";
+			case 'CyberBaalgar': return "CYBERBAALGAR";
+			case 'CyberDraug': return "CYBERDRAUG";
+			case 'zCyberDraug': return "CYBERDRAUG";
+			case 'icon01': return "DIMENSIONAL CONQUEROR";
+			case 'icon02': return "DIMENSIONAL CONQUEROR";
+			case 'FLESHGOLEM': return "FLESH GOLEM";
+			case 'ForgottenTwo': return "FORGOTTEN ONE";
+			case 'HellKnightP': return "HELL KNIGHT";
+			case 'SinIncarnate': return "ICON OF SIN";
+			case 'Maledict': return "MALEDICT";
+			case 'Meleepuffet': return "MELEE PUPPET";
+			case 'Meleepuppet': return "MELEE PUPPET";
+			case 'MeleeRebenant': return "MELEE REVENANT";
+			case 'Archo': return "SUMMONER";
+			case 'Thamuz': return "THAMUZ";
+			case 'FemaleScientist': return "ZOMBIE SCIENTIST";
+			case 'FemaleScientist2': return "ZOMBIE SCIENTIST";
+			case 'FemaleScientist3': return "ZOMBIE SCIENTIST";
+			case 'FemaleScientist4': return "ZOMBIE SCIENTIST";
+			case 'ZombieScientist': return "ZOMBIE SCIENTIST";
+			case 'ZombieScientist2': return "ZOMBIE SCIENTIST";
+			case 'ZombieScientist3': return "ZOMBIE SCIENTIST";
+			case 'ZombieScientist4': return "ZOMBIE SCIENTIST";
 		}
 		return "";
 	}

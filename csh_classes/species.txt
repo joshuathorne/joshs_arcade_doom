@@ -10,9 +10,18 @@ class CSH_Species
 	{
 		if(!cls) return "";
 
+		// The class name the archive wrote: a DECORATE class defined a second time is renamed
+		// "Name@archive@path" (gzdoom-rt thingdef_parse.cpp:97-100), and its name is the part before the "@".
+		// After Doom's Fallen and PB's ZombieScientist take that form in the PB profile.
+		String full = String.Format("%s", cls.GetClassName());
+		String cn = full;
+		int at = cn.IndexOf("@");
+		if(at > 0) cn = cn.Left(at);
+		Name bare = cn;
+
 		// BlooM and the conversions give few monsters a Tag (CSH_BloomNames, CSH_GameNames).
-		String own = CSH_BloomNames.Of(cls.GetClassName());
-		if(own.Length() == 0) own = CSH_GameNames.Of(cls.GetClassName());
+		String own = CSH_BloomNames.Of(bare);
+		if(own.Length() == 0) own = CSH_GameNames.Of(bare);
 		if(own.Length() > 0) return Canon(own);
 
 		String n = "";
@@ -21,7 +30,9 @@ class CSH_Species
 		// display sites run it through StringTable.
 		let def = GetDefaultByType(cls);
 		if(def) n = def.GetTag("");
-		if(n.Length() == 0) n = String.Format("%s", cls.GetClassName());
+		// GetTag("") hands back the full class name for a class with no Tag: the empty default goes to the
+		// engine as null (gzdoom-rt vmthunks_actors.cpp:851-854, p_mobj.cpp:7598-7604).
+		if(n.Length() == 0 || n == full) n = cn;
 
 		if(n.IndexOf("PB_") == 0) n = n.Mid(3);
 

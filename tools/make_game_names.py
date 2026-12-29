@@ -53,6 +53,8 @@ TESTED = [
     ("malice", "CSH_Game.Malice()", "Malice"),
     # Pandemonia's monsters, under any weapons; one class lacks a Tag of its own.
     ("pand", "CSH_Game.PandMonsters()", "Pand"),
+    # After Doom's monsters, beside PB's or Doom's; a third of them lack a Tag (tools/names/afterdoom.tsv).
+    ("afterdoom", "CSH_Game.AfterDoom()", "AfterDoom"),
 ]
 
 

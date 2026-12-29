@@ -130,6 +130,11 @@ class CSH_Game
 	// Pandemonia's monsters, the base of every one (PandZS/MonsterBase.txt:1), in any game its monster builds load over.
 	clearscope static bool PandMonsters() { return Loaded('PandMonster'); }
 
+	// After Doom, a map set with monsters of its own, by its last Icon of Sin (After-Doom-v8.pk3 Actors/Monsters/
+	// Boss/Icon of Sin/Icon of Sin first phase/SinIncarnate.dec, ednum 14667), which only After Doom's archives declare: v8, v5.3 and the Compendionium's
+	// volume C. It runs as Doom, under PB or alone.
+	clearscope static bool AfterDoom() { return Loaded('SinReIncarnate'); }
+
 	// Any class, Actor or not: D4D's marker is a Service, Embers' a StaticEventHandler.
 	clearscope static bool Loaded(Name cls)
 	{
