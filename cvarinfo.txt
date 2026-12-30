@@ -69,9 +69,10 @@ nosave int		csh_score_x				= 1876;
 nosave int		csh_score_y				= 44;
 nosave float	csh_score_hudscale		= 1.0;
 server bool		csh_score_hudpanel		= true;
-// The arcade theme by name: "" Follows Theme (the theme that follows the PDA skin, else the one made for the game),
-// "Doom", or any theme a Service offers (themeservice.txt). Written by the menu row and the PDA.
-nosave string	csh_theme_choice			= "";
+// The arcade theme by name: "Doom" (the default; user, 2026-12-30), "" Follows Theme (the theme that follows the PDA
+// skin, else the one made for the game), or any theme a Service offers (themeservice.txt). Written by the menu row
+// and the PDA.
+nosave string	csh_theme_choice			= "Doom";
 // The worn theme's roles, published by CSH_ThemeHandler for every scope to read (CSH_Theme.Role).
 nosave noarchive string	csh_theme_active	= "";
 // The running game's weapons as "Class:slot:WORD|..." where its scripts hand them out in no slot (Total Chaos), for

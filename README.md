@@ -191,7 +191,7 @@ Fire, ice, shock, acid and blast damage build up on monsters. In the weapon mods
 - Punches show comic words (POW!, BAM!).
 - The incoming panel lists up to three shots closing on you, soonest first.
 - With the PDA, each map ends on a results card. Records keep each map's best score and grade, and lifetime totals. A record with no grade takes the grade of your next run on that map, even one that scores lower.
-- Screen & Sound > Arcade Theme picks the theme. Follows Theme, the default, matches the PDA's theme or the game: Praetor in the Doom 4 family (D4D, Embers of Armageddon), Facet in Siren, the game themes with Arcade Themes.
+- Screen & Sound > Arcade Theme picks the theme. Default: Doom. Follows Theme matches the PDA's theme or the game: Praetor in the Doom 4 family (D4D, Embers of Armageddon), Facet in Siren, the game themes with Arcade Themes.
 - Screen & Sound > Arcade Callouts: Standard shows every callout, Fewer never shows the same callout twice on screen at once, Off shows none. Arcade HUD turns the score card, chain ring and threat panel off together. The PDA's UI tab has both under its arcade theme list.
 
 ## Settings
