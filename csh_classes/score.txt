@@ -3247,7 +3247,6 @@ class CSH_ScoreHandler : EventHandler
 		{
 			Resume();
 			ClearLastRun();
-			ShowArrivalCard();
 			TakeBank();
 			return;
 		}
@@ -3329,7 +3328,6 @@ class CSH_ScoreHandler : EventHandler
 
 		SampleLevel();
 		ClearLastRun();
-		ShowArrivalCard();
 		TakeBank();
 	}
 
@@ -3394,7 +3392,6 @@ class CSH_ScoreHandler : EventHandler
 
 		SampleLevel();
 		SaveProgress(!SameHub(e));
-		KeepArrivalCard(e);
 		CarryBank(e);
 	}
 
@@ -3960,21 +3957,6 @@ class CSH_ScoreHandler : EventHandler
 		return b;
 	}
 
-	// Mirrors FLevelLocals::ShouldDoIntermission (g_level.cpp:690-708). Hexen marks every map
-	// nointermission (g_mapinfo.cpp:2223-2238), and a hub's own maps never show one.
-	private bool ShowsTally(WorldEvent e) const
-	{
-		let tally = CVar.FindCVar('sv_alwaystally');
-		int always = tally ? tally.GetInt() : 0;
-
-		if(always == 2 || deathmatch) return true;
-
-		let here = LevelInfo.FindLevelInfo(level.MapName);
-		if(always == 0 && here && (here.flags & LEVEL_NOINTERMISSION)) return false;
-
-		return !(SameHub(e) && !(level.clusterflags & CLUSTER_ALLOWINTERMISSION));
-	}
-
 	// The exit stays inside this hub (g_level.cpp:701-702).
 	private bool SameHub(WorldEvent e) const
 	{
@@ -4023,48 +4005,6 @@ class CSH_ScoreHandler : EventHandler
 			for(int t = 0; t < CSH_PWR_COUNT; t++) sc.powerBank[t] = carry.bank[t];
 			carry.held = false;
 		}
-	}
-
-	// cluster_info_t's flag (g_mapinfo.h:491); ZScript exports only CLUSTER_HUB.
-	const CLUSTER_ALLOWINTERMISSION = 0x100;
-
-	// A map left with no intermission hands its card to the next one.
-	private void KeepArrivalCard(WorldEvent e)
-	{
-		if(e.NextMap.Length() == 0 || ShowsTally(e)) return;
-
-		for(int i = 0; i < MAXPLAYERS; i++)
-		{
-			if(!playeringame[i] || !GetScore(i)) continue;
-
-			String title = level.LevelName.Length() > 0
-						 ? String.Format("%s  %s", level.MapName, level.LevelName)
-						 : level.MapName;
-
-			let c = CVar.FindCVar('csh_arrival_card');
-			if(c) c.SetString(title.MakeUpper() .. "|" .. ResultsBody(i));
-			return;
-		}
-	}
-
-	// Shows the card a map left with no intermission handed over, once.
-	private void ShowArrivalCard()
-	{
-		// A transit map holds the card for the map after it.
-		if(CSH_Game.Transit()) return;
-
-		let c = CVar.FindCVar('csh_arrival_card');
-		if(!c) return;
-
-		String card = c.GetString();
-		c.SetString("");
-
-		int bar = card.IndexOf("|");
-		if(bar <= 0) return;
-
-		resTitle = card.Left(bar);
-		resBody = card.Mid(bar + 1);
-		resTimer = max(35, csh_results_time);
 	}
 
 	// `finished` counts this visit as a finish of the map.

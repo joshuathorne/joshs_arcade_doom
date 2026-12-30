@@ -140,8 +140,6 @@ server int		csh_tally_page			= 1;
 server bool		csh_replay_enabled		= true;
 // The last run, packed into one string; the score handler is destroyed at level end.
 nosave string	csh_last_summary		= "";
-// The results card of a map left with no intermission, "TITLE|BODY", shown as the next map opens.
-nosave string	csh_arrival_card		= "";
 // Diagnostics.
 server noarchive bool		csh_debug_finishers		= false;
 // Prints what a perfect cancel did with its slowdown, and why.
