@@ -119,20 +119,23 @@ Glory kills
 Chain rewards
  - Crossing a chain tier banks a powerup rather than firing it, so the payoff
    lands when you choose to spend it instead of when the cancel happened to
-   tick. Bound to a key (V by default) through keyconf.txt, which routes to a
+   tick. Bound to a key (Z by default) through keyconf.txt, which routes to a
    netevent - the only supported way for a keypress to reach play scope.
- - The ladder runs x2 Overdrive, x3 Adrenaline, x4 Regen, x6 Invulnerability,
-   x8 Time Stop. Durations are short on purpose: these are bursts earned inside
-   a chain window measured in seconds, not floor pickups.
+ - The ladder runs x2 Overdrive, x3 Adrenaline, x4 Soul Sphere, x6
+   Invulnerability, x8 Megasphere. A tier pays once per chain, and only when
+   the chain also holds 5 kills per tier, so a reward marks a killing streak.
+ - The bank holds 3; a full bank trades its lowest tier for a higher one.
  - The key spends the highest tier banked first, and says so when the bank is
    empty rather than doing nothing silently.
 
 Scoring
  - Points per shot state and per kill, kills valued from monster toughness.
- - Combo chain with a deliberately tight window and an x2 to x8 multiplier,
-   broken by taking damage.
- - Per-map letter grade, D through SS, scored against a par value accumulated
+ - Combo chain with a deliberately tight window and a multiplier that climbs
+   from x2 past x8, broken by taking damage.
+ - Per-map grade, F through OMEGA, scored against a par value accumulated
    from the monsters that actually spawned, so it self-calibrates to map size.
+   Par adds a reference player's named-hit and style points per kill, and the
+   grade's cap climbs with the share of the map cleared.
  - Score HUD with a combo decay meter, in any corner, scalable.
  - Floating score numbers anchored to the monster that was hit.
  - Lifetime score, kills, headshots, best chain and per-map high scores, saved

@@ -141,13 +141,18 @@ Allies you summon in Russian Overkill and Guncaster score their kills' base valu
 
 ## Chain rewards
 
-- Each new multiplier tier banks a powerup, up to 3. Spend Banked Powerup uses the best one.
+- Each multiplier tier banks a powerup once per chain, when the chain also holds 5 kills per tier: x2 at 5 kills, x3 at 10, x4 at 15, x6 at 20, x8 at 25.
+- The bank holds 3. A full bank trades its lowest tier's powerup for a higher tier's. Spend Banked Powerup uses the highest tier's.
 - Defaults: x2 Overdrive (quad damage), x3 Adrenaline, x4 Soul Sphere, x6 Invulnerability, x8 and up Megasphere. Chain Rewards > Reward Per Tier changes them.
 - Other games give their own equivalents. Hexen and Heretic bank their own artifacts. In the weapon mods, Overdrive, Invulnerability and Adrenaline give the mod's own quad damage, invulnerability and haste where it has one.
 
 ## Grades
 
-Each map is graded on your score against its par. Clearing less than 75% of the map's monsters caps the grade at A.
+Each map is graded on your score against its par. Par counts each monster you kill at its own value plus the named-hit and style points a strong player earns a kill.
+
+- Under 10% of the map's monsters dead: no grade yet.
+- 10% to 75%: the grade caps at D, rising to C, B and A as more of the map dies.
+- 75% and up: no cap.
 
 ```
 F  D  C  B  A  S  SS  SSS  SLAYER  WARLORD  DEMIGOD  ANNIHILATOR  APOCALYPSE  OMEGA
@@ -185,7 +190,7 @@ Fire, ice, shock, acid and blast damage build up on monsters. In the weapon mods
 
 - Punches show comic words (POW!, BAM!).
 - The incoming panel lists up to three shots closing on you, soonest first.
-- With the PDA, each map ends on a results card. Records keep each map's best score and grade, and lifetime totals.
+- With the PDA, each map ends on a results card. Records keep each map's best score and grade, and lifetime totals. A record with no grade takes the grade of your next run on that map, even one that scores lower.
 - Screen & Sound > Arcade Theme picks the theme. Follows Theme, the default, matches the PDA's theme or the game: Praetor in the Doom 4 family (D4D, Embers of Armageddon), Facet in Siren, the game themes with Arcade Themes.
 - Screen & Sound > Arcade Callouts: Standard shows every callout, Fewer never shows the same callout twice on screen at once, Off shows none. Arcade HUD turns the score card, chain ring and threat panel off together. The PDA's UI tab has both under its arcade theme list.
 

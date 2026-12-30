@@ -193,6 +193,10 @@ class CSH_PlayerScore
 	int		powerBank[CSH_PWR_COUNT];
 	int		powerFlash;
 
+	// Kills in the current chain, and the highest reward tier it has paid (CSH_Powers.TierMult rung).
+	int		chainKills;
+	int		chainPaid;
+
 	// Part-seconds of GK cooldown owed to this player; see PayCooldown.
 	double	flameOwed;
 	double	iceOwed;
@@ -211,11 +215,13 @@ class CSH_PlayerScore
 	int		gkBest;
 	double	gkTimer;
 
-	// The only place a chain ends; it also clears the style set.
+	// The only place a chain ends; it also clears the style set and the chain's reward count.
 	void BreakChain()
 	{
 		combo = 0;
 		comboTimer = 0;
+		chainKills = 0;
+		chainPaid = 0;
 		styleSeen.Clear();
 	}
 
@@ -280,19 +286,33 @@ class CSH_PlayerScore
 		gkChain = 0;
 		gkBest = 0;
 		gkTimer = 0;
+		chainKills = 0;
+		chainPaid = 0;
 
 		for(int i = 0; i < CSH_PWR_COUNT; i++) powerBank[i] = 0;
 	}
 
-	// Best banked power, highest tier first, or -1. Skips CSH_PWR_NONE, which an
-	// old config can still hold.
+	// Banked power from the highest chain tier (CSH_Powers.TierRank), or -1. Skips CSH_PWR_NONE, which an old
+	// config can still hold.
 	int BestBanked() const
 	{
-		for(int i = CSH_PWR_COUNT - 1; i > CSH_PWR_NONE; i--)
+		int best = -1;
+		for(int i = CSH_PWR_NONE + 1; i < CSH_PWR_COUNT; i++)
 		{
-			if(powerBank[i] > 0) return i;
+			if(powerBank[i] > 0 && (best < 0 || CSH_Powers.TierRank(i) >= CSH_Powers.TierRank(best))) best = i;
 		}
-		return -1;
+		return best;
+	}
+
+	// Banked power from the lowest chain tier, or -1; a full bank trades it away.
+	int LowestBanked() const
+	{
+		int low = -1;
+		for(int i = CSH_PWR_NONE + 1; i < CSH_PWR_COUNT; i++)
+		{
+			if(powerBank[i] > 0 && (low < 0 || CSH_Powers.TierRank(i) < CSH_Powers.TierRank(low))) low = i;
+		}
+		return low;
 	}
 
 	// Counts what BestBanked can spend, so the HUD matches the key.
@@ -513,6 +533,11 @@ class CSH_ScoreHandler : EventHandler
 	int		setMapCount;	// how many maps the set holds
 	bool	recordBeaten;	// this run has passed the stored record
 	bool	recordDirty;	// a commit is owed
+	// A run below a record whose grade was blank at map start owns that grade until it ends or beats the score
+	// (CSH_Records.FillRank); a loaded save of the same visit keeps it.
+	bool	rankFill;
+	String	fillRank;		// the grade it last wrote
+	bool	rankDirty;		// a grade write is owed
 	int		lastCommitTic;
 	int		lastProgressTic;
 	// GloryKills equipment ready tokens, resolved once; null without the add-on.
@@ -979,16 +1004,6 @@ class CSH_ScoreHandler : EventHandler
 		return min(m, max(2, csh_combo_maxmult));
 	}
 
-	// Multipliers that get announced: every rung to x10, every 5th to x50,
-	// every 25th beyond.
-	clearscope static bool IsMilestone(int m)
-	{
-		if(m < 2) return false;
-		if(m <= 10) return true;
-		if(m <= 50) return (m % 5) == 0;
-		return (m % 25) == 0;
-	}
-
 	// Grade for a performance ratio, where 1.0 is the reference player.
 	// F is the floor.
 	clearscope static String RankFor(double r)
@@ -1072,9 +1087,8 @@ class CSH_ScoreHandler : EventHandler
 	}
 
 	// Score against the reference score for the monsters this player killed;
-	// 1.0 is the reference. Completion cancels out and gates top ranks separately.
-	// Dividing by parEarned removes kill-selection bias: one kill alone is x1
-	// against the reference mean (~x2.1), 0.48, an F (E:/tmp/grade_par.py).
+	// 1.0 is the reference. Completion cancels out here; GradeFor gates it.
+	// Dividing by parEarned removes kill-selection bias.
 	clearscope double Performance(int pnum) const
 	{
 		if(mapMonsters <= 0) return 0;
@@ -1102,15 +1116,23 @@ class CSH_ScoreHandler : EventHandler
 		return clamp(double(runKilled) / runMonsters, 0.0, 1.0);
 	}
 
-	// The grade for a player, with the completion gate applied.
+	// The grade for a player, with the completion gate applied: "-" under csh_rank_minclear of the map dead,
+	// then a cap climbing one rung per equal step from D to csh_rank_clearcap, lifted at csh_rank_clearreq.
 	clearscope String GradeFor(int pnum) const
 	{
 		String g = RankFor(Performance(pnum));
 
-		// Top ranks require csh_rank_clearreq of the map dead.
-		if(Cleared(pnum) < clamp(csh_rank_clearreq, 0.0, 1.0))
+		double c = Cleared(pnum);
+		double req = clamp(csh_rank_clearreq, 0.0, 1.0);
+		double lo = clamp(csh_rank_minclear, 0.0, req);
+
+		if(c < lo) return "-";
+
+		if(c < req)
 		{
-			int cap = clamp(csh_rank_clearcap, 1, 14);
+			// Rung 2 is D; the steps run D to the cap, one each.
+			int top = clamp(csh_rank_clearcap, 2, 14);
+			int cap = min(top, 2 + int((c - lo) / max(0.001, req - lo) * (top - 1)));
 			if(RankIndex(g) > cap) g = CSH_Records.RankName(cap);
 		}
 
@@ -1163,6 +1185,14 @@ class CSH_ScoreHandler : EventHandler
 		int hi  = max(lo, csh_killvalue_max);
 
 		return clamp(mo.GetSpawnHealth() / div, lo, hi);
+	}
+
+	// What a monster adds to par: its kill value plus the reference player's points per kill before the chain.
+	// Shot-state and style points dominate a kill's score whatever the monster (cvarinfo.txt, csh_rank_refbonus).
+	clearscope static int ParValue(Actor mo)
+	{
+		if(!mo) return 0;
+		return KillValue(mo) + max(0, CSH_Game.PB() ? csh_rank_refbonus_pb : csh_rank_refbonus);
 	}
 
 	// Parry catch scoring. What the returned shot does scores separately as the
@@ -1321,7 +1351,7 @@ class CSH_ScoreHandler : EventHandler
 		if(!e.Thing.bISMONSTER) return;
 		if(e.Thing.bFRIENDLY) return;
 
-		mapPar += KillValue(e.Thing);
+		mapPar += ParValue(e.Thing);
 		mapMonsters++;
 
 		// Reference multiplier: a chain that resets every csh_rank_refchain kills.
@@ -1564,7 +1594,7 @@ class CSH_ScoreHandler : EventHandler
 			return;
 		}
 
-		sc.parEarned += KillValue(e.Thing);
+		sc.parEarned += ParValue(e.Thing);
 
 		if(counted)
 		{
@@ -1587,6 +1617,13 @@ class CSH_ScoreHandler : EventHandler
 			if(csh_score_floaters)
 				CSH_Feedback.FloatText(killer, e.Thing, String.Format("+%d", plain), Font.CR_UNTRANSLATED, 0.55);
 			return;
+		}
+
+		// A kill inside a live chain pays toward the chain's rewards.
+		if(counted && sc.combo > 0)
+		{
+			sc.chainKills++;
+			ChainBank(killer.PlayerNumber());
 		}
 
 		// Finishers (executions, brutalities, Crucible, Blood Punch) arrive as
@@ -1790,7 +1827,7 @@ class CSH_ScoreHandler : EventHandler
 								 gained, facts);
 	}
 
-	// Crossing a tier banks that tier's reward.
+	// Banks one charge of the reward for chain tier `mult`.
 	void BankPower(int pnum, int mult)
 	{
 		if(!csh_powers_enabled) return;
@@ -1801,8 +1838,14 @@ class CSH_ScoreHandler : EventHandler
 		int t = CSH_Powers.ForTier(mult);
 		if(t <= CSH_PWR_NONE) return;
 
-		int cap = max(1, csh_powers_maxbank);
-		if(sc.powerBank[t] >= cap) return;
+		// A full bank trades its lowest tier's charge for a higher tier's.
+		if(sc.TotalBanked() >= max(1, csh_powers_maxbank))
+		{
+			int low = sc.LowestBanked();
+			if(low < 0 || CSH_Powers.TierRank(low) >= CSH_Powers.TierRank(t)) return;
+
+			sc.powerBank[low]--;
+		}
 
 		sc.powerBank[t]++;
 		sc.powerFlash = 24;
@@ -2027,8 +2070,8 @@ class CSH_ScoreHandler : EventHandler
 		return clamp(base + grace, base, max(base, csh_combo_window_max));
 	}
 
-	// The only place the chain moves; a tier crossed here pops and banks its
-	// reward.
+	// The only place the chain moves; a tier crossed here pops, and ChainBank
+	// pays it once the chain holds its kills.
 	void AdvanceChain(int pnum, int steps)
 	{
 		if(!csh_score_enabled || !csh_combo_enabled || steps <= 0) return;
@@ -2049,8 +2092,25 @@ class CSH_ScoreHandler : EventHandler
 		if(nowMult > prevMult)
 		{
 			sc.multFlash = 14;
+			ChainBank(pnum);
+		}
+	}
 
-			if(IsMilestone(nowMult)) BankPower(pnum, nowMult);
+	// Banks each reward tier the chain has reached and holds the kills for, once per chain, lowest first.
+	void ChainBank(int pnum)
+	{
+		let sc = GetScore(pnum);
+		if(!sc) return;
+
+		int mult = ComboMult(sc.combo);
+		int step = max(1, csh_powers_killstep);
+
+		for(int rung = sc.chainPaid + 1; rung <= CSH_Powers.TIERS; rung++)
+		{
+			if(mult < CSH_Powers.TierMult(rung) || sc.chainKills < step * rung) return;
+
+			sc.chainPaid = rung;
+			BankPower(pnum, CSH_Powers.TierMult(rung));
 		}
 	}
 
@@ -3187,8 +3247,10 @@ class CSH_ScoreHandler : EventHandler
 					recordDirty = true;
 				}
 
+				NoteFillRank(sc, i);
+
 				int every = max(5, csh_record_autosave) * 35;
-				if(recordDirty && (level.maptime - lastCommitTic) >= every)
+				if((recordDirty || rankDirty) && (level.maptime - lastCommitTic) >= every)
 					CommitRecord();
 
 				// Lifetime totals on the same clock; only deltas are added.
@@ -3274,6 +3336,9 @@ class CSH_ScoreHandler : EventHandler
 		mapInfights = 0;
 		mapOther = 0;
 		parMultSum = 0;
+		rankFill = false;
+		fillRank = "";
+		rankDirty = false;
 
 		ReadRecord();
 
@@ -3347,6 +3412,12 @@ class CSH_ScoreHandler : EventHandler
 
 		recordBeaten = false;
 		recordDirty = false;
+
+		// The visit that found the record's grade blank owns it; fillRank starts from the file, so a loaded save
+		// rewrites a grade its abandoned timeline left.
+		rankFill = rankFill || (mapHighScore > 0 && (mapHighRank.Length() == 0 || mapHighRank == "-"));
+		fillRank = mapHighRank;
+		rankDirty = false;
 
 		setKey = CSH_Records.SetKeyNow();
 		setMapCount = CSH_Records.SetMapCountNow();
@@ -3455,6 +3526,10 @@ class CSH_ScoreHandler : EventHandler
 				String rank = GradeFor(pnum);
 				Console.Printf("  --- this map (%s) ---", level.MapName);
 				Console.Printf("  Score %d / par %d  (rank %s)", sc.score, mapPar, rank);
+				Console.Printf("  Par: spawns %d  earned %d  scale x%.2f  skill x%.2f  effective %.0f",
+							   mapMonsters, sc.parEarned, ParScale(), SkillFactor(), EffectivePar());
+				Console.Printf("  Performance %.3f  cleared %.3f (%d of %d)",
+							   Performance(pnum), Cleared(pnum), runKilled, runMonsters);
 				Console.Printf("  Kills %d  specials %d  headshots %d  best chain %d",
 							   sc.kills, sc.specials, sc.headshots, sc.bestCombo);
 				Console.Printf("  Best %s chain : %d", CSH_Finishers.Word().MakeLower(), sc.gkBest);
@@ -3860,7 +3935,7 @@ class CSH_ScoreHandler : EventHandler
 		// position), 10-13 set key/total/scored/maps, 14 styles, 15-17 empty (kept
 		// for position), 18-19 set best/mean grade, 20-22 empty (kept for position),
 		// 23-24 scoped/sighted, 25 infights, 26 map deaths, 27 engine
-		// total_monsters, 28 attacks canceled, 29 times finished. Append only;
+		// total_monsters, 28 attacks canceled, 29 times cleared. Append only;
 		// readers check Size().
 		c.SetString(String.Format("%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%s|%d|%d|%d|%d|%s|%s|%d|%d|%d|%s|%s|%s|%d|%d|%d|%d|%d|%d|%d",
 								  runMap, sc.score, int(EffectivePar()),
@@ -4046,6 +4121,8 @@ class CSH_ScoreHandler : EventHandler
 			recordDirty = true;
 		}
 
+		NoteFillRank(sc, pnum);
+
 		bool holdsRecord = CommitRecord();
 
 		// After the commit, which writes a first run's record row.
@@ -4089,9 +4166,31 @@ class CSH_ScoreHandler : EventHandler
 		bankedTallyTook.Copy(tallyTook);
 	}
 
-	// Writes the record a dirty run owes; true when this run now holds it.
+	// A fill-owning run below the record owes a grade write whenever its grade moves.
+	private void NoteFillRank(CSH_PlayerScore sc, int pnum)
+	{
+		if(!rankFill || sc.score >= mapPrevBest) return;
+
+		String g = GradeFor(pnum);
+		if(g == fillRank) return;
+
+		fillRank = g;
+		rankDirty = true;
+	}
+
+	// Writes the grade and the record a dirty run owes; true when this run now holds the record.
 	bool CommitRecord()
 	{
+		if(rankDirty)
+		{
+			rankDirty = false;
+			CSH_Records.FillRank(RunKey(), fillRank);
+			mapHighRank = fillRank;
+
+			[setTotal, setScored, setBest, setRankSum] = CSH_Records.SetTotals(setKey);
+			lastCommitTic = level.maptime;
+		}
+
 		if(!recordDirty || mapHighScore <= 0) return false;
 
 		bool holds = CSH_Records.RecordHighScore(self, RunKey(), mapHighScore, mapHighRank,

@@ -239,13 +239,18 @@ class CSH_SkillsGuide : Service
 	private ui String PageBanking()
 	{
 		String tiers = Tiers();
+		int step = max(1, CvInt('csh_powers_killstep'));
 
 		String doc = "HEAD;BANKING POWERUPS"
 			.. (tiers.Length() > 0
-				? "|TEXT;Each multiplier tier banks a powerup: " .. tiers .. "."
+				? "|TEXT;Each multiplier tier banks a powerup once a chain: " .. tiers .. "."
 				: "|NOTE;Every tier is set to Nothing. Options, Josh's Arcade Doom, Chain Rewards.")
-			.. "|TEXT;" .. String.Format("Hold up to %d. Spend uses the best one.",
-										 CvInt('csh_powers_maxbank'))
+			.. "|TEXT;" .. String.Format("A tier pays when the chain also holds its kills: x2 at %d, x3 at %d, "
+										 .. "x4 at %d, x6 at %d, x8 at %d.",
+										 step, step * 2, step * 3, step * 4, step * 5)
+			.. "|TEXT;" .. String.Format("Hold up to %d. A full bank trades its lowest tier for a higher one. "
+										 .. "Spend uses the highest tier.",
+										 max(1, CvInt('csh_powers_maxbank')))
 			.. "|KEYS;SPEND=csh_usepower";
 
 		return CvBool('csh_powers_autouse')

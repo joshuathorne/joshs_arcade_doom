@@ -300,6 +300,19 @@ class CSH_Records
 		return true;
 	}
 
+	// Sets the grade on a map's record row and keeps the row's score and run figures: a run below a record whose
+	// grade was blank owns that grade (CSH_ScoreHandler.rankFill).
+	play static void FillRank(String mapname, String rank)
+	{
+		let t = OpenScores();
+
+		int r = t.Find(t.ColOf("KEY"), mapname.MakeUpper());
+		if(r < 0) return;
+
+		t.Set(r, t.ColOf("RANK"), rank);
+		t.Save();
+	}
+
 	// Caps the table at csh_records_max whole rows, dropping lowest scores first.
 	// The just-written row always survives.
 	private static void Evict(CSH_Table t, int cScore, int cKey, String keep)

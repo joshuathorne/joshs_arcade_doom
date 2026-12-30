@@ -381,8 +381,8 @@ server noarchive int	csh_combo_rung8 = 40;
 
 // Grades and par.
 
-// Score/par ratio for each grade, strictly descending; 1.0 is the reference player. Simulated: a chain broken
-// every kill is F, 15-kill chains about B, 60-kill chains SSS, 200-kill chains with bonuses OMEGA.
+// Score/par ratio for each grade, strictly descending; 1.0 is the reference player. Against the player's 19
+// recorded PB full clears (E:/tmp/rankpar/calib.py): D to WARLORD, median S.
 server noarchive float	csh_rank_omega = 14.0;
 server noarchive float	csh_rank_apocalypse = 10.0;
 server noarchive float	csh_rank_annihilator = 7.0;
@@ -397,12 +397,19 @@ server noarchive float	csh_rank_b = 0.90;
 server noarchive float	csh_rank_c = 0.70;
 server noarchive float	csh_rank_d = 0.50;
 // Par divides out the chain curve's mean multiplier for the map's monster count, using a reference chain that
-// resets every csh_rank_refchain kills. Grade by average chain at 12: 2 F, 3-4 D, 6-8 C, 12 B, 20 A.
-// Unplaytested arithmetic; tools/grade_dials.py prints the table.
+// resets every csh_rank_refchain kills.
 // Performance() (score.txt) must not divide by mean monster value; that inflates grades (one revenant reads B).
 server noarchive int	csh_rank_refchain = 12;
-// Par counts only monsters killed. Below csh_rank_clearreq of the map cleared, the grade caps at rung
-// csh_rank_clearcap (5 = A).
+// Reference points per kill added to its kill value in par: the shot-state and style points a reference player
+// earns per kill before the chain. Recorded PB clears score 490-3,100 a kill on maps whose kill value averages
+// 9-65 (E:/tmp/rankpar), so kill value alone put every clear at OMEGA. PB pays more per kill (zones, kicks,
+// executions); the base figure is fitted to two Brutal Doom Platinum clears and is unmeasured on vanilla.
+server noarchive int	csh_rank_refbonus = 150;
+server noarchive int	csh_rank_refbonus_pb = 500;
+// Par counts only monsters killed, so completion gates the grade. Below csh_rank_minclear of the map dead the
+// grade reads "-"; from there to csh_rank_clearreq the cap climbs one rung per equal step, D to rung
+// csh_rank_clearcap (5 = A); at csh_rank_clearreq the cap lifts.
+server noarchive float	csh_rank_minclear = 0.10;
 server noarchive float	csh_rank_clearreq = 0.75;
 server noarchive int	csh_rank_clearcap = 5;
 // Divides par by a danger coefficient from the skill's properties. Monster health is excluded: KillValue
@@ -494,7 +501,10 @@ server noarchive bool	csh_slowmo_usebt = true;
 // Tops up Bullet Time X charge to cover the window, so a cancel adds bullet time.
 server noarchive bool	csh_slowmo_btcharge = true;
 
-// Chain rewards.
+// Chain rewards. A tier's reward banks once per chain, when the chain holds csh_powers_killstep kills per tier
+// climbed (5: x2 at 5 kills, x3 at 10, x4 at 15, x6 at 20, x8 at 25). The bank holds csh_powers_maxbank
+// charges of any kind; a full bank trades its lowest tier's charge for a higher one.
+server noarchive int	csh_powers_killstep = 5;
 server noarchive int	csh_powers_maxbank = 3;
 server noarchive float	csh_combo_ring_radius = 86.0;
 server noarchive bool	csh_rank_sting = true;

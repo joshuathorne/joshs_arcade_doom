@@ -129,6 +129,32 @@ class CSH_Powers
 		return clamp(sel, CSH_PWR_NONE + 1, CSH_PWR_COUNT - 1);
 	}
 
+	// Reward tiers, by rung 1 to TIERS: x2, x3, x4, x6, x8.
+	const TIERS = 5;
+
+	clearscope static int TierMult(int rung)
+	{
+		switch(rung)
+		{
+			case 1: return 2;
+			case 2: return 3;
+			case 3: return 4;
+			case 4: return 6;
+			case 5: return 8;
+		}
+		return 0;
+	}
+
+	// The highest rung whose reward is power t, or 0; ranks banked charges for spending and trading.
+	clearscope static int TierRank(int t)
+	{
+		for(int rung = TIERS; rung >= 1; rung--)
+		{
+			if(ForTier(TierMult(rung)) == t) return rung;
+		}
+		return 0;
+	}
+
 	// The game's own item for slot t as "Class;NAME", "" where the slot keeps Doom's or the arcade's.
 	// Hexen: ravenartifacts.zs, mana.zs:97, boostarmor.zs:23, speedboots.zs:21. Heretic:
 	// ravenartifacts.zs, artiegg.zs:48, hereticartifacts.zs:45-71, hereticammo.zs, hereticarmor.zs:23-44.
