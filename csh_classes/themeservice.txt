@@ -8,13 +8,13 @@
 class CSH_ThemeRegistry ui
 {
 	// Longest theme name the menu row and the PDA's list fit.
-	const NAME_MAX = 25;
+	const NAME_MAX = 20;
 
 	// A theme's place in the list order (the user's); 7 for one it does not name, which follows by name.
 	private ui static int Rank(String n)
 	{
 		String k = n.MakeLower();
-		if(k == "ghost (project brutality)") return 0;
+		if(k == "ghost")     return 0;
 		if(k == "praetor")   return 1;
 		if(k == "charnel")   return 2;
 		if(k == "facet")     return 3;
@@ -189,7 +189,7 @@ class CSH_ThemeGhost : Service
 	override String GetStringUI(String request, String stringArg, int intArg, double doubleArg,
 		Object objectArg, Name nameArg)
 	{
-		if(request == "theme.name") return "Ghost (Project Brutality)";
+		if(request == "theme.name") return "Ghost";
 		if(request == "theme.skin") return "GHOST";
 		if(request == "theme.roles")
 			return "set=ghost|hud=CSHGHOST|title=hud"
