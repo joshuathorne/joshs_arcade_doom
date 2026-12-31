@@ -17,12 +17,13 @@ BUDGET = {
     "pda":     ("pda",               15),
     "recall":  ("satans_recall",      0),
     "cook":    ("cook_grenades",      0),
-    "meteor":  ("meteor_smash",       0),
-    "elements": ("elements",          0),
+    "meteor":  ("pb_meteor_smash",    0),
+    "elements": ("pb_elements",       0),
     "haptics": ("haptics",            0),
-    "scope":   ("scope",              0),
+    "scope":   ("pb_scope",           0),
     "fproll":  ("first_person_rolling", 0),
-    "dash":    ("dash", 0),
+    "dash":    ("pb_dash", 0),
+    "tpe":     ("pb_third_person_executions", 0),
 }
 
 RUN = 15        # consecutive // lines that count as an essay

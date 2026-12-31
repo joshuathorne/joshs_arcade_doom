@@ -239,6 +239,8 @@ CALLOUTS = {
     "csh_backsmack":     ("BACKSMACK!!",     (196, 72, 255)),
     "csh_uppercut":      ("UPPERCUT!!",      (255, 200, 60)),
     "csh_roadkill":      ("ROADKILL!!",      (255, 150, 50)),
+    # A punch or kick on a monster clinging to a wall or ceiling (CSH_ScoreHandler.SpiderSquashed), in a bile green.
+    "csh_spidersquash":  ("SPIDER SQUASH!!", (170, 220, 60)),
     # First Person Rolling's moves (CSH_FPRollListener) and the Dash module's rolls and punch (CSH_DashListener): roll
     # kills in DASH KILL's green, the strikes in gold, the tackle
     # in orange, the dodge in SLIDE DODGE's blue, the bullet-time shots in cyan, the Buzzsaw in orange-red.

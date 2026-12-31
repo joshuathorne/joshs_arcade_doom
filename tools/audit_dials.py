@@ -11,8 +11,8 @@ ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 
 ARCADE = {
     # cancel system toggles and presentation
     "csh_critical_enabled", "csh_perfect_enabled", "csh_cancel_deliberate",
-    "csh_cancel_on_melee", "csh_cancel_on_punch", "csh_cancel_on_kick", "csh_cancel_on_jumpkick",
-    "csh_cancel_on_slide", "csh_cancel_on_groin", "csh_cancel_on_close", "csh_theme_choice",
+    "csh_cancel_on_melee", "csh_cancel_on_punch", "csh_cancel_on_kick", "csh_cancel_on_airkick",
+    "csh_cancel_on_dropkick", "csh_cancel_on_slide", "csh_cancel_on_groin", "csh_cancel_on_close", "csh_theme_choice",
     "csh_cancel_vol",
     # features
     "csh_score_enabled", "csh_style_enabled", "csh_zone_enabled",
@@ -52,7 +52,8 @@ ARCADE = {
 
 PDA = {
     # device appearance and behavior
-    "pda_skin", "pda_nav", "pda_nav_edge", "pda_rail_names", "pda_layout_side", "pda_chrome_on", "pda_mainmenu",
+    "pda_skin", "pda_nav", "pda_nav_edge", "pda_rail_names", "pda_layout_tab", "pda_layout_side", "pda_chrome_on",
+    "pda_mainmenu",
     "pda_backdrop_opening", "pda_backdrop_intermission",
     "pda_key_icons", "pda_pad_style",
     "pda_reveal",
@@ -112,6 +113,9 @@ DASH = {
     # dash_debug is a console-only readout; the tap window, speeds, damage and windows are design constants.
 }
 
+# pb_third_person_executions: the switch and its chance; cl_fatalityspeed, the reaches and the FOV are design constants.
+THIRD_PERSON_EXECUTIONS = {"third_person_executions", "third_person_executions_chance"}
+
 # Mod folder name -> (cvar prefixes it declares, player-settings set name, set).
 # pda_themes: the demo switch; its themes follow the PDA's Navigation and Bar Position.
 PDA_THEMES = {"pda_themes_demo"}
@@ -125,12 +129,13 @@ MODS = {
     "pda": (("pda_", "temporal_"), "PDA", PDA),
     "pda_themes": (("pda_themes_",), "PDA_THEMES", PDA_THEMES),
     "cook_grenades": (("cookgren_",), "COOK_GRENADES", COOK_GRENADES),
-    "meteor_smash": (("meteor_",), "METEOR_SMASH", METEOR_SMASH),
-    "elements": (("elements_",), "ELEMENTS", ELEMENTS),
+    "pb_meteor_smash": (("meteor_",), "METEOR_SMASH", METEOR_SMASH),
+    "pb_elements": (("elements_",), "ELEMENTS", ELEMENTS),
     "haptics": (("haptics_hpt_",), "HAPTICS", HAPTICS),
-    "scope": (("scope_",), "SCOPE", SCOPE),
+    "pb_scope": (("scope_",), "SCOPE", SCOPE),
     "first_person_rolling": (("fproll_",), "FIRST_PERSON_ROLLING", FIRST_PERSON_ROLLING),
-    "dash": (("dash_",), "DASH", DASH),
+    "pb_dash": (("dash_",), "DASH", DASH),
+    "pb_third_person_executions": (("third_person_executions",), "THIRD_PERSON_EXECUTIONS", THIRD_PERSON_EXECUTIONS),
     "intent_sim": (("sim_",), "INTENT_SIM", INTENT_SIM),
 }
 

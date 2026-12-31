@@ -113,6 +113,7 @@ The first four rows pay for a kill by your own hit.
 | In slow motion or bullet time | 200 |
 | SLIDE DODGE!: a shot passes over you mid-slide without hurting you, up to 3 a slide | 400 |
 | JUMP DODGE!: a shot passes under you mid-jump without hurting you, up to 3 a jump | 400 |
+| SPIDER SQUASH!!: your punch or kick lands on a monster clinging to a wall or ceiling, once a cling | 400 |
 | CHAIN REACTION!: a barrel set off by another blast | 400 |
 | SCENERY!!!: a barrel set off any other way | 100 |
 | SHORT CIRCUIT!: a monster stunned by electricity | 300 |
@@ -126,7 +127,7 @@ The first four rows pay for a kill by your own hit.
 | MEATHOOK!: the monster the meathook pulled you to, within 2 s (MetaDoom) | 300 |
 | BOOMERANG!: the Macheterang on its way back (Trailblazer) | 250 |
 | COMBO! with the combo's name: a named combo (Russian Overkill, Painslayer) | 400 |
-| CURBSTOMP!!: your kick finishes a crawling body (Brutal Doom) | 300 |
+| CURBSTOMP!!: your kick finishes a dying body: a crawler, a writhing or bleeding-out body (Brutal Doom, Project Brutality) | 300 |
 | HUMAN SHIELD!: a monster's shot hits the body you hold, up to 4 a body (Brutal Doom) | 250 |
 | SHIELD KILL!: a kill while you hold a body (Brutal Doom) | 300 |
 | MEAT MISSILE!: a thrown body (Brutal Doom) | 350 |
@@ -162,7 +163,7 @@ F  D  C  B  A  S  SS  SSS  SLAYER  WARLORD  DEMIGOD  ANNIHILATOR  APOCALYPSE  OM
 - A hit on a monster in its attack window cancels the attack and staggers the monster for 1.4 s. A staggered monster takes 25% more damage.
 - A PERFECT CANCEL starts Bullet Time X, or 3 s of slow motion without it.
 - In MetaDoom a cancel refills your equipment by 1.5 s, a perfect cancel by 4 s. With GloryKills the same time comes off the Flame Belch and Ice Bomb cooldowns, and a perfect cancel adds a Crucible charge.
-- By default only melee, punches, kicks, jump kicks, slides, low blows (Project Brutality) and, without Project Brutality, hits within 128 map units cancel. Cancels > Gate Cancels To Only These Attacks sets which attacks cancel.
+- By default only melee, punches, kicks, air kicks and slides cancel, plus dropkicks (a kick out of a dash) and low blows in Project Brutality, and hits within 128 map units without it. Cancels > Gate Cancels To Only These Attacks sets which attacks cancel.
 
 ## Glory kills and executions
 

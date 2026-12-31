@@ -541,6 +541,8 @@ class CSH_ScoreHandler : EventHandler
 	// null in every other game.
 	class<Inventory>	eoaFlameCool;
 	class<Inventory>	eoaIceCool;
+	// Project Brutality Extended's shoulder cannon, which keeps its readiness in fields no token shows; null without it.
+	class<Inventory>	pbxCannon;
 
 	// Cancel payouts into other mods; null without them.
 	class<Inventory>	gkFlameCool;
@@ -583,6 +585,8 @@ class CSH_ScoreHandler : EventHandler
 	int					prevIceReady[MAXPLAYERS];
 	int					prevFlameCool[MAXPLAYERS];
 	int					prevIceCool[MAXPLAYERS];
+	bool				prevCannonFlame[MAXPLAYERS];
+	bool				prevCannonIce[MAXPLAYERS];
 
 	// This map keeps no records; set by ReadRecord.
 	private transient bool practice;
@@ -626,6 +630,7 @@ class CSH_ScoreHandler : EventHandler
 		gkIceReady = FindOptionalInv('IceBombReady');
 		eoaFlameCool = FindOptionalInv('FlameThrowerCooldownToken');
 		eoaIceCool = FindOptionalInv('IceBombCooldownToken');
+		pbxCannon = FindOptionalInv('PBX_ShoulderCannon');
 
 		// GK raises this cooldown item once a second up to sv_Flamebelch_Cool
 		// (EquipmentLanucher.acs:36-57); giving N units skips N seconds.
@@ -827,6 +832,28 @@ class CSH_ScoreHandler : EventHandler
 				EquipmentUsed(mo, 1, eoaIceCool, now);
 			prevIceCool[i] = now;
 		}
+
+		if(pbxCannon)
+		{
+			bool flame = CannonFiring(i, CANNON_FLAME_LAYER);
+			if(flame && !prevCannonFlame[i]) EquipmentUsed(mo, 0, pbxCannon, 1);
+			prevCannonFlame[i] = flame;
+
+			bool ice = CannonFiring(i, CANNON_ICE_LAYER);
+			if(ice && !prevCannonIce[i]) EquipmentUsed(mo, 1, pbxCannon, 1);
+			prevCannonIce[i] = ice;
+		}
+	}
+
+	// Project Brutality Extended's shoulder cannon fires on overlay layers of its own, FLAMEBELCH_LAYER and
+	// ICEBOMB_LAYER, which last only while it fires (Zscript/Items/ShoulderCannon.zs, PBX_ShoulderCannon).
+	const CANNON_FLAME_LAYER = 51;
+	const CANNON_ICE_LAYER = 69;
+
+	private bool CannonFiring(int i, int layer)
+	{
+		let psp = players[i].FindPSprite(layer);
+		return psp && psp.Caller && psp.Caller.GetClass() == pbxCannon;
 	}
 
 	// kind 0 the flame belch, 1 the ice bomb; csh_debug_finishers names the token that showed it.
@@ -1370,8 +1397,8 @@ class CSH_ScoreHandler : EventHandler
 
 		if(by && by.player && e.Damage > 0) TrackSaw(by.PlayerNumber(), by, e.Inflictor);
 
-		// Brutal Doom v21: a monster's hit on the body the player holds, a thrown body striking a head box, and the player's
-		// kick finishing a crawling body.
+		// Brutal Doom v21: a monster's hit on the body the player holds and a thrown body striking a head box; there and in
+		// PB, the player's kick finishing a dying body.
 		if(csh_score_enabled && e.Damage > 0)
 		{
 			if(by && CSH_Game.ShieldBody(e.Thing)) ShieldBlocked(e.Thing, by);
@@ -2290,6 +2317,16 @@ class CSH_ScoreHandler : EventHandler
 			PayStyle(pnum, csh_style_rollstrike, "Graphics/csh_rollpunch.png", Font.CR_GOLD, "csh/kick");
 	}
 
+	// SPIDER SQUASH: the player's punch or kick landed on a monster clinging to a wall or ceiling (csh_Brain.ModifyDamage,
+	// CSH_Game.Clinging).
+	void SpiderSquashed(int pnum, Actor monster)
+	{
+		if(pnum < 0 || pnum >= MAXPLAYERS) return;
+
+		if(csh_debug_style) Console.Printf("csh spider squash: %s", monster ? monster.GetClassName() : 'None');
+		PayStyle(pnum, csh_style_spidersquash, "Graphics/csh_spidersquash.png", Font.CR_GREEN, "csh/kick");
+	}
+
 	// First Person Rolling's tackle struck a monster (damage type FPRollTackle, the pawn its inflictor and source:
 	// first_person_rolling roll.zs Ram); the mod strikes each monster once a roll.
 	void Tackled(int pnum)
@@ -2390,8 +2427,8 @@ class CSH_ScoreHandler : EventHandler
 
 	const SHIELD_REACH = 64;
 
-	// Brutal Doom v21's curbstomp: the player's kick finishes a crawling body (DyingZombieman and kin, Zombiemen.txt:2206,
-	// :2274-2282), which the game leaves out of the kill count, so it pays style alone.
+	// CURBSTOMP: the player's kick finishes a dying body (CSH_Game.Crawler). Brutal Doom v21 leaves its crawlers out of the
+	// kill count (Zombiemen.txt:2206, :2274-2282), so there it pays style alone; PB's monster bodies count the kill too.
 	void Curbstomped(int pnum, Actor body)
 	{
 		if(!csh_style_enabled || pnum < 0 || pnum >= MAXPLAYERS) return;

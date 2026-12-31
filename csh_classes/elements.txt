@@ -208,7 +208,8 @@ class CSH_Elements
 			case 'GreenFire': case 'FallInLava': case 'FireExplosion': case 'Flare':
 				return CSH_EL_FIRE;
 
-			case 'Ice': case 'Freeze': case 'Frost': case 'IceExplosion':
+			// Project Brutality Extended's frozen monster bursting: IceShatter (PBX_FreezesDef.zs IceShatteringExpl).
+			case 'Ice': case 'Freeze': case 'Frost': case 'IceExplosion': case 'IceShatter':
 				return CSH_EL_ICE;
 
 			case 'Plasma': case 'SuperPlasma': case 'Railgun':
@@ -221,9 +222,10 @@ class CSH_Elements
 
 			// PB explosives. Both spellings occur: BulletDef.Explosives.zsc:8,
 			// SuperGL.zs:805. Landmine: ProxMine.zsc. QuadBlast: quad damage.
+			// Nuke: Project Brutality Extended's nuke launcher (PBX_ExplosivesDef.zs).
 			case 'ExplosiveImpact': case 'Explosive': case 'Explosives':
 			case 'Blast': case 'QuadBlast': case 'Shrapnel':
-			case 'Landmine': case 'Kamikaze':
+			case 'Landmine': case 'Kamikaze': case 'Nuke':
 				return CSH_EL_BLAST;
 		}
 

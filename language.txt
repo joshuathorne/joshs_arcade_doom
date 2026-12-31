@@ -20,6 +20,7 @@ DAMNUM_TYPECOLOR_ICE             = "DamCyan";
 DAMNUM_TYPECOLOR_FREEZE          = "DamCyan";
 DAMNUM_TYPECOLOR_FROST           = "DamCyan";
 DAMNUM_TYPECOLOR_ICEEXPLOSION    = "DamCyan";
+DAMNUM_TYPECOLOR_ICESHATTER      = "DamCyan";
 
 // --------------------------------------------------------------------- shock
 // PB deals Electric from BulletPuffs.txt:540 and BaseWeapon_Functions.zsc:3171.
@@ -44,6 +45,7 @@ DAMNUM_TYPECOLOR_QUADBLAST       = "DamBrick";
 DAMNUM_TYPECOLOR_SHRAPNEL        = "DamBrick";
 DAMNUM_TYPECOLOR_LANDMINE        = "DamBrick";
 DAMNUM_TYPECOLOR_KAMIKAZE        = "DamBrick";
+DAMNUM_TYPECOLOR_NUKE            = "DamBrick";
 DAMNUM_TYPECOLOR_ROCKET          = "DamBrick";
 DAMNUM_TYPECOLOR_EXPLODE         = "DamBrick";
 DAMNUM_TYPECOLOR_EXPLOSION       = "DamBrick";
@@ -217,7 +219,8 @@ CSH_CANCEL_GATE = "Gate Cancels To Only These Attacks";
 CSH_CANCEL_BY_MELEE = "Melee";
 CSH_CANCEL_BY_PUNCH = "Punch / Knuckles";
 CSH_CANCEL_BY_KICK = "Kick";
-CSH_CANCEL_BY_JUMP_KICK = "Jump Kick";
+CSH_CANCEL_BY_AIR_KICK = "Air Kick";
+CSH_CANCEL_BY_DROPKICK = "Dropkick";
 CSH_CANCEL_BY_SLIDE = "Slide";
 CSH_CANCEL_BY_LOW_BLOW = "Low Blow";
 CSH_CANCEL_BY_POINT_BLANK = "Point-Blank Hit (Vanilla)";

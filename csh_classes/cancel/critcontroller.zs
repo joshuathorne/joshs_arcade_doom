@@ -65,17 +65,18 @@ class Cancel_Controller : inventory
 		CANCEL_ANY,			// csh_cancel_deliberate off: an unnamed hit
 		CANCEL_MELEE,		// a hit from the melee weapon in hand (SwingHit)
 		CANCEL_CLOSE,		// without PB: a hit from within csh_cancel_close
-		CANCEL_JUMPKICK,	// a kick thrown in the air or out of a dash
+		CANCEL_AIRKICK,		// a kick thrown in the air (CSH_Game.AirKicks)
 		CANCEL_SLIDE,		// a hit from the player's slide (CSH_Game.SlideHit)
+		CANCEL_DROPKICK,	// PB's kick out of a dash (CSH_Game.DropKicks)
 	}
 
 	// Which melee move dealt this hit, or CANCEL_NONE. The punch allow-list matches
 	// CSH_ScoreHandler.PunchByName.
 	// 'ExtremePunches' (MELEE.dec:1570) covers four kicks and 646 monster states,
 	// so it identifies nothing. MeleeStrikeSuperRound (MELEE.dec:1822) is a kick.
-	// PB's kicks (BaseWeapon_Melee.zsc, DoKick): AirKick fires AirKickAttack, DropKick (after a
-	// dash) DropKickAttack, each with a Super twin. The air kicks carry damage type Kick
-	// (MELEE.dec:1614-1648), so the class name decides before the damage type does. Brutal Doom
+	// PB's kicks (BaseWeapon_Melee.zsc, DoKick): AirKick fires AirKickAttack, DropKick (in a
+	// dash) DropKickAttack, each with a Super twin. AirKickAttack carries damage type Kick and the
+	// rest ExtremePunches (MELEE.dec:1614-1649), so the class name decides before the damage type does. Brutal Doom
 	// Platinum 4 kicks with MeleeAttack and MeleeAttackAir, ExtremePunches under berserk
 	// (WeaponBase.txt:82, Melee.txt:188, :467). Every game's slide comes first (CSH_Game.SlideHit).
 	// Without PB, the game's own fists and swings (CSH_Game), and no move for a hit the name rules would
@@ -92,7 +93,7 @@ class Cancel_Controller : inventory
 			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CANCEL_KNIFE;
 
 			if(CSH_Game.KickHit(damageType, inflictor))
-				return CSH_Game.JumpKickHit(inflictor) ? CANCEL_JUMPKICK : CANCEL_KICK;
+				return CSH_Game.AirKickHit(inflictor) ? CANCEL_AIRKICK : CANCEL_KICK;
 
 			if(CSH_Game.MisnamedMove(inflictor)) return CANCEL_NONE;
 		}
@@ -105,8 +106,11 @@ class Cancel_Controller : inventory
 			cn = cn.MakeLower();
 		}
 
-		if(cn.IndexOf("airkick") >= 0 || cn.IndexOf("dropkick") >= 0 || cn == "meleeattackair")
-			return CANCEL_JUMPKICK;
+		if(cn.IndexOf("dropkick") >= 0)
+			return CANCEL_DROPKICK;
+
+		if(cn.IndexOf("airkick") >= 0 || cn == "meleeattackair")
+			return CANCEL_AIRKICK;
 
 		if(cn == "meleeattack")
 			return CANCEL_KICK;
@@ -189,7 +193,8 @@ class Cancel_Controller : inventory
 			case CANCEL_MELEE:    return csh_cancel_on_melee;
 			case CANCEL_PUNCH:    return csh_cancel_on_punch;
 			case CANCEL_KICK:     return csh_cancel_on_kick;
-			case CANCEL_JUMPKICK: return csh_cancel_on_jumpkick;
+			case CANCEL_AIRKICK:  return csh_cancel_on_airkick;
+			case CANCEL_DROPKICK: return csh_cancel_on_dropkick;
 			case CANCEL_SLIDE:    return csh_cancel_on_slide;
 		}
 
@@ -209,7 +214,8 @@ class Cancel_Controller : inventory
 		switch(route)
 		{
 			case CANCEL_KICK:  return "KICK";
-			case CANCEL_JUMPKICK: return "JUMP KICK";
+			case CANCEL_AIRKICK:  return "AIR KICK";
+			case CANCEL_DROPKICK: return "DROPKICK";
 			case CANCEL_SLIDE: return "SLIDE";
 			case CANCEL_PUNCH: return "PUNCH";
 			case CANCEL_KNIFE: return KnifeWord(inflictor);

@@ -319,10 +319,12 @@ server noarchive int	csh_style_ripandtear = 400;
 server noarchive int	csh_saw_ripandtear = 3;
 server noarchive int	csh_saw_rev_gap = 20;
 // Brutal Doom v21's human shield: a monster's shot striking the held body, one payout a tic, up to
-// csh_style_humanshield_max a body. Its curbstomp of a crawling body, outside the kill count.
+// csh_style_humanshield_max a body. CURBSTOMP: a kick finishing a dying body, Brutal Doom v21's or PB's (CSH_Game.Crawler).
 server noarchive int	csh_style_humanshield = 250;
 server noarchive int	csh_style_humanshield_max = 4;
 server noarchive int	csh_style_curbstomp = 300;
+// A punch or kick on a monster clinging to a wall or ceiling (SPIDER SQUASH; CSH_Game.Clinging), once a cling.
+server noarchive int	csh_style_spidersquash = 400;
 // Added to csh_gk_score: Brutal Doom v21's stealth kill, a punch to a monster that has not seen the player.
 server noarchive int	csh_gk_stealth = 200;
 // First Person Rolling and the Dash module (CSH_FPRollListener, CSH_DashListener, CSH_MoveAsk): a kill within csh_style_window of a roll's last tic, after one
@@ -601,11 +603,12 @@ server noarchive int    csh_cancel_parry_open    = 20;
 // hit in the window cancel. Measured: 3-6 of 13 monsters are cancelable at any instant, so off cancels
 // constantly under sustained fire.
 server bool  csh_cancel_deliberate  = true;
-// Melee is the quick-melee knife and, without PB, any melee weapon; jump kick covers the air and dash kicks.
+// Melee is the quick-melee knife and, without PB, any melee weapon; dropkick is PB's kick out of a dash.
 server bool  csh_cancel_on_melee    = true;
 server bool  csh_cancel_on_punch    = true;
 server bool  csh_cancel_on_kick     = true;
-server bool  csh_cancel_on_jumpkick = true;
+server bool  csh_cancel_on_airkick  = true;
+server bool  csh_cancel_on_dropkick = true;
 server bool  csh_cancel_on_slide    = true;
 // A groin hit, which PB reports as damage type "Dick" (MathNMixins.zsc:494-500).
 server bool  csh_cancel_on_groin    = true;
@@ -633,7 +636,7 @@ server noarchive int    csh_cancel_heavy         = 100;
 
 // Published by the cancel system for HUDs and other mods, written through CVar.FindCVar('name').
 
-// How the cancel was earned ("KICK", "JUMP KICK", "SLIDE", "PUNCH", "KNIFE", "LOW BLOW") and its tic. Readers show the
+// How the cancel was earned ("KICK", "AIR KICK", "DROPKICK", "SLIDE", "PUNCH", "KNIFE", "LOW BLOW") and its tic. Readers show the
 // string only when the tic equals level.maptime.
 nosave noarchive string csh_cancel_route     = "";
 nosave noarchive int    csh_cancel_route_tic = -1;

@@ -516,6 +516,8 @@ class CSH_Game
 	// through SSawPuff2 and SSawPuff3 (BaseWeapon_Functions.zsc PB_SawAttack:488-498); its alt-fire slashes, ZerkSwing
 	// (SAW.dec SlashLeftClean and kin) and SawSwing (SAW.dec:1196). SAW, SLASH and RIP AND TEAR (user, 2026-12-21).
 	// Its sawed-off quick shot (SAW.dec SSGFlash) is reached by no state or script in PB, so it has no callout.
+	// Project Brutality Extended's PBX_ChainsawEdited saws with PB_SawAttack and slashes with ZerkSwing and SawSwing
+	// (Chainsaw_Edit.dec:283, :887), and its thrown saw cuts with SawSwing (Chainsaw_Edit.zs PBX_ThrownChainsaw).
 	enum ESawPart
 	{
 		SAW_NONE,
@@ -528,7 +530,7 @@ class CSH_Game
 		if(!inflictor || !PB()) return SAW_NONE;
 
 		let w = Held(source);
-		if(!w || w.GetClassName() != 'PB_Chainsaw') return SAW_NONE;
+		if(!w || (w.GetClassName() != 'PB_Chainsaw' && w.GetClassName() != 'PBX_ChainsawEdited')) return SAW_NONE;
 
 		Name by = inflictor.GetClassName();
 		if(by == 'SSawPuff2' || by == 'SSawPuff3') return SAW_TEETH;
@@ -810,14 +812,45 @@ class CSH_Game
 			|| Holds(mo, 'GrabbedANazi') || Holds(mo, 'GrabbedAImp');
 	}
 
-	// Brutal Doom v21's crawling bodies, DyingZombieman and kin (Zombiemen.txt:2206, Sergeants.txt, Imps.txt): shootable
-	// bodies outside the monster count.
+	// A dying body a kick can finish (CURBSTOMP). Brutal Doom v21: its crawling bodies, DyingZombieman and kin
+	// (Zombiemen.txt:2206, Sergeants.txt, Imps.txt), shootable bodies outside the monster count. PB and its monster pack:
+	// every class named for a dying body, as their Dying*.dec files declare them: crawlers (DyingImp, DyingImps.dec),
+	// writhing bodies (BrutalizedZombieMan1, DyingGuys.dec), bleeders (ImpDyingOfBloodLoss), the fatality's leftovers
+	// (ZombieManDyingAfterFatality). Some are monsters (ImpDyingOfBloodLoss : PB_LegacyImp), whose kill counts as well.
 	clearscope static bool Crawler(Actor a)
 	{
-		if(!a || a.bIsMonster || !BD21()) return false;
+		if(!a) return false;
 
 		String cn = String.Format("%s", a.GetClassName());
-		return cn.Left(5) ~== "Dying";
+		if(BD21()) return !a.bIsMonster && cn.Left(5) ~== "Dying";
+		if(!PB()) return false;
+
+		cn = cn.MakeLower();
+		return cn.IndexOf("dying") >= 0 || cn.Left(10) == "brutalized";
+	}
+
+	// A monster clinging to a wall or ceiling: one its class lets fall (neither NOGRAVITY nor FLOAT by default), held up
+	// with NOGRAVITY at least CLING_LIFT above its floor, with the ceiling within CLING_REACH of its head or a wall within
+	// CLING_REACH of its side. PB's imp turns gravity off while it holds a wall, 36 or more above the floor (Imp.zc
+	// PB_Imp.Tick, the WallLatch states, tooCloseToFloor), and its older imps while they crawl the ceiling (IMPS.dec
+	// CeilingLatch, PainCanFallFromCeiling).
+	const CLING_LIFT = 24;
+	const CLING_REACH = 24;
+
+	play static bool Clinging(Actor m)
+	{
+		if(!m || !m.bNoGravity || m.bFloat || m.default.bNoGravity || m.default.bFloat) return false;
+		if(m.pos.z - m.floorz < CLING_LIFT) return false;
+		if(m.ceilingz - (m.pos.z + m.height) <= CLING_REACH) return true;
+
+		FLineTraceData t;
+		for(int i = 0; i < 8; i++)
+		{
+			if(m.LineTrace(m.angle + i * 45, m.radius + CLING_REACH, 0, TRF_THRUACTORS, m.height / 2, data: t)
+			   && t.HitType == TRACE_HitWall)
+				return true;
+		}
+		return false;
 	}
 
 	// Guncaster's Goomba stomp landing (HandleGoombaStomp, zscript/Player/Guncaster.txt:1311-1430), both its hits (user,
@@ -959,23 +992,32 @@ class CSH_Game
 		return victim && inflictor == victim && damageType == 'bleedout' && Id() == CSH_GAME_HD;
 	}
 
-	// A kick KickHit finds that was thrown in the air. Siren: FlyingKickAttack (PlayerProjectiles.txt:232-235).
-	clearscope static bool JumpKickHit(Actor inflictor)
+	// A kick KickHit finds that was thrown in the air. Siren: FlyingKickAttack (PlayerProjectiles.txt:232-235), its Quick
+	// Kick off the floor (SI_BaseWeapon.zc:204-214).
+	clearscope static bool AirKickHit(Actor inflictor)
 	{
 		return inflictor && Id() == CSH_GAME_SIREN && inflictor.GetClassName() == 'FlyingKickAttack';
 	}
 
-	// This game has a jump kick, Cancel_Controller.MeleeMove's CANCEL_JUMPKICK: PB's AirKickAttack and DropKickAttack
-	// families, which Brutal Wolfenstein declares too (actors/misc/PLAYER.txt:2628-2636, fired from
-	// actors/weaps/GRANATA.txt:89-104), Brutal Doom Platinum 4's MeleeAttackAir, Brutal Doom v21's AirKickAttack and
-	// SuperAirKickAttack (Melee.txt:1536, :1543), Black Edition's of the same names (MELEE.txt:278, :286), Siren's
-	// FlyingKickAttack (JumpKickHit).
-	clearscope static bool JumpKicks()
+	// This game has an air kick, Cancel_Controller.MeleeMove's CANCEL_AIRKICK: a kick off the floor. PB's AirKickAttack
+	// family (BaseWeapon_Melee.zsc DoKick, MELEE.dec:1614-1639), which Brutal Wolfenstein declares too
+	// (actors/misc/PLAYER.txt:2628-2636, fired from actors/weaps/GRANATA.txt:64-108), Brutal Doom Platinum 4's
+	// MeleeAttackAir, Brutal Doom v21's AirKickAttack and SuperAirKickAttack (Melee.txt:1536, :1543), Black Edition's of
+	// the same names (MELEE.txt:278, :286), Siren's FlyingKickAttack (AirKickHit).
+	clearscope static bool AirKicks()
 	{
 		if(PB() || BDP() || BD21() || BDBE()) return true;
 
 		int g = Id();
 		return g == CSH_GAME_BWOLF || g == CSH_GAME_SIREN;
+	}
+
+	// This game has PB's dropkick, CANCEL_DROPKICK: a kick in a dash's first 7 tics fires DropKickAttack, or
+	// SuperDropKickAttack under berserk (BaseWeapon_Melee.zsc DoKick, DropKick; PlayerPawn.zc:1780, :1796-1798;
+	// MELEE.dec:1641-1649). No other game declares them.
+	clearscope static bool DropKicks()
+	{
+		return PB();
 	}
 
 	// A hit from the player's slide. PB's slide kick fires the plain KickAttack or SuperKickAttack while the
@@ -1192,6 +1234,23 @@ class CSH_Game
 		if(BDP() || BD21()) return "[+crouch] + [" .. KickCommand() .. "]";
 		if(Id() == CSH_GAME_BWOLF) return "[slider]";
 		return "";
+	}
+
+	// This game's air kick as a SKILLS MOVE chain, "" with none (AirKicks): Jump, then Kick while off the floor. Siren
+	// kicks with a second Quick Knife press (KickCommand).
+	ui static String AirKickMove()
+	{
+		String kick = KickCommand();
+		if(!AirKicks() || kick.Length() == 0) return "";
+
+		kick = "[" .. kick .. "]";
+		return "[+jump] -> " .. (Id() == CSH_GAME_SIREN ? kick .. ", " .. kick : kick);
+	}
+
+	// PB's dropkick as a SKILLS MOVE chain, "" without it (DropKicks): Dash, then Kick within the dash's 7 tics.
+	ui static String DropKickMove()
+	{
+		return DropKicks() ? "[" .. DashCommand() .. "] -> [" .. KickCommand() .. "]" : "";
 	}
 
 	private ui static bool KeyBound(String cmd)

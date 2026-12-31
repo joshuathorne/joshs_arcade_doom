@@ -37,7 +37,8 @@ class CSH_SkillsGuide : Service
 
 		if (CvBool('csh_critical_enabled')) doc = doc .. "|CANCELS;cancel;arcade";
 
-		return doc .. "|THEMES;themes;arcade|INTEGRATIONS;mods;arcade|REASONING;why;arcade|DEVELOPERS;dev;arcade" .. GloryEntries();
+		return doc .. "|THEMES;themes;arcade|INTEGRATIONS;mods;arcade|REASONING;why;arcade|DEVELOPERS;dev;arcade" .. GloryEntries()
+			.. CannonEntries();
 	}
 
 	// GLORY KILLS, a top-level group under Project Brutality: GloryKills' moves when it is loaded,
@@ -63,6 +64,17 @@ class CSH_SkillsGuide : Service
 
 	private ui bool GloryKills() { return CSH_Game.Loaded('BPtoken'); }
 
+	// SHOULDER CANNON, Project Brutality Extended's flame belch and ice bomb, while one can be had: its spawner
+	// places it unless bit 2 of PBX_SPAWN_FLAGS_ITEMS is set, or PBX_CVAR_SC_START gives it at the start; with
+	// GloryKills loaded PBX gives none (PBX_Spawners_Items.zs, PBX_Systems.zs PBX_Handler).
+	private ui String CannonEntries()
+	{
+		if (!CSH_Game.Loaded('PBX_ShoulderCannon') || GloryKills()) return "";
+		if ((CvInt('PBX_SPAWN_FLAGS_ITEMS') & 2) && !CvBool('PBX_CVAR_SC_START')) return "";
+
+		return "|SHOULDER CANNON;cannons|FLAME BELCH;cannon.flame;cannons|ICE BOMB;cannon.ice;cannons";
+	}
+
 	private ui String Page(String key)
 	{
 		if (key == "score")  return PageScoring();
@@ -76,6 +88,8 @@ class CSH_SkillsGuide : Service
 		if (key == "gk.crucible") return PageCrucible();
 		if (key == "gk.flame")    return PageFlameBelch();
 		if (key == "gk.ice")      return PageIceBomb();
+		if (key == "cannon.flame") return PageCannonFlame();
+		if (key == "cannon.ice")   return PageCannonIce();
 		if (key == "comic")  return PageBeatdowns();
 		if (key == "cancel") return PageCancels();
 		if (key == "themes") return PageThemes();
@@ -363,6 +377,10 @@ class CSH_SkillsGuide : Service
 					CSH_Theme.Word("Graphics/csh_shieldkill.png", "SHIELD KILL"), CvInt('csh_style_shieldkill'))
 				.. "|TEXT;" .. String.Format("%s: a kill with a thrown body, %d.",
 					CSH_Theme.Word("Graphics/csh_meatmissile.png", "MEAT MISSILE"), CvInt('csh_style_meatmissile'));
+		// PB's dying bodies (game.txt Crawler, score.txt Curbstomped).
+		if (CSH_Game.PB())
+			doc = doc .. "|TEXT;" .. String.Format("%s: a kick that finishes a dying body, %d.",
+				CSH_Theme.Word("Graphics/csh_curbstomp.png", "CURBSTOMP"), CvInt('csh_style_curbstomp'));
 		// Black Edition's glory kill (game.txt Finisher) and its fatality punch (CSH_Finishers.Classify).
 		// Project MSX's evade, a tap of a move key with Run held (CSH_Game.Dashed), which has no key of its own.
 		if (CSH_Game.MSX() && CvBool('csh_style_moves'))
@@ -417,6 +435,10 @@ class CSH_SkillsGuide : Service
 				doc = doc .. "|TEXT;" .. String.Format("%s: a groin shot on a monster in the air from your kick, %d.",
 					CSH_ShotStates.Word(CSH_JUGGLEGROIN), CvInt('csh_val_jugglegroin'));
 		}
+
+		// core.txt ModifyDamage, CSH_Game.Clinging: once a cling.
+		doc = doc .. "|TEXT;" .. String.Format("%s: a punch or kick on a monster clinging to a wall or ceiling, %d.",
+			CSH_Theme.Word("Graphics/csh_spidersquash.png", "SPIDER SQUASH"), CvInt('csh_style_spidersquash'));
 
 		if (CSH_Game.Slides() && CvInt('csh_style_dodge') > 0 && CvInt('csh_style_dodge_max') > 0)
 			doc = doc .. "|TEXT;" .. String.Format(
@@ -657,6 +679,32 @@ class CSH_SkillsGuide : Service
 			.. "|KEYS;ICE BOMB=shouldercannonswitch" .. GK_MENU;
 	}
 
+	// Project Brutality Extended's shoulder cannon (Zscript/Items/ShoulderCannon.zs, PBX_ShoulderCannon): ready every
+	// FLAME_DEFAULT_COOLDOWN 12 s and ICE_DEFAULT_COOLDOWN 35 s, constants no cvar changes; with PBX_SC_UseAmmo a
+	// belch spends PBX_SC_FlameBelchAmmoUse fuel and a bomb PBX_SC_IceBombAmmoUse rockets. The belch's PBX_FireMissile
+	// burns; the bomb's PBX_CryoGrenade explodes for Freeze, and a PB monster killed by Freeze turns to ice.
+	const PBX_MENU = "|LINK;Configure=PBX_Items_Menu";
+
+	private ui String PageCannonFlame()
+	{
+		return "HEAD;FLAME BELCH"
+			.. "|TEXT;Sets the monsters in front of you on fire."
+			.. "|TEXT;Ready every 12 s" .. (CvBool('PBX_SC_UseAmmo')
+				? String.Format(". Uses %d fuel.", CvInt('PBX_SC_FlameBelchAmmoUse')) : ".")
+			.. "|KEYS;FLAME BELCH=pbx_doflame" .. PBX_MENU;
+	}
+
+	private ui String PageCannonIce()
+	{
+		int rockets = CvInt('PBX_SC_IceBombAmmoUse');
+
+		return "HEAD;ICE BOMB"
+			.. "|TEXT;A grenade with a freezing blast. What it kills freezes solid."
+			.. "|TEXT;Ready every 35 s" .. (CvBool('PBX_SC_UseAmmo')
+				? String.Format(". Uses %d rocket%s.", rockets, rockets == 1 ? "" : "s") : ".")
+			.. "|KEYS;ICE BOMB=pbx_doice" .. PBX_MENU;
+	}
+
 	// A GloryKills item's capacity. A class name held in a variable resolves at runtime.
 	private ui int Holds(String cls)
 	{
@@ -735,6 +783,12 @@ class CSH_SkillsGuide : Service
 
 		String pb = PBParts();
 		if (pb.Length() > 0) doc = doc .. "|TEXT;Project Brutality: " .. pb .. ".";
+
+		// Its edited chainsaw (CSH_Game.SawPart) and its shoulder cannon (CSH_ScoreHandler.CannonFiring).
+		bool saw = CvBool('csh_style_moves'), cannon = CvBool('csh_equip_callouts');
+		if (saw || cannon)
+			doc = doc .. "|TEXT;Project Brutality Extended: " .. (saw ? "chainsaw moves score" : "")
+				.. (saw && cannon ? ", " : "") .. (cannon ? "flame belch and ice bomb call out" : "") .. ".";
 
 		if (CvBool('csh_replay_enabled'))   doc = doc .. "|TEXT;Satan's Recall: big chains replay.";
 		if (CvBool('csh_style_moves'))      doc = doc .. "|TEXT;Dash: dash slides, rolls and punches score.";
@@ -815,7 +869,8 @@ class CSH_SkillsGuide : Service
 		if (CvBool('csh_cancel_on_melee'))             doc = AddMove(doc, "melee");
 		if (CvBool('csh_cancel_on_punch'))             doc = AddMove(doc, "punch");
 		if (kicks && CvBool('csh_cancel_on_kick'))     doc = AddMove(doc, "kick");
-		if (CSH_Game.JumpKicks() && CvBool('csh_cancel_on_jumpkick')) doc = AddMove(doc, "jump kick");
+		if (CSH_Game.AirKicks() && CvBool('csh_cancel_on_airkick')) doc = AddMove(doc, "air kick");
+		if (CSH_Game.DropKicks() && CvBool('csh_cancel_on_dropkick')) doc = AddMove(doc, "dropkick");
 		if (CSH_Game.Slides() && CvBool('csh_cancel_on_slide')) doc = AddMove(doc, "slide");
 		if (pb && CvBool('csh_cancel_on_groin'))       doc = AddMove(doc, LowBlow());
 		if (!pb && CvBool('csh_cancel_on_close'))      doc = AddMove(doc, "point-blank hit");
@@ -893,8 +948,8 @@ class CSH_SkillsGuide : Service
 	}
 
 	// KEYS row for the switched-on cancel moves, in Qualifying's order, as commands: punch is +attack with
-	// fists; a game's quick melee and kicks are CSH_Game.KnifeCommand and KickCommand. The slide is a MOVE row
-	// after it, CSH_Game.SlideMove.
+	// fists; a game's quick melee and kicks are CSH_Game.KnifeCommand and KickCommand. The air kick, dropkick and
+	// slide are MOVE rows after it, CSH_Game.AirKickMove, DropKickMove and SlideMove.
 	// Without PB the melee and punch routes are also the weapon in hand; the quick melee is a punch in the
 	// Doom 2016 games (CSH_Game.QuickPunch) and the game's blade elsewhere.
 	private ui String CancelKeys()
@@ -903,7 +958,7 @@ class CSH_SkillsGuide : Service
 
 		bool melee = CvBool('csh_cancel_on_melee');
 		bool punch = CvBool('csh_cancel_on_punch');
-		bool kick = CvBool('csh_cancel_on_kick') || CvBool('csh_cancel_on_jumpkick');
+		bool kick = CvBool('csh_cancel_on_kick');
 
 		String keys = "";
 		String knifeCmd = CSH_Game.KnifeCommand();
@@ -927,6 +982,10 @@ class CSH_SkillsGuide : Service
 
 		String doc = keys.Length() > 0 ? "|KEYS;" .. keys : "";
 
+		String air = CSH_Game.AirKickMove();
+		if (CvBool('csh_cancel_on_airkick') && air.Length() > 0) doc = doc .. "|MOVE;AIR KICK=" .. air;
+		String drop = CSH_Game.DropKickMove();
+		if (CvBool('csh_cancel_on_dropkick') && drop.Length() > 0) doc = doc .. "|MOVE;DROPKICK=" .. drop;
 		String slide = CSH_Game.SlideMove();
 		if (CvBool('csh_cancel_on_slide') && slide.Length() > 0) doc = doc .. "|MOVE;SLIDE=" .. slide;
 

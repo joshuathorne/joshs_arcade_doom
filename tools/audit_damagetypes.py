@@ -35,6 +35,8 @@ def pb_damage_types(root):
                     text = fh.read()
             except OSError:
                 continue
+            # Commented-out code produces nothing (PBX's ShoulderCannon.zs keeps a `// DamageType GloryFire;`).
+            text = re.sub(r"(?s)/\*.*?\*/", "", re.sub(r"//[^\n]*", "", text))
             for rx in (prop, state, call):
                 for m in rx.finditer(text):
                     found.add(m.group(1).lower())

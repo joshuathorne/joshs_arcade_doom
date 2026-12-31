@@ -47,6 +47,9 @@ class csh_Brain : inventory
 	int		tackleTic;
 	int		backsmackTic;
 
+	// A SPIDER SQUASH paid on this cling (CSH_ScoreHandler.SpiderSquashed); the monster's gravity returning ends the cling.
+	bool	squashed;
+
 	// The damage multiplier this monster's last scored pass applied and its tic: a top-up on that hit lands scaled the
 	// same (First Person Rolling's and the Dash module's strike top-ups, CSH_ScoreHandler.RollTopUp).
 	double	hitMult;
@@ -126,6 +129,8 @@ class csh_Brain : inventory
 		super.DoEffect();
 
 		if(!owner || owner.health <= 0) return;
+
+		if(squashed && !owner.bNoGravity) squashed = false;
 
 		// Retried until the owner draws a real frame; the first tics are usually a
 		// zero-tic TNT1 dispatch.
@@ -445,6 +450,14 @@ class csh_Brain : inventory
 			}
 			else if(shotFlags & CSH_KICK) sc.RollStrikeLanded(pnum, true);
 			else if((shotFlags & CSH_KNIFE) || sc.PunchFlags(inflictor, source, damageType) != 0) sc.RollStrikeLanded(pnum, false);
+		}
+
+		// SPIDER SQUASH: a punch or kick on a monster clinging to a wall or ceiling, once a cling (CSH_Game.Clinging).
+		if(csh_style_moves && sc && pnum >= 0 && damage > 0 && !squashed && !(shotFlags & CSH_SLIDE)
+		   && ((shotFlags & CSH_KICK) || sc.PunchFlags(inflictor, source, damageType) != 0) && CSH_Game.Clinging(monster))
+		{
+			squashed = true;
+			sc.SpiderSquashed(pnum, monster);
 		}
 
 		// A kick or slide lands: the juggle shots and a kickdown execution may follow (KickLive).
