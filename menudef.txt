@@ -207,7 +207,6 @@ OptionMenu "csh_Controls"
 
 	Control "$CSH_KEY_POWER",	"csh_usepower"
 	Control "$CSH_SHOW_LIFETIME_TOTALS",	"csh_showstats"
-	Control "$CSH_KEY_RESULTS_SO_FAR",	"csh_showrecords"
 	}
 
 optionValue "cshPowerList"

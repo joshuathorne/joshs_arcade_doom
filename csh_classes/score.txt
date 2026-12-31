@@ -384,13 +384,6 @@ class CSH_ScoreHandler : EventHandler
 	// kills + mapInfights + mapOther = monsters dead. See SlayerOf.
 	int		mapOther;
 
-	// Champions killed this map, and how many were elite.
-	int		mapChampions;
-	int		mapChampElite;
-
-	String	resTitle;
-	String	resBody;		// one "LABEL	VALUE" per line, split by the HUD
-	int		resTimer;
 	int		mapHighScore;	// best run on this map including the one in progress
 	String	mapHighRank;	// and the grade it earned
 
@@ -2499,9 +2492,6 @@ class CSH_ScoreHandler : EventHandler
 		Name tn = tok.GetClassName();
 		bool elite = CSH_Champions.IsElite(tn);
 
-		mapChampions++;
-		if(elite) mapChampElite++;
-
 		int base = max(0, elite ? csh_champ_elite : csh_champ_score);
 		int gained = base * ComboMult(sc.combo);
 
@@ -3159,8 +3149,6 @@ class CSH_ScoreHandler : EventHandler
 		FlushKills();
 		if(hooks.Size()) TrackHooks();
 
-		if(resTimer > 0) resTimer--;
-
 		// Sampled here; ui scope must not walk the thinker list.
 		bool wasRunning = btRunning;
 		btRunning = false;
@@ -3331,8 +3319,6 @@ class CSH_ScoreHandler : EventHandler
 		bankedTallyTook.Clear();
 		for(int i = 0; i < CSH_EL_COUNT; i++) elemTotal[i] = 0;
 		for(int i = 0; i < CSH_ZONE_COUNT; i++) zoneTotal[i] = 0;
-		mapChampions = 0;
-		mapChampElite = 0;
 		mapInfights = 0;
 		mapOther = 0;
 		parMultSum = 0;
@@ -3499,12 +3485,6 @@ class CSH_ScoreHandler : EventHandler
 		if(e.Name == "bonsai-level-up")
 		{
 			if(!e.IsManual && e.Args[0] == 1 && !multiplayer) BonsaiLevel(e.Player, e.Args[1]);
-			return;
-		}
-
-		if(e.Name == "csh_records")
-		{
-			ShowLiveResults(e.Player);
 			return;
 		}
 
@@ -3951,85 +3931,6 @@ class CSH_ScoreHandler : EventHandler
 								  sc.scoped, sc.sighted,
 								  mapInfights, mapOther, runMonsters, sc.cancels,
 								  mapFinishes));
-	}
-
-	// One "LABEL<tab>VALUE" line; the HUD splits them.
-	private static String ResultLine(String label, String value)
-	{
-		return label .. "	" .. value .. "
-";
-	}
-
-	// The run so far, for the records key. The end-of-map page is
-	// CSH_StatusScreen.
-	void ShowLiveResults(int pnum)
-	{
-		if(!GetScore(pnum)) return;
-
-		resTitle = level.MapName .. " SO FAR";
-		resBody = ResultsBody(pnum);
-		resTimer = max(35, csh_results_time);
-	}
-
-	// The card's rows: "LABEL<tab>VALUE" lines.
-	private String ResultsBody(int pnum)
-	{
-		let sc = GetScore(pnum);
-		if(!sc) return "";
-
-		String b = "";
-		b = b .. ResultLine("SCORE", String.Format("%d", sc.score));
-		b = b .. ResultLine("GRADE", GradeFor(pnum));
-		b = b .. ResultLine("PAR", String.Format("%d", int(EffectivePar())));
-		b = b .. ResultLine("KILLS", String.Format("%d", sc.kills));
-		b = b .. ResultLine("HEADSHOTS", String.Format("%d", sc.headshots));
-		b = b .. ResultLine("SPECIALS", String.Format("%d", sc.specials));
-		b = b .. ResultLine("BEST CHAIN", String.Format("%d", sc.bestCombo));
-
-		// Optional rows appear only when nonzero.
-		if(sc.scoped > 0)
-			b = b .. ResultLine("SCOPED", String.Format("%d", sc.scoped));
-		if(sc.sighted > 0)
-			b = b .. ResultLine("SIGHTED", String.Format("%d", sc.sighted));
-		if(sc.gkBest > 0)
-			b = b .. ResultLine(CSH_Finishers.Executions() ? "EXECUTION CHAIN" : "GLORY CHAIN", String.Format("%d", sc.gkBest));
-		if(mapPrevBest > 0)
-			b = b .. ResultLine("BEST ON FILE", String.Format("%d", mapPrevBest));
-
-		for(int i = 0; i < CSH_EL_COUNT; i++)
-		{
-			if(elemTotal[i] <= 0) continue;
-
-			b = b .. ResultLine(CSH_Elements.DamageLabel(i) .. " DAMAGE",
-								String.Format("%d", elemTotal[i]));
-		}
-
-		if(mapChampions > 0)
-		{
-			b = b .. ResultLine("CHAMPIONS",
-								mapChampElite > 0
-								? String.Format("%d  (%d ELITE)", mapChampions, mapChampElite)
-								: String.Format("%d", mapChampions));
-		}
-
-		for(int i = 0; i < CSH_ZONE_COUNT; i++)
-		{
-			if(zoneTotal[i] <= 0) continue;
-
-			b = b .. ResultLine(CSH_Zones.GetName(i) .. " HITS",
-								String.Format("%d", zoneTotal[i]));
-		}
-
-		if(setKey.Length() > 0 && setScored > 0)
-		{
-			b = b .. ResultLine("SET TOTAL", String.Format("%d", setTotal));
-			b = b .. ResultLine("SET MAPS",
-								 setMapCount > 0
-								 ? String.Format("%d / %d", setScored, setMapCount)
-								 : String.Format("%d", setScored));
-		}
-
-		return b;
 	}
 
 	// The exit stays inside this hub (g_level.cpp:701-702).

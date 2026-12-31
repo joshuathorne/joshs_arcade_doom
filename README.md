@@ -40,7 +40,6 @@ Russian Overkill needs GZDoom 4.13.1 or later, or UZDoom; The Guncaster needs GZ
 | Control | Default | Effect |
 |---|---|---|
 | Spend Banked Powerup (`csh_usepower`) | Z | Uses your best banked powerup |
-| Show Results So Far (`csh_showrecords`) | C | This map's results card so far, with its best score |
 | Show Lifetime Totals (`csh_showstats`) | T | Prints lifetime totals and this map's score, par and grade to the console |
 
 A default key another mod already uses stays with that mod. Rebind in Options > Josh's Arcade Doom > Controls.

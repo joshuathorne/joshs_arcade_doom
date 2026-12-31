@@ -140,15 +140,6 @@ class CSH_ScoreHUD : EventHandler
 		return (CSH_Layout.CanvasW() * 0.5, (CSH_Layout.CanvasH() * CSHSBS.GetStatusBarHeightRatio()) * 0.5);
 	}
 
-	ui static void Center(Font fnt, String text, double cx, double y, int col,
-						  double alpha, double scl, int thickness = 2)
-	{
-		if(!fnt || text.Length() == 0) return;
-
-		double px = cx - (fnt.StringWidth(text) * scl * 0.5);
-		Label(fnt, text, (px, y), col, alpha, scl, false, thickness);
-	}
-
 	// Blue screen tint while slow motion runs; the staggered target gives no
 	// visible cue of the slowdown.
 	ui static void SlowTint(CSH_PlayerScore ps)
@@ -165,87 +156,6 @@ class CSH_ScoreHUD : EventHandler
 		if(a <= 0.001) return;
 
 		Screen.Dim(CSH_Theme.SlowWash(), a, 0, 0, Screen.GetWidth(), Screen.GetHeight());
-	}
-
-	// Results card, shown at the next map's start and on the records key.
-	// RenderOverlay runs only while the status bar draws (shared_sbar.cpp:1226).
-	// The handler builds the strings.
-	ui static void ResultsCard(CSH_ScoreHandler sc)
-	{
-		Font fnt = CSH_Art.Arcade();
-		if(!fnt || sc.resBody.Length() == 0) return;
-
-		Array<String> rows;
-		sc.resBody.Split(rows, "
-");
-
-		int live = 0;
-		for(int i = 0; i < rows.Size(); i++)
-			if(rows[i].Length() > 0) live++;
-
-		if(live == 0) return;
-
-		double szTitle = 0.95;
-		double szRow = 0.55;
-		double rowH = Adv(fnt, szRow);
-
-		double panelW = 640.0;
-		double panelH = Adv(fnt, szTitle) + (live * rowH);
-
-		double x = (CSH_Layout.CanvasW() - panelW) * 0.5;
-		double y = (CSH_Layout.CanvasH() - panelH) * 0.42;
-		double cx = CSH_Layout.CanvasW() * 0.5;
-
-		int life = max(35, csh_results_time);
-		int age = life - sc.resTimer;
-
-		double alpha = 1.0;
-		if(age < 20) alpha = age / 20.0;
-		if(sc.resTimer < 35) alpha = min(alpha, sc.resTimer / 35.0);
-		alpha = clamp(alpha, 0.0, 1.0);
-		if(alpha <= 0.0) return;
-
-		// The theme's plate; its border is 40 image pixels, so the text sits 44 in.
-		String plate = CSH_Theme.Panel(CSH_PANEL_CARD);
-		if(plate.Length() > 0)
-		{
-			double pp = CSH_Theme.Inset(CSH_PANEL_CARD) + 4.0;
-			vector2 p0 = ToReal((x - pp, y - pp));
-			vector2 s0 = ToReal((panelW + pp * 2, panelH + pp * 2));
-			CSH_Theme.Plate(plate, CSH_Theme.Inset(CSH_PANEL_CARD), p0.x, p0.y, s0.x, s0.y,
-						   alpha, CSH_Theme.PlateScale());
-		}
-		else
-		{
-			double pad = 20.0;
-			Bar((x - pad, y - pad), (panelW + pad * 2, panelH + pad * 2),
-				0xFF000000, 0.74 * alpha);
-			Bar((x - pad, y - pad), (panelW + pad * 2, 4.0), 0xFFFFC000, 0.9 * alpha);
-			Bar((x - pad, y + panelH + pad - 4.0), (panelW + pad * 2, 4.0),
-				0xFFFFC000, 0.9 * alpha);
-		}
-
-		// In GHOST the card decodes in, in WASTELAND it types in: title first, then each row a
-		// little later.
-		Center(fnt, CSH_Theme.Decode(sc.resTitle, age), cx, y, Font.CR_GOLD, alpha, szTitle, 3);
-		double ry = y + Adv(fnt, szTitle);
-
-		for(int i = 0; i < rows.Size(); i++)
-		{
-			if(rows[i].Length() == 0) continue;
-
-			Array<String> cell;
-			rows[i].Split(cell, "	");
-			if(cell.Size() < 2) continue;
-
-			int rowAge = age - 6 - i * 2;
-			Label(fnt, CSH_Theme.Decode(cell[0], rowAge), (x, ry), Font.CR_GRAY, alpha, szRow, false, 2);
-			Label(fnt, CSH_Theme.Decode(cell[1], rowAge), (x + panelW, ry), Font.CR_WHITE, alpha, szRow,
-				  true, 2);
-
-			ry += rowH;
-		}
-
 	}
 
 	override void RenderOverlay(RenderEvent e)
@@ -266,8 +176,6 @@ class CSH_ScoreHUD : EventHandler
 
 		// Independent of csh_score_hud.
 		if(ps.slowActive > 0) SlowTint(ps);
-
-		if(sc.resTimer > 0) ResultsCard(sc);
 
 		if(!csh_hud || !csh_score_hud) return;
 
@@ -321,9 +229,9 @@ class CSH_ScoreHUD : EventHandler
 		// The card's backing round the block: the theme's plate, the plain dark card, or a thin margin with the
 		// card off. The LAYOUT box is that backing, so its outline stands clear of the text.
 		double px = right ? (x - blockW) : x;
-		String plate = csh_score_hudpanel ? CSH_Theme.Panel(CSH_PANEL_STRIP) : "";
+		String plate = csh_score_hudpanel ? CSH_Theme.Panel() : "";
 		double pad = !csh_score_hudpanel ? 4.0 * scl
-				   : plate.Length() > 0 ? (CSH_Theme.Inset(CSH_PANEL_STRIP) + 4.0) * scl : 14.0 * scl;
+				   : plate.Length() > 0 ? (CSH_Theme.Inset() + 4.0) * scl : 14.0 * scl;
 
 		boxX = (px - pad) / cw;
 		boxY = (y - pad) / ch;
@@ -336,7 +244,7 @@ class CSH_ScoreHUD : EventHandler
 			{
 				vector2 p0 = ToReal((px - pad, y - pad));
 				vector2 s0 = ToReal((blockW + pad * 2, blockH + pad * 2));
-				CSH_Theme.Plate(plate, CSH_Theme.Inset(CSH_PANEL_STRIP), p0.x, p0.y, s0.x, s0.y,
+				CSH_Theme.Plate(plate, CSH_Theme.Inset(), p0.x, p0.y, s0.x, s0.y,
 							   0.92, CSH_Theme.PlateScale() * scl);
 			}
 			else

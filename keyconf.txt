@@ -4,15 +4,12 @@ addkeysection "$CSH_TITLE" cshcontrols
 
 addmenukey "$CSH_KEY_POWER" csh_usepower
 addmenukey "$CSH_SHOW_LIFETIME_TOTALS" csh_showstats
-addmenukey "$CSH_KEY_RESULTS_SO_FAR" csh_showrecords
 
 alias csh_usepower  "netevent csh_power"
 alias csh_showstats "netevent csh_stats"
-alias csh_showrecords "netevent csh_records"
 
 // KEYCONF runs after the config's key setup (d_main.cpp:3421, 3300). defaultbind is refused when the key
-// is bound or the command has a key (c_bind.cpp:535-545). On PB + Brutal Doom + Glory Kills, C, T and Z are free.
+// is bound or the command has a key (c_bind.cpp:535-545). On PB + Brutal Doom + Glory Kills, T and Z are free.
 // 95 keys are bound on that stack; B (bullettime) and V (wave1) are taken.
 defaultbind z csh_usepower
-defaultbind c csh_showrecords
 defaultbind t csh_showstats

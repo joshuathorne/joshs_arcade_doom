@@ -558,8 +558,6 @@ server noarchive bool	csh_records_permapset = true;
 server noarchive int	csh_mapcard_time = 140;
 // Sum of bests over the loaded mapset; off also skips CSH_MapIdent's directory scan.
 server noarchive bool	csh_set_records = true;
-// Results screen.
-server noarchive int	csh_results_time = 350;
 
 // Replays: which moments go to Satan's Recall as highlights.
 server noarchive int	csh_replay_chain = 25;		// chain links per highlight tier

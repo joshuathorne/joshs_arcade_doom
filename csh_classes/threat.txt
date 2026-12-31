@@ -395,8 +395,8 @@ class CSH_ThreatPanel : EventHandler
 
 		// The theme's plate behind the rows, its border 20 image pixels at the panel's size, or a thin margin
 		// without one. The LAYOUT box is that backing, so its outline stands clear of the rows.
-		String plate = CSH_Theme.Panel(CSH_PANEL_STRIP);
-		double pp = (plate.Length() > 0 ? CSH_Theme.Inset(CSH_PANEL_STRIP) + 4.0 : 4.0) * sc;
+		String plate = CSH_Theme.Panel();
+		double pp = (plate.Length() > 0 ? CSH_Theme.Inset() + 4.0 : 4.0) * sc;
 
 		boxX = (BarX(px, barW, align) - pp) / cw;
 		boxY = (y - pp) / ch;
@@ -407,7 +407,7 @@ class CSH_ThreatPanel : EventHandler
 		{
 			vector2 p0 = ToReal((BarX(px, barW, align) - pp, y - pp));
 			vector2 s0 = ToReal((barW + pp * 2, tall + pp * 2));
-			CSH_Theme.Plate(plate, CSH_Theme.Inset(CSH_PANEL_STRIP), p0.x, p0.y, s0.x, s0.y,
+			CSH_Theme.Plate(plate, CSH_Theme.Inset(), p0.x, p0.y, s0.x, s0.y,
 						   0.92, CSH_Theme.PlateScale() * sc);
 		}
 

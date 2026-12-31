@@ -165,7 +165,6 @@ CSH_X6_TIER = "x6  Tier";
 CSH_X8_TIER = "x8+ Tier";
 CSH_KEY_POWER = "Spend Banked Powerup";
 CSH_SHOW_LIFETIME_TOTALS = "Show Lifetime Totals";
-CSH_KEY_RESULTS_SO_FAR = "Show Results So Far";
 CSH_NOTHING = "Nothing";
 CSH_OVERDRIVE_QUAD_DAMAGE = "Overdrive - quad damage";
 CSH_ADRENALINE_SPEED = "Adrenaline - speed";

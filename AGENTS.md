@@ -277,7 +277,7 @@ The contract for authors (requests, roles, art names, rules): `../arcade_themes/
 | `ring` | `hot,mid,cool` as RRGGBB | `RingColor` |
 | `wash` | RRGGBB | `SlowWash` |
 | `bracket` | `perfect,cancel` as RRGGBB | `Bracket` |
-| `panels` | `1` when the set ships `cshcard.png` and `cshstrip.png` | `Panel` |
+| `panels` | `1` when the set ships `cshstrip.png` | `Panel` |
 | `words` | `file:WORD,...`: the callouts whose art reads another word, by file name without `.png`; the renderer's `WORDS` without the `!` (`tools/theme_plugin.py` `check_words`, run by `make_callouts.py`) | `Word`, through `CSH_ShotStates.Word` for the SKILLS pages |
 
 Every set is drawn by a renderer with the hooks in `tools/theme_plugin.py`: the arcade's own under `tools/themes/` (`BUILTIN`), a module's under its own `tools/themes/`. Ghost and Praetor are worn on Follows Theme while the PDA wears GHOST or PRAETOR, Facet while it wears FACET and in Siren, Praetor also in the seven Doom 2016 games (`theme.for` `D4D,Embers,Death Foretold,Titan,Argent,Zion,D4V`); Retribution and Golden Souls wear Doom's. The module's themes by their game's `theme.for`: Grimoire (Hexen, Heretic), Charnel (BlooM), Castle (Brutal Wolfenstein), Wasteland (Ashes), Decay (Total Chaos); Grimoire, Charnel, Castle and Wasteland also while the PDA wears the theme of that name.
@@ -291,9 +291,9 @@ The arcade's own themes; the game themes are in `../arcade_themes`:
 | Element icons | `graphics/cshicon/` | `graphics/cshicon/facet/` | `graphics/cshicon/ghost/` | `graphics/cshicon/praetor/` | `CSH_Effect_ElemPip` |
 | HUD font | CSHARCADE | ATFACET (Jura 500, plain) | CSHGHOST (Chakra Petch SemiBold, plain) | ATPRAE (Saira 500, width 112, plain) | `CSH_Theme.Hud` through `CSH_Art.Arcade`; cancel label; no-PDA results screen; map title (Doom keeps BIGFONT) |
 | Text colors | CR_ as given | `ATFa*` (ice, blue, slate, copper) | `CshGh*` (ice, amber, steel, alert) | `ATPr*` (white, amber, steel, red) | `CSH_Theme.Ink` in `CSH_ScoreHUD.Label`, `CSH_TextDraw`, `CSH_TitleCard.Centered`; maps only white, gold/yellow, gray and red, so element, reward and heat colors keep their meaning |
-| Panels | dimmed rectangles | `graphics/panels/facet/` | `graphics/panels/ghost/` | `graphics/panels/praetor/` | `CSH_Theme.Plate` with `CSH_PANEL_CARD` (inset 40) behind the results card, `CSH_PANEL_STRIP` (inset 20) behind the score card and the threat panel; corners scale with screen height |
+| Panels | dimmed rectangles | `graphics/panels/facet/` | `graphics/panels/ghost/` | `graphics/panels/praetor/` | `CSH_Theme.Plate` with `Panel` (inset 20) behind the score card and the threat panel; corners scale with screen height |
 | Ring, meter, brackets, slow wash | as before | coral, copper, blue | alert, amber, cyan | red, flare, steel | `RingColor` (chain-tier heat over x4 kept), `Bracket`, `SlowWash` |
-| Motion | none | none | text decodes from figures (`Decode`: map title, results card title then rows); callouts jitter in with a fading echo (`CSH_Effect_Callout_GFX.glitch`, first 0.16 of their life) | none | `theme.txt`, `titlecard.txt`, `score_hud.zsc`, `feedback.txt` |
+| Motion | none | none | text decodes from figures (`Decode`: map title); callouts jitter in with a fading echo (`CSH_Effect_Callout_GFX.glitch`, first 0.16 of their life) | none | `theme.txt`, `titlecard.txt`, `score_hud.zsc`, `feedback.txt` |
 
 Every class named like a cvar fails a read of that cvar (`CSH_Theme` beside a `csh_look`: "Invalid global identifier"), hence `csh_theme_choice`; `audit_name_collisions.py` checks it.
 
@@ -305,14 +305,14 @@ Base a theme on a PDA theme, or build one of its own as the module's game themes
 |---|---|
 | The Service | a `Service` answering `theme.name`, `theme.for`, `theme.skin`, `theme.roles` (the arcade's own: `themeservice.txt`); a new role is a reader in `theme.txt` and a row in the table above |
 | Ramps | `textcolo.txt`: four ramps for white, gold/yellow, gray, red; glyphs need relief or a ramp flattens them |
-| Art | a renderer `tools/themes/<set>.py` with the hooks in `tools/theme_plugin.py` (`WORDS` for words that do not fit, named again in the Service's `words` role; `FACE` for the font), its set added to `BUILTIN`, its typefaces to `tools/fetch_fonts.py`; then `make_callouts.py`, `make_comic.py`, `make_font.py` (writes the set's `fontdefs.txt` section) and `make_themeart.py` (icons, plates `cshcard` 256x256 inset 40 and `cshstrip` 160x64 inset 20), each with `--set <name>` then `--sheet DIR`; inspect the sheets |
+| Art | a renderer `tools/themes/<set>.py` with the hooks in `tools/theme_plugin.py` (`WORDS` for words that do not fit, named again in the Service's `words` role; `FACE` for the font), its set added to `BUILTIN`, its typefaces to `tools/fetch_fonts.py`; then `make_callouts.py`, `make_comic.py`, `make_font.py` (writes the set's `fontdefs.txt` section) and `make_themeart.py` (icons, plate `cshstrip` 160x64 inset 20), each with `--set <name>` then `--sheet DIR`; inspect the sheets |
 | Motion of its own | a `decode` or `motion` value, read in `Decode` (`theme.txt`) and `CSH_Effect_Callout_GFX.Init` (`feedback.txt`) |
 | Menu | none: the `CshTheme` row and the PDA's UI tab list every offered theme |
 | Docs | the table above, README "Themes", `credits.txt` for any imported face |
 
 Draw no new widget with `Font.FindFont("CSHARCADE")`; use `CSH_Theme.Hud()`. A hardcoded face is how CANCEL kept the default font. Grep for `FindFont(` after adding a widget.
 
-Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+set csh_theme_choice <name>"` saves a frame per probe shot to `E:/tmp/lookshots/<name>/` (callouts, comic words, score card, threat panel, results card). A run that also reads the self-test or the stack report loads `Addons/CUSTOM/joshs_arcade_doom_dev` after the arcade. Read the frames; a clean compile proves only that the art loads. Then compile with `E:/tmp/arc_compile.sh`, run the audits, and pack.
+Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+set csh_theme_choice <name>"` saves a frame per probe shot to `E:/tmp/lookshots/<name>/` (callouts, comic words, score card, threat panel). A run that also reads the self-test or the stack report loads `Addons/CUSTOM/joshs_arcade_doom_dev` after the arcade. Read the frames; a clean compile proves only that the art loads. Then compile with `E:/tmp/arc_compile.sh`, run the audits, and pack.
 
 ## Chain and grade
 
@@ -422,7 +422,6 @@ Live proof: `E:/tmp/lookrun.ps1 -Iwad DOOM2.WAD -Map MAP01 -Out <name> -Set "+se
 |---|---|
 | Screen | With the PDA: `CSH_StatusScreen` (`pda/pda_classes/integrations/arcade/statscreen.txt`) opens `CSH_ResultsPage` on `CSH_TabResults`. Without: the game's own tally |
 | `csh_tally_page` | 0 off, 1 replaces the engine tally (default), 2 after it, 3 before it |
-| `csh_results_time` | How long the key C card (`ShowLiveResults`) stays up |
 | Summary | `csh_last_summary`: 30 pipe-joined fields (0-29), append-only, field 9 dead, 15-17 and 20-22 empty. Removed 2026-12-17 at the user's word: 15 FLAWLESS ("there is no flawless"; banked maps still hold 0 or 1), and 20, the percent of the map's monsters dead, which THIS MAP's heading showed as CLEARED with no items or secrets counterpart and every death counted (infighting, environment); the MONSTERS row says the same. `Cleared` remains for the grade's clear gate (`csh_rank_clearreq`). Cleared with every `csh_last_*` at map start; readers require field 0 to name the map that ended. 18-19 set best/mean, 25 infights, 26 environment, 27 total monsters, 28 attacks canceled (`RewardCancel`), 29 times cleared (`mapFinishes`); banked maps before a field lack it |
 | Finishes | `csh_score_table` FINISHED: one per exit taken (`WorldUnloaded`, which a level handler hears only from `ChangeLevel`, `g_level.cpp:801-807`), except a move between maps of one hub (`SameHub`). `SaveProgress(true)` counts it once a visit (`CountFinish`, `finishCounted`), after `CommitRecord` writes a first run's row; a map with no record row counts none, so a finish that scored nothing counts only on a map already recorded. Practice maps count none |
 | Kill filing | `SlayerOf`: lethal source stashed this tic in `csh_Brain`, else inflictor if player/monster, else `inflictor.target`, else finisher stash within `csh_gk_stale`. A Hideous Destructor bleed-out goes to `csh_Brain.woundedBy` (Games). KILLS + INFIGHTING + ENVIRONMENT = monsters dead. Melee infight branch is derived from source, unobserved |
@@ -557,10 +556,7 @@ Options -> Josh's Arcade Doom (`csh_Menu`): Features, Scoring, Batman Beatdowns,
 | Alias | Netevent | Default key |
 |---|---|---|
 | `csh_usepower` | `csh_power` | Z |
-| `csh_showrecords` | `csh_records` (`ShowLiveResults`) | C |
 | `csh_showstats` | `csh_stats` | T |
-
-The Controls row for `csh_showrecords` reads Show Results So Far; the alias keeps its name, since the ini stores binds by command.
 
 The developer module's `keyconf.txt` adds `csh_stackreport` (`csh_report`), `csh_comictest` (`csh_comic_test`) and `csh_loadoutprobe` (`csh_loadout`), answered by `CSH_DevTools.NetworkProcess`.
 
@@ -590,7 +586,7 @@ Edit the generator and rerun; Python libs at `E:/tmp/pylibs` (`pip install --tar
 | `make_game_names.py` | `csh_classes/names_games.txt` from the curated `tools/names/*.tsv` |
 | `make_icons.py` | 5 element icons + hot variants (`graphics/cshicon`); Font Awesome geometry, rendered by `pda/tools/make_icons.py` (read only) |
 | `make_font.py` | CSHARCADE (46 glyphs, `graphics/cshfont`, `fontdefs.txt`): Anton fitted to Impact's metrics, rendered by `pda/tools/make_font.py` (read only); `--set ghost\|facet\|praetor\|all` writes CSHGHOST (`graphics/cshfont/ghost/`, lumps CSHG*), ATFACET (`graphics/cshfont/facet/`, ATFC*) and ATPRAE (`graphics/cshfont/praetor/`, ATPR*): plain white glyphs, so TEXTCOLO ramps give them their colors; `--sheet DIR` |
-| `make_themeart.py` | `--set ghost\|facet\|praetor\|all`: element icons (`graphics/cshicon/<set>/`), plates `cshcard.png` 256x256 inset 40 and `cshstrip.png` 160x64 inset 20 (`graphics/panels/<set>/`); `--sheet DIR` |
+| `make_themeart.py` | `--set ghost\|facet\|praetor\|all`: element icons (`graphics/cshicon/<set>/`), plate `cshstrip.png` 160x64 inset 20 (`graphics/panels/<set>/`); `--sheet DIR` |
 | `make_sounds.py` | 27 WAVs in `sounds/arcade` (22 patches + 5 combos); `arcade_ding.ogg`, `arcade_headshot.ogg` are not generated |
 | `parry/tools/make_sounds.py` | `sounds/cancel/cancel_clang.wav`, `cancel_perfect.wav` |
 | `make_stings.py` | 6 sting WAVs + `comic_stings.txt`; RMS 0.65, tanh limit, peak 0.95; sources in `tools/stings-src` |

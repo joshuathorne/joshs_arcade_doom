@@ -8,7 +8,6 @@ Run (cwd anywhere but E:/tmp; numpy, scipy and Pillow):
 
 | Output                                   | Size    | Drops in for                  | Hook (theme_plugin.py) |
 | graphics/cshicon/<set>/csh_el_*.png, *H  | 72x72   | graphics/cshicon/ (same names)| icon                   |
-| graphics/panels/<set>/cshcard.png         | 256x256 | results card backing          | plate                  |
 | graphics/panels/<set>/cshstrip.png        | 160x64  | threat panel row list         | plate                  |
 
 Icons keep the default set's glyphs, footprint and center: the glyph masks come from the PDA's
@@ -17,8 +16,8 @@ color (CSH_Elements.GetRGB). signed() and cover() turn a mask into a signed dist
 
 Plates are drawn for a stretching nine-slice: nine_ready() makes every edge row or column between the insets one
 copy and the center one flat color, so stretched and tiled draws theme the same. Light text reads on the center.
-INSETS lists left, top, right, bottom per plate. The csh prefix keeps the plates' 8-character lump names clear of
-bare source literals ("card" in csh_classes/profiles.txt), which audit_art_names.py counts as references. The Font
+INSETS lists left, top, right, bottom per plate. The csh prefix keeps the plate's 8-character lump name clear of
+bare source literals, which audit_art_names.py counts as references. The Font
 Awesome glyphs need fontawesomefree in E:/tmp/pylibs (see make_icons.py).
 """
 import argparse
@@ -39,8 +38,8 @@ GFX = os.path.normpath(os.path.join(HERE, "..", "graphics"))
 PDA_ICONS = os.path.normpath(os.path.join(HERE, "..", "..", "pda", "tools", "make_icons.py"))
 
 # Nine-slice insets (left, top, right, bottom) in pixels of the plate.
-INSETS = {"cshcard": (40, 40, 40, 40), "cshstrip": (20, 20, 20, 20)}
-PLATES = {"cshcard": (256, 256), "cshstrip": (160, 64)}
+INSETS = {"cshstrip": (20, 20, 20, 20)}
+PLATES = {"cshstrip": (160, 64)}
 
 
 def load(name, path):
@@ -195,25 +194,6 @@ def label(d, xy, text, size=14, fill=(210, 210, 210)):
     d.text(xy, text, font=font(BOLD, size), fill=fill)
 
 
-def card_text(im, scale):
-    d = ImageDraw.Draw(im)
-    W, H = im.size
-    f1 = font(BOLD, int(13 * scale))
-    f2 = font(IMPACT, int(44 * scale))
-    f3 = font(BOLD, int(12 * scale))
-    d.text((W / 2, H * 0.2), "MAP07  DEAD SIMPLE", font=f1, fill=(170, 170, 170), anchor="mm")
-    d.text((W / 2, H * 0.43), "1,284,450", font=f2, fill=(255, 210, 60), anchor="mm")
-    d.text((W / 2, H * 0.6), "SCORE", font=f1, fill=(170, 170, 170), anchor="mm")
-    rows = [("KILLS", "45 / 52"), ("CHAIN", "x12"), ("STYLE", "S")]
-    y = H * 0.7
-    for k, v in rows:
-        if y > H - 30 * scale:
-            break
-        d.text((W * 0.22, y), k, font=f3, fill=(200, 200, 200))
-        d.text((W * 0.78, y), v, font=f3, fill=(235, 235, 235), anchor="ra")
-        y += 16 * scale
-
-
 def strip_text(im, scale):
     d = ImageDraw.Draw(im)
     W, H = im.size
@@ -264,20 +244,6 @@ def sheet(game, path, fa):
         out.alpha_composite(im.resize((24, 24), Image.LANCZOS), (W - 460 + i * 44 + 6, y + 44))
     y += 80
 
-    label(d, (12, y), "results card plate, nine-sliced at 260x190, 440x300, 640x400 (insets %s)" % (INSETS["cshcard"],), 16)
-    y += 26
-    card = Image.open(os.path.join(GFX, "panels", game, "cshcard.png")).convert("RGBA")
-    back = scene(game, W, 420)
-    back = Image.alpha_composite(back, Image.new("RGBA", back.size, (0, 0, 0, 150)))
-    out.alpha_composite(back, (0, y))
-    x = 12
-    for (cw, ch), sc in (((260, 190), 0.75), ((440, 300), 1.1), ((640, 400), 1.45)):
-        p = nine(card, INSETS["cshcard"], cw, ch)
-        card_text(p, sc)
-        out.alpha_composite(p, (x, y + 8))
-        x += cw + 14
-    y += 430
-
     label(d, (12, y), "threat panel strip, nine-sliced at 220x80, 300x120, 420x170 (insets %s)" % (INSETS["cshstrip"],), 16)
     y += 26
     strip = Image.open(os.path.join(GFX, "panels", game, "cshstrip.png")).convert("RGBA")
@@ -289,11 +255,10 @@ def sheet(game, path, fa):
         out.alpha_composite(p, (x, y + 12))
         x += cw + 14
     y += 200
-    label(d, (12, y), "the plates as stored, 1x", 16)
+    label(d, (12, y), "the plate as stored, 1x", 16)
     y += 26
-    out.alpha_composite(card, (12, y))
-    out.alpha_composite(strip, (12 + card.width + 20, y))
-    y += card.height
+    out.alpha_composite(strip, (12, y))
+    y += strip.height
     out = out.crop((0, 0, W, y + 8))
     out.convert("RGB").save(path)
     print("sheet  %s" % path)

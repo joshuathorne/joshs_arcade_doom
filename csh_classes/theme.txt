@@ -2,13 +2,6 @@
 // "role=value|...". Each reader takes its role from there; an unset role keeps Doom's. Roles and
 // values: AGENTS.md, Themes.
 
-// Panel plates (tools/make_themeart.py).
-enum CSH_PanelKind
-{
-	CSH_PANEL_CARD,		// behind the results card
-	CSH_PANEL_STRIP,	// behind the score card and the threat panel
-}
-
 class CSH_Theme
 {
 	// One role of the worn theme, "" when unset.
@@ -180,19 +173,20 @@ class CSH_Theme
 		return Hex(b, perfect ? 0 : 1, doom);
 	}
 
-	// The theme's plate of this kind, or "" in a theme without panels, which dims a rectangle.
-	ui static String Panel(int kind)
+	// The theme's plate behind the score card and the threat panel (tools/make_themeart.py), or "" in a theme
+	// without panels, which dims a rectangle.
+	ui static String Panel()
 	{
 		if(Role("panels") != "1") return "";
 
-		String path = "Graphics/panels/" .. Set() .. (kind == CSH_PANEL_CARD ? "/cshcard.png" : "/cshstrip.png");
+		String path = "Graphics/panels/" .. Set() .. "/cshstrip.png";
 		return TexMan.CheckForTexture(path, TexMan.Type_Any).IsValid() ? path : "";
 	}
 
 	// The plate's nine-slice border in image pixels (make_themeart.py); keep text inside it.
-	ui static int Inset(int kind)
+	ui static int Inset()
 	{
-		return kind == CSH_PANEL_CARD ? 40 : 20;
+		return 20;
 	}
 
 	// Plate corners are image-sized on a 1920x1080 screen; this keeps them in proportion on any screen.
