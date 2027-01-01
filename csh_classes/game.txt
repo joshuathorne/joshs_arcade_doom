@@ -1020,8 +1020,9 @@ class CSH_Game
 		return PB();
 	}
 
-	// A hit from the player's slide. PB's slide kick fires the plain KickAttack or SuperKickAttack while the
-	// kicker holds IsSlideKicking (BaseWeapon_Melee.zsc:279-323). Brutal Doom Platinum 4: MeleeAttackSlide,
+	// A hit from the player's slide. PB kicks by itself as a slide crouches in (BaseWeapon.zc:590), and its slide kick
+	// fires the plain KickAttack or SuperKickAttack while the kicker holds IsSlideKicking or its leg is out
+	// (SlideKickLeg). Brutal Doom Platinum 4: MeleeAttackSlide,
 	// type Kick, ExtremePunches under berserk (Melee.txt:188, :359). Brutal Wolfenstein: SlideAttack, type
 	// Sliding (Knife.txt:486-490). Brutal Doom's DECORATE SlideAttack and BerserkSlide deal Slide
 	// (BDP4 DECORATE/WEAPONS/Slot1/Melee.txt:2356-2399).
@@ -1033,7 +1034,30 @@ class CSH_Game
 		Name by = inflictor.GetClassName();
 		if(by == 'MeleeAttackSlide' || by == 'SlideAttack' || by == 'BerserkSlide') return true;
 
-		return (by == 'KickAttack' || by == 'SuperKickAttack') && Holds(source, 'IsSlideKicking');
+		return (by == 'KickAttack' || by == 'SuperKickAttack') && (Holds(source, 'IsSlideKicking') || SlideKickLeg(source));
+	}
+
+	// PB's kick layer (BaseWeapon.zc:593) runs the slide kick: SlideKick through LowerKick's last frame, 29 states
+	// in a row (BaseWeapon_Melee.zsc:279-332). The swing fires before it tests KickHasHitAnObject, so the tic after
+	// a hit fires one more kick and LowerKick takes IsSlideKicking in the same frame (:303-323); that kick lands with
+	// the leg still out. No other kick starts while it is: DoKick refuses while Kicking is held (:166), and LowerKick
+	// takes Kicking as the leg goes (:331).
+	const PB_KICK_LAYER = -999;
+	const SLIDE_KICK_STATES = 32;
+
+	private clearscope static bool SlideKickLeg(Actor source)
+	{
+		if(!source || !source.player || !PB()) return false;
+
+		let psp = source.player.FindPSprite(PB_KICK_LAYER);
+		if(!psp || !psp.CurState || !psp.Caller) return false;
+
+		State st = psp.Caller.FindStateByString("SlideKick", true);
+		for(int i = 0; st && i < SLIDE_KICK_STATES; i++, st = st.NextState)
+		{
+			if(st == psp.CurState) return true;
+		}
+		return false;
 	}
 
 	// True while `who` slides. PB: CanSlideKick from the slide's start to its stop (PlayerPawn.zc:1174, 1226,
