@@ -113,6 +113,14 @@ class CSH_Game
 	// v22, the Call of Doom builds and Schism share its BrutalWeapon base). It runs as Doom.
 	clearscope static bool BD21() { return Loaded('Shot_Gun2'); }
 
+	// LiTDoom 0.5, built on Brutal Doom v21 Gold, by its Survivalist class (LiTDOOM 0.5 Beta.pk3 FootSteps.txt:144), which no
+	// other archive declares; it shares v21's BrutalWeapon, Doomer2 and TacticalDoomer. It runs as Doom.
+	clearscope static bool LitDoom() { return Loaded('MiseryDoomer'); }
+
+	// Brutal Doom v21 and LiTDoom, which keeps v21 Gold's kicks, slide, meat shields, throws, ground executions and
+	// stealth kills under v21's class names (E:/tmp/weaponmods/arcade/litdoom.md section 10).
+	clearscope static bool Bd21Family() { return BD21() || LitDoom(); }
+
 	// Brutal Doom Black Edition, by its weapon base (BaseClass.zsc:70), which only its 3.37 and 3.38 declare. It runs
 	// as Doom.
 	clearscope static bool BDBE() { return Loaded('BEWeapon'); }
@@ -178,13 +186,15 @@ class CSH_Game
 
 	// The game's word in the names of its measured tables (Addons/CUSTOM/intent_sim), "" for PB's own. Doom
 	// without PB reads the vanilla and ID24 tables, which Plutonia, TNT and Legacy of Rust share; Brutal Doom
-	// Platinum and Brutal Doom v21 run as Doom and read their own. A game whose tables are not measured yet loads
-	// none: LoadTable (cancel/intent.zs) and LoadDamaging (threat.txt) return on a lump Wads.CheckNumForFullName
+	// Platinum, Brutal Doom v21 and LiTDoom run as Doom and read their own. A game whose tables are not measured yet
+	// loads none: LoadTable (cancel/intent.zs) and LoadDamaging (threat.txt) return on a lump Wads.CheckNumForFullName
 	// does not find.
 	clearscope static String TableKey()
 	{
 		if(BDP()) return "bdp";
 		if(BD21()) return "bd21";
+		// Measured over the 116 monsters LiTDoom's spawners reach (intent_sim/rosters/litdoom.txt).
+		if(LitDoom()) return "litdoom";
 		if(BDBE()) return "bdbe";
 		// Measured with Project Malice, whose monsters fill every Doom slot in the MSX setup.
 		if(MSX()) return "msx";
@@ -288,6 +298,7 @@ class CSH_Game
 		Name by = inflictor ? inflictor.GetClassName() : 'None';
 
 		if(BD21()) return Bd21Punch(by);
+		if(LitDoom()) return LitPunch(by, source);
 		if(BDBE()) return BdbePunch(by, source);
 		if(MSX()) return MsxPunch(by) || MsxHeavy(by);
 		if(Pand()) return PandFist(w, by, source) == 1;
@@ -373,6 +384,32 @@ class CSH_Game
 		return false;
 	}
 
+	// LiTDoom's punches: the jab MeleeStrikeNormal, the crosses MeleeStrike2, the berserk jabs and crosses MeleeStrike1Smash,
+	// the RIP AND TEAR jab MeleeStrike1Fatality, the twins skill 12 swaps in (LiTDOOM 0.5 Beta.pk3 Melee.txt:379-518, :1582,
+	// :1907-1917; MAPINFO.txt:543-548), and the uppercut (LitUppercut).
+	private clearscope static bool LitPunch(Name by, Actor source)
+	{
+		switch(by)
+		{
+			case 'MeleeStrikeNormal':
+			case 'MeleeStrikeNormalRealism':
+			case 'MeleeStrike2':
+			case 'MeleeStrike2Realism':
+			case 'MeleeStrike1Smash':
+			case 'MeleeStrike1Fatality':
+				return true;
+		}
+		return LitUppercut(by, source);
+	}
+
+	// LiTDoom's uppercut, the fist combo's third blow: a kick class thrown while the thrower holds HeavyStrikeUpward, which the
+	// uppercut takes back before a combo kick can follow (Melee.txt:568-590); the combo kicks hold Kicking (:605, :640).
+	private clearscope static bool LitUppercut(Name by, Actor source)
+	{
+		return (by == 'KickAttack' || by == 'SuperKickAttack' || by == 'KickAttackRealism' || by == 'SuperKickAttackRealism')
+			&& Holds(source, 'HeavyStrikeUpward') && !Holds(source, 'Kicking');
+	}
+
 	// Brutal Doom Black Edition's punches: the jab, the machete combo's and berserk punches, the fatality punch and the
 	// super hook (MELEE.txt:335-396), and the fists' Alt-fire and every gun's quick punch, which fire KickAttack and
 	// SuperKickAttack without the Kicking token that kickem's script 301 gives a kick (LoveFistFury.zsc:390-543,
@@ -455,6 +492,10 @@ class CSH_Game
 
 		// Brutal Doom v21's fists under PowerStrength, which swaps in the Smash and Fatality punches (Melee.txt:273).
 		if(BD21()) return held == 'Melee_Attacks' && source.FindInventory('PowerStrength') != null;
+
+		// LiTDoom's berserk is PowerStrength2 : PowerStrength (POWERUPS:85), which FindInventory finds only as a subclass
+		// (actor.zs:1046).
+		if(LitDoom()) return held == 'Melee_Attacks' && source.FindInventory('PowerStrength', true) != null;
 
 		// Black Edition's fists and every gun's quick punch under PowerStrength (LoveFistFury.zsc:315, BaseClass.zsc:260).
 		if(BDBE()) return source.FindInventory('PowerStrength') != null;
@@ -559,6 +600,7 @@ class CSH_Game
 		Name by = inflictor ? inflictor.GetClassName() : 'None';
 
 		if(BD21()) return Bd21Swing(by).Length() > 0;
+		if(LitDoom()) return LitSwing(by).Length() > 0;
 		if(BDBE()) return BdbeSwing(by).Length() > 0;
 		// Pandemonia's chainsaw strikes through SawPuff, type Bullet (PandZS/SFX/WeapEffects.txt:129; Insurrection's
 		// Slot1/Chainsaw.txt:47-69), so the class and the held saw tell it.
@@ -649,6 +691,41 @@ class CSH_Game
 		return "";
 	}
 
+	// LiTDoom's swings, by inflictor: the knife's slashes and charged stab, KnifePuff and KnifeThrust, BerserkSlash and
+	// BerserkThrust under berserk (LiTDOOM 0.5 Beta.pk3 KnOife:411-459), its quick slash from any weapon too
+	// (DEFAULTWEAPON.txt:1199-1239), KNIFE; the axe's A_Saw AxePuffs with its AxeAttack, the heavy swing's AltAxeAttack and
+	// AltAxeAttackScan (Axe.txt:975-1199), CLEAVE; the chainsaw's puffs and swing projectiles, v21's classes
+	// (PUFF.txt:669, :702; Saw.txt:1043-1092), SAW.
+	private clearscope static String LitSwing(Name by)
+	{
+		switch(by)
+		{
+			case 'KnifePuff':
+			case 'KnifeThrust':
+			case 'BerserkSlash':
+			case 'BerserkThrust':
+				return "KNIFE";
+			case 'AxePuffs':
+			case 'AxeAttack':
+			case 'AltAxeAttack':
+			case 'AltAxeAttackScan':
+				return "CLEAVE";
+			case 'SSawPuff':
+			case 'SSawPuff2':
+			case 'SawDamageHorizontal':
+			case 'SawDamageHorizontal2':
+			case 'SawDamageVertical':
+				return "SAW";
+		}
+		return "";
+	}
+
+	// LiTDoom's thrown knives: the throw, its berserk and tired forms (KnOife:562-617).
+	private clearscope static bool LitThrownKnife(Name by)
+	{
+		return by == 'ThrownKnife' || by == 'ThrownKnifeBerserk' || by == 'WimpyKnife';
+	}
+
 	// Brutal Doom Black Edition's swings, by inflictor: the chainsaw's puffs (PUFF.txt:918-985), SAW; the machete's
 	// KnifeSwing and SuperKnifeSwing (MELEE.txt:688, :727), MACHETE.
 	private clearscope static String BdbeSwing(Name by)
@@ -715,8 +792,10 @@ class CSH_Game
 	// stick off are DynamiteBerserkKick and its five kin (zscript/guns/projectile/Dynamite.txt:689-843).
 	// Brutal Doom v21 deals Kick with its vehicles' crashes (HitSides kin, VehicleCrashes.txt:1-117) and treads
 	// (TnkTreadsDamage kin, Repairs.txt:461-527), the grenade launcher's bouncing grenade (Explosives.txt:259-277), and
-	// the execution animation's kick on its puppet (ExecutionAttackKick, Melee.txt:1664). Black Edition's punches that
-	// fire its kick classes (BdbeKickPunch), whose thrower is the missile's target.
+	// the execution animation's kick on its puppet (ExecutionAttackKick, Melee.txt:1664); LiTDoom keeps all four
+	// (VehicleCrashes.txt:1, Repairs.txt:512, Explosives.txt:352, Melee.txt:1692), and adds its uppercut (LitUppercut),
+	// its thrown knives (KnOife:562-617) and the claymore's blast, whose second ring deals Kick (Claymores:318-326).
+	// Black Edition's punches that fire its kick classes (BdbeKickPunch), whose thrower is the missile's target.
 	clearscope static bool MisnamedMove(Actor inflictor)
 	{
 		if(BDBE()) return inflictor && BdbeKickPunch(inflictor.GetClassName(), inflictor.target);
@@ -729,10 +808,15 @@ class CSH_Game
 			if(mb == 'PM_WhiplashKnife' || mb == 'PM_InfestedThrownMaggots' || mb == 'PM_HSpawnThrownChunk') return true;
 		}
 
-		if(BD21())
+		if(Bd21Family())
 		{
-			return IsA(inflictor, 'HitSides') || IsA(inflictor, 'TnkTreadsDamage')
-				|| (inflictor && (inflictor.GetClassName() == 'GrenadeMissile' || inflictor.GetClassName() == 'ExecutionAttackKick'));
+			if(IsA(inflictor, 'HitSides') || IsA(inflictor, 'TnkTreadsDamage')) return true;
+			if(!inflictor) return false;
+
+			Name by = inflictor.GetClassName();
+			if(by == 'GrenadeMissile' || by == 'ExecutionAttackKick') return true;
+
+			return LitDoom() && (LitUppercut(by, inflictor.target) || LitThrownKnife(by) || by == 'ClaymoreBoom');
 		}
 
 		return Id() == CSH_GAME_GUNCASTER && IsA(inflictor, 'DynamiteBerserkKick');
@@ -757,9 +841,13 @@ class CSH_Game
 	// Brutal Doom Platinum's vehicles run monsters down as themselves, inflictor and source (BDPVehicle's roadkill,
 	// ZScript/Vehicles/veh_halobase.zsc:141), with the driver held at the seat (VehBase.UpdateActorPos,
 	// veh_parts.zsc:358): they count for the nearest player within the vehicle's reach.
+	// LiTDoom's claymore blast names no source: the mine spawns ClaymoreBoom and is gone in the same tic (Claymores:289-293),
+	// so its A_Explode finds a null target (attacks.zs:633). Only the player places that mine (EnemyClaymore spawns its own
+	// blast, :303-313), so in a game of one player the blast is theirs.
 	clearscope static Actor Credited(Actor source, Actor inflictor)
 	{
 		if(source && !source.player && BDP() && IsA(source, 'VehBase')) return Driver(source);
+		if(!source && inflictor && LitDoom() && inflictor.GetClassName() == 'ClaymoreBoom') return LonePlayer();
 		if(!inflictor || !inflictor.player || inflictor == source) return source;
 		return Id() == CSH_GAME_GUNCASTER ? inflictor : source;
 	}
@@ -784,6 +872,20 @@ class CSH_Game
 
 	const DRIVER_REACH = 64;
 
+	// The pawn of the only player in the game, or null in a game of several.
+	clearscope static Actor LonePlayer()
+	{
+		Actor lone = null;
+		int n = 0;
+		for(int i = 0; i < MAXPLAYERS; i++)
+		{
+			if(!playeringame[i]) continue;
+			n++;
+			lone = players[i].mo;
+		}
+		return n == 1 ? lone : null;
+	}
+
 	// Brutal Doom Platinum's backsmack: a melee projectile (A_BDPMelee's MeleeAttack* kin) striking a monster within
 	// 90 degrees of the way it faces, from behind (ZScript/Weapons/Slot1/Melee.txt:228-249).
 	clearscope static bool Backsmack(Actor inflictor, Actor victim)
@@ -796,15 +898,16 @@ class CSH_Game
 
 	// Brutal Doom v21's human shield: the held body is a MeatShield spawned in front of the holder each tic it is held
 	// (Head_Sys.txt:298; Melee.txt HoldZombieman and kin; ZmanShield.txt:21), and the holder carries GotMeatShield, a
-	// Has*Shield token or a GrabbedA* token while it lasts (Melee.txt:68-80, :934-952; Player.txt:4908-4915).
+	// Has*Shield token or a GrabbedA* token while it lasts (Melee.txt:68-80, :934-952; Player.txt:4908-4915). LiTDoom's
+	// are the same (Head_Sys.txt:387, Tokens.txt; Player.txt:6675-6683).
 	clearscope static bool ShieldBody(Actor a)
 	{
-		return a && BD21() && a.GetClassName() == 'MeatShield';
+		return a && Bd21Family() && a.GetClassName() == 'MeatShield';
 	}
 
 	clearscope static bool Shielding(Actor mo)
 	{
-		if(!mo || !BD21()) return false;
+		if(!mo || !Bd21Family()) return false;
 
 		return Holds(mo, 'GotMeatShield') || Holds(mo, 'HasZmanShield') || Holds(mo, 'HasImpShield')
 			|| Holds(mo, 'HasSguyShield') || Holds(mo, 'GrabbedAZombieman') || Holds(mo, 'GrabbedAShotgunguy')
@@ -817,12 +920,14 @@ class CSH_Game
 	// every class named for a dying body, as their Dying*.dec files declare them: crawlers (DyingImp, DyingImps.dec),
 	// writhing bodies (BrutalizedZombieMan1, DyingGuys.dec), bleeders (ImpDyingOfBloodLoss), the fatality's leftovers
 	// (ZombieManDyingAfterFatality). Some are monsters (ImpDyingOfBloodLoss : PB_LegacyImp), whose kill counts as well.
+	// LiTDoom's crawling bodies are friendly monsters outside the count (DyingGuys.txt:22-26, :886-888, :1107-1110).
 	clearscope static bool Crawler(Actor a)
 	{
 		if(!a) return false;
 
 		String cn = String.Format("%s", a.GetClassName());
 		if(BD21()) return !a.bIsMonster && cn.Left(5) ~== "Dying";
+		if(LitDoom()) return (!a.bIsMonster || a.bFriendly) && cn.Left(5) ~== "Dying";
 		if(!PB()) return false;
 
 		cn = cn.MakeLower();
@@ -891,10 +996,14 @@ class CSH_Game
 	// The player a weapon mod's minion fights for, or null (user, 2026-12-19): a friendly actor the engine gave a
 	// FriendPlayer, as it does every monster a player spawns (VkDoom attacks.zs:249-254), or whose master chain reaches a
 	// player. Russian Overkill's Warpocalypse tank (zscript/Items/Warpocalypse.zsc:45, its turrets' master the tank :148,
-	// :373-374), Guncaster's Draugh (zscript/Draugh.txt:128).
+	// :373-374), Guncaster's Draugh (zscript/Draugh.txt:128). LiTDoom's sentry gun and Scientist's Sentrybot, which the
+	// engine gives the player's FriendPlayer (Mutators/Items/SentryGun.txt:167, COMPANIONAllySpawner.txt:34-56); the
+	// Sentrybot turns FRIENDLY off and on in its See and Missile states (COMPANIONSentryBot.txt:55-94, :181-293), so there
+	// FriendPlayer alone tells it.
 	clearscope static Actor MinionOwner(Actor slayer)
 	{
-		if(!slayer || !slayer.bFRIENDLY || slayer.player || !WeaponMod()) return null;
+		if(!slayer || slayer.player || !(WeaponMod() || LitDoom())) return null;
+		if(!slayer.bFRIENDLY && !(LitDoom() && slayer.FriendPlayer > 0)) return null;
 
 		int fp = slayer.FriendPlayer;
 		if(fp > 0 && fp <= MAXPLAYERS && playeringame[fp - 1] && players[fp - 1].mo) return players[fp - 1].mo;
@@ -1006,7 +1115,7 @@ class CSH_Game
 	// the same names (MELEE.txt:278, :286), Siren's FlyingKickAttack (AirKickHit).
 	clearscope static bool AirKicks()
 	{
-		if(PB() || BDP() || BD21() || BDBE()) return true;
+		if(PB() || BDP() || Bd21Family() || BDBE()) return true;
 
 		int g = Id();
 		return g == CSH_GAME_BWOLF || g == CSH_GAME_SIREN;
@@ -1079,7 +1188,7 @@ class CSH_Game
 
 		if(PB()) return Holds(who, 'CanSlideKick') || Holds(who, 'IsSlideKicking');
 		if(BDP()) return Holds(who, 'Kicking') && Holds(who, 'IsCrouching');
-		if(BD21())
+		if(Bd21Family())
 		{
 			let psp = who.player.FindPSprite(PSP_WEAPON);
 			return psp && psp.Sprite == Actor.GetSpriteIndex('KICK') && psp.Frame >= 11 && who.pos.z <= who.floorz;
@@ -1141,7 +1250,7 @@ class CSH_Game
 	// and those KickHit names.
 	clearscope static bool Kicks()
 	{
-		if(PB() || BDP() || BD21() || BDBE() || Pand()) return true;
+		if(PB() || BDP() || Bd21Family() || BDBE() || Pand()) return true;
 
 		switch(Id())
 		{
@@ -1159,7 +1268,7 @@ class CSH_Game
 	// This game has a slide (SlideHit, Sliding).
 	clearscope static bool Slides()
 	{
-		return PB() || BDP() || BD21() || Id() == CSH_GAME_BWOLF;
+		return PB() || BDP() || Bd21Family() || Id() == CSH_GAME_BWOLF;
 	}
 
 	// The command that kicks, for KEYS rows. PB kicks on +user4 (KEYCONF.txt); Brutal Doom Platinum, Brutal Doom v21
@@ -1171,7 +1280,7 @@ class CSH_Game
 	clearscope static String KickCommand()
 	{
 		if(PB()) return "+user4";
-		if(BDP() || BD21() || BDBE() || Id() == CSH_GAME_BWOLF) return "kickem";
+		if(BDP() || Bd21Family() || BDBE() || Id() == CSH_GAME_BWOLF) return "kickem";
 
 		switch(Id())
 		{
@@ -1186,11 +1295,13 @@ class CSH_Game
 	// The quick melee any weapon in hand throws, for KEYS rows: PB's knife on +user2, Ashes' Bootknife on
 	// +user1 (KEYCONF.txt:4), Siren's Quick Knife on +user2 (SirenMaster/KEYCONF.txt), Brutal Wolfenstein's
 	// punchem alias, its Quick Melee Attack (KEYCONF.txt). The Doom 2016 games' punch (QuickPunch). Black Edition's qmelee
-	// punches from every gun (KEYCONF:9-11, COMMANDS.acs:4-31).
+	// punches from every gun (KEYCONF:9-11, COMMANDS.acs:4-31). LiTDoom's quickknife slashes with the knife from any
+	// weapon (KEYCONF.txt:166-168, DEFAULTWEAPON.txt:1199-1239).
 	clearscope static String KnifeCommand()
 	{
 		if(PB()) return "+user2";
 		if(BDBE()) return "qmelee";
+		if(LitDoom()) return "quickknife";
 
 		switch(Id())
 		{
@@ -1255,7 +1366,7 @@ class CSH_Game
 			return (bd && bd.GetBool() ? "[+user4]" : "Run") .. " + [" .. crouch .. "]";
 		}
 
-		if(BDP() || BD21()) return "[+crouch] + [" .. KickCommand() .. "]";
+		if(BDP() || Bd21Family()) return "[+crouch] + [" .. KickCommand() .. "]";
 		if(Id() == CSH_GAME_BWOLF) return "[slider]";
 		return "";
 	}
@@ -1313,12 +1424,20 @@ class CSH_Game
 
 		// Brutal Doom v21 spells its throws Throwed* (the axe, barrels and grabbed bodies: Axe.txt:967-999, Melee.txt:1436,
 		// ZmanShield.txt:102 and kin); the fatality trophies (Limbs.txt:2821, :4569, Melee.txt:1398); the frag grenade
-		// and its blast, which names its thrower (Grenades.txt:279-366).
-		if(BD21())
+		// and its blast, which names its thrower (Grenades.txt:279-366). LiTDoom keeps them all (Axe.txt:1226, :1260,
+		// Melee.txt:1318, :1359, Limbs.txt:2728, :4573, Grenades.txt:194-287) and adds the quick throw's FakeGrenade
+		// (Grenades.txt:248), the thrown knives (LitThrownKnife), the vials and the hellfire vial's burst
+		// (THROWABLEVIALS.txt:188, :237, :530) and the flares (Mutators/Items/Flares.txt:54, :104). The acid vial's cloud,
+		// which ticks for 30 s (:645-702), is its element alone.
+		if(Bd21Family())
 		{
-			return String.Format("%s", by).MakeLower().IndexOf("throwed") == 0 || by == 'SergeantHeadThrown'
-				|| by == 'ThrownCacodemonEyeBall' || by == 'PoorLostSoul' || by == 'HandGrenade' || by == 'HandGrenadeAlt'
-				|| by == 'HandGrenadeDroped' || (by == 'FragGrenadeExplosion' && source && source.player);
+			if(String.Format("%s", by).MakeLower().IndexOf("throwed") == 0 || by == 'SergeantHeadThrown'
+			   || by == 'ThrownCacodemonEyeBall' || by == 'PoorLostSoul' || by == 'HandGrenade' || by == 'HandGrenadeAlt'
+			   || by == 'HandGrenadeDroped' || (by == 'FragGrenadeExplosion' && source && source.player))
+				return true;
+
+			return LitDoom() && (by == 'FakeGrenade' || LitThrownKnife(by) || by == 'Hellfirevialyeet' || by == 'AcidMistyeet'
+				|| by == 'ActiveFlare' || by == 'ActiveFlareRolled' || (by == 'HellfireExplosion' && source && source.player));
 		}
 
 		// Black Edition: the thrown barrel (MELEE.txt:113) and the frag grenade's blast, thrown or cooked in hand, which
@@ -1448,6 +1567,11 @@ class CSH_Game
 			String w = Bd21Swing(by);
 			return w.Length() > 0 ? w : "CLEAVE";
 		}
+		if(LitDoom())
+		{
+			String w = LitSwing(by);
+			return w.Length() > 0 ? w : "KNIFE";
+		}
 		if(BDBE())
 		{
 			String w = BdbeSwing(by);
@@ -1490,6 +1614,7 @@ class CSH_Game
 	clearscope static String SwingWords()
 	{
 		if(BD21()) return "CLEAVE,SAW";
+		if(LitDoom()) return "KNIFE,CLEAVE,SAW";
 		if(BDBE()) return "MACHETE,SAW";
 		if(Pand()) return "SAW";
 
@@ -1516,11 +1641,15 @@ class CSH_Game
 		// ExecuteDowned token (Zombiemen.txt:345-349, Tokens.txt:1332-1347; Vanish alone also swaps in a classic monster,
 		// Baron.txt:50-55). Its stealth kill: the victim explodes itself, Melee, its target the player (Zombiemen.txt:381-386),
 		// STEALTH KILL. Brutal Doom Platinum keeps that stealth kill on its chaingunner and Ubersoldat alone
-		// (Comando.txt:374-378, Ubersoldat.txt:250-258).
-		if(BD21())
+		// (Comando.txt:374-378, Ubersoldat.txt:250-258). LiTDoom keeps both for its zombies, sergeants, imps and
+		// chaingunners (Zombiemen.txt:485-519, Sergeants.txt:427-432, :696-699, Imps.txt:419-424, Comando.txt:265-267); its
+		// imps, civilian zombies and Nazis take the stealth kill as A_Die("Stealthy"), the player given their SK token in
+		// the same tic (Imps.txt:394-400, LABGUY.txt:527-533, Nazis.txt:483-490).
+		if(Bd21Family())
 		{
 			if(damageType == 'Vanish' && CSH_Finishers.Executioner(victim)) return CSH_FIN_EXECUTION;
 			if(inflictor && inflictor == victim && damageType == 'Melee') return CSH_FIN_STEALTH;
+			if(LitDoom() && damageType == 'Stealthy' && CSH_Finishers.Executioner(victim, true)) return CSH_FIN_STEALTH;
 			return CSH_FIN_NONE;
 		}
 
@@ -1777,8 +1906,9 @@ class CSH_ModKill
 		Name by = inflictor.GetClassName();
 
 		// Brutal Doom v21: a thrown body, ThrowedZman and its kin (ZmanShield.txt:102, ImpShield.txt:99 and the rest), or
-		// the head box it struck, which passes the blow on as itself (Head_Sys.txt:1-41; csh_BodyMark).
-		if(CSH_Game.BD21())
+		// the head box it struck, which passes the blow on as itself (Head_Sys.txt:1-41; csh_BodyMark). LiTDoom's are the
+		// same (ZmanShield.txt:117, Head_Sys.txt:1-41).
+		if(CSH_Game.Bd21Family())
 			return CSH_Game.IsA(inflictor, 'ThrowedZman') || inflictor.CountInv("csh_BodyMark") ? CSH_MK_MEATMISSILE : -1;
 
 		// Brutal Doom Platinum: the uppercut's MeleeAttackUppercut, its blow and its berserk blast (D/Melee.txt:874-916,

@@ -889,8 +889,8 @@ class CSH_ScoreHandler : EventHandler
 	// Stylish-melee flags, from the damage type then the inflictor class name. PB's berserk kicks
 	// share ExtremePunches with the fists, so only the class tells them apart. Kick wins.
 	// A slide is its own move in every game that has one; every other game's swings, kicks and
-	// throws come next, from CSH_Game, Brutal Doom v21's, Black Edition's, Project MSX's and Pandemonia's too, though they
-	// run as Doom.
+	// throws come next, from CSH_Game, Brutal Doom v21's, LiTDoom's, Black Edition's, Project MSX's and Pandemonia's too,
+	// though they run as Doom.
 	int StyleMoveFlags(Name damageType, Actor inflictor, Actor source = null)
 	{
 		if(CSH_Game.SlideHit(source, damageType, inflictor))
@@ -906,7 +906,7 @@ class CSH_ScoreHandler : EventHandler
 		int part = CSH_Game.SawPart(source, inflictor);
 		if(part == CSH_Game.SAW_TEETH || part == CSH_Game.SAW_SLASH) return CSH_KNIFE;
 
-		if(CSH_Game.Id() != CSH_GAME_DOOM || CSH_Game.BD21() || CSH_Game.BDBE() || CSH_Game.MSX() || CSH_Game.Pand())
+		if(CSH_Game.Id() != CSH_GAME_DOOM || CSH_Game.Bd21Family() || CSH_Game.BDBE() || CSH_Game.MSX() || CSH_Game.Pand())
 		{
 			if(CSH_Game.CleaveHit(source, damageType, inflictor)) return CSH_KNIFE;
 			if(CSH_Game.ThrowHit(damageType, inflictor, source)) return CSH_THROWN;
@@ -1397,12 +1397,12 @@ class CSH_ScoreHandler : EventHandler
 
 		if(by && by.player && e.Damage > 0) TrackSaw(by.PlayerNumber(), by, e.Inflictor);
 
-		// Brutal Doom v21: a monster's hit on the body the player holds and a thrown body striking a head box; there and in
-		// PB, the player's kick finishing a dying body.
+		// Brutal Doom v21 and LiTDoom: a monster's hit on the body the player holds and a thrown body striking a head box;
+		// there and in PB, the player's kick finishing a dying body.
 		if(csh_score_enabled && e.Damage > 0)
 		{
 			if(by && CSH_Game.ShieldBody(e.Thing)) ShieldBlocked(e.Thing, by);
-			else if(!e.Thing.bIsMonster && CSH_Game.BD21() && CSH_Game.IsA(e.Inflictor, 'ThrowedZman'))
+			else if(!e.Thing.bIsMonster && CSH_Game.Bd21Family() && CSH_Game.IsA(e.Inflictor, 'ThrowedZman'))
 				e.Thing.GiveInventoryType("csh_BodyMark");
 			else if(by && by.player && e.Thing.health <= 0 && CSH_Game.Crawler(e.Thing)
 					&& (StyleMoveFlags(e.DamageType, e.Inflictor, by) & CSH_KICK))
@@ -1441,9 +1441,10 @@ class CSH_ScoreHandler : EventHandler
 				let brain = csh_Brain(e.Thing.FindInventory("csh_Brain"));
 				if(brain)
 				{
-					// A_Die passes no source: the player in PB's execution, else whoever the monster was fighting.
+					// A_Die passes no source: the player in PB's execution or LiTDoom's stealth kill, else whoever the
+					// monster was fighting.
 					Actor by = e.DamageSource;
-					if(!by || !(by is "PlayerPawn")) by = CSH_Finishers.Executioner(e.Thing);
+					if(!by || !(by is "PlayerPawn")) by = CSH_Finishers.Executioner(e.Thing, kind == CSH_FIN_STEALTH);
 					if(!by) by = e.Thing.target;
 
 					kind = CSH_Finishers.Refine(kind, e.Thing, by, brain);

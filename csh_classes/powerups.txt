@@ -162,8 +162,30 @@ class CSH_Powers
 	// world props its ACS adds to a grid on use, so spending drops one at the player's feet (DropClass).
 	// The Doom 2016 games give, by name, what their maps put in each item's place: a spawner or a replacement
 	// handler stands between.
+	// LiTDoom runs as Doom but gives its own: its fists read berserk only as PowerStrength2 (Melee.txt:28, :378), which
+	// Doom's Berserk never gives and BerserkPack does (Artifact.txt:194-227, POWERUPS:85); the rest are the items its
+	// spawners put in Doom's places (litdoom.md section 7: Artifact.txt:3, :34, Mutators/Items/NewArmor.txt:108,
+	// GARRSTUFF:504, Mutators/Items/Goggles.txt:1, Radiationsuit.txt:1, Health2.txt:247, :275, :504).
 	clearscope static String OwnItem(int t)
 	{
+		if(CSH_Game.LitDoom())
+		{
+			switch(t)
+			{
+				case CSH_PWR_INVULN:	return "InvulnerabilitySphere_";
+				case CSH_PWR_SOUL:		return "LifeSphere";
+				case CSH_PWR_MEGA:		return "EnergySphereNew";
+				case CSH_PWR_BERSERK:	return "BerserkPack;BERSERK PACK";
+				case CSH_PWR_BACKPACK:	return "BackPackNew";
+				case CSH_PWR_INFRARED:	return "Infrared2;NIGHT VISION";
+				case CSH_PWR_RADSUIT:	return "HevSuit;HEV SUIT";
+				case CSH_PWR_MEDIKIT:	return "Medikit2";
+				case CSH_PWR_ARMOR:		return "LightArmor;LIGHT ARMOR";
+				case CSH_PWR_BLUEARMOR:	return "HeavyArmor;HEAVY ARMOR";
+			}
+			return "";
+		}
+
 		switch(CSH_Game.Id())
 		{
 		case CSH_GAME_HERETIC:

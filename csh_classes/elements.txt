@@ -56,18 +56,27 @@ class CSH_Finishers
 	}
 
 	// Brutal Doom v21's executioner: it gives the player an ExecuteDowned token for the downed monster's type before the
-	// monster's A_Die (Zombiemen.txt:345-349, Tokens.txt:1332-1347).
+	// monster's A_Die (Zombiemen.txt:345-349, Tokens.txt:1332-1347); LiTDoom's the same three (Tokens.txt:1371-1384).
 	private clearscope static bool Bd21Executing(Actor mo)
 	{
-		return CSH_Game.BD21()
+		return CSH_Game.Bd21Family()
 			&& (CSH_Game.Holds(mo, 'ExecuteDownedZombieman') || CSH_Game.Holds(mo, 'ExecuteDownedShotgunguy')
 				|| CSH_Game.Holds(mo, 'ExecuteDownedImp') || CSH_Game.Holds(mo, 'ExecuteDownedLabGuy'));
 	}
 
+	// LiTDoom's stealth killer: the imp, civilian zombie and Nazi give the player their SK token before their
+	// A_Die("Stealthy") (Imps.txt:394-400, LABGUY.txt:527-533, Nazis.txt:483-490).
+	private clearscope static bool LitStealthing(Actor mo)
+	{
+		return CSH_Game.LitDoom()
+			&& (CSH_Game.Holds(mo, 'SKImp') || CSH_Game.Holds(mo, 'SKLabguy') || CSH_Game.Holds(mo, 'SKNazi'));
+	}
+
 	// The player in a PB, GloryKills or Brutal Doom v21 execution, whose A_Die names no source: PB_SetPlayerExecutionProperties
 	// gives ExecutionToken just before it (BaseWeapon_Functions.zsc, PB_ExecuteGK), Brutal Doom v21 an ExecuteDowned
-	// token (Bd21Executing). The nearest holder; null outside those.
-	clearscope static Actor Executioner(Actor victim)
+	// token (Bd21Executing); with `stealth`, the player in a LiTDoom stealth kill (LitStealthing). The nearest holder; null
+	// outside those.
+	clearscope static Actor Executioner(Actor victim, bool stealth = false)
 	{
 		Actor best = null;
 		double bestD = 0;
@@ -77,7 +86,8 @@ class CSH_Finishers
 			if(!playeringame[i]) continue;
 
 			let mo = players[i].mo;
-			if(!mo || !(CSH_Game.Holds(mo, 'ExecutionToken') || Bd21Executing(mo))) continue;
+			if(!mo) continue;
+			if(stealth ? !LitStealthing(mo) : !(CSH_Game.Holds(mo, 'ExecutionToken') || Bd21Executing(mo))) continue;
 
 			double d = victim ? mo.Distance3D(victim) : 0;
 			if(!best || d < bestD)
@@ -382,13 +392,15 @@ class CSH_Elements
 			return "";
 		}
 
-		if(CSH_Game.BD21() || CSH_Game.BDBE())
+		// LiTDoom adds the acid vial's Acid and the knife stab's Poison (litdoom.md section 9: THROWABLEVIALS.txt:585, :645,
+		// KnOife:463-499); its hellfire vial deals fire, one Name with Fire.
+		if(CSH_Game.BD21() || CSH_Game.BDBE() || CSH_Game.LitDoom())
 		{
 			switch(el)
 			{
 				case CSH_EL_FIRE:  return "Fire|Flames";
 				case CSH_EL_ELEC:  return "Plasma|Railgun";
-				case CSH_EL_ACID:  return "Desintegrate";
+				case CSH_EL_ACID:  return CSH_Game.LitDoom() ? "Desintegrate|Acid|Poison" : "Desintegrate";
 				case CSH_EL_BLAST: return "ExplosiveImpact|Explosive|Shrapnel";
 			}
 			return "";

@@ -16,6 +16,7 @@ Supported: Doom, Doom II, Plutonia, TNT, Legacy of Rust, Heretic, Hexen, BlooM, 
 | Project Brutality | Staging 11-1-26 |
 | Brutal Doom Platinum | 4.0 alpha |
 | Brutal Doom | v21.14.0 |
+| LiTDoom | 0.5 Beta |
 | Brutal Doom Black Edition | 3.37 |
 | Project MSX, with Project Malice | 0.2a, Update 5 |
 | Pandemonia, with Anarchy, Insurrection and Renovation | 2.5.4.2 |

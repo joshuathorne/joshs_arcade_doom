@@ -75,7 +75,7 @@ COOK_GRENADES = {
 METEOR_SMASH = {
     "meteor_enabled", "meteor_parry",
     # controls
-    "meteor_crouch", "meteor_punch", "meteor_ledge", "meteor_aim", "meteor_bullettime",
+    "meteor_crouch", "meteor_punch", "meteor_ledge", "meteor_kick", "meteor_aim", "meteor_bullettime",
     # the look
     "meteor_fists", "meteor_dip", "meteor_lines", "meteor_gauge", "meteor_tile_x", "meteor_tile_y",
     "meteor_bar_x", "meteor_bar_y", "meteor_gauge_scale", "meteor_wave", "meteor_shake",

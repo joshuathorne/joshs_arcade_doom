@@ -362,11 +362,13 @@ class CSH_SkillsGuide : Service
 				CvInt('csh_style_combo'));
 
 		// Brutal Doom's finishers and own kills: elements.txt CSH_FIN_STEALTH, game.txt CSH_ModKill and Goomba, score.txt
-		// ShieldBlocked and Curbstomped.
-		if (CSH_Game.BD21())
+		// ShieldBlocked and Curbstomped. LiTDoom starts its stealth kill with Use from any weapon, or the fists' Use or
+		// Special Action (DEFAULTWEAPON.txt:74-78, Melee.txt:55-99).
+		if (CSH_Game.Bd21Family())
 			doc = doc .. "|TEXT;" .. String.Format("Executions and fatalities: %d each, on a chain of their own.",
 					CvInt('csh_gk_score'))
-				.. "|TEXT;" .. String.Format("%s: a punch to a monster that has not seen you, +%d.",
+				.. "|TEXT;" .. String.Format(CSH_Game.LitDoom() ? "%s: [+use] on a monster that has not seen you, +%d."
+						: "%s: a punch to a monster that has not seen you, +%d.",
 					CSH_Theme.Word("Graphics/csh_stealthkill.png", "STEALTH KILL"), CvInt('csh_gk_stealth'))
 				.. "|TEXT;" .. String.Format("%s: a kick that finishes a crawling body, %d.",
 					CSH_Theme.Word("Graphics/csh_curbstomp.png", "CURBSTOMP"), CvInt('csh_style_curbstomp'))
@@ -799,7 +801,7 @@ class CSH_SkillsGuide : Service
 		// The games CSH_Game.Id names, main examples of each family (README.md Requirements lists every one).
 		return doc .. "|HEAD;GAMES"
 			.. "|TEXT;Doom, Heretic, Hexen"
-			.. "|TEXT;Project Brutality, Brutal Doom, Black Edition, Platinum"
+			.. "|TEXT;Project Brutality, Brutal Doom, Black Edition, Platinum, LiTDoom"
 			.. "|TEXT;Doom 4 family: D4D, Embers of Armageddon"
 			.. "|TEXT;Doom 64: Unseen Evil, Retribution"
 			.. "|TEXT;Ashes 2063, BlooM, Total Chaos, Siren"

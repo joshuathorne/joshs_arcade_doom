@@ -43,11 +43,12 @@ GAMES = [
 ]
 
 # Monster tables for games told apart by a test rather than an id, asked before the id's table and passed over
-# when they lack the class: Brutal Doom Platinum, Brutal Doom v21 and Black Edition run as Doom (CSH_Game.Id), and
-# CSH_Game.BDP, CSH_Game.BD21 and CSH_Game.BDBE name them.
+# when they lack the class: Brutal Doom Platinum, Brutal Doom v21, LiTDoom and Black Edition run as Doom (CSH_Game.Id),
+# and CSH_Game.BDP, CSH_Game.BD21, CSH_Game.LitDoom and CSH_Game.BDBE name them.
 TESTED = [
     ("bdp", "CSH_Game.BDP()", "Bdp"),
     ("bd21", "CSH_Game.BD21()", "Bd21"),
+    ("litdoom", "CSH_Game.LitDoom()", "LitDoom"),
     ("bdbe", "CSH_Game.BDBE()", "Bdbe"),
     # Project Malice loads over any game; its table is asked first wherever it is loaded.
     ("malice", "CSH_Game.Malice()", "Malice"),
